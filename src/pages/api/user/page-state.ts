@@ -3,6 +3,7 @@ import type { APIRoute } from "astro";
 import { verifyUser } from "../../../middleware/auth";
 import { db } from "../../../service/firebase/server";
 import { loadHighlightDocs } from "../../../service/highlightStore";
+import { canonicalHighlightSlug } from "../../../utils/highlightSlug";
 import { isSlugFullyRead } from "../../../utils/readPages";
 import { normalizeDiscourseSlug } from "../../../utils/discourseSlug";
 
@@ -45,9 +46,12 @@ export const GET: APIRoute = async ({ cookies, url }) => {
 	}
 
 	const slug = normalizeDiscourseSlug(url.searchParams.get("slug") || "");
-	const highlightSlug = (url.searchParams.get("highlightSlug") || "").split(
-		"?",
-	)[0];
+	const rawHighlightSlug = (url.searchParams.get("highlightSlug") || "").trim();
+	const canonicalSlug = rawHighlightSlug
+		? canonicalHighlightSlug(rawHighlightSlug)
+		: "";
+	// Bare `/search` has no page-level highlights; skip the Firestore read.
+	const highlightSlug = canonicalSlug === "/search" ? "" : canonicalSlug;
 
 	const extras = {
 		hasRead: false,

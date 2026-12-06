@@ -97,6 +97,41 @@
 	background: #5b4b75;
 }
 
+.highlight-menu-sep {
+	width: 1px;
+	height: 18px;
+	background: var(--border-color, #e5e7eb);
+	flex-shrink: 0;
+}
+
+.revise-btn {
+	height: 24px;
+	padding: 0 9px;
+	border: 1px solid var(--border-color, #e5e7eb);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-color, #1f2937);
+	font: inherit;
+	font-size: 0.76rem;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+
+.revise-btn:hover {
+	background: rgba(128, 128, 128, 0.14);
+}
+
+.dark .revise-btn {
+	color: #f3f4f6;
+}
+
 /* Text stays as written (glossary underlines, highlights); only the cue marks a note. */
 .note-range {
 	background: none;

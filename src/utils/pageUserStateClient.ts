@@ -107,7 +107,10 @@ export function loadPageUserState(): Promise<PageUserState | null> {
 		const res = await fetch(`/api/user/page-state?${qs}`, {
 			credentials: "same-origin",
 		});
-		if (!res.ok) return null;
+		if (!res.ok) {
+			inflight = null;
+			return null;
+		}
 		return parsePageUserState(await res.json());
 	})().catch(() => {
 		inflight = null;

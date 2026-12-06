@@ -152,7 +152,15 @@ import {
 import {
 	renderAskBriefingHtml,
 	renderResearchReportHtml,
+	researchReportTitle,
 } from "./aiAskResearchReport";
+import {
+	highlightMenuOwnsReportSelection,
+	publishResearchReportHighlightContext,
+	RESEARCH_REVISE_SELECTION_EVENT,
+	resolveResearchReportHighlightSlug,
+	type ResearchReviseSelectionDetail,
+} from "./researchHighlightBridge";
 import { hydrateResearchReportMermaid } from "./researchReportMermaid";
 import {
 	openResearchImageOverlay,
@@ -1289,7 +1297,7 @@ export const AI_JSON_TIMEOUT_MS = 45_000;
 export const AI_JSON_WRITE_TIMEOUT_MS = 150_000;
 export const AI_SERVER_SLOW_AFTER_MS = 8_000;
 export const AI_SERVER_SLOW_STATUS =
-	"Still opening… the server is slow to respond.";
+	"Still opening… gathering your report.";
 export const AI_SERVER_TIMEOUT_MESSAGE =
 	"The server did not respond. It may be down or unreachable — try again in a moment.";
 
@@ -5109,10 +5117,15 @@ export function attachAiMode(options: {
 		if (body && markdown) stampReportBlockKeys(body, markdown);
 	}
 
-	function reportBlockIdsFromDomRange(range: Range, body: Element): string[] {
+	function reportBlockIdsFromDomRange(
+		range: Range,
+		body: Element,
+		selectionOverride?: string,
+	): string[] {
 		const markdown = currentReviseReportMarkdown();
 		const blocks = splitReportBlocks(markdown);
-		const selection = window.getSelection()?.toString() || "";
+		const selection =
+			selectionOverride ?? window.getSelection()?.toString() ?? "";
 		const ids: string[] = [];
 		const seen = new Set<string>();
 		for (const el of body.querySelectorAll<HTMLElement>(
@@ -5158,24 +5171,44 @@ export function attachAiMode(options: {
 		return [...new Set(paraNums.sort((a, b) => a - b))].map((n) => `p${n}`);
 	}
 
+	function scopeFromDomRange(
+		range: Range,
+		selectionOverride?: string,
+		anchorNode?: Node | null,
+	): ResearchReviseEditScope | null {
+		const selection = (selectionOverride ?? range.toString()) || "";
+		if (!selectionQualifiesForRevise(selection)) {
+			return null;
+		}
+		const body = lastReportAnswerBody();
+		let inBody = false;
+		if (body) {
+			try {
+				inBody =
+					body.contains(range.commonAncestorContainer) ||
+					range.intersectsNode(body);
+			} catch {
+				inBody = false;
+			}
+		}
+		const blockIds = inBody
+			? reportBlockIdsFromDomRange(range, body!, selection)
+			: [];
+		return scopeFromDomSelection(
+			currentReviseReportMarkdown(),
+			selection,
+			anchorNode ?? range.startContainer,
+			blockIds,
+		);
+	}
+
 	function scopeFromLiveSelection(): ResearchReviseEditScope | null {
 		const sel = window.getSelection();
 		const selection = sel?.toString() || "";
 		if (!selectionQualifiesForRevise(selection) || !sel?.rangeCount) {
 			return null;
 		}
-		const range = sel.getRangeAt(0);
-		const body = lastReportAnswerBody();
-		const blockIds =
-			body && body.contains(range.commonAncestorContainer)
-				? reportBlockIdsFromDomRange(range, body)
-				: [];
-		return scopeFromDomSelection(
-			currentReviseReportMarkdown(),
-			selection,
-			sel.anchorNode,
-			blockIds,
-		);
+		return scopeFromDomRange(sel.getRangeAt(0), selection, sel.anchorNode);
 	}
 
 	function openReviseComposer(): void {
@@ -6080,7 +6113,11 @@ export function attachAiMode(options: {
 	}
 
 	function updateSelectionRevise(): void {
-		if (!reviseFloat || !lastFinishedReportTurn()) {
+		if (
+			!reviseFloat ||
+			!lastFinishedReportTurn() ||
+			highlightMenuOwnsReportSelection()
+		) {
 			hideSelectionRevise();
 			return;
 		}
@@ -6284,7 +6321,14 @@ export function attachAiMode(options: {
 		thread.querySelectorAll<HTMLElement>("[data-report-heading]").forEach(
 			(heading) => {
 				heading.addEventListener("click", (event) => {
-					if ((event.target as HTMLElement | null)?.closest("a")) return;
+					if (
+						(event.target as HTMLElement | null)?.closest(
+							"a, .note-cue, .note-range[data-note]",
+						)
+					) {
+						return;
+					}
+					if (selectionInside(heading)) return;
 					event.preventDefault();
 					pinHeading(heading);
 				});
@@ -9815,15 +9859,57 @@ export function attachAiMode(options: {
 			}
 		}
 		syncReportToc();
+		syncReportHighlightContext();
 		if (!shareMode) renderHistory();
 		syncFollowComposerMode();
 		scheduleFollowDockFrost();
 		void hydrateResearchReportMermaid(thread).then(() => {
 			stampReviseReportBlockIds(lastTurn);
+			syncReportHighlightContext();
 		});
 	}
 
 	let followDockFrostRaf = 0;
+
+	function syncReportHighlightContext(): void {
+		const last = turns[turns.length - 1];
+		const reportText = last?.research
+			? displayedReportMarkdown(last).trim()
+			: "";
+		if (!last?.research || !reportText) {
+			publishResearchReportHighlightContext({
+				slug: null,
+				title: "",
+				description: "",
+				readOnly: false,
+				canRevise: false,
+			});
+			return;
+		}
+		const slug = resolveResearchReportHighlightSlug({
+			shareMode,
+			shareSlug: shareSlugForRevise() || last.shareSlug,
+			researchJobId: last.researchJobId,
+			fromSample: last.fromSample,
+			sampleSlug: last.sampleSlug,
+		});
+		const revising = isReviseInProgress(last);
+		const finished = Boolean(lastFinishedReportTurn());
+		const title =
+			researchReportTitle(reportText) || last.question || "Research report";
+		const question = (last.question || "").trim();
+		const description =
+			question && question !== title.trim()
+				? question
+				: (last.lookingFor || "").trim();
+		publishResearchReportHighlightContext({
+			slug,
+			title,
+			description,
+			readOnly: Boolean(previewVersion) || revising || !finished,
+			canRevise: finished && !revising,
+		});
+	}
 	let followDockHome: { parent: HTMLElement; next: ChildNode | null } | null =
 		null;
 
@@ -12459,6 +12545,16 @@ export function attachAiMode(options: {
 	});
 	reviseFloat?.addEventListener("click", () => {
 		const scope = scopeFromLiveSelection();
+		if (!scope) return;
+		hideSelectionRevise();
+		applyRevisePin(scope);
+		openReviseComposer();
+	});
+	document.addEventListener(RESEARCH_REVISE_SELECTION_EVENT, (event) => {
+		if (!lastFinishedReportTurn()) return;
+		const detail = (event as CustomEvent<ResearchReviseSelectionDetail>).detail;
+		if (!detail?.range) return;
+		const scope = scopeFromDomRange(detail.range, detail.text);
 		if (!scope) return;
 		hideSelectionRevise();
 		applyRevisePin(scope);

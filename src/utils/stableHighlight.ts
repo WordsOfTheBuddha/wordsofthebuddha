@@ -110,7 +110,7 @@ const BLOCK_SELECTOR = BLOCK_TAGS.join(",");
 const OPAQUE_SELECTOR =
 	"svg, .mermaid, script, style, noscript, textarea, input, select, .collapse-toggle";
 const EXCLUDED_BLOCK_SELECTOR =
-	".highlight-menu, .note-card, .tm-popover-overlay, .bottom-popover, .popover-content";
+	".highlight-menu, .note-card, .tm-popover-overlay, .bottom-popover, .popover-content, .ai-change-removed";
 const MARK_SELECTOR = "mark[data-hl], mark[data-note]";
 const CONTEXT_CHARS = 32;
 
@@ -176,6 +176,7 @@ function keyedBlockId(el: HTMLElement): string | null {
  * surface. Split panels count as the main article: they are clones of it.
  */
 function surfaceId(el: HTMLElement, root: HTMLElement): string {
+	if (el.closest(".ai-answer-body")) return "report";
 	if (el.closest("#panel1, #panel2")) return "main";
 	if (el.closest(".ref-pali-only-view")) return "refpli";
 	if (el.closest(".interleaved-article")) return "main";

@@ -5,6 +5,17 @@ export function isSelectionValid(selection: Selection | null): boolean {
     return selection.getRangeAt(0).toString().trim().length > 0;
 }
 
+function lastUsableRect(rects: DOMRectList | ArrayLike<DOMRect>): DOMRect | null {
+    let fallback: DOMRect | null = null;
+    for (let i = rects.length - 1; i >= 0; i--) {
+        const rect = rects[i];
+        if (!rect || rect.height <= 0) continue;
+        if (rect.width > 0) return rect;
+        if (!fallback) fallback = rect;
+    }
+    return fallback;
+}
+
 /** Place the menu at the selection's end point. Returns false when there is nowhere to put it. */
 export function updateMenuPosition(
     range: Range,
@@ -17,21 +28,19 @@ export function updateMenuPosition(
     endRange.setStart(range.endContainer, range.endOffset);
     endRange.collapse(true);
 
-    const endRects = endRange.getClientRects();
-    let finalRect: DOMRect | null = endRects.length > 0
-        ? endRects[endRects.length - 1]
-        : null;
+    let finalRect: DOMRect | null = lastUsableRect(endRange.getClientRects());
 
-    // If the collapsed endpoint range didn't produce rects (browser inconsistency),
-    // fall back to the last rect of the selection's getClientRects() — this gives
-    // the last line of selected text, which is where the endpoint visually sits.
-    // Avoid getBoundingClientRect() here as it returns the bounding box of the
-    // entire selection, which misplaces the menu for multi-line selections.
+    // If the collapsed endpoint range didn't produce a visible rect (common at
+    // inline/block boundaries or triple-clicks), fall back to the last usable
+    // line box of the selection's getClientRects() so the menu still sits at
+    // the selection endpoint rather than disappearing.
     if (!finalRect) {
-        const selectionRects = range.getClientRects();
-        if (selectionRects.length > 0) {
-            finalRect = selectionRects[selectionRects.length - 1];
-        }
+        finalRect = lastUsableRect(range.getClientRects());
+    }
+
+    if (!finalRect) {
+        const box = range.getBoundingClientRect();
+        if (box && box.height > 0) finalRect = box;
     }
 
     if (!finalRect || finalRect.height <= 0) return false;

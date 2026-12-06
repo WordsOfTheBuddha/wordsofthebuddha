@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { JSDOM } from "jsdom";
 import { createCombinedMarkdown, formatBlock, parsePaliOnly } from "./contentParser";
-import { highlightSlugFromUrl, legacyHighlightSlugs } from "./highlightSlug";
+import {
+	canonicalHighlightSlug,
+	highlightHeadingParts,
+	highlightSlugFromUrl,
+	isResearchHighlightSlug,
+	legacyHighlightSlugs,
+	normalizeHighlightSlug,
+} from "./highlightSlug";
 import {
 	addPieces,
 	anchorsFromPieces,
@@ -99,6 +106,56 @@ describe("highlight slugs", () => {
 	it("keys by pathname and lists the old per-view keys", () => {
 		assert.equal(highlightSlugFromUrl("https://x.test/sn47.10?pli=true&layout=split"), "/sn47.10");
 		assert.ok(legacyHighlightSlugs("/sn47.10").includes("/sn47.10?pli=true&layout=interleaved"));
+		assert.equal(normalizeHighlightSlug("/"), "/home");
+		assert.equal(normalizeHighlightSlug("/sn47.10"), "/sn47.10");
+	});
+
+	it("keys research reports distinctly and produces single-segment Firestore doc ids", () => {
+		const shared = highlightSlugFromUrl("https://x.test/research/five-aggregates?version=2");
+		assert.equal(shared, "/research/five-aggregates");
+		assert.equal(isResearchHighlightSlug(shared), true);
+		assert.equal(normalizeHighlightSlug(shared), "research__five-aggregates");
+		assert.equal(normalizeHighlightSlug(shared).includes("/"), false);
+		assert.deepEqual(legacyHighlightSlugs(shared), []);
+
+		const job = highlightSlugFromUrl("https://x.test/search?mode=research&research=job_abc123&extra=1");
+		assert.equal(job, "/search?mode=research&research=job_abc123");
+		assert.equal(isResearchHighlightSlug(job), true);
+		assert.equal(canonicalHighlightSlug("/search?mode=research&research=job_abc123"), job);
+		assert.equal(normalizeHighlightSlug(job).replace(/^\/+/, "").includes("/"), false);
+		assert.deepEqual(legacyHighlightSlugs(job), []);
+
+		const sample = highlightSlugFromUrl("https://x.test/search?mode=research&sample=jhana-factors");
+		assert.equal(sample, "/search?mode=research&sample=jhana-factors");
+		assert.equal(isResearchHighlightSlug(sample), true);
+		assert.deepEqual(legacyHighlightSlugs(sample), []);
+
+		assert.equal(highlightSlugFromUrl("https://x.test/search?q=mindfulness"), "/search");
+		assert.equal(isResearchHighlightSlug("/search"), false);
+	});
+
+	it("formats Review Room headings for research reports and discourses", () => {
+		const researchHeading = highlightHeadingParts(
+			"/search?mode=research&research=job_1",
+			"Right Effort in the Nikāyas",
+			(id) => id.toUpperCase(),
+		);
+		assert.deepEqual(researchHeading, {
+			prefix: "Research",
+			title: "Right Effort in the Nikāyas",
+			isResearch: true,
+		});
+
+		const discourseHeading = highlightHeadingParts(
+			"/mn10",
+			"Satipaṭṭhānasutta",
+			(id) => id.toUpperCase(),
+		);
+		assert.deepEqual(discourseHeading, {
+			prefix: "MN10",
+			title: "Satipaṭṭhānasutta",
+			isResearch: false,
+		});
 	});
 });
 
@@ -358,5 +415,72 @@ describe("notes", () => {
 		);
 		assert.ok(root().querySelector('[data-hl-block="pli:1"] mark[data-note]'));
 		assert.ok(root().querySelector('[data-hl-block="en:1"] mark[data-note]'));
+	});
+});
+
+describe("research report highlighting and notes", () => {
+	const reportHtml = () => `
+		<div class="ai-answer ai-report">
+			<div class="ai-answer-body">
+				<h2 data-report-heading="Overview">Overview<button class="ai-heading-revise" type="button">Revise</button></h2>
+				<p data-paragraph-number="1"><span class="paragraph-num" aria-hidden="true">¶ 1</span>Mindfulness of breathing develops the four establishments of mindfulness.</p>
+				<details class="ai-change-removed"><summary>Removed in this version</summary><div class="ai-change-removed-body"><p>Old removed paragraph.</p></div></details>
+				<p data-paragraph-number="2"><span class="paragraph-num" aria-hidden="true">¶ 2</span>Those four establishments fulfill the seven factors of awakening.</p>
+			</div>
+		</div>
+	`;
+
+	it("indexes report prose under the report surface and skips removed diff ghosts and chrome", () => {
+		installDom(reportHtml());
+		const body = root().querySelector<HTMLElement>(".ai-answer-body")!;
+		const index = buildBlockIndex(body);
+		assert.ok(index.canonical.every((ref) => ref.key.startsWith("u:report:en:")));
+		assert.equal(
+			index.canonical.some((ref) => ref.el.textContent?.includes("Old removed paragraph")),
+			false,
+		);
+
+		const p1 = body.querySelectorAll("p")[0]!;
+		const range = textRange(p1, "four establishments of mindfulness");
+		const spans = addPieces(
+			[],
+			piecesFromRange(range, body, allRendered, index),
+			"yellow",
+			index,
+		);
+		paintHighlights(body, spans);
+		assert.deepEqual(markedText(body), ["four establishments of mindfulness"]);
+	});
+
+	it("re-anchors report highlights and notes after a revision inserts a new paragraph", () => {
+		installDom(reportHtml());
+		const body = root().querySelector<HTMLElement>(".ai-answer-body")!;
+		const p2 = body.querySelector('p[data-paragraph-number="2"]')!;
+		const range = textRange(p2, "seven factors of awakening");
+		const index = buildBlockIndex(body);
+		const pieces = piecesFromRange(range, body, allRendered, index);
+		const spans = addPieces([], pieces, "green", index);
+		const note = {
+			id: "note-report01",
+			text: "Key progression in MN 118",
+			spans: anchorsFromPieces(pieces, index),
+		};
+
+		// Simulate a revised report inserting a new leading paragraph.
+		installDom(`
+			<div class="ai-answer ai-report">
+				<div class="ai-answer-body">
+					<h2 data-report-heading="Overview">Overview</h2>
+					<p data-paragraph-number="1"><span class="paragraph-num" aria-hidden="true">¶ 1</span>A newly added introductory paragraph.</p>
+					<p data-paragraph-number="2"><span class="paragraph-num" aria-hidden="true">¶ 2</span>Mindfulness of breathing develops the four establishments of mindfulness.</p>
+					<p data-paragraph-number="3"><span class="paragraph-num" aria-hidden="true">¶ 3</span>Those four establishments fulfill the seven factors of awakening.</p>
+				</div>
+			</div>
+		`);
+		const revisedBody = root().querySelector<HTMLElement>(".ai-answer-body")!;
+		paintHighlights(revisedBody, spans);
+		paintNotes(revisedBody, [note], allRendered);
+		assert.deepEqual(markedText(revisedBody), ["seven factors of awakening"]);
+		assert.ok(revisedBody.querySelector('.note-cue[data-note="note-report01"]'));
 	});
 });

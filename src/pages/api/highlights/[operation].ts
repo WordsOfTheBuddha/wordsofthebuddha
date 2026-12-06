@@ -5,7 +5,10 @@ import {
 	deleteHighlightDocs,
 	loadHighlightDocs,
 } from "../../../service/highlightStore";
-import { normalizeHighlightSlug } from "../../../utils/highlightSlug";
+import {
+	canonicalHighlightSlug,
+	normalizeHighlightSlug,
+} from "../../../utils/highlightSlug";
 import { sanitizeDiscourseNotes } from "../../../utils/stableHighlight";
 
 export const prerender = false;
@@ -25,9 +28,9 @@ function generateOpId(): string {
 	return `op-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 }
 
-/** Highlights are stored per pathname; drop any view params an old client sends. */
+/** Highlights are stored per canonical slug (pathname for pages, report key for Research). */
 function pathSlug(slug: string): string {
-	return slug.split("?")[0] || "/";
+	return canonicalHighlightSlug(slug);
 }
 
 export const GET: APIRoute = async ({ request, cookies }) => {

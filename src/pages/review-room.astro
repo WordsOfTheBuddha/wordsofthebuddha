@@ -14,6 +14,7 @@ import BeakerIcon from "../assets/beaker.svg?raw";
 import OverviewIcon from "../assets/unified-view.svg?raw";
 import ChevronDown from "../assets/chevron-down.svg?raw";
 import type { Highlight } from "../types/notes";
+import { highlightHeadingParts } from "../utils/highlightSlug";
 import { transformId } from "../utils/transformId";
 import { verifyUser } from "../middleware/auth";
 import { loadUserAskHistory } from "../utils/aiAskHistoryServer";
@@ -1346,7 +1347,13 @@ const highlightPages = validHighlights.filter(
 									<p>No highlights found.</p>
 								</div>
 							) : (
-								highlightPages.map((highlight: Highlight) => (
+								highlightPages.map((highlight: Highlight) => {
+									const heading = highlightHeadingParts(
+										highlight.slug,
+										highlight.title,
+										transformId,
+									);
+									return (
 									<div class="highlight-page">
 										<div class="flex items-start">
 											<div class="min-w-0 pr-4">
@@ -1355,17 +1362,19 @@ const highlightPages = validHighlights.filter(
 														href={highlight.slug}
 														class="text-gray-500 hover:text-link-color"
 													>
-														{transformId(
-															highlight.slug
-																?.replace(
-																	/^\//,
-																	""
-																)
-																.split(
-																	"?"
-																)[0] || ""
-														)}{" "}
-														{highlight.title}
+														{heading.isResearch ? (
+															<>
+																<span class="highlight-kind-badge">
+																	{heading.prefix}
+																</span>{" "}
+																{heading.title}
+															</>
+														) : (
+															<>
+																{heading.prefix}{" "}
+																{heading.title}
+															</>
+														)}
 													</a>
 												</h2>
 												{highlight.description && (
@@ -1394,7 +1403,8 @@ const highlightPages = validHighlights.filter(
 											{highlight.formattedDate}
 										</p>
 									</div>
-								))
+									);
+								})
 							)
 						}
 						</div>
@@ -1405,7 +1415,13 @@ const highlightPages = validHighlights.filter(
 									<p>No notes yet.</p>
 								</div>
 							) : (
-								notePages.map((highlight) => (
+								notePages.map((highlight) => {
+									const heading = highlightHeadingParts(
+										highlight.slug,
+										highlight.title,
+										transformId,
+									);
+									return (
 										<div class="highlight-page note-page">
 											<div class="min-w-0 pr-4">
 												<h2 class="text-base sm:text-lg font-semibold mb-2">
@@ -1413,12 +1429,19 @@ const highlightPages = validHighlights.filter(
 														href={highlight.slug}
 														class="text-gray-500 hover:text-link-color"
 													>
-														{transformId(
-															highlight.slug
-																?.replace(/^\//, "")
-																.split("?")[0] || "",
-														)}{" "}
-														{highlight.title}
+														{heading.isResearch ? (
+															<>
+																<span class="highlight-kind-badge">
+																	{heading.prefix}
+																</span>{" "}
+																{heading.title}
+															</>
+														) : (
+															<>
+																{heading.prefix}{" "}
+																{heading.title}
+															</>
+														)}
 													</a>
 												</h2>
 											</div>
@@ -1468,7 +1491,8 @@ const highlightPages = validHighlights.filter(
 												},
 											)}
 										</div>
-									))
+									);
+								})
 							)
 						}
 						</div>

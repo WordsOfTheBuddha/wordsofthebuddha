@@ -3,6 +3,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { app } from "../../../service/firebase/server";
 import { formatDate } from "../../../components/PostCard.astro";
 import type { Highlight } from "../../../types/notes";
+import { isResearchHighlightSlug } from "../../../utils/highlightSlug";
 import { sanitizeDiscourseNotes } from "../../../utils/stableHighlight";
 import { verifyUser } from "../../../middleware/auth";
 
@@ -63,10 +64,14 @@ export const GET: APIRoute = async ({ cookies }) => {
 			const data = doc.data() as Highlight;
 			const updatedDate = data.updatedAt.toDate();
 
-			if (data.slug === "/" || data.slug === "/?pli=true") {
+			if (data.slug === "/" || data.slug === "/?pli=true" || data.slug === "/search") {
 				return null;
 			}
-			if (data.slug?.includes("?") && currentPaths.has(data.slug.split("?")[0])) {
+			if (
+				!isResearchHighlightSlug(data.slug) &&
+				data.slug?.includes("?") &&
+				currentPaths.has(data.slug.split("?")[0])
+			) {
 				return null;
 			}
 

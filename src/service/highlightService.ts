@@ -9,11 +9,13 @@
 import type { HighlightSegment } from "../types/notes";
 import { highlightSlugFromUrl } from "../utils/highlightSlug";
 import type { StoredHighlightDoc } from "../utils/pageUserStateClient";
+import { activeReportAnswerBody } from "../utils/researchHighlightBridge";
 import {
 	addPieces,
 	anchorsFromPieces,
 	buildBlockIndex,
 	buildHighlightDocument,
+	clearHighlightMarks,
 	erasePieces,
 	overlappingNote,
 	paintHighlights,
@@ -33,8 +35,65 @@ let notes: DiscourseNote[] = [];
 let storedSegments: Record<string, HighlightSegment> = {};
 let persistChain: Promise<void> = Promise.resolve();
 
+/** Dynamic context for SPA surfaces like Research reports on `/search`. */
+let activeSlugOverride: string | null = null;
+let activeMetaOverride: { title: string; description: string } | null = null;
+let activeScopeOverride: HTMLElement | null = null;
+let loadGeneration = 0;
+
 function getRoot(): HTMLElement | null {
 	return document.getElementById("highlight-root");
+}
+
+function getScope(): HTMLElement | null {
+	if (activeScopeOverride && activeScopeOverride.isConnected) {
+		return activeScopeOverride;
+	}
+	const root = getRoot();
+	if (!root) return null;
+	if (root.dataset.highlightScope === "report") {
+		return activeReportAnswerBody(root);
+	}
+	return root;
+}
+
+export function getActiveHighlightSlug(): string {
+	return activeSlugOverride ?? highlightSlugFromUrl(window.location.href);
+}
+
+/**
+ * Update the active highlight target (used by Research reports when rendering
+ * or switching between reports in place). Returns true when the slug changed.
+ */
+export function setHighlightContext(ctx: {
+	slug: string | null;
+	title?: string;
+	description?: string;
+	scope?: HTMLElement | null;
+}): boolean {
+	const prev = activeSlugOverride;
+	activeSlugOverride = ctx.slug;
+	activeMetaOverride =
+		ctx.slug !== null
+			? {
+					title: ctx.title || "",
+					description: ctx.description || "",
+				}
+			: null;
+	activeScopeOverride = ctx.scope ?? null;
+	const changed = prev !== ctx.slug;
+	if (changed) loadGeneration += 1;
+	return changed;
+}
+
+/** Reset in-memory highlights & remove DOM marks without deleting saved data. */
+export function clearHighlightState(): void {
+	loadGeneration += 1;
+	spans = [];
+	notes = [];
+	storedSegments = {};
+	const scope = getScope() ?? getRoot();
+	if (scope) clearHighlightMarks(scope);
 }
 
 export function getHighlightSpans(): HighlightSpan[] {
@@ -49,8 +108,8 @@ export function restoreHighlights(state: {
 	highlights: StoredHighlightDoc | null;
 	legacyHighlights?: StoredHighlightDoc[];
 }): void {
-	const root = getRoot();
-	if (!root) return;
+	const scope = getScope();
+	if (!scope) return;
 
 	const doc = parseHighlightDocument(state.highlights?.highlightDocument);
 	let migrated = false;
@@ -68,7 +127,7 @@ export function restoreHighlights(state: {
 		for (const source of sources) {
 			recovered = spansFromLegacySegments(
 				source.highlightSegments,
-				root,
+				scope,
 				recovered,
 			);
 		}
@@ -83,17 +142,17 @@ export function restoreHighlights(state: {
 }
 
 export function repaintHighlights(): void {
-	const root = getRoot();
-	if (!root) return;
-	spans = paintHighlights(root, spans);
-	notes = paintNotes(root, notes);
+	const scope = getScope();
+	if (!scope) return;
+	spans = paintHighlights(scope, spans);
+	notes = paintNotes(scope, notes);
 }
 
 export function highlightRange(range: Range, color: HighlightColor): boolean {
-	const root = getRoot();
-	if (!root) return false;
-	const index = buildBlockIndex(root);
-	const pieces = piecesFromRange(range, root, undefined, index);
+	const scope = getScope();
+	if (!scope) return false;
+	const index = buildBlockIndex(scope);
+	const pieces = piecesFromRange(range, scope, undefined, index);
 	if (pieces.length === 0) return false;
 	spans = addPieces(spans, pieces, color, index);
 	repaintHighlights();
@@ -102,10 +161,10 @@ export function highlightRange(range: Range, color: HighlightColor): boolean {
 }
 
 export function eraseRange(range: Range): boolean {
-	const root = getRoot();
-	if (!root) return false;
-	const index = buildBlockIndex(root);
-	const pieces = piecesFromRange(range, root, undefined, index);
+	const scope = getScope();
+	if (!scope) return false;
+	const index = buildBlockIndex(scope);
+	const pieces = piecesFromRange(range, scope, undefined, index);
 	if (!piecesOverlapSpans(spans, pieces)) return false;
 	spans = erasePieces(spans, pieces, index);
 	repaintHighlights();
@@ -114,17 +173,17 @@ export function eraseRange(range: Range): boolean {
 }
 
 export function noteForRange(range: Range): DiscourseNote | null {
-	const root = getRoot();
-	if (!root || notes.length === 0) return null;
-	return overlappingNote(notes, piecesFromRange(range, root));
+	const scope = getScope();
+	if (!scope || notes.length === 0) return null;
+	return overlappingNote(notes, piecesFromRange(range, scope));
 }
 
 export function saveNote(range: Range, text: string): DiscourseNote | null {
-	const root = getRoot();
+	const scope = getScope();
 	const body = text.replace(/\u0000/g, "").trim();
-	if (!root || !body) return null;
-	const index = buildBlockIndex(root);
-	const pieces = piecesFromRange(range, root, undefined, index);
+	if (!scope || !body) return null;
+	const index = buildBlockIndex(scope);
+	const pieces = piecesFromRange(range, scope, undefined, index);
 	if (pieces.length === 0 || overlappingNote(notes, pieces)) return null;
 	const spansForNote = anchorsFromPieces(pieces, index);
 	if (spansForNote.length === 0) return null;
@@ -156,9 +215,9 @@ export function deleteNote(id: string): boolean {
 }
 
 export function rangeHasHighlight(range: Range): boolean {
-	const root = getRoot();
-	if (!root || spans.length === 0) return false;
-	return piecesOverlapSpans(spans, piecesFromRange(range, root));
+	const scope = getScope();
+	if (!scope || spans.length === 0) return false;
+	return piecesOverlapSpans(spans, piecesFromRange(range, scope));
 }
 
 function segmentId(key: string): string {
@@ -172,7 +231,7 @@ function keyOrder(key: string): number | null {
 	return Number(m[2]) * 1000 + (m[1] === "pli" ? 0 : 500);
 }
 
-function buildReviewSegments(root: HTMLElement): Record<string, HighlightSegment> {
+function buildReviewSegments(scope: HTMLElement): Record<string, HighlightSegment> {
 	const keys = new Set(spans.map((s) => s.block));
 	for (const note of notes) {
 		for (const span of note.spans) keys.add(span.block);
@@ -180,7 +239,7 @@ function buildReviewSegments(root: HTMLElement): Record<string, HighlightSegment
 	const out: Record<string, HighlightSegment> = {};
 	let base = 0;
 	let bump = 0;
-	for (const ref of buildBlockIndex(root).canonical) {
+	for (const ref of buildBlockIndex(scope).canonical) {
 		const keyed = keyOrder(ref.key);
 		if (keyed !== null) {
 			base = keyed;
@@ -190,7 +249,9 @@ function buildReviewSegments(root: HTMLElement): Record<string, HighlightSegment
 		}
 		if (!keys.has(ref.key)) continue;
 		const snapshot = ref.el.cloneNode(true) as HTMLElement;
-		snapshot.querySelectorAll(".note-cue").forEach((cue) => cue.remove());
+		snapshot
+			.querySelectorAll(".note-cue, .paragraph-num")
+			.forEach((node) => node.remove());
 		out[segmentId(ref.key)] = {
 			containerHTML: snapshot.outerHTML,
 			highlightText: spans
@@ -209,39 +270,67 @@ function buildReviewSegments(root: HTMLElement): Record<string, HighlightSegment
 	return out;
 }
 
-function persist(): void {
-	persistChain = persistChain.then(writeHighlights).catch((error) => {
-		console.error("[highlight] Error persisting highlights:", error);
-	});
+interface PendingHighlightWrite {
+	slug: string;
+	empty: boolean;
+	title: string;
+	description: string;
+	highlightDocument: ReturnType<typeof buildHighlightDocument>;
+	highlightSegments: Record<string, HighlightSegment>;
 }
 
-async function writeHighlights(): Promise<void> {
+function captureWritePayload(): PendingHighlightWrite | null {
 	const root = getRoot();
-	if (!root) return;
-	const slug = highlightSlugFromUrl(window.location.href);
+	const scope = getScope();
+	if (!root || !scope) return null;
+	const slug = getActiveHighlightSlug();
+	if (!slug || slug === "/search") return null;
 
-	if (spans.length === 0 && notes.length === 0) {
-		storedSegments = {};
+	const empty = spans.length === 0 && notes.length === 0;
+	const highlightSegments = empty ? {} : buildReviewSegments(scope);
+	storedSegments = highlightSegments;
+
+	return {
+		slug,
+		empty,
+		title: activeMetaOverride?.title || root.dataset.title || "",
+		description:
+			activeMetaOverride?.description || root.dataset.description || "",
+		highlightDocument: buildHighlightDocument([...spans], [...notes]),
+		highlightSegments,
+	};
+}
+
+function persist(): void {
+	const payload = captureWritePayload();
+	if (!payload) return;
+	persistChain = persistChain
+		.then(() => writeHighlights(payload))
+		.catch((error) => {
+			console.error("[highlight] Error persisting highlights:", error);
+		});
+}
+
+async function writeHighlights(payload: PendingHighlightWrite): Promise<void> {
+	if (payload.empty) {
 		await fetch("/api/highlights/delete", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ slug }),
+			body: JSON.stringify({ slug: payload.slug }),
 		});
 		return;
 	}
 
-	const highlightSegments = buildReviewSegments(root);
-	storedSegments = highlightSegments;
 	const response = await fetch("/api/highlights/add", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({
-			slug,
+			slug: payload.slug,
 			highlights: {
-				title: root.dataset.title || "",
-				description: root.dataset.description || "",
-				highlightDocument: buildHighlightDocument(spans, notes),
-				highlightSegments,
+				title: payload.title,
+				description: payload.description,
+				highlightDocument: payload.highlightDocument,
+				highlightSegments: payload.highlightSegments,
 			},
 		}),
 	});
@@ -249,13 +338,18 @@ async function writeHighlights(): Promise<void> {
 	if (data.error) console.error("[highlight] Server reported error:", data.error);
 }
 
-/** Fallback when the shared page-state request failed. */
-export async function fetchAndRestoreHighlights(): Promise<void> {
-	const slug = highlightSlugFromUrl(window.location.href);
+/** Fetch highlights for `slugOverride` (or the current page/report) and paint them. */
+export async function fetchAndRestoreHighlights(
+	slugOverride?: string,
+): Promise<void> {
+	const slug = slugOverride ?? getActiveHighlightSlug();
+	if (!slug || slug === "/search") return;
+	const gen = ++loadGeneration;
 	const response = await fetch(
 		`/api/highlights/get?slug=${encodeURIComponent(slug)}`,
 	);
 	const data = await response.json();
+	if (gen !== loadGeneration) return;
 	if (data.error) return;
 	restoreHighlights({
 		highlights: data.highlights ?? null,

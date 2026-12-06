@@ -54,6 +54,7 @@ const canonicalPath = askSharePath(share.slug, {
 	canonicalPath={canonicalPath}
 	showAuth={true}
 	showSearch={false}
+	highlightScope={share.research ? "report" : "page"}
 >
 	<AskShareView share={share} />
 </Layout>

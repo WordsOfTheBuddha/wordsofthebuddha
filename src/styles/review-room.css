@@ -1120,6 +1120,22 @@
 	max-height: 300px;
 }
 
+#dashboard-container .highlight-content .paragraph-num {
+	display: none;
+}
+
+#dashboard-container .highlight-kind-badge {
+	display: inline-block;
+	margin-right: 0.25rem;
+	padding: 0.1rem 0.45rem;
+	border-radius: 999px;
+	font-size: 0.72rem;
+	font-weight: 600;
+	vertical-align: 0.1em;
+	background: color-mix(in srgb, var(--link-color) 14%, transparent);
+	color: var(--link-color);
+}
+
 #dashboard-container .highlight-page a {
 	color: var(--link-color);
 	text-decoration: none;

@@ -45,16 +45,17 @@ const HIGHLIGHT_BLACKLIST = [
 	"/design-system",
 ];
 
+const { title, description, highlightScope = "page" } = Astro.props;
+const isReportScope = highlightScope === "report";
 const isHome = currentPath === "/" || currentPath === "";
 const isHighlightingDisabled =
-	isHome ||
-	HIGHLIGHT_BLACKLIST.some((path) => currentPath.startsWith(path));
+	!isReportScope &&
+	(isHome ||
+		HIGHLIGHT_BLACKLIST.some((path) => currentPath.startsWith(path)));
 
 // Never verify the session while rendering HTML. That was a Firebase
 // revocation round-trip on SSR discourse TTFB. Client hydration sets this.
 const isAuthenticated = false;
-
-const { title, description } = Astro.props;
 ---
 
 <div
@@ -67,6 +68,7 @@ const { title, description } = Astro.props;
 	data-title={title}
 	data-description={description}
 	data-highlight-disabled={isHighlightingDisabled}
+	data-highlight-scope={highlightScope}
 >
 	<slot />
 
@@ -108,6 +110,26 @@ const { title, description } = Astro.props;
 							<path d="M4.5 3.75h15A2.25 2.25 0 0 1 21.75 6v9a2.25 2.25 0 0 1-2.25 2.25H10.3l-4.4 3.52a.75.75 0 0 1-1.22-.59v-2.93h-.18A2.25 2.25 0 0 1 2.25 15V6A2.25 2.25 0 0 1 4.5 3.75z" />
 						</svg>
 					</button>
+					{
+						isReportScope && (
+							<>
+								<span
+									id="highlight-revise-sep"
+									class="highlight-menu-sep"
+									style="display: none;"
+									aria-hidden="true"
+								/>
+								<button
+									id="highlight-revise"
+									class="revise-btn"
+									type="button"
+									style="display: none;"
+								>
+									Revise
+								</button>
+							</>
+						)
+					}
 				</div>
 			</div>
 			<div id="note-card" class="note-card" hidden>
@@ -134,7 +156,20 @@ const { title, description } = Astro.props;
 </div>
 
 <script>
-	import { loadPageUserState } from "../utils/pageUserStateClient";
+	import {
+		loadPageUserState,
+		type PageUserState,
+	} from "../utils/pageUserStateClient";
+	import { highlightSlugFromUrl } from "../utils/highlightSlug";
+	import { selectionQualifiesForRevise } from "../utils/aiAskResearchRevise";
+	import {
+		activeReportAnswerBody,
+		dispatchResearchReviseSelection,
+		getResearchReportHighlightContext,
+		RESEARCH_HIGHLIGHT_CONTEXT_EVENT,
+		selectionWithinReportBody,
+		type ResearchReportHighlightContext,
+	} from "../utils/researchHighlightBridge";
 	import type { HighlightColor } from "../utils/stableHighlight";
 
 	declare global {
@@ -149,6 +184,13 @@ const { title, description } = Astro.props;
 	let outsideClickListener: ((e: MouseEvent) => void) | null = null;
 	let restoreStarted = false;
 	let repaintTimer: ReturnType<typeof setTimeout> | null = null;
+	let isReportScope = false;
+	let reportContext: ResearchReportHighlightContext | null = null;
+	let initialPageState: PageUserState | null = null;
+	let initialPageStateSlug: string | null = null;
+	let loadedReportSlug: string | null = null;
+	let authHydrating = false;
+	let selectionSettleTimer: ReturnType<typeof setTimeout> | null = null;
 
 	// Tapping a swatch can collapse the selection (mobile), so keep a copy.
 	let savedRange: Range | null = null;
@@ -219,21 +261,81 @@ const { title, description } = Astro.props;
 		}, 50);
 	}
 
+	function applyReportContext(ctx: ResearchReportHighlightContext | null): void {
+		reportContext = ctx;
+		if (!isReportScope || !rootElement || !highlightService) return;
+
+		if (!ctx || !ctx.slug) {
+			highlightService.setHighlightContext({ slug: null });
+			highlightService.clearHighlightState();
+			loadedReportSlug = null;
+			closeNoteCard();
+			if (menu) menu.style.display = "none";
+			return;
+		}
+
+		rootElement.dataset.title = ctx.title;
+		rootElement.dataset.description = ctx.description;
+		const scope = activeReportAnswerBody(rootElement);
+		const slugChanged = highlightService.setHighlightContext({
+			slug: ctx.slug,
+			title: ctx.title,
+			description: ctx.description,
+			scope,
+		});
+
+		if (rootElement.dataset.authenticated !== "true") {
+			void hydrateAuth();
+			return;
+		}
+		if (!scope) return;
+
+		if (slugChanged || loadedReportSlug !== ctx.slug) {
+			closeNoteCard();
+			loadedReportSlug = ctx.slug;
+			if (initialPageState && initialPageStateSlug === ctx.slug) {
+				highlightService.restoreHighlights(initialPageState);
+				initialPageState = null;
+			} else {
+				highlightService.clearHighlightState();
+				void highlightService.fetchAndRestoreHighlights(ctx.slug);
+			}
+			rootElement.dataset.highlightsLoaded = "true";
+		} else {
+			highlightService.repaintHighlights();
+		}
+	}
+
 	// Hydrate auth state on client (mirrors navbar logic) so prerendered pages can enable highlights
 	async function hydrateAuth() {
+		if (authHydrating) return;
+		authHydrating = true;
 		try {
 			if (!rootElement) return;
 			if (rootElement.dataset.authenticated !== "true") {
 				const data = await loadPageUserState();
 				if (!data?.signedIn) return;
+				initialPageState = data;
 				rootElement.dataset.authenticated = "true";
 				if (data.user?.emailVerified) {
 					rootElement.dataset.emailVerified = "true";
 				}
 			}
-			scheduleRestore();
+			if (isReportScope) {
+				const reviseFloat = document.querySelector<HTMLElement>(
+					"[data-ai-revise-float]",
+				);
+				if (reviseFloat) reviseFloat.hidden = true;
+				applyReportContext(
+					getResearchReportHighlightContext() ?? reportContext,
+				);
+			} else {
+				scheduleRestore();
+			}
 		} catch (e) {
 			/* ignore */
+		} finally {
+			authHydrating = false;
 		}
 	}
 
@@ -258,40 +360,42 @@ const { title, description } = Astro.props;
 			: node.parentElement;
 	}
 
-	function handleSelection(e: MouseEvent | TouchEvent) {
-		if (!menu || !selectionHandler || !rootElement) return;
-		const target = e.target as HTMLElement;
-		if (menu.contains(target) || target.closest?.("#note-card")) return;
+	function showMenuForLiveSelection(target: HTMLElement | null): boolean {
+		if (!menu || !selectionHandler || !rootElement) return false;
+		if (target && (menu.contains(target) || target.closest?.("#note-card"))) {
+			return false;
+		}
 
 		menu.style.display = "none";
 
 		// SEARCH & FIND: Skip highlighting on components like Translation Memory popover
-		if (target.closest?.(".tm-popover-overlay, .bottom-popover")) {
-			return;
+		if (target?.closest?.(".tm-popover-overlay, .bottom-popover")) {
+			return false;
 		}
 
 		const selection = window.getSelection();
-		if (!selectionHandler.isSelectionValid(selection)) return;
+		if (!selectionHandler.isSelectionValid(selection)) return false;
 		const range = selection!.getRangeAt(0);
 
 		const containerEl = elementOf(range.commonAncestorContainer);
 		if (containerEl?.closest(".tm-popover-overlay, .bottom-popover")) {
-			return;
+			return false;
 		}
-		if (!rootElement.contains(range.commonAncestorContainer)) return;
+		if (!rootElement.contains(range.commonAncestorContainer)) return false;
 
-		if (checkPaliContext(target, selection!)) return;
+		if (isReportScope) {
+			if (rootElement.dataset.authenticated !== "true") return false;
+			const liveContext = getResearchReportHighlightContext() ?? reportContext;
+			if (liveContext && liveContext !== reportContext) {
+				applyReportContext(liveContext);
+			}
+			if (!reportContext?.slug) return false;
+			if (!selectionWithinReportBody(range)) return false;
+		}
+
+		if (target && checkPaliContext(target, selection!)) return false;
 
 		const intersectsCollapse = checkCollapseIntersection(range);
-
-		// Visible before positioning: placement reads the menu's width.
-		menu.style.display = "block";
-		if (!selectionHandler.updateMenuPosition(range, menu, rootElement)) {
-			menu.style.display = "none";
-			return;
-		}
-		savedRange = range.cloneRange();
-		closeNoteCard();
 
 		const isAuthenticated = rootElement.dataset.authenticated === "true";
 		if (!isAuthenticated) {
@@ -303,11 +407,44 @@ const { title, description } = Astro.props;
 			if (eraserBtn) eraserBtn.style.display = "none";
 			const noteBtn = document.getElementById("highlight-note");
 			if (noteBtn) noteBtn.style.display = "none";
+			const reviseBtn = document.getElementById("highlight-revise");
+			if (reviseBtn) reviseBtn.style.display = "none";
+			const reviseSep = document.getElementById("highlight-revise-sep");
+			if (reviseSep) reviseSep.style.display = "none";
 		} else {
 			updateHighlightingAvailability(intersectsCollapse, range);
 		}
 
+		// Visible before positioning: placement reads the menu's width.
+		menu.style.display = "block";
+		if (!selectionHandler.updateMenuPosition(range, menu, rootElement)) {
+			menu.style.display = "none";
+			return false;
+		}
+		savedRange = range.cloneRange();
+		closeNoteCard();
+
 		setupOutsideClickListener();
+		return true;
+	}
+
+	function handleSelection(e: MouseEvent | TouchEvent) {
+		if (!menu || !selectionHandler || !rootElement) return;
+		const target = e.target as HTMLElement | null;
+		if (target && (menu.contains(target) || target.closest?.("#note-card"))) {
+			return;
+		}
+		if (selectionSettleTimer) {
+			clearTimeout(selectionSettleTimer);
+			selectionSettleTimer = null;
+		}
+		if (showMenuForLiveSelection(target)) return;
+		// Some browsers finalize double/triple-click or touch-handle selections
+		// on the tick after mouseup/touchend.
+		selectionSettleTimer = setTimeout(() => {
+			selectionSettleTimer = null;
+			showMenuForLiveSelection(target);
+		}, 0);
 	}
 
 	function isWithinCollapseElement(element: Element | null): boolean {
@@ -329,24 +466,39 @@ const { title, description } = Astro.props;
 		intersectsCollapse: boolean,
 		range: Range,
 	): void {
+		const readOnlyReport = isReportScope && Boolean(reportContext?.readOnly);
+		const canMutate = !intersectsCollapse && !readOnlyReport;
+
 		document.querySelectorAll<HTMLElement>(".color-swatch").forEach((swatch) => {
-			swatch.style.display = intersectsCollapse ? "none" : "block";
+			swatch.style.display = canMutate ? "block" : "none";
 		});
 
 		const eraserBtn = document.getElementById("highlight-eraser");
 		if (eraserBtn) {
 			const canErase =
-				!intersectsCollapse &&
-				Boolean(highlightService?.rangeHasHighlight(range));
+				canMutate && Boolean(highlightService?.rangeHasHighlight(range));
 			eraserBtn.style.display = canErase ? "flex" : "none";
 		}
 
 		const noteBtn = document.getElementById("highlight-note");
 		if (noteBtn) {
 			const canNote =
-				!intersectsCollapse &&
-				rootElement?.dataset.emailVerified === "true";
+				canMutate && rootElement?.dataset.emailVerified === "true";
 			noteBtn.style.display = canNote ? "flex" : "none";
+		}
+
+		const reviseBtn = document.getElementById("highlight-revise");
+		const reviseSep = document.getElementById("highlight-revise-sep");
+		if (reviseBtn) {
+			const canRevise =
+				isReportScope &&
+				!intersectsCollapse &&
+				Boolean(reportContext?.canRevise) &&
+				selectionQualifiesForRevise(range.toString());
+			reviseBtn.style.display = canRevise ? "inline-flex" : "none";
+			if (reviseSep) {
+				reviseSep.style.display = canRevise ? "block" : "none";
+			}
 		}
 	}
 
@@ -403,12 +555,24 @@ const { title, description } = Astro.props;
 		finishMenuAction();
 	}
 
+	function handleReviseSelection(): void {
+		const range = actionRange();
+		if (!range) return;
+		const text = range.toString().trim();
+		const kept = range.cloneRange();
+		finishMenuAction();
+		dispatchResearchReviseSelection({ range: kept, text });
+	}
+
 	function noteCard(): HTMLElement | null {
 		return document.getElementById("note-card");
 	}
 
 	function canWriteNotes(): boolean {
-		return rootElement?.dataset.emailVerified === "true";
+		return (
+			rootElement?.dataset.emailVerified === "true" &&
+			!(isReportScope && Boolean(reportContext?.readOnly))
+		);
 	}
 
 	function setActiveNote(id: string | null): void {
@@ -456,7 +620,8 @@ const { title, description } = Astro.props;
 		edge: number;
 		column: Element | null;
 	} {
-		const column = startEl?.closest(".md-content, article") ?? null;
+		const column =
+			startEl?.closest(".md-content, article, .ai-answer-body") ?? null;
 		const block = startEl?.closest(
 			"[data-hl-block], p, li, td, th, blockquote, pre",
 		);
@@ -656,6 +821,26 @@ const { title, description } = Astro.props;
 	function setupEventListeners(): void {
 		document.addEventListener("mouseup", handleSelection);
 		document.addEventListener("touchend", handleSelection);
+		document.addEventListener("keyup", (e) => {
+			if (
+				e.key !== "Shift" &&
+				!e.key.startsWith("Arrow") &&
+				e.key !== "Home" &&
+				e.key !== "End"
+			) {
+				return;
+			}
+			const target = e.target as HTMLElement | null;
+			if (
+				target &&
+				(target.tagName === "INPUT" ||
+					target.tagName === "TEXTAREA" ||
+					target.isContentEditable)
+			) {
+				return;
+			}
+			showMenuForLiveSelection(target);
+		});
 		document.addEventListener("selectionchange", () => {
 			if (!liveRange()) menu.style.display = "none";
 		});
@@ -690,6 +875,18 @@ const { title, description } = Astro.props;
 				handleAddNote();
 			});
 			noteBtn.addEventListener("click", handleAddNote);
+		}
+
+		const reviseBtn = document.getElementById("highlight-revise");
+		if (reviseBtn) {
+			reviseBtn.addEventListener("mousedown", (e) => {
+				e.preventDefault();
+			});
+			reviseBtn.addEventListener("touchend", (e) => {
+				e.preventDefault();
+				handleReviseSelection();
+			});
+			reviseBtn.addEventListener("click", handleReviseSelection);
 		}
 
 		noteCard()?.addEventListener("click", (e) => {
@@ -792,6 +989,8 @@ const { title, description } = Astro.props;
 		rootElement = document.getElementById("highlight-root");
 		menu = document.getElementById("highlight-menu") as HTMLDivElement;
 		if (!rootElement || rootElement.dataset.highlightDisabled === "true") return;
+		isReportScope = rootElement.dataset.highlightScope === "report";
+		initialPageStateSlug = highlightSlugFromUrl(window.location.href);
 		void loadPageUserState();
 
 		try {
@@ -812,6 +1011,18 @@ const { title, description } = Astro.props;
 			document.addEventListener("themeChanged", updateTheme);
 			document.addEventListener("layoutChanged", scheduleRepaint);
 			document.addEventListener("paliModeChanged", scheduleRepaint);
+			if (isReportScope) {
+				document.addEventListener(
+					RESEARCH_HIGHLIGHT_CONTEXT_EVENT,
+					(event) => {
+						const detail = (
+							event as CustomEvent<ResearchReportHighlightContext>
+						).detail;
+						applyReportContext(detail ?? null);
+					},
+				);
+				applyReportContext(getResearchReportHighlightContext());
+			}
 			setupEventListeners();
 			// Auth hydration schedules the restore without blocking interactivity
 			hydrateAuth();
