@@ -1,418 +1,457 @@
 {
-  "chapterNumber": 1,
-  "chapterSlug": "dhp1-20",
-  "paliTitle": "Yamakavagga",
-  "englishTitle": "Pairs",
-  "verseStart": 1,
-  "verseEnd": 20,
-  "sourceCredit": "Text & commentary adapted from Treasury of Truth: Illustrated Dhammapada by Ven. Weragoda Sarada Maha Thero (1993); illustrations by P. Wickramanayaka. Reproduced with acknowledgement for free distribution.",
-  "stories": [
-    {
-      "slug": "dhp1",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 1,
-      "verses": [1],
-      "paliVatthu": "Cakkhupālattheravatthu",
-      "title": "The Story of the Monk Cakkhupāla",
-      "summary": "A blind arahant unintentionally steps on insects while walking in meditation; the Buddha explains why intention shapes kamma and recounts Cakkhupāla's past deed as a physician.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Cakkhupāla, a blind monk.",
-        "On one occasion, Venerable Cakkhupāla came to pay homage to the Buddha at the Jetavana Monastery. One night, while pacing up and down in walking meditation, he accidentally stepped on some insects. In the morning, visiting monks found the dead insects, thought ill of him, and reported the matter to the Buddha.",
-        "The Buddha asked them whether they had seen Cakkhupāla killing the insects. When they answered no, the Buddha said, “Just as you had not seen him killing, so also he had not seen those living insects. Besides, as the monk has already attained arahantship, he could have no intention of killing; therefore he is innocent.”",
-        "When asked why Cakkhupāla was blind even though he was an arahant, the Buddha told this story of the past: In a former existence, Cakkhupāla had been a physician who deliberately blinded a female patient. That woman had promised to become his servant, together with her children, if her eyes were completely cured. Fearing servitude, she lied and told him her eyes were getting worse when in fact they were fully healed. Seeing through her deception, the physician gave her another ointment out of revenge, leaving her completely blind. As a result of that malicious act, he lost his eyesight in many subsequent lives."
-      ],
-      "illustrations": [
-        {
-          "verse": 1,
-          "file": "dhp-001.webp",
-          "thumb": "thumbs/dhp-001.webp",
-          "caption": "Suffering pursues the evil-doer, as the cart-wheel follows the hoof of the draught ox.",
-          "alt": "Illustration for Dhammapada verse 1: The blind monk Cakkhupāla and the ox-cart wheel following the ox's hoof"
-        }
-      ],
-      "persons": []
-    },
-    {
-      "slug": "dhp2",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 2,
-      "verses": [2],
-      "paliVatthu": "Maṭṭhakuṇḍalīvatthu",
-      "title": "The Story of Maṭṭakuṇḍalī",
-      "summary": "Neglected on his deathbed by his miserly father, the young brahmin Maṭṭakuṇḍalī beholds the Buddha with a bright, confident mind and is reborn in the Tāvatiṃsa heaven.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Maṭṭakuṇḍalī, a young brahmin.",
-        "Maṭṭakuṇḍalī's father, Adinnapubbaka, was exceedingly miserly and never gave anything in charity. Even the gold ornaments for his only son he hammered out himself to avoid paying a craftsman. When Maṭṭakuṇḍalī fell seriously ill, his father refused to summon a physician until it was too late. Realizing the boy was dying, he had him carried outside onto the verandah so that visitors coming to see his son would not catch sight of his wealth inside the house.",
-        "Early that morning, surveying the world with his great compassion, the Buddha saw Maṭṭakuṇḍalī lying on the verandah. Entering Sāvatthi for alms with his disciples, the Buddha paused near the door of Adinnapubbaka's house and sent forth a ray of light to draw the youth's gaze. Turning his head, Maṭṭakuṇḍalī beheld the Buddha. Too weak to rise or speak, he could only settle his heart in serene devotion—yet that bright, trusting mind was enough. Passing away with his heart filled with faith in the Buddha, he was reborn in the Tāvatiṃsa celestial realm.",
-        "From heaven, Maṭṭakuṇḍalī saw his father weeping at the cemetery and appeared before him in the likeness of his former self. He told his father of his rebirth in Tāvatiṃsa and urged him to invite the Buddha for a meal. At Adinnapubbaka's home, the question arose whether someone could be reborn in heaven simply through serene mental devotion to the Buddha, without having given alms or observed precepts. The Buddha invited Maṭṭakuṇḍalī to appear in person; arriving in celestial splendor, the youth recounted his rebirth, convincing all who listened of the power of a settled, bright mind."
-      ],
-      "illustrations": [
-        {
-          "verse": 2,
-          "file": "dhp-002.webp",
-          "thumb": "thumbs/dhp-002.webp",
-          "caption": "Happiness follows the doer of good, as a shadow that never departs.",
-          "alt": "Illustration for Dhammapada verse 2: The dying youth Maṭṭakuṇḍalī gazing upon the Buddha with serene faith"
-        }
-      ],
-      "persons": []
-    },
-    {
-      "slug": "dhp3-4",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 3,
-      "verses": [3, 4],
-      "paliVatthu": "Tissattheravatthu",
-      "title": "The Story of Monk Tissa",
-      "summary": "An elderly, obstinate monk quarrels with his fellows and refuses to apologize; the Buddha reveals his past life as the grudge-holding ascetic Devala and teaches how enmity ceases.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha uttered these verses with reference to the monk Tissa.",
-        "Tissa, a cousin of the Buddha who had ordained late in life, put on the airs of a senior elder. He delighted in receiving services from visiting monks while neglecting the duties expected of juniors, and he frequently quarrelled with younger monks. Whenever anyone rebuked him, he would go weeping and complaining to the Buddha.",
-        "On one occasion, Tissa sat in the center of the monastery hall without rising to welcome visiting monks or offering to take their bowls and robes. When they reproved him, he went tearfully to the Buddha, followed closely by the other monks. After questioning him, the Buddha said, “Tissa, you alone are at fault; ask their pardon.” Tissa flatly refused: “I will not ask their pardon, Venerable.”",
-        "When the monks remarked on his obstinacy, the Buddha explained that Tissa had been just as stubborn in a former life. Long ago in Benares, an ascetic named Devala stayed overnight in a potter's hall, and later another ascetic named Nārada joined him with Devala's permission. Before sleeping, Devala lay directly across the doorway. When Nārada went out in the dark, he accidentally stepped on Devala's matted hair and sincerely apologized. Still smarting, Devala reversed his position so his head lay where his feet had been; when Nārada returned carefully trying to pass by his feet, he trod on Devala's neck. Despite Nārada's earnest apologies, Devala cursed him: “May your head split into seven pieces at sunrise!”",
-        "Perceiving that the unjust curse would rebound upon Devala himself, Nārada out of compassion used his meditative power to hold back the sunrise until the king intervened. Even then Devala refused to apologize. So Nārada instructed him to place a lump of clay upon his head and submerge in water just as the sun rose; the sun's rays split the clay into seven pieces while Devala slipped away unharmed. “At that time,” the Buddha concluded, “the king was Ānanda, Devala was Tissa, and Nārada was myself.” He then admonished the monks not to nurse resentment, for hostility subsides only when grievances are let go."
-      ],
-      "illustrations": [
-        {
-          "verse": 3,
-          "file": "dhp-003.webp",
-          "thumb": "thumbs/dhp-003.webp",
-          "caption": "The hatred of those who mull over the wrong done to them keeps on growing.",
-          "alt": "Illustration for Dhammapada verse 3: The quarrelsome monk Tissa nursing resentment"
-        },
-        {
-          "verse": 4,
-          "file": "dhp-004.webp",
-          "thumb": "thumbs/dhp-004.webp",
-          "caption": "Those who do not mull over the harm done to them are appeased.",
-          "alt": "Illustration for Dhammapada verse 4: Letting go of resentment brings peace"
-        }
-      ],
-      "persons": ["tissa", "ananda"]
-    },
-    {
-      "slug": "dhp5",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 4,
-      "verses": [5],
-      "paliVatthu": "Kāḷayakkhinīvatthu",
-      "title": "The Story of Kāliyakkhinī",
-      "summary": "Two rival wives carry a bitter cycle of vengeance across lifetimes until a mother flees with her infant to the Buddha, who heals their ancient feud with kindness.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to a barren wife and a rival wife whose feud stretched across lifetimes.",
-        "Once, a householder's barren wife arranged for her husband to marry a second woman, fearing mistreatment from her family. Yet whenever the second wife became pregnant, jealousy overcame the first wife, and she secretly mixed drugs into her rival's food to cause miscarriages. On her third pregnancy, the second wife kept it hidden, but the first wife discovered it anyway and caused her death in childbirth. Dying in anguish and rage, the second wife vowed vengeance upon the barren wife and her future offspring.",
-        "Across subsequent lifetimes, the two pursued each other in an unbroken chain of retaliation—as a hen and a cat, as a doe and a leopard, and finally as the daughter of a nobleman in Sāvatthi and a fierce female spirit, Kāliyakkhinī. One day, with the spirit in hot pursuit, the noblewoman fled with her baby into the Jetavana Monastery where the Buddha was teaching and laid her child at his feet for protection.",
-        "The Buddha had the spirit summoned inside and gently recounted their long history of mutual harm, showing both women how hatred only breeds further hatred and can cease solely through goodwill and understanding. Moved to remorse, both let go of their enmity. When the Buddha asked the mother to place her child in the spirit's arms, she hesitated out of fear, yet trusted the Buddha and did so. Kāliyakkhinī tenderly kissed and caressed the infant like her own son and returned him safely to his mother—ending their ancient feud forever."
-      ],
-      "illustrations": [
-        {
-          "verse": 5,
-          "file": "dhp-005.webp",
-          "thumb": "thumbs/dhp-005.webp",
-          "caption": "Hatred never conquers hatred. Only non-hatred conquers hatred.",
-          "alt": "Illustration for Dhammapada verse 5: The mother and Kāliyakkhinī reconciled before the Buddha"
-        }
-      ],
-      "persons": []
-    },
-    {
-      "slug": "dhp6",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 5,
-      "verses": [6],
-      "paliVatthu": "Kosambakavatthu",
-      "title": "The Story of the Kosambi Monks",
-      "summary": "After a bitter dispute over a minor monastic rule drives the Buddha to spend the rains alone in the Pārileyyaka forest, the humbled monks of Kosambi reconcile and are reminded of mortality.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha uttered this verse with reference to the quarrelling monks of Kosambi.",
-        "The monks at Kosambi had split into two opposing factions—one supporting a Vinaya specialist and the other a Dhamma teacher—over a minor point of monastic discipline. The dispute grew so heated that even the Buddha's own appeals could not calm them. Seeing that they would not listen, the Buddha departed alone to spend the rains retreat in solitude at the Rakkhita Grove near the Pārileyyaka forest, where a noble elephant named Pārileyya attended upon him.",
-        "When the lay supporters of Kosambi learned why the Buddha had left, they withdrew their offerings and reverence from the quarrelling monks until they mended their schism and asked the Buddha's forgiveness. Stripped of support, the monks spent a miserable rains retreat and finally reconciled with one another.",
-        "At the end of the rains, Venerable Ānanda and a delegation brought word from Anāthapiṇḍika and the laity entreating the Buddha to return. Upon the Buddha's arrival at Jetavana, the Kosambi monks fell at his feet and confessed their fault. Rebuking them gently, the Buddha reminded them that everyone is bound for death—and those who truly comprehend this reality put an end to their disputes."
-      ],
-      "illustrations": [
-        {
-          "verse": 6,
-          "file": "dhp-006.webp",
-          "thumb": "thumbs/dhp-006.webp",
-          "caption": "Some know not that life ends in death. The thought of death stills quarrelling.",
-          "alt": "Illustration for Dhammapada verse 6: The Kosambi monks reconciled before the Buddha"
-        }
-      ],
-      "persons": ["ananda", "anathapindika"]
-    },
-    {
-      "slug": "dhp7-8",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 6,
-      "verses": [7, 8],
-      "paliVatthu": "Mahākāḷattheravatthu",
-      "title": "The Story of Monk Mahākāla",
-      "summary": "Two merchant brothers ordain together: Cūlakāla remains attached to sensual comforts and quickly disrobes when tempted by his wives, while Mahākāla trains in cemetery contemplation and stands unshaken as an arahant.",
-      "story": [
-        "While residing near the town of Setavya, the Buddha uttered these verses with reference to two brothers, Mahākāla and Cūlakāla.",
-        "Mahākāla and his younger brother Cūlakāla were wealthy caravan traders who travelled to Sāvatthi with five hundred carts of goods. One evening, seeing lay followers heading to Jetavana to hear the Dhamma, Mahākāla joined the assembly. Deeply moved by the Buddha's teaching on the perils of sensual desire, he asked to ordain. Cūlakāla ordained as well, though inwardly he planned to return to lay life soon and bring his elder brother back with him.",
-        "Knowing he had ordained late in life, Mahākāla devoted himself wholeheartedly to the duty of contemplation, meditating nightly in a charnel ground. One evening, after observing the body of a young woman who had died suddenly and watching the cremation flames transform her beauty into decay, he gained piercing insight into impermanence and attained arahantship.",
-        "Later, when the Buddha visited Setavya with the Saṅgha, the former wives of both brothers plotted to win their husbands back. When Cūlakāla went ahead to prepare for an alms meal, his wives easily stripped him of his robes and returned him to lay life. The next day, Mahākāla's former wives asked the Buddha to leave Mahākāla behind after the meal to offer blessings, intending to do the same. Some monks worried aloud that Mahākāla might also lose his robes—but when his former wives surrounded him, the arahant Mahākāla rose effortlessly into the air by psychic power and arrived before the Buddha. The Buddha explained to the monks that comparing the unrestrained Cūlakāla with the steadfast Mahākāla was like comparing a frail tree to a solid mountain of rock."
-      ],
-      "illustrations": [
-        {
-          "verse": 7,
-          "file": "dhp-007.webp",
-          "thumb": "thumbs/dhp-007.webp",
-          "caption": "Māra overpowers the sensuous, undisciplined, and indolent, like the wind a weak tree.",
-          "alt": "Illustration for Dhammapada verse 7: A weak tree uprooted by the wind, symbolizing an unrestrained mind"
-        },
-        {
-          "verse": 8,
-          "file": "dhp-008.webp",
-          "thumb": "thumbs/dhp-008.webp",
-          "caption": "Māra does not overpower the steadfast practitioner, just as the wind cannot shake a rocky mountain.",
-          "alt": "Illustration for Dhammapada verse 8: A solid rocky mountain unmoved by the wind, symbolizing Venerable Mahākāla"
-        }
-      ],
-      "persons": []
-    },
-    {
-      "slug": "dhp9-10",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 7,
-      "verses": [9, 10],
-      "paliVatthu": "Devadattavatthu",
-      "title": "The Story of Devadatta",
-      "summary": "When a costly robe is offered to Devadatta instead of Venerable Sāriputta, the Buddha recounts a past life in which Devadatta disguised himself in a stolen yellow robe to hunt elephants.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke these verses with reference to Devadatta.",
-        "On one occasion, the two Chief Disciples, Venerables Sāriputta and Mahāmoggallāna, visited Rājagaha with their retinues. After an inspiring Dhamma talk by Venerable Sāriputta, a generous donor left a magnificent length of cloth worth a hundred thousand pieces to cover any shortfall at an alms-giving, or else to be offered to whichever monk the organizers chose. Because Sāriputta only visited Rājagaha occasionally whereas Devadatta lived there permanently, a slim majority voted to give the cloth to Devadatta. Devadatta had it cut, sewn, and dyed into robes and paraded about wearing it, prompting onlookers to whisper that such a robe befitted Sāriputta rather than Devadatta.",
-        "When the monks reported this, the Buddha remarked that this was not the first time Devadatta had worn robes he did not deserve, and told a story of the past: Long ago in Benares, an elephant-hunter noticed that a herd of forest elephants habitually knelt in reverence before Paccekabuddhas (Silent Buddhas). Stealing a yellow robe left on a riverbank while a Paccekabuddha bathed, the hunter draped it over his head and sat along the elephants' trail with a hidden spear. As each elephant bowed and walked past, he speared the last one in line for its ivory.",
-        "In time, the Bodhisatta was born as the leader of that herd. Noticing his herd dwindling, he suspected the figure in the yellow robe and walked last himself. Staying alert, he dodged the hunter's spear and prepared to seize him—until the hunter threw open the yellow robe. Out of reverence for the sacred emblem of awakened ones, the noble elephant restrained himself and instead rebuked the hunter: “You have put on the robe of those free from defilement while committing a cruel deed unworthy of it.” That hunter, the Buddha revealed, was Devadatta, and the noble elephant leader was himself."
-      ],
-      "illustrations": [
-        {
-          "verse": 9,
-          "file": "dhp-009.webp",
-          "thumb": "thumbs/dhp-009.webp",
-          "caption": "Those who are tainted, unrestrained, and devoid of truthfulness do not deserve the ochre robe.",
-          "alt": "Illustration for Dhammapada verse 9: The elephant-hunter disguised in a stolen yellow robe"
-        },
-        {
-          "verse": 10,
-          "file": "dhp-010.webp",
-          "thumb": "thumbs/dhp-010.webp",
-          "caption": "Those cleansed of impurity, virtuous, restrained, and truthful are truly worthy of the robe.",
-          "alt": "Illustration for Dhammapada verse 10: A virtuous and well-composed monk worthy of the ochre robe"
-        }
-      ],
-      "persons": ["devadatta", "sariputta", "mahamoggallana"]
-    },
-    {
-      "slug": "dhp11-12",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 8,
-      "verses": [11, 12],
-      "paliVatthu": "Sāriputtattheravatthu",
-      "title": "The Story of Monk Sāriputta",
-      "summary": "After Upatissa (Sāriputta) and Kolita (Mahāmoggallāna) discover the Deathless through the Buddha's teaching, their former teacher Sañjaya refuses to follow them out of pride and attachment to status.",
-      "story": [
-        "While residing at Veluvana, the Bamboo Grove Monastery in Rājagaha, the Buddha spoke these verses with reference to Sañjaya, the former teacher of Venerables Sāriputta and Mahāmoggallāna.",
-        "Before meeting the Buddha, Upatissa and Kolita were inseparable childhood friends born to prominent brahmin families near Rājagaha. One day, watching the annual Mountain-top Festival together, a sobering realization struck them both at once: within a hundred years, every single person in that laughing crowd would be gone. Resolved to seek the Deathless, they renounced their wealth and became wandering ascetics under the teacher Sañjaya.",
-        "They quickly mastered everything Sañjaya knew, realized he had nothing deeper to teach, and made a pact that whoever found the Deathless first would immediately tell the other. Soon afterward, Upatissa encountered the serene monk Assaji on alms round in Rājagaha. Hearing a brief stanza from Assaji on the conditioned arising and cessation of phenomena, Upatissa attained stream-entry. He hurried to share the verse with Kolita, who attained stream-entry as well.",
-        "Before going to the Buddha, the two friends invited Sañjaya to come with them. Pride held Sañjaya back: “Having long been a teacher of many, it would be absurd for me to become a pupil again.” When they persisted, Sañjaya asked, “Which are more numerous in this world—the foolish or the wise?” “The foolish are many, the wise are few,” they answered. “Then let the wise go to the wise ascetic Gotama,” Sañjaya replied, “and let the foolish come to foolish me.” Upatissa and Kolita departed with two hundred and fifty of Sañjaya's followers to become the Buddha's two Chief Disciples—and when they told the Buddha of Sañjaya's refusal, he spoke these verses on discerning the essential from the unessential."
-      ],
-      "illustrations": [
-        {
-          "verse": 11,
-          "file": "dhp-011.webp",
-          "thumb": "thumbs/dhp-011.webp",
-          "caption": "Those who mistake the unessential for the essential never arrive at the true essence.",
-          "alt": "Illustration for Dhammapada verse 11: The teacher Sañjaya clinging to status and refusing to seek the truth"
-        },
-        {
-          "verse": 12,
-          "file": "dhp-012.webp",
-          "thumb": "thumbs/dhp-012.webp",
-          "caption": "Knowing the essential as essential and the unessential as unessential, the wise attain the truth.",
-          "alt": "Illustration for Dhammapada verse 12: Upatissa and Kolita going forth to meet the Buddha"
-        }
-      ],
-      "persons": ["sariputta", "mahamoggallana", "assaji"]
-    },
-    {
-      "slug": "dhp13-14",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 9,
-      "verses": [13, 14],
-      "paliVatthu": "Nandattheravatthu",
-      "title": "The Story of Monk Nanda",
-      "summary": "Ordained on his wedding day and longing for his bride Janapadakalyāṇī, the Buddha's half-brother Nanda is skillfully guided from sensual craving to complete liberation.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke these verses with reference to Venerable Nanda, his younger half-brother.",
-        "During the Buddha's first return visit to Kapilavatthu, celebrations were underway for Prince Nanda's royal consecration, house-warming, and marriage to the renowned beauty Janapadakalyāṇī. Entering for alms, the Buddha placed his bowl in Nanda's hands and walked away without taking it back. Out of deep respect, Nanda kept following him all the way to the monastery—even as his bride ran out with half-combed hair calling after him, “Noble sir, please return soon!” At the monastery, when the Buddha asked if he wished to become a monk, Nanda felt too respectful to refuse and was ordained.",
-        "Later at Jetavana, Nanda grew deeply restless and confided to the other monks that he could no longer endure the holy life because he could not stop thinking of Janapadakalyāṇī's parting words. Summoning Nanda, the Buddha took him by his psychic power to the Tāvatiṃsa heaven. Along the way, he pointed out a charred, mutilated she-monkey clinging to a burnt stump in a scorched field; in heaven, he showed him five hundred radiant celestial nymphs attending Sakka. Asked to compare them, Nanda admitted that Janapadakalyāṇī looked next to the nymphs as the burnt monkey looked next to Janapadakalyāṇī. The Buddha promised Nanda those nymphs if he practiced diligently—and Nanda returned eager to meditate.",
-        "Though fellow monks teased him for practicing for heavenly nymphs, Nanda grew ashamed of his shallow motive, withdrew into earnest solitude, and strove ardently until he eradicated all passion and attained arahantship. That night he went to the Buddha and said, “Venerable, I release you from your promise.” “Nanda,” the Buddha smiled, “I already knew your mind was freed.” When the monks marvelled at his transformation, the Buddha compared the untrained and well-cultivated mind to an ill-thatched and a well-thatched roof."
-      ],
-      "illustrations": [
-        {
-          "verse": 13,
-          "file": "dhp-013.webp",
-          "thumb": "thumbs/dhp-013.webp",
-          "caption": "Passion pierces an undeveloped mind just as rain penetrates a poorly roofed house.",
-          "alt": "Illustration for Dhammapada verse 13: Rain pouring through a leaky roof onto an uncultivated mind"
-        },
-        {
-          "verse": 14,
-          "file": "dhp-014.webp",
-          "thumb": "thumbs/dhp-014.webp",
-          "caption": "Passion does not pierce a well-cultivated mind, just as rain cannot penetrate a well-roofed house.",
-          "alt": "Illustration for Dhammapada verse 14: A well-roofed house keeping out the rain, symbolizing Venerable Nanda's freed mind"
-        }
-      ],
-      "persons": ["nanda", "mahapajapati-gotami", "sakka-lord-of-the-gods"]
-    },
-    {
-      "slug": "dhp15",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 10,
-      "verses": [15],
-      "paliVatthu": "Cundasūkarikavatthu",
-      "title": "The Story of Cundasūkarika",
-      "summary": "After fifty-five years of slaughtering pigs near the Bamboo Grove without a single act of kindness, the butcher Cunda suffers harrowing remorse and hallucinations on his deathbed.",
-      "story": [
-        "While residing at the Veluvana Monastery in Rājagaha, the Buddha spoke this verse with reference to Cunda, a pork-butcher.",
-        "Although Cunda lived right next to the Bamboo Grove where the Buddha dwelt, he spent decades slaughtering pigs cruelly and never once offered a handful of flowers, a spoonful of rice, or any deed of merit. Toward the end of his life, madness struck him, and while he was still alive the torments of his past deeds rose vividly before his mind.",
-        "Overcome by agony, Cunda began crawling on hands and knees back and forth through his house, grunting and squealing like a pig. Even when his family restrained him and barred the doors so he would not wander outside, his cries kept seven neighboring households awake for seven full days until he died.",
-        "Passing by, some monks heard the noises behind the closed doors and told the Buddha they feared Cunda had been slaughtering pigs non-stop for seven days for a feast. The Buddha clarified: “Monks, he has not been killing pigs these seven days. The fruit of his own cruel deeds overtook him while still alive; tormented in mind, he crawled and squealed like a pig for seven days, and today he died to be reborn in a state of misery.”"
-      ],
-      "illustrations": [
-        {
-          "verse": 15,
-          "file": "dhp-015.webp",
-          "thumb": "thumbs/dhp-015.webp",
-          "caption": "Seeing the impurity of their own deeds, the wrongdoer sorrows here and hereafter.",
-          "alt": "Illustration for Dhammapada verse 15: The pork-butcher Cunda afflicted by the memory of his deeds"
-        }
-      ],
-      "persons": []
-    },
-    {
-      "slug": "dhp16",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 11,
-      "verses": [16],
-      "paliVatthu": "Dhammikaupāsakavatthu",
-      "title": "The Story of Dhammika Upāsaka",
-      "summary": "On his deathbed, the generous lay disciple Dhammika listens to the Mahāsatipaṭṭhāna Sutta while six celestial chariots await him, and departs peacefully to the Tusita realm.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Dhammika, a devoted lay disciple.",
-        "Dhammika lived in Sāvatthi as the respected leader of five hundred virtuous lay followers. Together with his seven sons and seven daughters, he delighted in generosity, regularly offering food and requisites to the Saṅgha. When he grew gravely ill on his deathbed, he invited monks to come and chant the sacred texts beside him.",
-        "As the monks recited the Mahāsatipaṭṭhāna Sutta, six magnificently adorned chariots descended from six heavenly realms, each deity inviting Dhammika to join their world. Unwilling to interrupt the Dhamma recitation, Dhammika called out, “Wait! Wait!” Misunderstanding him, the monks assumed he wanted them to stop chanting and quietly departed.",
-        "Soon after, Dhammika told his weeping children about the six celestial chariots waiting outside. Choosing the chariot from the Tusita heaven—home of Bodhisattas—he asked them to toss a floral garland toward it. To the amazement of everyone gathered, the garland caught onto the unseen chariot's pole and hung suspended in midair. Urging his family to continue doing good, Dhammika passed away joyfully to Tusita. When the Buddha explained to the returning monks why Dhammika had said “Wait,” he praised how the doer of wholesome deeds rejoices both in this world and the next."
-      ],
-      "illustrations": [
-        {
-          "verse": 16,
-          "file": "dhp-016.webp",
-          "thumb": "thumbs/dhp-016.webp",
-          "caption": "Seeing the purity of their own actions, the doer of good rejoices in both worlds.",
-          "alt": "Illustration for Dhammapada verse 16: The lay disciple Dhammika listening to the Dhamma as celestial chariots appear"
-        }
-      ],
-      "persons": []
-    },
-    {
-      "slug": "dhp17",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 12,
-      "verses": [17],
-      "paliVatthu": "Devadattavatthu",
-      "title": "The Story of Devadatta",
-      "summary": "Consumed by ambition to lead the Saṅgha, Devadatta attempts to harm the Buddha and split the Order; stricken by a nine-month illness, he is overwhelmed by remorse at the end of his life.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Devadatta.",
-        "Growing envious of the reverence and offerings shown to the Buddha, Devadatta aspired to take over leadership of the Saṅgha. At Veluvana in Rājagaha, he suggested that the aging Buddha hand the Order over to him. When the Buddha refused and had the Saṅgha issue a formal proclamation disavowing Devadatta's actions, Devadatta vowed revenge.",
-        "Three times he plotted to kill the Buddha—hiring archers who instead became the Buddha's disciples, rolling a boulder down Mount Gijjhakūṭa that only bruised the Buddha's foot, and loosing the fierce elephant Nālāgiri, whom the Buddha gently tamed with loving-kindness. Failing in violence, Devadatta attempted a schism by leading newly ordained monks away to Gayāsīsa, though Venerables Sāriputta and Mahāmoggallāna soon won most of them back.",
-        "Eventually Devadatta fell gravely ill for nine months. Longing at last to see the Buddha, he pleaded with his followers: “I have cherished hatred toward the Buddha, yet the Buddha has not harbored so much as a hair's tip of ill will toward me.” Carried on a litter toward Jetavana, Devadatta reached the monastery grounds—but as he stepped down, the earth gave way beneath his feet, and he was consumed by remorse and carried off to a state of misery."
-      ],
-      "illustrations": [
-        {
-          "verse": 17,
-          "file": "dhp-017.webp",
-          "thumb": "thumbs/dhp-017.webp",
-          "caption": "The wrongdoer suffers remorse here and hereafter, and even more in a bad destination.",
-          "alt": "Illustration for Dhammapada verse 17: Devadatta's remorse after his plots against the Buddha"
-        }
-      ],
-      "persons": ["devadatta", "sariputta", "mahamoggallana"]
-    },
-    {
-      "slug": "dhp18",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 13,
-      "verses": [18],
-      "paliVatthu": "Sumanādevīvatthu",
-      "title": "The Story of Sumanādevī",
-      "summary": "Grieving his youngest daughter Sumanā—who called him 'youngest brother' as she died—Anāthapiṇḍika learns from the Buddha that she spoke in full clarity as a once-returner.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Sumanādevī, the youngest daughter of the great benefactor Anāthapiṇḍika.",
-        "Every day, two thousand monks were offered alms at Anāthapiṇḍika's house in Sāvatthi, just as at the home of the eminent laywoman Visākhā. Anāthapiṇḍika first entrusted the care of the alms hall to his eldest daughters, Mahā Subhaddā and Cūḷa Subhaddā, both of whom attained stream-entry before marrying. He then placed his youngest daughter, Sumanā, in charge; through her devotion and insight, she attained the second stage of awakening, once-returning, and remained unmarried.",
-        "When Sumanā fell gravely ill, she sent for her father. Hurrying to her side, Anāthapiṇḍika asked, “What is it, dear daughter Sumanā?” She replied, “What do you say, dear youngest brother?” Thinking her delirious, he said, “You are talking incoherently, dear daughter.” “I am not talking incoherently, youngest brother,” she answered calmly. “Are you afraid, dear daughter?” “I am not afraid, youngest brother.” With those words, she passed away peacefully.",
-        "After the funeral, Anāthapiṇḍika went weeping to the Buddha, distressed not merely by her death but by the fear that his modest, conscientious daughter had died confused in mind. The Buddha reassured him warmly: “Householder, your daughter did not speak incoherently at all. While you have attained stream-entry, Sumanā had attained the higher stage of once-returning—so in the noble paths and fruits, she was your elder sister, and you her younger brother! She has now been reborn in the Tusita heaven, rejoicing both here and hereafter.”"
-      ],
-      "illustrations": [
-        {
-          "verse": 18,
-          "file": "dhp-018.webp",
-          "thumb": "thumbs/dhp-018.webp",
-          "caption": "The doer of good delights here and hereafter, and delights even more in a good destination.",
-          "alt": "Illustration for Dhammapada verse 18: Anāthapiṇḍika comforted by the Buddha after Sumanādevī's peaceful passing"
-        }
-      ],
-      "persons": ["anathapindika", "visakha-migaramata"]
-    },
-    {
-      "slug": "dhp19-20",
-      "chapterSlug": "dhp1-20",
-      "chapterNumber": 1,
-      "storyIndex": 14,
-      "verses": [19, 20],
-      "paliVatthu": "Dvesahāyakabhikkhuvatthu",
-      "title": "The Story of Two Friends",
-      "summary": "Two noble friends ordain together: the younger masters the scriptures by heart while the elder practices meditation to arahantship—showing why living the Dhamma surpasses mere recitation.",
-      "story": [
-        "While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke these verses with reference to two monks who had been lifelong friends.",
-        "Born into noble families in Sāvatthi, the two inseparable companions heard the Buddha teach and went forth together. After five years of foundational training, they asked the Buddha about the two duties of monastic life: study and meditation. The older friend said, “Having ordained late in life, I cannot master extensive study, so I will devote myself to meditation.” Taking a meditation subject from the Buddha, he retired to the forest and practiced ardently until he attained arahantship. The younger friend chose the duty of study, memorized the scriptures thoroughly, and became a famous teacher to five hundred monks.",
-        "Later, monks who had attained arahantship under the older elder's guidance came to pay respects at Jetavana and conveyed their teacher's greetings to his old friend. Looking down on the elder for not knowing the Nikāyas by heart, the learned monk resolved to test him with hard questions when he next visited.",
-        "When the older elder arrived at Jetavana, the Buddha perceived the younger monk's pride and—out of compassion, lest he harm himself by insulting an arahant—came personally to join them. The Buddha asked the scholar monk questions on the jhānas and meditative attainments, all of which he answered fluently. Then the Buddha asked about the noble path of stream-entry and the higher paths; the learned monk fell silent, unable to answer a single one. Turning to the older elder, the Buddha asked the same questions, and the arahant answered every one from direct realization, earning the Buddha's fourfold applause. When the scholar's students protested that the Buddha had praised the unlearned elder instead of their famous teacher, the Buddha replied: “Your teacher is like a hired cowherd who only counts another's cattle, whereas my son is like the master who directly enjoys the nourishment of the herd.”"
-      ],
-      "illustrations": [
-        {
-          "verse": 19,
-          "file": "dhp-019.webp",
-          "thumb": "thumbs/dhp-019.webp",
-          "caption": "Reciting much of the Dhamma without practicing it is like a cowherd counting another's cattle.",
-          "alt": "Illustration for Dhammapada verse 19: A hired cowherd counting another person's cattle"
-        },
-        {
-          "verse": 20,
-          "file": "dhp-020.webp",
-          "thumb": "thumbs/dhp-020.webp",
-          "caption": "Even reciting little, one who lives in accordance with the Dhamma partakes in the true ascetic life.",
-          "alt": "Illustration for Dhammapada verse 20: The meditating elder directly realizing the fruits of the Dhamma"
-        }
-      ],
-      "persons": []
-    }
-  ]
+	"chapterNumber": 1,
+	"chapterSlug": "dhp1-20",
+	"paliTitle": "Yamakavagga",
+	"englishTitle": "Pairs",
+	"verseStart": 1,
+	"verseEnd": 20,
+	"sourceCredit": "Text & commentary adapted from Treasury of Truth: Illustrated Dhammapada by Ven. Weragoda Sarada Maha Thero (1993); illustrations by P. Wickramanayaka. Reproduced with acknowledgement for free distribution.",
+	"stories": [
+		{
+			"slug": "dhp1",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 1,
+			"verses": [
+				1
+			],
+			"paliVatthu": "Cakkhupālattheravatthu",
+			"title": "The Story of the Monk Cakkhupāla",
+			"summary": "A blind arahant unintentionally steps on insects while walking in meditation; the Buddha explains why intention shapes kamma and recounts Cakkhupāla's past deed as a physician.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Cakkhupāla, a blind monk.",
+				"On one occasion, Venerable Cakkhupāla came to pay homage to the Buddha at the Jetavana Monastery. One night, while pacing up and down in walking meditation, he accidentally stepped on some insects. In the morning, visiting monks found the dead insects, thought ill of him, and reported the matter to the Buddha.",
+				"The Buddha asked them whether they had seen Cakkhupāla killing the insects. When they answered no, the Buddha said, “Just as you had not seen him killing, so also he had not seen those living insects. Besides, as the monk has already attained arahantship, he could have no intention of killing; therefore he is innocent.”",
+				"When asked why Cakkhupāla was blind even though he was an arahant, the Buddha told this story of the past: In a former existence, Cakkhupāla had been a physician who deliberately blinded a female patient. That woman had promised to become his servant, together with her children, if her eyes were completely cured. Fearing servitude, she lied and told him her eyes were getting worse when in fact they were fully healed. Seeing through her deception, the physician gave her another ointment out of revenge, leaving her completely blind. As a result of that malicious act, he lost his eyesight in many subsequent lives."
+			],
+			"illustrations": [
+				{
+					"verse": 1,
+					"file": "dhp-001.webp",
+					"caption": "Suffering pursues the evil-doer, as the cart-wheel follows the hoof of the draught ox.",
+					"alt": "Illustration for Dhammapada verse 1: The blind monk Cakkhupāla and the ox-cart wheel following the ox's hoof"
+				}
+			],
+			"persons": []
+		},
+		{
+			"slug": "dhp2",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 2,
+			"verses": [
+				2
+			],
+			"paliVatthu": "Maṭṭhakuṇḍalīvatthu",
+			"title": "The Story of Maṭṭakuṇḍalī",
+			"summary": "Neglected on his deathbed by his miserly father, the young brahmin Maṭṭakuṇḍalī beholds the Buddha with a bright, confident mind and is reborn in the Tāvatiṃsa heaven.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Maṭṭakuṇḍalī, a young brahmin.",
+				"Maṭṭakuṇḍalī's father, Adinnapubbaka, was exceedingly miserly and never gave anything in charity. Even the gold ornaments for his only son he hammered out himself to avoid paying a craftsman. When Maṭṭakuṇḍalī fell seriously ill, his father refused to summon a physician until it was too late. Realizing the boy was dying, he had him carried outside onto the verandah so that visitors coming to see his son would not catch sight of his wealth inside the house.",
+				"Early that morning, surveying the world with his great compassion, the Buddha saw Maṭṭakuṇḍalī lying on the verandah. Entering Sāvatthi for alms with his disciples, the Buddha paused near the door of Adinnapubbaka's house and sent forth a ray of light to draw the youth's gaze. Turning his head, Maṭṭakuṇḍalī beheld the Buddha. Too weak to rise or speak, he could only settle his heart in serene devotion—yet that bright, trusting mind was enough. Passing away with his heart filled with faith in the Buddha, he was reborn in the Tāvatiṃsa celestial realm.",
+				"From heaven, Maṭṭakuṇḍalī saw his father weeping at the cemetery and appeared before him in the likeness of his former self. He told his father of his rebirth in Tāvatiṃsa and urged him to invite the Buddha for a meal. At Adinnapubbaka's home, the question arose whether someone could be reborn in heaven simply through serene mental devotion to the Buddha, without having given alms or observed precepts. The Buddha invited Maṭṭakuṇḍalī to appear in person; arriving in celestial splendor, the youth recounted his rebirth, convincing all who listened of the power of a settled, bright mind."
+			],
+			"illustrations": [
+				{
+					"verse": 2,
+					"file": "dhp-002.webp",
+					"caption": "Happiness follows the doer of good, as a shadow that never departs.",
+					"alt": "Illustration for Dhammapada verse 2: The dying youth Maṭṭakuṇḍalī gazing upon the Buddha with serene faith"
+				}
+			],
+			"persons": []
+		},
+		{
+			"slug": "dhp3-4",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 3,
+			"verses": [
+				3,
+				4
+			],
+			"paliVatthu": "Tissattheravatthu",
+			"title": "The Story of Monk Tissa",
+			"summary": "An elderly, obstinate monk quarrels with his fellows and refuses to apologize; the Buddha reveals his past life as the grudge-holding ascetic Devala and teaches how enmity ceases.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha uttered these verses with reference to the monk Tissa.",
+				"Tissa, a cousin of the Buddha who had ordained late in life, put on the airs of a senior elder. He delighted in receiving services from visiting monks while neglecting the duties expected of juniors, and he frequently quarrelled with younger monks. Whenever anyone rebuked him, he would go weeping and complaining to the Buddha.",
+				"On one occasion, Tissa sat in the center of the monastery hall without rising to welcome visiting monks or offering to take their bowls and robes. When they reproved him, he went tearfully to the Buddha, followed closely by the other monks. After questioning him, the Buddha said, “Tissa, you alone are at fault; ask their pardon.” Tissa flatly refused: “I will not ask their pardon, Venerable.”",
+				"When the monks remarked on his obstinacy, the Buddha explained that Tissa had been just as stubborn in a former life. Long ago in Benares, an ascetic named Devala stayed overnight in a potter's hall, and later another ascetic named Nārada joined him with Devala's permission. Before sleeping, Devala lay directly across the doorway. When Nārada went out in the dark, he accidentally stepped on Devala's matted hair and sincerely apologized. Still smarting, Devala reversed his position so his head lay where his feet had been; when Nārada returned carefully trying to pass by his feet, he trod on Devala's neck. Despite Nārada's earnest apologies, Devala cursed him: “May your head split into seven pieces at sunrise!”",
+				"Perceiving that the unjust curse would rebound upon Devala himself, Nārada out of compassion used his meditative power to hold back the sunrise until the king intervened. Even then Devala refused to apologize. So Nārada instructed him to place a lump of clay upon his head and submerge in water just as the sun rose; the sun's rays split the clay into seven pieces while Devala slipped away unharmed. “At that time,” the Buddha concluded, “the king was Ānanda, Devala was Tissa, and Nārada was myself.” He then admonished the monks not to nurse resentment, for hostility subsides only when grievances are let go."
+			],
+			"illustrations": [
+				{
+					"verse": 3,
+					"file": "dhp-003.webp",
+					"caption": "The hatred of those who mull over the wrong done to them keeps on growing.",
+					"alt": "Illustration for Dhammapada verse 3: The quarrelsome monk Tissa nursing resentment"
+				},
+				{
+					"verse": 4,
+					"file": "dhp-004.webp",
+					"caption": "Those who do not mull over the harm done to them are appeased.",
+					"alt": "Illustration for Dhammapada verse 4: Letting go of resentment brings peace"
+				}
+			],
+			"persons": [
+				"tissa",
+				"ananda"
+			]
+		},
+		{
+			"slug": "dhp5",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 4,
+			"verses": [
+				5
+			],
+			"paliVatthu": "Kāḷayakkhinīvatthu",
+			"title": "The Story of Kāliyakkhinī",
+			"summary": "Two rival wives carry a bitter cycle of vengeance across lifetimes until a mother flees with her infant to the Buddha, who heals their ancient feud with kindness.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to a barren wife and a rival wife whose feud stretched across lifetimes.",
+				"Once, a householder's barren wife arranged for her husband to marry a second woman, fearing mistreatment from her family. Yet whenever the second wife became pregnant, jealousy overcame the first wife, and she secretly mixed drugs into her rival's food to cause miscarriages. On her third pregnancy, the second wife kept it hidden, but the first wife discovered it anyway and caused her death in childbirth. Dying in anguish and rage, the second wife vowed vengeance upon the barren wife and her future offspring.",
+				"Across subsequent lifetimes, the two pursued each other in an unbroken chain of retaliation—as a hen and a cat, as a doe and a leopard, and finally as the daughter of a nobleman in Sāvatthi and a fierce female spirit, Kāliyakkhinī. One day, with the spirit in hot pursuit, the noblewoman fled with her baby into the Jetavana Monastery where the Buddha was teaching and laid her child at his feet for protection.",
+				"The Buddha had the spirit summoned inside and gently recounted their long history of mutual harm, showing both women how hatred only breeds further hatred and can cease solely through goodwill and understanding. Moved to remorse, both let go of their enmity. When the Buddha asked the mother to place her child in the spirit's arms, she hesitated out of fear, yet trusted the Buddha and did so. Kāliyakkhinī tenderly kissed and caressed the infant like her own son and returned him safely to his mother—ending their ancient feud forever."
+			],
+			"illustrations": [
+				{
+					"verse": 5,
+					"file": "dhp-005.webp",
+					"caption": "Hatred never conquers hatred. Only non-hatred conquers hatred.",
+					"alt": "Illustration for Dhammapada verse 5: The mother and Kāliyakkhinī reconciled before the Buddha"
+				}
+			],
+			"persons": []
+		},
+		{
+			"slug": "dhp6",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 5,
+			"verses": [
+				6
+			],
+			"paliVatthu": "Kosambakavatthu",
+			"title": "The Story of the Kosambi Monks",
+			"summary": "After a bitter dispute over a minor monastic rule drives the Buddha to spend the rains alone in the Pārileyyaka forest, the humbled monks of Kosambi reconcile and are reminded of mortality.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha uttered this verse with reference to the quarrelling monks of Kosambi.",
+				"The monks at Kosambi had split into two opposing factions—one supporting a Vinaya specialist and the other a Dhamma teacher—over a minor point of monastic discipline. The dispute grew so heated that even the Buddha's own appeals could not calm them. Seeing that they would not listen, the Buddha departed alone to spend the rains retreat in solitude at the Rakkhita Grove near the Pārileyyaka forest, where a noble elephant named Pārileyya attended upon him.",
+				"When the lay supporters of Kosambi learned why the Buddha had left, they withdrew their offerings and reverence from the quarrelling monks until they mended their schism and asked the Buddha's forgiveness. Stripped of support, the monks spent a miserable rains retreat and finally reconciled with one another.",
+				"At the end of the rains, Venerable Ānanda and a delegation brought word from Anāthapiṇḍika and the laity entreating the Buddha to return. Upon the Buddha's arrival at Jetavana, the Kosambi monks fell at his feet and confessed their fault. Rebuking them gently, the Buddha reminded them that everyone is bound for death—and those who truly comprehend this reality put an end to their disputes."
+			],
+			"illustrations": [
+				{
+					"verse": 6,
+					"file": "dhp-006.webp",
+					"caption": "Some know not that life ends in death. The thought of death stills quarrelling.",
+					"alt": "Illustration for Dhammapada verse 6: The Kosambi monks reconciled before the Buddha"
+				}
+			],
+			"persons": [
+				"ananda",
+				"anathapindika"
+			]
+		},
+		{
+			"slug": "dhp7-8",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 6,
+			"verses": [
+				7,
+				8
+			],
+			"paliVatthu": "Mahākāḷattheravatthu",
+			"title": "The Story of Monk Mahākāla",
+			"summary": "Two merchant brothers ordain together: Cūlakāla remains attached to sensual comforts and quickly disrobes when tempted by his wives, while Mahākāla trains in cemetery contemplation and stands unshaken as an arahant.",
+			"story": [
+				"While residing near the town of Setavya, the Buddha uttered these verses with reference to two brothers, Mahākāla and Cūlakāla.",
+				"Mahākāla and his younger brother Cūlakāla were wealthy caravan traders who travelled to Sāvatthi with five hundred carts of goods. One evening, seeing lay followers heading to Jetavana to hear the Dhamma, Mahākāla joined the assembly. Deeply moved by the Buddha's teaching on the perils of sensual desire, he asked to ordain. Cūlakāla ordained as well, though inwardly he planned to return to lay life soon and bring his elder brother back with him.",
+				"Knowing he had ordained late in life, Mahākāla devoted himself wholeheartedly to the duty of contemplation, meditating nightly in a charnel ground. One evening, after observing the body of a young woman who had died suddenly and watching the cremation flames transform her beauty into decay, he gained piercing insight into impermanence and attained arahantship.",
+				"Later, when the Buddha visited Setavya with the Saṅgha, the former wives of both brothers plotted to win their husbands back. When Cūlakāla went ahead to prepare for an alms meal, his wives easily stripped him of his robes and returned him to lay life. The next day, Mahākāla's former wives asked the Buddha to leave Mahākāla behind after the meal to offer blessings, intending to do the same. Some monks worried aloud that Mahākāla might also lose his robes—but when his former wives surrounded him, the arahant Mahākāla rose effortlessly into the air by psychic power and arrived before the Buddha. The Buddha explained to the monks that comparing the unrestrained Cūlakāla with the steadfast Mahākāla was like comparing a frail tree to a solid mountain of rock."
+			],
+			"illustrations": [
+				{
+					"verse": 7,
+					"file": "dhp-007.webp",
+					"caption": "Māra overpowers the sensuous, undisciplined, and indolent, like the wind a weak tree.",
+					"alt": "Illustration for Dhammapada verse 7: A weak tree uprooted by the wind, symbolizing an unrestrained mind"
+				},
+				{
+					"verse": 8,
+					"file": "dhp-008.webp",
+					"caption": "Māra does not overpower the steadfast practitioner, just as the wind cannot shake a rocky mountain.",
+					"alt": "Illustration for Dhammapada verse 8: A solid rocky mountain unmoved by the wind, symbolizing Venerable Mahākāla"
+				}
+			],
+			"persons": []
+		},
+		{
+			"slug": "dhp9-10",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 7,
+			"verses": [
+				9,
+				10
+			],
+			"paliVatthu": "Devadattavatthu",
+			"title": "The Story of Devadatta",
+			"summary": "When a costly robe is offered to Devadatta instead of Venerable Sāriputta, the Buddha recounts a past life in which Devadatta disguised himself in a stolen yellow robe to hunt elephants.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke these verses with reference to Devadatta.",
+				"On one occasion, the two Chief Disciples, Venerables Sāriputta and Mahāmoggallāna, visited Rājagaha with their retinues. After an inspiring Dhamma talk by Venerable Sāriputta, a generous donor left a magnificent length of cloth worth a hundred thousand pieces to cover any shortfall at an alms-giving, or else to be offered to whichever monk the organizers chose. Because Sāriputta only visited Rājagaha occasionally whereas Devadatta lived there permanently, a slim majority voted to give the cloth to Devadatta. Devadatta had it cut, sewn, and dyed into robes and paraded about wearing it, prompting onlookers to whisper that such a robe befitted Sāriputta rather than Devadatta.",
+				"When the monks reported this, the Buddha remarked that this was not the first time Devadatta had worn robes he did not deserve, and told a story of the past: Long ago in Benares, an elephant-hunter noticed that a herd of forest elephants habitually knelt in reverence before Paccekabuddhas (Silent Buddhas). Stealing a yellow robe left on a riverbank while a Paccekabuddha bathed, the hunter draped it over his head and sat along the elephants' trail with a hidden spear. As each elephant bowed and walked past, he speared the last one in line for its ivory.",
+				"In time, the Bodhisatta was born as the leader of that herd. Noticing his herd dwindling, he suspected the figure in the yellow robe and walked last himself. Staying alert, he dodged the hunter's spear and prepared to seize him—until the hunter threw open the yellow robe. Out of reverence for the sacred emblem of awakened ones, the noble elephant restrained himself and instead rebuked the hunter: “You have put on the robe of those free from defilement while committing a cruel deed unworthy of it.” That hunter, the Buddha revealed, was Devadatta, and the noble elephant leader was himself."
+			],
+			"illustrations": [
+				{
+					"verse": 9,
+					"file": "dhp-009.webp",
+					"caption": "Those who are tainted, unrestrained, and devoid of truthfulness do not deserve the ochre robe.",
+					"alt": "Illustration for Dhammapada verse 9: The elephant-hunter disguised in a stolen yellow robe"
+				},
+				{
+					"verse": 10,
+					"file": "dhp-010.webp",
+					"caption": "Those cleansed of impurity, virtuous, restrained, and truthful are truly worthy of the robe.",
+					"alt": "Illustration for Dhammapada verse 10: A virtuous and well-composed monk worthy of the ochre robe"
+				}
+			],
+			"persons": [
+				"devadatta",
+				"sariputta",
+				"mahamoggallana"
+			]
+		},
+		{
+			"slug": "dhp11-12",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 8,
+			"verses": [
+				11,
+				12
+			],
+			"paliVatthu": "Sāriputtattheravatthu",
+			"title": "The Story of Monk Sāriputta",
+			"summary": "After Upatissa (Sāriputta) and Kolita (Mahāmoggallāna) discover the Deathless through the Buddha's teaching, their former teacher Sañjaya refuses to follow them out of pride and attachment to status.",
+			"story": [
+				"While residing at Veluvana, the Bamboo Grove Monastery in Rājagaha, the Buddha spoke these verses with reference to Sañjaya, the former teacher of Venerables Sāriputta and Mahāmoggallāna.",
+				"Before meeting the Buddha, Upatissa and Kolita were inseparable childhood friends born to prominent brahmin families near Rājagaha. One day, watching the annual Mountain-top Festival together, a sobering realization struck them both at once: within a hundred years, every single person in that laughing crowd would be gone. Resolved to seek the Deathless, they renounced their wealth and became wandering ascetics under the teacher Sañjaya.",
+				"They quickly mastered everything Sañjaya knew, realized he had nothing deeper to teach, and made a pact that whoever found the Deathless first would immediately tell the other. Soon afterward, Upatissa encountered the serene monk Assaji on alms round in Rājagaha. Hearing a brief stanza from Assaji on the conditioned arising and cessation of phenomena, Upatissa attained stream-entry. He hurried to share the verse with Kolita, who attained stream-entry as well.",
+				"Before going to the Buddha, the two friends invited Sañjaya to come with them. Pride held Sañjaya back: “Having long been a teacher of many, it would be absurd for me to become a pupil again.” When they persisted, Sañjaya asked, “Which are more numerous in this world—the foolish or the wise?” “The foolish are many, the wise are few,” they answered. “Then let the wise go to the wise ascetic Gotama,” Sañjaya replied, “and let the foolish come to foolish me.” Upatissa and Kolita departed with two hundred and fifty of Sañjaya's followers to become the Buddha's two Chief Disciples—and when they told the Buddha of Sañjaya's refusal, he spoke these verses on discerning the essential from the unessential."
+			],
+			"illustrations": [
+				{
+					"verse": 11,
+					"file": "dhp-011.webp",
+					"caption": "Those who mistake the unessential for the essential never arrive at the true essence.",
+					"alt": "Illustration for Dhammapada verse 11: The teacher Sañjaya clinging to status and refusing to seek the truth"
+				},
+				{
+					"verse": 12,
+					"file": "dhp-012.webp",
+					"caption": "Knowing the essential as essential and the unessential as unessential, the wise attain the truth.",
+					"alt": "Illustration for Dhammapada verse 12: Upatissa and Kolita going forth to meet the Buddha"
+				}
+			],
+			"persons": [
+				"sariputta",
+				"mahamoggallana",
+				"assaji"
+			]
+		},
+		{
+			"slug": "dhp13-14",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 9,
+			"verses": [
+				13,
+				14
+			],
+			"paliVatthu": "Nandattheravatthu",
+			"title": "The Story of Monk Nanda",
+			"summary": "Ordained on his wedding day and longing for his bride Janapadakalyāṇī, the Buddha's half-brother Nanda is skillfully guided from sensual craving to complete liberation.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke these verses with reference to Venerable Nanda, his younger half-brother.",
+				"During the Buddha's first return visit to Kapilavatthu, celebrations were underway for Prince Nanda's royal consecration, house-warming, and marriage to the renowned beauty Janapadakalyāṇī. Entering for alms, the Buddha placed his bowl in Nanda's hands and walked away without taking it back. Out of deep respect, Nanda kept following him all the way to the monastery—even as his bride ran out with half-combed hair calling after him, “Noble sir, please return soon!” At the monastery, when the Buddha asked if he wished to become a monk, Nanda felt too respectful to refuse and was ordained.",
+				"Later at Jetavana, Nanda grew deeply restless and confided to the other monks that he could no longer endure the holy life because he could not stop thinking of Janapadakalyāṇī's parting words. Summoning Nanda, the Buddha took him by his psychic power to the Tāvatiṃsa heaven. Along the way, he pointed out a charred, mutilated she-monkey clinging to a burnt stump in a scorched field; in heaven, he showed him five hundred radiant celestial nymphs attending Sakka. Asked to compare them, Nanda admitted that Janapadakalyāṇī looked next to the nymphs as the burnt monkey looked next to Janapadakalyāṇī. The Buddha promised Nanda those nymphs if he practiced diligently—and Nanda returned eager to meditate.",
+				"Though fellow monks teased him for practicing for heavenly nymphs, Nanda grew ashamed of his shallow motive, withdrew into earnest solitude, and strove ardently until he eradicated all passion and attained arahantship. That night he went to the Buddha and said, “Venerable, I release you from your promise.” “Nanda,” the Buddha smiled, “I already knew your mind was freed.” When the monks marvelled at his transformation, the Buddha compared the untrained and well-cultivated mind to an ill-thatched and a well-thatched roof."
+			],
+			"illustrations": [
+				{
+					"verse": 13,
+					"file": "dhp-013.webp",
+					"caption": "Passion pierces an undeveloped mind just as rain penetrates a poorly roofed house.",
+					"alt": "Illustration for Dhammapada verse 13: Rain pouring through a leaky roof onto an uncultivated mind"
+				},
+				{
+					"verse": 14,
+					"file": "dhp-014.webp",
+					"caption": "Passion does not pierce a well-cultivated mind, just as rain cannot penetrate a well-roofed house.",
+					"alt": "Illustration for Dhammapada verse 14: A well-roofed house keeping out the rain, symbolizing Venerable Nanda's freed mind"
+				}
+			],
+			"persons": [
+				"nanda",
+				"mahapajapati-gotami",
+				"sakka-lord-of-the-gods"
+			]
+		},
+		{
+			"slug": "dhp15",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 10,
+			"verses": [
+				15
+			],
+			"paliVatthu": "Cundasūkarikavatthu",
+			"title": "The Story of Cundasūkarika",
+			"summary": "After fifty-five years of slaughtering pigs near the Bamboo Grove without a single act of kindness, the butcher Cunda suffers harrowing remorse and hallucinations on his deathbed.",
+			"story": [
+				"While residing at the Veluvana Monastery in Rājagaha, the Buddha spoke this verse with reference to Cunda, a pork-butcher.",
+				"Although Cunda lived right next to the Bamboo Grove where the Buddha dwelt, he spent decades slaughtering pigs cruelly and never once offered a handful of flowers, a spoonful of rice, or any deed of merit. Toward the end of his life, madness struck him, and while he was still alive the torments of his past deeds rose vividly before his mind.",
+				"Overcome by agony, Cunda began crawling on hands and knees back and forth through his house, grunting and squealing like a pig. Even when his family restrained him and barred the doors so he would not wander outside, his cries kept seven neighboring households awake for seven full days until he died.",
+				"Passing by, some monks heard the noises behind the closed doors and told the Buddha they feared Cunda had been slaughtering pigs non-stop for seven days for a feast. The Buddha clarified: “Monks, he has not been killing pigs these seven days. The fruit of his own cruel deeds overtook him while still alive; tormented in mind, he crawled and squealed like a pig for seven days, and today he died to be reborn in a state of misery.”"
+			],
+			"illustrations": [
+				{
+					"verse": 15,
+					"file": "dhp-015.webp",
+					"caption": "Seeing the impurity of their own deeds, the wrongdoer sorrows here and hereafter.",
+					"alt": "Illustration for Dhammapada verse 15: The pork-butcher Cunda afflicted by the memory of his deeds"
+				}
+			],
+			"persons": []
+		},
+		{
+			"slug": "dhp16",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 11,
+			"verses": [
+				16
+			],
+			"paliVatthu": "Dhammikaupāsakavatthu",
+			"title": "The Story of Dhammika Upāsaka",
+			"summary": "On his deathbed, the generous lay disciple Dhammika listens to the Mahāsatipaṭṭhāna Sutta while six celestial chariots await him, and departs peacefully to the Tusita realm.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Dhammika, a devoted lay disciple.",
+				"Dhammika lived in Sāvatthi as the respected leader of five hundred virtuous lay followers. Together with his seven sons and seven daughters, he delighted in generosity, regularly offering food and requisites to the Saṅgha. When he grew gravely ill on his deathbed, he invited monks to come and chant the sacred texts beside him.",
+				"As the monks recited the Mahāsatipaṭṭhāna Sutta, six magnificently adorned chariots descended from six heavenly realms, each deity inviting Dhammika to join their world. Unwilling to interrupt the Dhamma recitation, Dhammika called out, “Wait! Wait!” Misunderstanding him, the monks assumed he wanted them to stop chanting and quietly departed.",
+				"Soon after, Dhammika told his weeping children about the six celestial chariots waiting outside. Choosing the chariot from the Tusita heaven—home of Bodhisattas—he asked them to toss a floral garland toward it. To the amazement of everyone gathered, the garland caught onto the unseen chariot's pole and hung suspended in midair. Urging his family to continue doing good, Dhammika passed away joyfully to Tusita. When the Buddha explained to the returning monks why Dhammika had said “Wait,” he praised how the doer of wholesome deeds rejoices both in this world and the next."
+			],
+			"illustrations": [
+				{
+					"verse": 16,
+					"file": "dhp-016.webp",
+					"caption": "Seeing the purity of their own actions, the doer of good rejoices in both worlds.",
+					"alt": "Illustration for Dhammapada verse 16: The lay disciple Dhammika listening to the Dhamma as celestial chariots appear"
+				}
+			],
+			"persons": []
+		},
+		{
+			"slug": "dhp17",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 12,
+			"verses": [
+				17
+			],
+			"paliVatthu": "Devadattavatthu",
+			"title": "The Story of Devadatta",
+			"summary": "Consumed by ambition to lead the Saṅgha, Devadatta attempts to harm the Buddha and split the Order; stricken by a nine-month illness, he is overwhelmed by remorse at the end of his life.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Devadatta.",
+				"Growing envious of the reverence and offerings shown to the Buddha, Devadatta aspired to take over leadership of the Saṅgha. At Veluvana in Rājagaha, he suggested that the aging Buddha hand the Order over to him. When the Buddha refused and had the Saṅgha issue a formal proclamation disavowing Devadatta's actions, Devadatta vowed revenge.",
+				"Three times he plotted to kill the Buddha—hiring archers who instead became the Buddha's disciples, rolling a boulder down Mount Gijjhakūṭa that only bruised the Buddha's foot, and loosing the fierce elephant Nālāgiri, whom the Buddha gently tamed with loving-kindness. Failing in violence, Devadatta attempted a schism by leading newly ordained monks away to Gayāsīsa, though Venerables Sāriputta and Mahāmoggallāna soon won most of them back.",
+				"Eventually Devadatta fell gravely ill for nine months. Longing at last to see the Buddha, he pleaded with his followers: “I have cherished hatred toward the Buddha, yet the Buddha has not harbored so much as a hair's tip of ill will toward me.” Carried on a litter toward Jetavana, Devadatta reached the monastery grounds—but as he stepped down, the earth gave way beneath his feet, and he was consumed by remorse and carried off to a state of misery."
+			],
+			"illustrations": [
+				{
+					"verse": 17,
+					"file": "dhp-017.webp",
+					"caption": "The wrongdoer suffers remorse here and hereafter, and even more in a bad destination.",
+					"alt": "Illustration for Dhammapada verse 17: Devadatta's remorse after his plots against the Buddha"
+				}
+			],
+			"persons": [
+				"devadatta",
+				"sariputta",
+				"mahamoggallana"
+			]
+		},
+		{
+			"slug": "dhp18",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 13,
+			"verses": [
+				18
+			],
+			"paliVatthu": "Sumanādevīvatthu",
+			"title": "The Story of Sumanādevī",
+			"summary": "Grieving his youngest daughter Sumanā—who called him 'youngest brother' as she died—Anāthapiṇḍika learns from the Buddha that she spoke in full clarity as a once-returner.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke this verse with reference to Sumanādevī, the youngest daughter of the great benefactor Anāthapiṇḍika.",
+				"Every day, two thousand monks were offered alms at Anāthapiṇḍika's house in Sāvatthi, just as at the home of the eminent laywoman Visākhā. Anāthapiṇḍika first entrusted the care of the alms hall to his eldest daughters, Mahā Subhaddā and Cūḷa Subhaddā, both of whom attained stream-entry before marrying. He then placed his youngest daughter, Sumanā, in charge; through her devotion and insight, she attained the second stage of awakening, once-returning, and remained unmarried.",
+				"When Sumanā fell gravely ill, she sent for her father. Hurrying to her side, Anāthapiṇḍika asked, “What is it, dear daughter Sumanā?” She replied, “What do you say, dear youngest brother?” Thinking her delirious, he said, “You are talking incoherently, dear daughter.” “I am not talking incoherently, youngest brother,” she answered calmly. “Are you afraid, dear daughter?” “I am not afraid, youngest brother.” With those words, she passed away peacefully.",
+				"After the funeral, Anāthapiṇḍika went weeping to the Buddha, distressed not merely by her death but by the fear that his modest, conscientious daughter had died confused in mind. The Buddha reassured him warmly: “Householder, your daughter did not speak incoherently at all. While you have attained stream-entry, Sumanā had attained the higher stage of once-returning—so in the noble paths and fruits, she was your elder sister, and you her younger brother! She has now been reborn in the Tusita heaven, rejoicing both here and hereafter.”"
+			],
+			"illustrations": [
+				{
+					"verse": 18,
+					"file": "dhp-018.webp",
+					"caption": "The doer of good delights here and hereafter, and delights even more in a good destination.",
+					"alt": "Illustration for Dhammapada verse 18: Anāthapiṇḍika comforted by the Buddha after Sumanādevī's peaceful passing"
+				}
+			],
+			"persons": [
+				"anathapindika",
+				"visakha-migaramata"
+			]
+		},
+		{
+			"slug": "dhp19-20",
+			"chapterSlug": "dhp1-20",
+			"chapterNumber": 1,
+			"storyIndex": 14,
+			"verses": [
+				19,
+				20
+			],
+			"paliVatthu": "Dvesahāyakabhikkhuvatthu",
+			"title": "The Story of Two Friends",
+			"summary": "Two noble friends ordain together: the younger masters the scriptures by heart while the elder practices meditation to arahantship—showing why living the Dhamma surpasses mere recitation.",
+			"story": [
+				"While residing at the Jetavana Monastery in Sāvatthi, the Buddha spoke these verses with reference to two monks who had been lifelong friends.",
+				"Born into noble families in Sāvatthi, the two inseparable companions heard the Buddha teach and went forth together. After five years of foundational training, they asked the Buddha about the two duties of monastic life: study and meditation. The older friend said, “Having ordained late in life, I cannot master extensive study, so I will devote myself to meditation.” Taking a meditation subject from the Buddha, he retired to the forest and practiced ardently until he attained arahantship. The younger friend chose the duty of study, memorized the scriptures thoroughly, and became a famous teacher to five hundred monks.",
+				"Later, monks who had attained arahantship under the older elder's guidance came to pay respects at Jetavana and conveyed their teacher's greetings to his old friend. Looking down on the elder for not knowing the Nikāyas by heart, the learned monk resolved to test him with hard questions when he next visited.",
+				"When the older elder arrived at Jetavana, the Buddha perceived the younger monk's pride and—out of compassion, lest he harm himself by insulting an arahant—came personally to join them. The Buddha asked the scholar monk questions on the jhānas and meditative attainments, all of which he answered fluently. Then the Buddha asked about the noble path of stream-entry and the higher paths; the learned monk fell silent, unable to answer a single one. Turning to the older elder, the Buddha asked the same questions, and the arahant answered every one from direct realization, earning the Buddha's fourfold applause. When the scholar's students protested that the Buddha had praised the unlearned elder instead of their famous teacher, the Buddha replied: “Your teacher is like a hired cowherd who only counts another's cattle, whereas my son is like the master who directly enjoys the nourishment of the herd.”"
+			],
+			"illustrations": [
+				{
+					"verse": 19,
+					"file": "dhp-019.webp",
+					"caption": "Reciting much of the Dhamma without practicing it is like a cowherd counting another's cattle.",
+					"alt": "Illustration for Dhammapada verse 19: A hired cowherd counting another person's cattle"
+				},
+				{
+					"verse": 20,
+					"file": "dhp-020.webp",
+					"caption": "Even reciting little, one who lives in accordance with the Dhamma partakes in the true ascetic life.",
+					"alt": "Illustration for Dhammapada verse 20: The meditating elder directly realizing the fruits of the Dhamma"
+				}
+			],
+			"persons": []
+		}
+	]
 }

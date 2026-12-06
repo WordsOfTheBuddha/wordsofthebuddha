@@ -82,6 +82,10 @@ public/vendor/mermaid/
 
 # audio-output
 public/audio/*
+# Dhammapada commentary full-res 800px artwork (synced to Cloudflare R2 via scripts/sync_dhp_art_r2.py)
+# Small 280px fallback thumbnails in public/dhp-art/thumbs/ remain tracked in git.
+public/dhp-art/dhp-*.webp
+public/dhp-art/*.tmp
 tmp/
 
 # MCP browser tooling artifacts

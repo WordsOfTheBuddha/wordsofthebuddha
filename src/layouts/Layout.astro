@@ -99,6 +99,7 @@ const {
 	ogType = null,
 	seoDescription = null,
 	tmFullPaliParagraphs = null,
+	hasViz = false,
 } = Astro.props as {
 	id?: string;
 	fp?: string;
@@ -126,6 +127,8 @@ const {
 	commentary?: string | string[];
 	dhpStories?: DhpStoryClientPayload[] | null;
 	contentImage?: ContentImageData | ContentImageData[] | null;
+	/** Set on non-discourse pages that support ?viz= full-screen illustration lightbox (e.g. /dhp/stories/[story]). */
+	hasViz?: boolean;
 	vizPrev?: { slug: string; title: string } | null;
 	vizNext?: { slug: string; title: string } | null;
 	/** Skip prose + max-w-4xl so pages can use full-width layouts (e.g. design system). */
@@ -329,7 +332,7 @@ const structuredData = buildStructuredData({
 		paragraphRequest && "show-paragraph-numbers",
 	]}
 	dir="ltr"
-	data-has-viz={contentImage ? "true" : "false"}
+	data-has-viz={hasViz || contentImage ? "true" : "false"}
 	data-force-pali={viewSource === "gu" ? "true" : undefined}
 >
 	<head>
@@ -513,7 +516,8 @@ const structuredData = buildStructuredData({
 					requestAnimationFrame(() => {
 						if (
 							!document.getElementById("imageModal") &&
-							!document.getElementById("discourseImageFigure")
+							!document.getElementById("discourseImageFigure") &&
+							!document.getElementById("dhpStoryPageLightbox")
 						) {
 							document.documentElement.style.removeProperty("--viz-preload");
 						}
@@ -579,7 +583,9 @@ const structuredData = buildStructuredData({
 				overflow: hidden !important;
 			}
 			:root[style*="--viz-preload"] .viz-initial-open,
-			:root[style*="--viz-preload"] .viz-initial-open * {
+			:root[style*="--viz-preload"] .viz-initial-open *,
+			:root[style*="--viz-preload"] #dhpStoryPageLightbox[open],
+			:root[style*="--viz-preload"] #dhpStoryPageLightbox[open] * {
 				visibility: visible !important;
 			}
 		</style>

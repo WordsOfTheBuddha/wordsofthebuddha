@@ -14,6 +14,7 @@ import {
 	DHP_DEFAULT_SOURCE_CREDIT,
 	formatDhpVerseLabel,
 	getAllDhpStories,
+	getDhpArtFallbackUrl,
 	getDhpArtUrl,
 	getDhpStoryBySlug,
 	getDhpStoryChapter,
@@ -71,9 +72,29 @@ if (englishEntry) {
 const galleryItems = story.illustrations.map((ill) => ({
 	verse: ill.verse,
 	src: getDhpArtUrl(ill.file),
+	fallbackSrc: getDhpArtFallbackUrl(ill.file),
 	caption: ill.caption,
 	alt: ill.alt,
 }));
+
+const prevStoryNav = prev
+	? {
+			slug: prev.slug,
+			label: formatDhpVerseLabel(prev.verses).toUpperCase(),
+			title: prev.title,
+			lastVerseIndex: prev.illustrations.length,
+			lastVerse: prev.verses[prev.verses.length - 1],
+		}
+	: null;
+
+const nextStoryNav = next
+	? {
+			slug: next.slug,
+			label: formatDhpVerseLabel(next.verses).toUpperCase(),
+			title: next.title,
+			firstVerse: next.verses[0],
+		}
+	: null;
 
 const relatedPersons = (story.persons ?? [])
 	.map((slug) => {
@@ -96,6 +117,7 @@ const sourceCredit = chapter?.sourceCredit ?? DHP_DEFAULT_SOURCE_CREDIT;
 	seoDescription={`${story.summary} Read the parallel Pāli–English verse with illustration and traditional Dhammapada commentary story.`}
 	showAuth={true}
 	showPali={Boolean(verseMarkdown)}
+	hasViz={galleryItems.length > 0}
 	canonicalPath={`/dhp/stories/${story.slug}`}
 >
 	<div class="not-prose flex flex-wrap items-center justify-between gap-2 text-sm mb-4">
@@ -116,10 +138,16 @@ const sourceCredit = chapter?.sourceCredit ?? DHP_DEFAULT_SOURCE_CREDIT;
 		</a>
 	</div>
 
+	<DhpIllustrationGallery
+		items={galleryItems}
+		prevStory={prevStoryNav}
+		nextStory={nextStoryNav}
+	/>
+
 	{
 		verseMarkdown && (
 			<section
-				class="dhp-story-verses-box rounded-xl border p-4 sm:p-5 mb-6"
+				class="dhp-story-verses-box rounded-xl border p-4 sm:p-5 my-6"
 				aria-label="Canonical Dhammapada verse"
 			>
 				<div class="not-prose flex items-center justify-between gap-2 mb-2">
@@ -142,8 +170,6 @@ const sourceCredit = chapter?.sourceCredit ?? DHP_DEFAULT_SOURCE_CREDIT;
 			</section>
 		)
 	}
-
-	<DhpIllustrationGallery items={galleryItems} />
 
 	<section
 		class="dhp-commentary-card not-prose rounded-xl border p-5 sm:p-6 my-6"

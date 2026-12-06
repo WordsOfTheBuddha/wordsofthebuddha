@@ -7,13 +7,36 @@
  */
 
 import chapter01 from "../data/dhp-stories/chapter-01.json";
+import chapter02 from "../data/dhp-stories/chapter-02.json";
+import chapter03 from "../data/dhp-stories/chapter-03.json";
+import chapter04 from "../data/dhp-stories/chapter-04.json";
+import chapter05 from "../data/dhp-stories/chapter-05.json";
+import chapter06 from "../data/dhp-stories/chapter-06.json";
+import chapter07 from "../data/dhp-stories/chapter-07.json";
+import chapter08 from "../data/dhp-stories/chapter-08.json";
+import chapter09 from "../data/dhp-stories/chapter-09.json";
+import chapter10 from "../data/dhp-stories/chapter-10.json";
+import chapter11 from "../data/dhp-stories/chapter-11.json";
+import chapter12 from "../data/dhp-stories/chapter-12.json";
+import chapter13 from "../data/dhp-stories/chapter-13.json";
+import chapter14 from "../data/dhp-stories/chapter-14.json";
+import chapter15 from "../data/dhp-stories/chapter-15.json";
+import chapter16 from "../data/dhp-stories/chapter-16.json";
+import chapter17 from "../data/dhp-stories/chapter-17.json";
+import chapter18 from "../data/dhp-stories/chapter-18.json";
+import chapter19 from "../data/dhp-stories/chapter-19.json";
+import chapter20 from "../data/dhp-stories/chapter-20.json";
+import chapter21 from "../data/dhp-stories/chapter-21.json";
+import chapter22 from "../data/dhp-stories/chapter-22.json";
+import chapter23 from "../data/dhp-stories/chapter-23.json";
+import chapter24 from "../data/dhp-stories/chapter-24.json";
+import chapter25 from "../data/dhp-stories/chapter-25.json";
+import chapter26 from "../data/dhp-stories/chapter-26.json";
 
 export interface DhpIllustration {
 	verse: number;
 	/** Relative path under the art root, e.g. "dhp-001.webp" */
 	file: string;
-	/** Relative path under the art root, e.g. "thumbs/dhp-001.webp" */
-	thumb: string;
 	/** Moral caption from Treasury of Truth */
 	caption: string;
 	alt: string;
@@ -65,7 +88,7 @@ export interface DhpStoryClientPayload {
 	illustrations: {
 		verse: number;
 		src: string;
-		thumbSrc: string;
+		fallbackSrc: string;
 		caption: string;
 		alt: string;
 	}[];
@@ -76,9 +99,36 @@ export interface DhpStoryClientPayload {
 export const DHP_DEFAULT_SOURCE_CREDIT =
 	"Treasury of Truth: Illustrated Dhammapada — Ven. Weragoda Sarada Maha Thero (1993); illustrations by P. Wickramanayaka. Free distribution.";
 
-const CHAPTERS: DhpStoryChapter[] = [chapter01 as DhpStoryChapter].sort(
-	(a, b) => a.chapterNumber - b.chapterNumber,
-);
+const CHAPTERS: DhpStoryChapter[] = (
+	[
+		chapter01,
+		chapter02,
+		chapter03,
+		chapter04,
+		chapter05,
+		chapter06,
+		chapter07,
+		chapter08,
+		chapter09,
+		chapter10,
+		chapter11,
+		chapter12,
+		chapter13,
+		chapter14,
+		chapter15,
+		chapter16,
+		chapter17,
+		chapter18,
+		chapter19,
+		chapter20,
+		chapter21,
+		chapter22,
+		chapter23,
+		chapter24,
+		chapter25,
+		chapter26,
+	] as DhpStoryChapter[]
+).sort((a, b) => a.chapterNumber - b.chapterNumber);
 
 const ALL_STORIES: DhpStory[] = CHAPTERS.flatMap((chapter) => chapter.stories);
 
@@ -109,6 +159,15 @@ export function getDhpArtUrl(relativePath: string): string {
 			?.PUBLIC_DHP_ART_BASE_URL;
 	const base = (envBase || "/dhp-art").replace(/\/+$/, "");
 	return `${base}/${cleaned}`;
+}
+
+/**
+ * Same-origin fallback thumbnail URL committed in git under `public/dhp-art/thumbs/`.
+ * Used automatically via `onerror` if the R2 800px master is unreachable or unset locally.
+ */
+export function getDhpArtFallbackUrl(relativePath: string): string {
+	const cleaned = relativePath.replace(/^\/+/, "").replace(/^thumbs\//, "");
+	return `/dhp-art/thumbs/${cleaned}`;
 }
 
 export function getDhpStoryChapters(): DhpStoryChapter[] {
@@ -189,7 +248,7 @@ export function toDhpStoryClientPayload(
 		illustrations: story.illustrations.map((ill) => ({
 			verse: ill.verse,
 			src: getDhpArtUrl(ill.file),
-			thumbSrc: getDhpArtUrl(ill.thumb),
+			fallbackSrc: getDhpArtFallbackUrl(ill.file),
 			caption: ill.caption,
 			alt: ill.alt,
 		})),

@@ -80,33 +80,53 @@ const storiesJson = JSON.stringify(stories);
 							class="dhp-story-art-section"
 							aria-label="Verse illustration"
 						>
-							<div
-								id="dhpStoryArtTabs"
-								class="dhp-story-art-tabs hidden"
-								role="tablist"
-								aria-label="Illustrations for verses in this story"
-							/>
 							<figure class="dhp-story-figure">
-								<button
-									id="dhpStoryArtZoomBtn"
-									type="button"
-									class="dhp-story-art-frame"
-									aria-label="Enlarge illustration"
-									title="Click to enlarge illustration"
-								>
-									<img
-										id="dhpStoryArtImg"
-										src=""
-										alt=""
-										loading="eager"
-										decoding="async"
-										class="dhp-story-art-img"
-									/>
-									<span class="dhp-story-zoom-badge" aria-hidden="true">
+								<div class="dhp-story-art-stage">
+									<button
+										id="dhpStoryArtZoomBtn"
+										type="button"
+										class="dhp-story-art-frame"
+										aria-label="Enlarge illustration"
+										title="Click to enlarge illustration"
+									>
+										<img
+											id="dhpStoryArtImg"
+											src=""
+											alt=""
+											loading="eager"
+											decoding="async"
+											class="dhp-story-art-img"
+										/>
+										<span class="dhp-story-zoom-badge" aria-hidden="true">
+											<svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="15"
+												height="15"
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											>
+												<circle cx="11" cy="11" r="8" />
+												<path d="m21 21-4.3-4.3" />
+												<path d="M11 8v6" />
+												<path d="M8 11h6" />
+											</svg>
+										</span>
+									</button>
+									<button
+										id="dhpStoryArtPrev"
+										type="button"
+										class="dhp-drawer-carousel-arrow dhp-drawer-carousel-prev hidden"
+										aria-label="Previous illustration in story"
+										title="Previous illustration"
+									>
 										<svg
 											xmlns="http://www.w3.org/2000/svg"
-											width="15"
-											height="15"
+											width="18"
+											height="18"
 											viewBox="0 0 24 24"
 											fill="none"
 											stroke="currentColor"
@@ -114,13 +134,36 @@ const storiesJson = JSON.stringify(stories);
 											stroke-linecap="round"
 											stroke-linejoin="round"
 										>
-											<circle cx="11" cy="11" r="8" />
-											<path d="m21 21-4.3-4.3" />
-											<path d="M11 8v6" />
-											<path d="M8 11h6" />
+											<path d="M15 19l-7-7 7-7" />
 										</svg>
-									</span>
-								</button>
+									</button>
+									<button
+										id="dhpStoryArtNext"
+										type="button"
+										class="dhp-drawer-carousel-arrow dhp-drawer-carousel-next hidden"
+										aria-label="Next illustration in story"
+										title="Next illustration"
+									>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="18"
+											height="18"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+										>
+											<path d="M9 5l7 7-7 7" />
+										</svg>
+									</button>
+								</div>
+								<div
+									id="dhpStoryArtDots"
+									class="dhp-drawer-carousel-dots hidden"
+									aria-label="Illustration slides"
+								/>
 								<div
 									id="dhpStoryArtOffline"
 									class="dhp-story-art-offline hidden"
@@ -175,7 +218,7 @@ const storiesJson = JSON.stringify(stories);
 				</div>
 			</dialog>
 
-			{/* Full-screen lightbox for enlarging an illustration */}
+			{/* Full-screen Viz-style lightbox for enlarging and navigating illustrations */}
 			<dialog
 				id="dhpArtLightbox"
 				class="dhp-art-lightbox not-prose"
@@ -186,6 +229,7 @@ const storiesJson = JSON.stringify(stories);
 					type="button"
 					class="dhp-art-lightbox-close"
 					aria-label="Close enlarged illustration"
+					title="Close (Esc)"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -202,17 +246,118 @@ const storiesJson = JSON.stringify(stories);
 						<path d="m6 6 12 12" />
 					</svg>
 				</button>
-				<div class="dhp-art-lightbox-inner">
-					<img
-						id="dhpArtLightboxImg"
-						src=""
-						alt=""
-						class="dhp-art-lightbox-img"
-					/>
-					<p
-						id="dhpArtLightboxCaption"
-						class="dhp-art-lightbox-caption"
-					/>
+
+				<button
+					id="dhpArtLightboxArrowPrev"
+					type="button"
+					class="dhp-art-lightbox-side-arrow dhp-art-lightbox-side-prev hidden"
+					aria-label="Previous illustration"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="22"
+						height="22"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M15 19l-7-7 7-7" />
+					</svg>
+				</button>
+				<button
+					id="dhpArtLightboxArrowNext"
+					type="button"
+					class="dhp-art-lightbox-side-arrow dhp-art-lightbox-side-next hidden"
+					aria-label="Next illustration"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="22"
+						height="22"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M9 5l7 7-7 7" />
+					</svg>
+				</button>
+
+				<div
+					id="dhpArtLightboxViewport"
+					class="dhp-art-lightbox-viewport"
+				>
+					<div
+						id="dhpArtLightboxZoomContent"
+						class="dhp-art-lightbox-zoom-content"
+					>
+						<div class="dhp-art-lightbox-stage">
+							<img
+								id="dhpArtLightboxImg"
+								src=""
+								alt=""
+								class="dhp-art-lightbox-img"
+							/>
+						</div>
+						<p
+							id="dhpArtLightboxCaption"
+							class="dhp-art-lightbox-caption"
+						/>
+					</div>
+				</div>
+
+				<button
+					id="dhpArtLightboxPrev"
+					type="button"
+					class="dhp-art-viz-nav dhp-art-viz-prev hidden"
+				/>
+				<button
+					id="dhpArtLightboxNext"
+					type="button"
+					class="dhp-art-viz-nav dhp-art-viz-next hidden"
+				/>
+
+				<div
+					id="dhpArtLightboxDots"
+					class="dhp-art-lightbox-dots hidden"
+					aria-label="Illustration slides in this story"
+				/>
+
+				<div class="dhp-art-viz-bottom-dock">
+					<div class="dhp-art-viz-zoom-controls">
+						<button
+							id="dhpArtZoomOut"
+							type="button"
+							class="dhp-art-viz-zoom-btn"
+							aria-label="Zoom out"
+							title="Zoom out (-)"
+						>
+							-
+						</button>
+						<button
+							id="dhpArtZoomReset"
+							type="button"
+							class="dhp-art-viz-zoom-reset"
+							aria-label="Reset zoom"
+							title="Reset zoom (0)"
+						>
+							Reset
+						</button>
+						<button
+							id="dhpArtZoomIn"
+							type="button"
+							class="dhp-art-viz-zoom-btn"
+							aria-label="Zoom in"
+							title="Zoom in (+)"
+						>
+							+
+						</button>
+					</div>
 				</div>
 			</dialog>
 		</>
@@ -223,7 +368,7 @@ const storiesJson = JSON.stringify(stories);
 	interface ClientIllustration {
 		verse: number;
 		src: string;
-		thumbSrc: string;
+		fallbackSrc: string;
 		caption: string;
 		alt: string;
 	}
@@ -333,7 +478,13 @@ const storiesJson = JSON.stringify(stories);
 		const titleEl = document.getElementById("dhpStoryTitle");
 		const vatthuEl = document.getElementById("dhpStoryVatthu");
 		const bodyEl = document.getElementById("dhpStoryBody");
-		const artTabsEl = document.getElementById("dhpStoryArtTabs");
+		const artPrevBtn = document.getElementById(
+			"dhpStoryArtPrev",
+		) as HTMLButtonElement | null;
+		const artNextBtn = document.getElementById(
+			"dhpStoryArtNext",
+		) as HTMLButtonElement | null;
+		const artDotsEl = document.getElementById("dhpStoryArtDots");
 		const artZoomBtn = document.getElementById(
 			"dhpStoryArtZoomBtn",
 		) as HTMLButtonElement | null;
@@ -358,14 +509,211 @@ const storiesJson = JSON.stringify(stories);
 		const lightbox = document.getElementById(
 			"dhpArtLightbox",
 		) as HTMLDialogElement | null;
+		const lightboxViewport = document.getElementById(
+			"dhpArtLightboxViewport",
+		) as HTMLElement | null;
+		const lightboxZoomContent = document.getElementById(
+			"dhpArtLightboxZoomContent",
+		) as HTMLElement | null;
 		const lightboxImg = document.getElementById(
 			"dhpArtLightboxImg",
 		) as HTMLImageElement | null;
 		const lightboxCaption = document.getElementById("dhpArtLightboxCaption");
 		const lightboxClose = document.getElementById("dhpArtLightboxClose");
+		const lightboxPrevBtn = document.getElementById(
+			"dhpArtLightboxPrev",
+		) as HTMLButtonElement | null;
+		const lightboxNextBtn = document.getElementById(
+			"dhpArtLightboxNext",
+		) as HTMLButtonElement | null;
+		const lightboxArrowPrevBtn = document.getElementById(
+			"dhpArtLightboxArrowPrev",
+		) as HTMLButtonElement | null;
+		const lightboxArrowNextBtn = document.getElementById(
+			"dhpArtLightboxArrowNext",
+		) as HTMLButtonElement | null;
+		const lightboxDotsEl = document.getElementById("dhpArtLightboxDots");
+		const lightboxZoomOutBtn = document.getElementById(
+			"dhpArtZoomOut",
+		) as HTMLButtonElement | null;
+		const lightboxZoomResetBtn = document.getElementById(
+			"dhpArtZoomReset",
+		) as HTMLButtonElement | null;
+		const lightboxZoomInBtn = document.getElementById(
+			"dhpArtZoomIn",
+		) as HTMLButtonElement | null;
+
+		interface FlatArtSlide {
+			storyIdx: number;
+			artIdx: number;
+			story: ClientStory;
+			ill: ClientIllustration;
+		}
+		const allArtSlides: FlatArtSlide[] = [];
+		stories.forEach((story, storyIdx) => {
+			story.illustrations.forEach((ill, artIdx) => {
+				allArtSlides.push({ storyIdx, artIdx, story, ill });
+			});
+		});
 
 		let activeStoryIdx = 0;
 		let activeArtIdx = 0;
+		let activeLightboxIdx = 0;
+		let lightboxZoomPercent = 100;
+		const MIN_ZOOM = 100;
+		const MAX_ZOOM = 300;
+		const ZOOM_STEP = 25;
+
+		function updateLightboxZoomButtons() {
+			if (lightboxZoomOutBtn) {
+				lightboxZoomOutBtn.disabled = lightboxZoomPercent <= MIN_ZOOM;
+			}
+			if (lightboxZoomInBtn) {
+				lightboxZoomInBtn.disabled = lightboxZoomPercent >= MAX_ZOOM;
+			}
+			if (lightboxZoomResetBtn) {
+				lightboxZoomResetBtn.disabled = lightboxZoomPercent <= MIN_ZOOM;
+			}
+		}
+
+		function applyLightboxZoom(nextZoom: number) {
+			const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+			const prev = lightboxZoomPercent;
+			lightboxZoomPercent = clamped;
+			if (lightboxZoomContent) {
+				if (lightboxZoomPercent === 100) {
+					lightboxZoomContent.style.width = "";
+					lightboxZoomContent.classList.remove("is-zoomed");
+				} else {
+					lightboxZoomContent.style.width = `${lightboxZoomPercent}%`;
+					lightboxZoomContent.classList.add("is-zoomed");
+				}
+			}
+			if (lightboxViewport && lightboxZoomPercent === 100) {
+				lightboxViewport.scrollLeft = 0;
+				lightboxViewport.scrollTop = 0;
+			} else if (lightboxViewport && prev !== lightboxZoomPercent) {
+				const scale = lightboxZoomPercent / prev;
+				const cx =
+					lightboxViewport.scrollLeft + lightboxViewport.clientWidth / 2;
+				const cy =
+					lightboxViewport.scrollTop + lightboxViewport.clientHeight / 2;
+				lightboxViewport.scrollLeft = Math.max(
+					0,
+					cx * scale - lightboxViewport.clientWidth / 2,
+				);
+				lightboxViewport.scrollTop = Math.max(
+					0,
+					cy * scale - lightboxViewport.clientHeight / 2,
+				);
+			}
+			updateLightboxZoomButtons();
+		}
+
+		function resetLightboxZoom() {
+			applyLightboxZoom(100);
+		}
+
+		function renderLightboxSlide(flatIdx: number) {
+			if (flatIdx < 0 || flatIdx >= allArtSlides.length) return;
+			activeLightboxIdx = flatIdx;
+			const entry = allArtSlides[flatIdx];
+			if (!entry || !lightboxImg) return;
+
+			// Keep underlying drawer synced to the navigated story & verse
+			if (entry.storyIdx !== activeStoryIdx) {
+				renderStory(entry.storyIdx, entry.ill.verse);
+			} else if (entry.artIdx !== activeArtIdx) {
+				renderIllustration(entry.story, entry.artIdx);
+			}
+
+			lightboxImg.onerror = () => {
+				if (lightboxImg.dataset.fb !== "1" && entry.ill.fallbackSrc) {
+					lightboxImg.dataset.fb = "1";
+					lightboxImg.src = entry.ill.fallbackSrc;
+				}
+			};
+			lightboxImg.dataset.fb = "";
+			lightboxImg.src = entry.ill.src;
+			lightboxImg.alt = entry.ill.alt;
+			if (lightboxCaption) {
+				lightboxCaption.textContent = `Dhp ${entry.ill.verse} · ${entry.story.title} — ${entry.ill.caption}`;
+			}
+			resetLightboxZoom();
+
+			const prevEntry = allArtSlides[flatIdx - 1];
+			const nextEntry = allArtSlides[flatIdx + 1];
+
+			if (lightboxArrowPrevBtn) {
+				lightboxArrowPrevBtn.classList.toggle("hidden", !prevEntry);
+				if (prevEntry) {
+					lightboxArrowPrevBtn.title = `DHP ${prevEntry.ill.verse} — ${prevEntry.story.title} (←)`;
+				}
+			}
+			if (lightboxArrowNextBtn) {
+				lightboxArrowNextBtn.classList.toggle("hidden", !nextEntry);
+				if (nextEntry) {
+					lightboxArrowNextBtn.title = `DHP ${nextEntry.ill.verse} — ${nextEntry.story.title} (→)`;
+				}
+			}
+
+			if (lightboxPrevBtn) {
+				if (prevEntry) {
+					lightboxPrevBtn.textContent = `← DHP ${prevEntry.ill.verse}`;
+					lightboxPrevBtn.title = `DHP ${prevEntry.ill.verse} — ${prevEntry.story.title} (← or [)`;
+					lightboxPrevBtn.setAttribute(
+						"aria-label",
+						`Previous illustration: DHP ${prevEntry.ill.verse} - ${prevEntry.story.title}`,
+					);
+					lightboxPrevBtn.classList.remove("hidden");
+				} else {
+					lightboxPrevBtn.classList.add("hidden");
+				}
+			}
+
+			if (lightboxNextBtn) {
+				if (nextEntry) {
+					lightboxNextBtn.textContent = `DHP ${nextEntry.ill.verse} →`;
+					lightboxNextBtn.title = `DHP ${nextEntry.ill.verse} — ${nextEntry.story.title} (→ or ])`;
+					lightboxNextBtn.setAttribute(
+						"aria-label",
+						`Next illustration: DHP ${nextEntry.ill.verse} - ${nextEntry.story.title}`,
+					);
+					lightboxNextBtn.classList.remove("hidden");
+				} else {
+					lightboxNextBtn.classList.add("hidden");
+				}
+			}
+
+			if (lightboxDotsEl) {
+				if (entry.story.illustrations.length > 1) {
+					lightboxDotsEl.classList.remove("hidden");
+					lightboxDotsEl.innerHTML = "";
+					const storyFirstFlatIdx = flatIdx - entry.artIdx;
+					entry.story.illustrations.forEach((item, idx) => {
+						const dot = document.createElement("button");
+						dot.type = "button";
+						dot.className = `dhp-art-lightbox-dot${idx === entry.artIdx ? " active" : ""}`;
+						dot.setAttribute(
+							"aria-label",
+							`View verse ${item.verse} illustration`,
+						);
+						dot.setAttribute(
+							"aria-current",
+							idx === entry.artIdx ? "true" : "false",
+						);
+						dot.addEventListener("click", (ev) => {
+							ev.stopPropagation();
+							renderLightboxSlide(storyFirstFlatIdx + idx);
+						});
+						lightboxDotsEl.appendChild(dot);
+					});
+				} else {
+					lightboxDotsEl.classList.add("hidden");
+					lightboxDotsEl.innerHTML = "";
+				}
+			}
+		}
 
 		function renderIllustration(story: ClientStory, artIdx: number) {
 			activeArtIdx = Math.max(
@@ -382,38 +730,52 @@ const storiesJson = JSON.stringify(stories);
 			artOfflineEl.classList.toggle("hidden", !offline);
 
 			if (!offline) {
-				artImgEl.src = ill.src;
-				artImgEl.alt = ill.alt;
+				artImgEl.dataset.fb = "";
 				artImgEl.onerror = () => {
+					if (artImgEl.dataset.fb !== "1" && ill.fallbackSrc) {
+						artImgEl.dataset.fb = "1";
+						artImgEl.src = ill.fallbackSrc;
+						return;
+					}
 					artZoomBtn.classList.add("hidden");
 					artOfflineEl.classList.remove("hidden");
 				};
+				artImgEl.src = ill.src;
+				artImgEl.alt = ill.alt;
 			}
 
-			artCaptionEl.textContent = ill.caption;
+			const hasMulti = story.illustrations.length > 1;
+			artCaptionEl.textContent = hasMulti
+				? `Verse ${ill.verse} · ${ill.caption}`
+				: ill.caption;
 
-			if (artTabsEl) {
-				if (story.illustrations.length > 1) {
-					artTabsEl.classList.remove("hidden");
-					artTabsEl.innerHTML = "";
+			artPrevBtn?.classList.toggle("hidden", !hasMulti || offline);
+			artNextBtn?.classList.toggle("hidden", !hasMulti || offline);
+
+			if (artDotsEl) {
+				if (hasMulti && !offline) {
+					artDotsEl.classList.remove("hidden");
+					artDotsEl.innerHTML = "";
 					story.illustrations.forEach((item, idx) => {
-						const tab = document.createElement("button");
-						tab.type = "button";
-						tab.role = "tab";
-						tab.className = `dhp-story-art-tab${idx === activeArtIdx ? " active" : ""}`;
-						tab.setAttribute(
-							"aria-selected",
+						const dot = document.createElement("button");
+						dot.type = "button";
+						dot.className = `dhp-drawer-carousel-dot${idx === activeArtIdx ? " active" : ""}`;
+						dot.setAttribute(
+							"aria-label",
+							`Go to verse ${item.verse} illustration`,
+						);
+						dot.setAttribute(
+							"aria-current",
 							idx === activeArtIdx ? "true" : "false",
 						);
-						tab.textContent = `Verse ${item.verse}`;
-						tab.addEventListener("click", () =>
+						dot.addEventListener("click", () =>
 							renderIllustration(story, idx),
 						);
-						artTabsEl.appendChild(tab);
+						artDotsEl.appendChild(dot);
 					});
 				} else {
-					artTabsEl.classList.add("hidden");
-					artTabsEl.innerHTML = "";
+					artDotsEl.classList.add("hidden");
+					artDotsEl.innerHTML = "";
 				}
 			}
 		}
@@ -503,20 +865,202 @@ const storiesJson = JSON.stringify(stories);
 				}
 			});
 
-			artZoomBtn?.addEventListener("click", () => {
+			artPrevBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
 				const story = stories[activeStoryIdx];
-				const ill = story?.illustrations[activeArtIdx];
-				if (!ill || !lightbox || !lightboxImg) return;
-				lightboxImg.src = ill.src;
-				lightboxImg.alt = ill.alt;
-				if (lightboxCaption) lightboxCaption.textContent = ill.caption;
+				if (!story || story.illustrations.length <= 1) return;
+				const len = story.illustrations.length;
+				renderIllustration(story, (activeArtIdx - 1 + len) % len);
+			});
+
+			artNextBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				const story = stories[activeStoryIdx];
+				if (!story || story.illustrations.length <= 1) return;
+				const len = story.illustrations.length;
+				renderIllustration(story, (activeArtIdx + 1) % len);
+			});
+
+			artZoomBtn?.addEventListener("click", () => {
+				if (!lightbox) return;
+				const flatIdx = allArtSlides.findIndex(
+					(item) =>
+						item.storyIdx === activeStoryIdx &&
+						item.artIdx === activeArtIdx,
+				);
+				if (flatIdx === -1) return;
+				renderLightboxSlide(flatIdx);
 				if (!lightbox.open) lightbox.showModal();
 			});
 
-			lightboxClose?.addEventListener("click", () => lightbox?.close());
-			lightbox?.addEventListener("click", (e) => {
-				if (e.target === lightbox) lightbox.close();
+			lightboxArrowPrevBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				if (activeLightboxIdx > 0) {
+					renderLightboxSlide(activeLightboxIdx - 1);
+				}
 			});
+
+			lightboxArrowNextBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				if (activeLightboxIdx < allArtSlides.length - 1) {
+					renderLightboxSlide(activeLightboxIdx + 1);
+				}
+			});
+
+			lightboxPrevBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				if (activeLightboxIdx > 0) {
+					renderLightboxSlide(activeLightboxIdx - 1);
+				}
+			});
+
+			lightboxNextBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				if (activeLightboxIdx < allArtSlides.length - 1) {
+					renderLightboxSlide(activeLightboxIdx + 1);
+				}
+			});
+
+			lightboxZoomInBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				applyLightboxZoom(lightboxZoomPercent + ZOOM_STEP);
+			});
+
+			lightboxZoomOutBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				applyLightboxZoom(lightboxZoomPercent - ZOOM_STEP);
+			});
+
+			lightboxZoomResetBtn?.addEventListener("click", (e) => {
+				e.stopPropagation();
+				resetLightboxZoom();
+			});
+
+			lightboxClose?.addEventListener("click", () => lightbox?.close());
+			lightbox?.addEventListener("close", () => resetLightboxZoom());
+			lightbox?.addEventListener("click", (e) => {
+				const target = e.target as HTMLElement | null;
+				if (
+					target === lightbox ||
+					target === lightboxViewport ||
+					target === lightboxZoomContent ||
+					target?.classList.contains("dhp-art-lightbox-stage")
+				) {
+					lightbox.close();
+				}
+			});
+
+			lightbox?.addEventListener("keydown", (e) => {
+				if (e.ctrlKey || e.metaKey || e.altKey) return;
+				if (e.key === "ArrowLeft" || e.key === "[") {
+					e.preventDefault();
+					e.stopPropagation();
+					if (activeLightboxIdx > 0) {
+						renderLightboxSlide(activeLightboxIdx - 1);
+					}
+				} else if (e.key === "ArrowRight" || e.key === "]") {
+					e.preventDefault();
+					e.stopPropagation();
+					if (activeLightboxIdx < allArtSlides.length - 1) {
+						renderLightboxSlide(activeLightboxIdx + 1);
+					}
+				} else if (e.key === "+" || e.key === "=") {
+					e.preventDefault();
+					e.stopPropagation();
+					applyLightboxZoom(lightboxZoomPercent + ZOOM_STEP);
+				} else if (e.key === "-") {
+					e.preventDefault();
+					e.stopPropagation();
+					applyLightboxZoom(lightboxZoomPercent - ZOOM_STEP);
+				} else if (e.key === "0") {
+					e.preventDefault();
+					e.stopPropagation();
+					resetLightboxZoom();
+				}
+			});
+
+			if (lightboxViewport) {
+				lightboxViewport.addEventListener(
+					"wheel",
+					(e) => {
+						if (!e.ctrlKey && !e.metaKey) return;
+						e.preventDefault();
+						const dir = e.deltaY < 0 ? 1 : -1;
+						applyLightboxZoom(lightboxZoomPercent + dir * ZOOM_STEP);
+					},
+					{ passive: false },
+				);
+
+				let pinchDist = 0;
+				let pinchZoom = 100;
+				let swipeStartX = 0;
+				let swipeStartY = 0;
+				let swipeActive = false;
+				const getDist = (t: TouchList) =>
+					Math.hypot(
+						t[0].clientX - t[1].clientX,
+						t[0].clientY - t[1].clientY,
+					);
+				lightboxViewport.addEventListener(
+					"touchstart",
+					(e) => {
+						if (e.touches.length === 2) {
+							swipeActive = false;
+							pinchDist = getDist(e.touches);
+							pinchZoom = lightboxZoomPercent;
+						} else if (
+							e.touches.length === 1 &&
+							lightboxZoomPercent === 100
+						) {
+							swipeActive = true;
+							swipeStartX = e.touches[0].clientX;
+							swipeStartY = e.touches[0].clientY;
+						}
+					},
+					{ passive: true },
+				);
+				lightboxViewport.addEventListener(
+					"touchend",
+					(e) => {
+						pinchDist = 0;
+						if (
+							swipeActive &&
+							lightboxZoomPercent === 100 &&
+							e.changedTouches.length === 1
+						) {
+							const dx = e.changedTouches[0].clientX - swipeStartX;
+							const dy = e.changedTouches[0].clientY - swipeStartY;
+							if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+								if (dx < 0 && activeLightboxIdx < allArtSlides.length - 1) {
+									renderLightboxSlide(activeLightboxIdx + 1);
+								} else if (dx > 0 && activeLightboxIdx > 0) {
+									renderLightboxSlide(activeLightboxIdx - 1);
+								}
+							}
+						}
+						swipeActive = false;
+					},
+					{ passive: true },
+				);
+				lightboxViewport.addEventListener(
+					"touchcancel",
+					() => {
+						pinchDist = 0;
+						swipeActive = false;
+					},
+					{ passive: true },
+				);
+				lightboxViewport.addEventListener(
+					"touchmove",
+					(e) => {
+						if (e.touches.length !== 2 || pinchDist < 8) return;
+						e.preventDefault();
+						const ratio = getDist(e.touches) / pinchDist;
+						applyLightboxZoom(Math.round(pinchZoom * ratio));
+					},
+					{ passive: false },
+				);
+			}
 
 			dialog.addEventListener("keydown", (e) => {
 				if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -778,33 +1322,12 @@ const storiesJson = JSON.stringify(stories);
 		margin-bottom: 1.25rem;
 	}
 
-	.dhp-story-art-tabs {
-		display: flex;
-		gap: 0.4rem;
-		flex-wrap: wrap;
-		margin-bottom: 0.6rem;
-	}
-
-	.dhp-story-art-tabs :global(.dhp-story-art-tab) {
-		padding: 0.22rem 0.65rem;
-		border-radius: 9999px;
-		font-size: 0.78rem;
-		font-weight: 500;
-		border: 1px solid var(--surface-border);
-		background: transparent;
-		color: var(--text-muted);
-		cursor: pointer;
-		transition: all 0.15s ease;
-	}
-
-	.dhp-story-art-tabs :global(.dhp-story-art-tab.active) {
-		background: var(--primary-color);
-		border-color: var(--primary-color);
-		color: #fff;
-	}
-
 	.dhp-story-figure {
 		margin: 0;
+	}
+
+	.dhp-story-art-stage {
+		position: relative;
 	}
 
 	.dhp-story-art-frame {
@@ -834,17 +1357,104 @@ const storiesJson = JSON.stringify(stories);
 
 	.dhp-story-zoom-badge {
 		position: absolute;
-		right: 0.75rem;
-		bottom: 0.75rem;
-		width: 1.85rem;
-		height: 1.85rem;
+		top: 0.65rem;
+		right: 0.65rem;
+		width: 1.95rem;
+		height: 1.95rem;
 		border-radius: 9999px;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		background: rgba(255, 255, 255, 0.9);
+		color: #111827;
+		box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+		outline: 1px solid rgba(0, 0, 0, 0.08);
+		backdrop-filter: blur(4px);
+	}
+
+	:global(.dark) .dhp-story-zoom-badge {
 		background: rgba(0, 0, 0, 0.55);
 		color: #fff;
-		backdrop-filter: blur(4px);
+		outline-color: rgba(255, 255, 255, 0.14);
+	}
+
+	.dhp-drawer-carousel-arrow {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		z-index: 5;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		border: none;
+		border-radius: 9999px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background: rgba(255, 255, 255, 0.9);
+		color: #111827;
+		box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+		outline: 1px solid rgba(0, 0, 0, 0.08);
+		cursor: pointer;
+		opacity: 0.85;
+		transition:
+			opacity 0.18s ease,
+			background-color 0.15s ease;
+	}
+
+	.dhp-drawer-carousel-arrow:hover {
+		opacity: 1;
+		background: #fff;
+	}
+
+	:global(.dark) .dhp-drawer-carousel-arrow {
+		background: rgba(0, 0, 0, 0.55);
+		color: #fff;
+		outline-color: rgba(255, 255, 255, 0.14);
+	}
+
+	:global(.dark) .dhp-drawer-carousel-arrow:hover {
+		background: rgba(0, 0, 0, 0.8);
+	}
+
+	.dhp-drawer-carousel-prev {
+		left: 0.6rem;
+	}
+
+	.dhp-drawer-carousel-next {
+		right: 0.6rem;
+	}
+
+	.dhp-drawer-carousel-dots {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 0.45rem;
+		margin-top: 0.55rem;
+	}
+
+	.dhp-drawer-carousel-dot {
+		width: 0.45rem;
+		height: 0.45rem;
+		padding: 0;
+		border: none;
+		border-radius: 9999px;
+		background: rgba(38, 38, 38, 0.5);
+		cursor: pointer;
+		transition: all 0.2s ease;
+	}
+
+	:global(.dark) .dhp-drawer-carousel-dot {
+		background: rgba(156, 163, 175, 0.45);
+	}
+
+	.dhp-drawer-carousel-dot.active {
+		width: 1.1rem;
+		background: #f59e0b;
+	}
+
+	:global(.dark) .dhp-drawer-carousel-dot.active {
+		background: #fbbf24;
 	}
 
 	.dhp-story-art-offline {
@@ -948,9 +1558,9 @@ const storiesJson = JSON.stringify(stories);
 		text-decoration: underline;
 	}
 
-	/* Lightbox */
+	/* Full-screen Viz-style lightbox */
 	.dhp-art-lightbox {
-		padding: 1.25rem;
+		padding: 0;
 		margin: 0;
 		max-width: none;
 		max-height: none;
@@ -958,23 +1568,22 @@ const storiesJson = JSON.stringify(stories);
 		height: 100%;
 		border: none;
 		background: transparent;
+		overflow: hidden;
 	}
 
 	.dhp-art-lightbox::backdrop {
-		background: rgba(0, 0, 0, 0.88);
+		background: rgba(0, 0, 0, 0.92);
 	}
 
 	.dhp-art-lightbox[open] {
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		display: block;
 	}
 
 	.dhp-art-lightbox-close {
 		position: fixed;
 		top: max(1rem, env(safe-area-inset-top));
 		right: max(1rem, env(safe-area-inset-right));
-		z-index: 10;
+		z-index: 30;
 		width: 2.5rem;
 		height: 2.5rem;
 		border-radius: 9999px;
@@ -985,30 +1594,249 @@ const storiesJson = JSON.stringify(stories);
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
+		backdrop-filter: blur(6px);
+		transition: background-color 0.15s ease;
 	}
 
-	.dhp-art-lightbox-inner {
+	.dhp-art-lightbox-close:hover {
+		background: rgba(0, 0, 0, 0.85);
+	}
+
+	.dhp-art-lightbox-side-arrow {
+		position: fixed;
+		top: 50%;
+		transform: translateY(-50%);
+		z-index: 25;
+		width: 2.5rem;
+		height: 2.5rem;
+		padding: 0;
+		border-radius: 9999px;
+		border: 1px solid rgba(255, 255, 255, 0.2);
+		background: rgba(0, 0, 0, 0.55);
+		color: #fff;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		backdrop-filter: blur(6px);
+		transition:
+			background-color 0.18s ease,
+			border-color 0.18s ease;
+	}
+
+	.dhp-art-lightbox-side-arrow:hover {
+		background: rgba(0, 0, 0, 0.85);
+		border-color: rgba(255, 255, 255, 0.4);
+	}
+
+	.dhp-art-lightbox-side-prev {
+		left: max(1rem, env(safe-area-inset-left));
+	}
+
+	.dhp-art-lightbox-side-next {
+		right: max(1rem, env(safe-area-inset-right));
+	}
+
+	.dhp-art-lightbox-dots {
+		position: fixed;
+		left: 50%;
+		bottom: calc(4.65rem + env(safe-area-inset-bottom, 0px));
+		transform: translateX(-50%);
+		z-index: 25;
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+	}
+
+	.dhp-art-lightbox-dot {
+		width: 0.6rem;
+		height: 0.6rem;
+		padding: 0;
+		border: none;
+		border-radius: 9999px;
+		background: rgba(255, 255, 255, 0.4);
+		cursor: pointer;
+		transition: all 0.2s ease;
+	}
+
+	.dhp-art-lightbox-dot:hover {
+		background: rgba(255, 255, 255, 0.68);
+	}
+
+	.dhp-art-lightbox-dot.active {
+		width: 1.25rem;
+		background: #f59e0b;
+	}
+
+	.dhp-art-lightbox-viewport {
+		position: fixed;
+		inset: 0;
+		z-index: 0;
+		width: 100%;
+		height: 100dvh;
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+
+	.dhp-art-lightbox-zoom-content {
+		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		max-width: min(56rem, 94vw);
-		max-height: 90dvh;
+		justify-content: center;
+		min-width: 100%;
+		min-height: 100%;
+		padding: max(1.25rem, env(safe-area-inset-top)) 1rem
+			calc(6.25rem + env(safe-area-inset-bottom, 0px));
+	}
+
+	.dhp-art-lightbox-stage {
+		display: flex;
+		flex: 1;
+		width: 100%;
+		align-items: center;
+		justify-content: center;
 	}
 
 	.dhp-art-lightbox-img {
-		max-width: 100%;
-		max-height: 80dvh;
+		display: block;
+		max-width: min(56rem, 92vw);
+		max-height: calc(100dvh - 11.5rem);
+		width: auto;
+		height: auto;
 		object-fit: contain;
 		border-radius: 0.5rem;
-		box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+		box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+	}
+
+	.dhp-art-lightbox-zoom-content.is-zoomed .dhp-art-lightbox-img {
+		max-width: 100%;
+		max-height: none;
+		width: 100%;
 	}
 
 	.dhp-art-lightbox-caption {
-		margin: 0.75rem 0 0;
-		max-width: 42rem;
+		margin: 0.75rem auto 0;
+		max-width: min(44rem, calc(100% - 2rem));
+		padding: 0.4rem 0.85rem;
+		border-radius: 0.5rem;
+		background: rgba(0, 0, 0, 0.58);
+		border: 1px solid rgba(255, 255, 255, 0.14);
+		backdrop-filter: blur(8px);
 		text-align: center;
-		font-size: 0.9rem;
+		font-size: 0.85rem;
 		line-height: 1.45;
-		color: rgba(255, 255, 255, 0.92);
+		color: rgba(255, 255, 255, 0.94);
+	}
+
+	.dhp-art-viz-nav {
+		position: fixed;
+		bottom: max(1.25rem, env(safe-area-inset-bottom));
+		z-index: 25;
+		border-radius: 0.375rem;
+		background: rgba(0, 0, 0, 0.72);
+		padding: 0.35rem 0.7rem;
+		font-family: inherit;
+		font-size: 0.72rem;
+		font-weight: 500;
+		letter-spacing: 0.01em;
+		color: rgba(255, 255, 255, 0.95);
+		border: 1px solid rgba(255, 255, 255, 0.2);
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+		backdrop-filter: blur(8px);
+		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease,
+			border-color 0.18s ease;
+	}
+
+	.dhp-art-viz-nav:hover {
+		background: rgba(0, 0, 0, 0.9);
+		color: #fff;
+		border-color: rgba(255, 255, 255, 0.38);
+	}
+
+	.dhp-art-viz-prev {
+		left: max(1.25rem, env(safe-area-inset-left));
+	}
+
+	.dhp-art-viz-next {
+		right: max(1.25rem, env(safe-area-inset-right));
+	}
+
+	.dhp-art-viz-bottom-dock {
+		position: fixed;
+		bottom: max(1rem, env(safe-area-inset-bottom));
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 25;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.dhp-art-viz-zoom-controls {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: 9999px;
+		background: rgba(0, 0, 0, 0.6);
+		padding: 0.4rem 0.65rem;
+		border: 1px solid rgba(255, 255, 255, 0.16);
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+		backdrop-filter: blur(8px);
+	}
+
+	.dhp-art-viz-zoom-btn,
+	.dhp-art-viz-zoom-reset {
+		height: 2.1rem;
+		border: none;
+		border-radius: 9999px;
+		background: rgba(255, 255, 255, 0.15);
+		color: #fff;
+		cursor: pointer;
+		transition: background-color 0.15s ease;
+	}
+
+	.dhp-art-viz-zoom-btn {
+		width: 2.1rem;
+		font-size: 1.15rem;
+		line-height: 1;
+	}
+
+	.dhp-art-viz-zoom-reset {
+		padding: 0 0.75rem;
+		font-size: 0.75rem;
+		font-weight: 500;
+	}
+
+	.dhp-art-viz-zoom-btn:hover:not(:disabled),
+	.dhp-art-viz-zoom-reset:hover:not(:disabled) {
+		background: rgba(255, 255, 255, 0.28);
+	}
+
+	.dhp-art-viz-zoom-btn:disabled,
+	.dhp-art-viz-zoom-reset:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+
+	@media (max-width: 520px) {
+		.dhp-art-viz-zoom-controls {
+			padding: 0.3rem 0.5rem;
+			gap: 0.35rem;
+		}
+		.dhp-art-viz-zoom-btn,
+		.dhp-art-viz-zoom-reset {
+			height: 1.85rem;
+		}
+		.dhp-art-viz-zoom-btn {
+			width: 1.85rem;
+		}
+		.dhp-art-viz-nav {
+			padding: 0.3rem 0.55rem;
+			font-size: 0.68rem;
+		}
 	}
 </style>
