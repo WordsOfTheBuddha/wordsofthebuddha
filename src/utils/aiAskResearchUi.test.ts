@@ -419,7 +419,7 @@ describe("reportFollowDockRect", () => {
 });
 
 describe("researchEmptyComposerGated", () => {
-	it("gates the empty Research composer until sign-in", () => {
+	it("gates the empty Research composer only once the reader is known to be signed out", () => {
 		assert.equal(
 			researchEmptyComposerGated({
 				researchPane: true,
@@ -445,7 +445,7 @@ describe("researchEmptyComposerGated", () => {
 				quotaReady: false,
 				signedIn: false,
 			}),
-			true,
+			false,
 		);
 		assert.equal(
 			researchEmptyComposerGated({

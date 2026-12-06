@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { researchEmptyComposerGated } from "./aiAskResearchUi";
 
 describe("research home layout defaults", () => {
-	it("keeps the Research composer compact until quota confirms sign-in", () => {
+	it("keeps the Research composer expanded while sign-in is unknown", () => {
 		assert.equal(
 			researchEmptyComposerGated({
 				researchPane: true,
@@ -11,7 +11,7 @@ describe("research home layout defaults", () => {
 				quotaReady: false,
 				signedIn: false,
 			}),
-			true,
+			false,
 		);
 		assert.equal(
 			researchEmptyComposerGated({

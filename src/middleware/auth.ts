@@ -1,30 +1,33 @@
 import { getAuth, type UserRecord } from "firebase-admin/auth";
 import type { AstroCookies } from "astro";
 import { app, isFirebaseInitialized } from "../service/firebase/server";
-import { shouldCheckSessionRevoked } from "../utils/authVerifyPolicy";
+import {
+	firebaseAuthErrorCode,
+	isRejectedFirebaseSession,
+	shouldCheckSessionRevoked,
+} from "../utils/authVerifyPolicy";
 
 const userCache = new Map<string, { user: UserRecord; timestamp: number }>();
 const CACHE_TTL = 120 * 60 * 1000; // 120 minutes TTL
 
 /** Last revocation-list check for this exact session cookie (this isolate). */
 const sessionRevokeAt = new Map<string, { uid: string; checkedAt: number }>();
-const inflightVerify = new Map<string, Promise<UserRecord | null>>();
+const inflightVerify = new Map<string, Promise<UserRecord>>();
 
 interface VerifyUserOptions {
 	forceRefresh?: boolean;
 	cookies?: AstroCookies;
+	/** Preserve service failures for callers that must distinguish them from sign-out. */
+	throwOnUnavailable?: boolean;
 }
 
 async function verifyUserOnce(
 	sessionCookie: string,
-	options: VerifyUserOptions,
-): Promise<UserRecord | null> {
-	const { forceRefresh = false, cookies } = options;
-
+	forceRefresh = false,
+): Promise<UserRecord> {
 	try {
 		if (!isFirebaseInitialized || !app) {
-			console.warn("Firebase is not initialized - cannot verify user");
-			return null;
+			throw new Error("Firebase is not initialized - cannot verify user");
 		}
 
 		const auth = getAuth(app);
@@ -65,18 +68,15 @@ async function verifyUserOnce(
 		});
 
 		return freshUserData;
-	} catch (error: any) {
-		sessionRevokeAt.delete(sessionCookie);
-		if (
-			error?.errorInfo?.code === "auth/session-cookie-expired" &&
-			cookies
-		) {
+	} catch (error: unknown) {
+		// If a due revocation check timed out, keep it due for the retry.
+		if (isRejectedFirebaseSession(error)) sessionRevokeAt.delete(sessionCookie);
+		if (firebaseAuthErrorCode(error) === "auth/session-cookie-expired") {
 			console.warn("Session cookie expired, clearing stale cookie");
-			cookies.delete("__session", { path: "/" });
 		} else {
 			console.error("Error verifying user:", error);
 		}
-		return null;
+		throw error;
 	}
 }
 
@@ -90,14 +90,22 @@ export async function verifyUser(
 	}
 
 	const inflightKey = `${options.forceRefresh ? "1" : "0"}:${sessionCookie}`;
-	const existing = inflightVerify.get(inflightKey);
-	if (existing) return existing;
-
-	const pending = verifyUserOnce(sessionCookie, options).finally(() => {
-		inflightVerify.delete(inflightKey);
-	});
-	inflightVerify.set(inflightKey, pending);
-	return pending;
+	let pending = inflightVerify.get(inflightKey);
+	if (!pending) {
+		pending = verifyUserOnce(sessionCookie, options.forceRefresh).finally(() => {
+			inflightVerify.delete(inflightKey);
+		});
+		inflightVerify.set(inflightKey, pending);
+	}
+	try {
+		return await pending;
+	} catch (error) {
+		if (firebaseAuthErrorCode(error) === "auth/session-cookie-expired") {
+			options.cookies?.delete("__session", { path: "/" });
+		}
+		if (options.throwOnUnavailable && !isRejectedFirebaseSession(error)) throw error;
+		return null;
+	}
 }
 
 // Function to clear cache for specific user (can be called after profile update)

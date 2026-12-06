@@ -2252,7 +2252,6 @@ body.ai-diagram-fullscreen-open {
 .ai-mode.is-research-gated .ai-composer .ai-box-tools,
 .ai-mode.is-research-gated .ai-composer [data-ai-mic],
 .ai-mode.is-research-gated .ai-composer .ai-meta-row,
-.ai-mode.is-research-gated .ai-composer > .ai-status,
 .ai-mode.is-research-gated .ai-research-signin {
 	display: none !important;
 }

@@ -288,6 +288,10 @@ import {
 	type ResearchReviseClarifyDraft,
 } from "./aiAskResearchUi";
 import {
+	researchAuthAction,
+	SIGN_IN_CHECK_UNAVAILABLE,
+} from "./aiAskResearchAuth";
+import {
 	snapshotResearchHistoryStats,
 	type ResearchHistoryReportStats,
 } from "./aiAskResearchHistoryStats";
@@ -2854,9 +2858,7 @@ export function attachAiMode(options: {
 	}
 
 	function shouldShowMainComposerStatus(): boolean {
-		if (!currentStatusText) return false;
-		if (root.classList.contains("is-research-gated")) return false;
-		return true;
+		return Boolean(currentStatusText);
 	}
 
 	function syncStatusPresentation(): void {
@@ -3009,17 +3011,6 @@ export function attachAiMode(options: {
 			used,
 			remaining: Math.max(0, quota.limit - used),
 			allowed: used < quota.limit,
-		});
-	}
-
-	function optimisticConsumeResearchQuota(): void {
-		if (!researchQuota || !researchQuota.allowed) return;
-		const used = researchQuota.used + 1;
-		applyQuota(quota, {
-			...researchQuota,
-			used,
-			remaining: Math.max(0, researchQuota.limit - used),
-			allowed: used < researchQuota.limit,
 		});
 	}
 
@@ -6806,6 +6797,7 @@ export function attachAiMode(options: {
 			const response = await fetch("/api/ai/quota", {
 				credentials: "same-origin",
 			});
+			if (!response.ok) return;
 			const data = (await response.json()) as {
 				success?: boolean;
 				quota?: AiAskQuotaView;
@@ -8965,6 +8957,7 @@ export function attachAiMode(options: {
 			<p class="ai-clarify-title">${escapeHtml(title)}</p>
 			${readingHtml}
 			${questions}
+			${turn.error ? `<p class="ai-error" role="alert">${escapeHtml(turn.error)}</p>` : ""}
 		</div>`;
 	}
 
@@ -11498,7 +11491,7 @@ export function attachAiMode(options: {
 		}
 		busy = true;
 		root.classList.add("is-busy");
-		optimisticConsumeResearchQuota();
+		turn.error = undefined;
 		turn.pending = true;
 		turn.phase = "rewrite";
 		syncLayout();
@@ -11536,6 +11529,13 @@ export function attachAiMode(options: {
 				turn.pending = false;
 				turn.phase = "done";
 				setResearchChipOn(true);
+				const authAction = researchAuthAction(response.status, data.code);
+				if (authAction === "signin" || authAction === "verify") {
+					void refreshQuota();
+					openQuotaDialog(authAction, turn.question);
+					syncLayout();
+					return;
+				}
 				if (data.code === "research_quota") {
 					void refreshQuota();
 					openQuotaDialog("research", turn.question);
@@ -11673,14 +11673,8 @@ export function attachAiMode(options: {
 		}
 
 		if (useResearch) {
-			if (!quota?.signedIn) {
-				openQuotaDialog("signin", q);
-				return;
-			}
-			if (quota.needsEmailVerification) {
-				openQuotaDialog("verify", q);
-				return;
-			}
+			// The clarify endpoint owns authentication. The display quota can
+			// still be loading (or stale) even when the session is valid.
 			if (researchQuota && !researchQuota.allowed) {
 				openQuotaDialog("research", q);
 				return;
@@ -11810,19 +11804,21 @@ export function attachAiMode(options: {
 				if (!response.ok || !data.success) {
 					turn.pending = false;
 					turn.phase = "done";
-					if (data.code === "research_auth") {
+					const authAction = researchAuthAction(response.status, data.code);
+					if (authAction) {
 						abortReplace();
 						if (target) {
-							target.value = q;
+							target.value = rawQuestion;
 							fitTextarea(target);
 						}
 						restorePendingResearchAttachmentsToComposer();
-						void refreshQuota();
-						openQuotaDialog(
-							quota?.needsEmailVerification ? "verify" : "signin",
-							q,
-						);
 						syncLayout();
+						if (authAction === "retry") {
+							setStatus(SIGN_IN_CHECK_UNAVAILABLE);
+						} else {
+							void refreshQuota();
+							openQuotaDialog(authAction, q);
+						}
 						return;
 					}
 					if (restoreOnFail) {
@@ -12202,10 +12198,6 @@ export function attachAiMode(options: {
 
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
-		if (root.classList.contains("is-research-gated")) {
-			openQuotaDialog("signin", input.value);
-			return;
-		}
 		if (turns.some((turn) => turn.pending && turn.research && turn.researchJobId)) {
 			void cancelActiveResearch();
 			return;

@@ -1,6 +1,35 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { shouldCheckSessionRevoked } from "./authVerifyPolicy";
+import {
+	isRejectedFirebaseSession,
+	shouldCheckSessionRevoked,
+} from "./authVerifyPolicy";
+
+describe("isRejectedFirebaseSession", () => {
+	it("treats explicitly rejected cookies and accounts as signed out", () => {
+		for (const code of [
+			"auth/argument-error",
+			"auth/invalid-session-cookie",
+			"auth/session-cookie-expired",
+			"auth/session-cookie-revoked",
+			"auth/user-disabled",
+			"auth/user-not-found",
+		]) {
+			assert.equal(isRejectedFirebaseSession({ code }), true, code);
+		}
+		assert.equal(
+			isRejectedFirebaseSession({ errorInfo: { code: "auth/session-cookie-expired" } }),
+			true,
+		);
+	});
+
+	it("does not mistake dependency failures for rejected cookies", () => {
+		for (const code of ["app/network-timeout", "app/network-error", "auth/internal-error"]) {
+			assert.equal(isRejectedFirebaseSession({ errorInfo: { code } }), false, code);
+		}
+		assert.equal(isRejectedFirebaseSession(new Error("Service not configured")), false);
+	});
+});
 
 describe("shouldCheckSessionRevoked", () => {
 	const interval = 5 * 60 * 1000;

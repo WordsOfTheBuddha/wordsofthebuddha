@@ -2,7 +2,7 @@ export const prerender = false;
 import type { APIRoute } from "astro";
 import { verifyUserForAskQuota } from "../../../middleware/auth";
 import { clipAiQuestion } from "../../../utils/aiQueryRewrite";
-import { researchAuthFailure } from "../../../utils/aiAskResearchAuth";
+import { authorizeResearch } from "../../../utils/aiAskResearchAuth";
 import { consumeResearchQuota } from "../../../utils/aiResearchQuotaServer";
 import { isAskQuotaSignedIn } from "../../../utils/aiAskQuota";
 import {
@@ -60,18 +60,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 	}
 
 	const session = cookies.get("__session")?.value;
-	const user = await verifyUserForAskQuota(session, { cookies });
-	const auth = researchAuthFailure(user);
-	if (auth || !user) {
-		return new Response(
-			JSON.stringify({
-				success: false,
-				code: auth?.code || "research_auth",
-				error: auth?.error || "Sign in to use Research.",
-			}),
-			{ status: auth?.status || 401, headers: { "Content-Type": "application/json" } },
-		);
-	}
+	const auth = await authorizeResearch(() =>
+		verifyUserForAskQuota(session, { cookies, throwOnUnavailable: true }),
+	);
+	if ("response" in auth) return auth.response;
+	const { user } = auth;
 
 	let body: Record<string, unknown>;
 	try {

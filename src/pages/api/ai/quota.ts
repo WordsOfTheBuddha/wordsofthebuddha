@@ -3,6 +3,7 @@ import type { APIRoute } from "astro";
 import { verifyUserForAskQuota } from "../../../middleware/auth";
 import { isAskAdminEmail } from "../../../utils/aiAskAdmin";
 import { isAskQuotaSignedIn } from "../../../utils/aiAskQuota";
+import { SIGN_IN_CHECK_UNAVAILABLE } from "../../../utils/aiAskResearchAuth";
 import {
 	dismissAskFeedbackOffer,
 	getAskQuotaView,
@@ -11,7 +12,15 @@ import { getResearchQuotaView } from "../../../utils/aiResearchQuotaServer";
 
 export const GET: APIRoute = async ({ request, cookies }) => {
 	const session = cookies.get("__session")?.value;
-	const user = await verifyUserForAskQuota(session, { cookies });
+	let user;
+	try {
+		user = await verifyUserForAskQuota(session, { cookies, throwOnUnavailable: true });
+	} catch {
+		return Response.json(
+			{ success: false, error: SIGN_IN_CHECK_UNAVAILABLE },
+			{ status: 503, headers: { "Cache-Control": "private, no-store" } },
+		);
+	}
 	const view = await getAskQuotaView({ request, user });
 	const payload: {
 		success: true;

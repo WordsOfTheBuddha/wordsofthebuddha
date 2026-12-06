@@ -507,7 +507,7 @@ export function researchReportFollowChrome(input: {
 	};
 }
 
-/** Empty Research home: signed-out readers cannot start a report. */
+/** Only show the compact signed-out composer once the quota check confirms it. */
 export function researchEmptyComposerGated(input: {
 	researchPane: boolean;
 	hasThread: boolean;
@@ -517,7 +517,8 @@ export function researchEmptyComposerGated(input: {
 	return (
 		input.researchPane &&
 		!input.hasThread &&
-		(!input.quotaReady || !input.signedIn)
+		input.quotaReady &&
+		!input.signedIn
 	);
 }
 
