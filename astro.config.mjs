@@ -214,7 +214,9 @@ export default defineConfig({
 			clientCoreChunkVitePlugin(),
 		],
 		optimizeDeps: {
-			include: ["rangy"],
+			// firebase/auth is dynamically imported in signin.astro; pre-bundle in
+			// dev so lazy discovery never triggers 504 Outdated Optimize Dep.
+			include: ["rangy", "firebase/app", "firebase/auth"],
 		},
 		build: {
 			commonjsOptions: {

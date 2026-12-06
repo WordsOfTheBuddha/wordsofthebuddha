@@ -389,12 +389,35 @@ if (Astro.cookies.has("__session")) {
 					passwordError,
 					"Server error. Please try again later."
 				);
+			} else if (
+				/dynamically imported module|importing a module script failed/i.test(
+					error.message || ""
+				)
+			) {
+				showError(
+					passwordError,
+					"Could not load sign-in. Please refresh the page and try again."
+				);
 			} else if (error.code === "auth/invalid-email") {
 				showError(emailError, "Invalid email format");
 			} else if (error.code === "auth/user-not-found") {
 				showError(emailError, "No account found with this email");
 			} else if (error.code === "auth/wrong-password") {
 				showError(passwordError, "Incorrect password");
+			} else if (error.code === "auth/invalid-credential") {
+				showError(passwordError, "Incorrect email or password");
+			} else if (error.code === "auth/too-many-requests") {
+				showError(
+					passwordError,
+					"Too many sign-in attempts. Please wait a few minutes and try again."
+				);
+			} else if (error.code === "auth/user-disabled") {
+				showError(passwordError, "This account has been disabled.");
+			} else if (error.code === "auth/network-request-failed") {
+				showError(
+					passwordError,
+					"Network error. Please check your connection and try again."
+				);
 			} else {
 				showError(
 					passwordError,

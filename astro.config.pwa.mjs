@@ -25,7 +25,7 @@ export default defineConfig({
 	],
 	vite: {
 		plugins: [mermaidVendorVitePlugin()],
-		optimizeDeps: { include: ["rangy"] },
+		optimizeDeps: { include: ["rangy", "firebase/app", "firebase/auth"] },
 		build: {
 			commonjsOptions: { include: [/rangy/] },
 			// See astro.config.mjs — lightningcss drops unprefixed backdrop-filter.
