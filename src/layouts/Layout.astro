@@ -151,11 +151,9 @@ const {
 
 /**
  * When set, mount read-aloud voice controls for this discourse (Pāli layout).
- * Build-time `audioSlugs` speeds up list badges; availability on the page is
- * confirmed asynchronously (single manifest GET + webm HEAD) so new audio
- * works without committing `audioStatus.ts`.
+ * Availability on the page is confirmed asynchronously (single manifest GET +
+ * webm HEAD) so new audio works without committing `audioStatus.ts`.
  */
-import { audioSlugs } from "../data/audioStatus";
 const voiceDiscourseId = showPali && id ? id : undefined;
 /** Paragraph- or discourse-range URLs: voice plays only the visible excerpt. */
 const voiceFilteredSubset = Boolean(paragraphRequest || discourseRange);
@@ -335,12 +333,6 @@ const structuredData = buildStructuredData({
 			name="viewport"
 			content="width=device-width, initial-scale=1.0, viewport-fit=cover"
 		/>
-		<!-- Classic capture listeners must register before any module script. -->
-		<Fragment
-			set:html={"<script type=\"text/javascript\">" +
-				discoursePlainCopyInline +
-				"</script>"}
-		/>
 
 		<!-- Preload the above-the-fold body font. Italic and ṁ fallback load on demand. -->
 		<link
@@ -350,6 +342,17 @@ const structuredData = buildStructuredData({
 			type="font/woff2"
 			crossorigin
 		/>
+		{
+			defaultRefPaliOnly && (
+				<link
+					rel="preload"
+					href="/assets/fonts/GentiumPlus-Regular-core.woff2"
+					as="font"
+					type="font/woff2"
+					crossorigin
+				/>
+			)
+		}
 		<title>{SEOTitle || "Words of the Buddha"}</title>
 		{metaDescription && <meta name="description" content={metaDescription} />}
 		<link rel="canonical" href={canonicalURL} />
@@ -536,7 +539,7 @@ const structuredData = buildStructuredData({
 			)
 		}
 		{
-			(showPali || referenceFallback) && (
+			!defaultRefPaliOnly && (showPali || referenceFallback) && (
 				<script is:inline>
 					/* Pāli paragraphs use Gentium Plus, which CSS only requests after
 					   global.css arrives — late enough to reflow the article on swap. */
@@ -582,16 +585,19 @@ const structuredData = buildStructuredData({
 				display: none !important;
 			}
 		</style>
-		<!-- Audio slugs for voice listen icons in client-rendered cards -->
-		<script is:inline define:vars={{ _audioSlugs: [...audioSlugs] }}>
-			window.__audioSlugs = new Set(_audioSlugs);
-		</script>
 		<!-- Optional per-page head slot (e.g., to inject pre-hydration scripts) -->
 		<slot name="head" />
 	</head>
 	<body
 		class="flex flex-col min-h-screen bg-[var(--background-color)] text-[var(--text-color)] [overflow-x:clip]"
 	>
+		<!-- Classic capture listeners must register before any deferred module script,
+		     placed after <head> so font preloads and stylesheets discover immediately. -->
+		<Fragment
+			set:html={"<script type=\"text/javascript\">" +
+				discoursePlainCopyInline +
+				"</script>"}
+		/>
 		<Analytics />
 		<SpeedInsights />
 		<BottomDrawer />

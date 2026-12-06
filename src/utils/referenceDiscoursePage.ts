@@ -79,12 +79,14 @@ export async function buildReferenceDiscoursePage(
 		fullRef,
 		hrf,
 	} = options;
-	const paliParagraphEntry = await getPaliEntry(id);
+	const [paliParagraphEntry, referenceEntry, paliSegmentEntry] =
+		await Promise.all([
+			getPaliEntry(id),
+			getReferenceSujatoEntry(id),
+			getReferencePliMsEntry(id),
+		]);
 	if (!paliParagraphEntry) return null;
-
-	const referenceEntry = await getReferenceSujatoEntry(id);
 	if (sujatoRoute && !referenceEntry) return null;
-	const paliSegmentEntry = await getReferencePliMsEntry(id);
 	const useReferenceEnglish = Boolean(referenceEntry);
 
 	const paliOnlyPairs = parsePaliOnly(paliParagraphEntry.body);

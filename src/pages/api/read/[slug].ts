@@ -2,7 +2,7 @@ export const prerender = false;
 import type { APIRoute } from "astro";
 import { db } from "../../../service/firebase/server";
 import { verifyUser } from "../../../middleware/auth";
-import { normalizeDiscourseSlug } from "../../../utils/reviewRoomStats";
+import { normalizeDiscourseSlug } from "../../../utils/discourseSlug";
 import {
 	isSlugFullyRead,
 	markReadPages,

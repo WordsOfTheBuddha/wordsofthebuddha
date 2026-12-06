@@ -110,7 +110,7 @@ const paintInterleavedImmediately =
 		opacity: 0.8;
 		margin-bottom: 0;
 		color: var(--text-color);
-		font-family: "Gentium Plus", serif;
+		font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	}
 	/* Hide Pali paragraphs unless globally enabled */
 	:global(html:not(.pali-on)) .md-content :global(.pali-paragraph) {
@@ -361,14 +361,16 @@ const paintInterleavedImmediately =
 		return /^H[1-6]$/.test(el.tagName);
 	}
 
-	function pairInPanel(
-		panelId: "#panel1" | "#panel2",
-		pairId: string | null,
-	): HTMLElement | null {
-		if (!pairId) return null;
-		return document.querySelector(
-			`${panelId} [data-pair-id="${pairId}"]`,
-		);
+	type SplitPair = {
+		id: string;
+		eng: HTMLElement;
+		pali: HTMLElement;
+	};
+
+	function prevMarginBottom(el: HTMLElement): number {
+		const prev = el.previousElementSibling as HTMLElement | null;
+		if (!prev) return 0;
+		return parseFloat(getComputedStyle(prev).marginBottom) || 0;
 	}
 
 	/**
@@ -383,7 +385,10 @@ const paintInterleavedImmediately =
 	 * is then taking real English space, not filling a gap, and stealing the
 	 * next pair's margin leaves Pāli starting at the heading's first line.
 	 */
-	function nudgeHeadingsTowardNextPair(leftPanel: Element) {
+	function nudgeHeadingsTowardNextPair(
+		leftPanel: Element,
+		paliById: Map<string, HTMLElement>,
+	) {
 		const children = Array.from(leftPanel.children);
 		let i = 0;
 		while (i < children.length) {
@@ -411,15 +416,12 @@ const paintInterleavedImmediately =
 			}
 			if (!prevPair || !nextPair) continue;
 
-			const prevPali = pairInPanel(
-				"#panel2",
-				prevPair.getAttribute("data-pair-id"),
-			);
+			const prevPairId = prevPair.getAttribute("data-pair-id");
+			const prevPali = prevPairId ? paliById.get(prevPairId) ?? null : null;
 			if (!prevPali) continue;
 
 			const firstHeading = children[groupStart] as HTMLElement;
 			const lastHeading = children[groupEnd] as HTMLElement;
-			void firstHeading.offsetHeight;
 
 			const prevEngBottom = prevPair.getBoundingClientRect().bottom;
 			const leftover =
@@ -438,51 +440,73 @@ const paintInterleavedImmediately =
 			// Already overlapping the next pair, or already closer to it.
 			if (distToNext <= 1 || distToPrev + 1 >= distToNext) continue;
 
-			const shift = Math.min(
-				distToNext,
-				Math.max(0, parseFloat(getComputedStyle(nextPair).marginTop) || 0),
-			);
+			const nextMarginBefore =
+				parseFloat(getComputedStyle(nextPair).marginTop) || 0;
+			const shift = Math.min(distToNext, Math.max(0, nextMarginBefore));
 			if (shift <= 1) continue;
 
 			const headingMargin =
 				parseFloat(getComputedStyle(firstHeading).marginTop) || 0;
 			const nextTopBefore = nextPair.getBoundingClientRect().top;
 			firstHeading.style.marginTop = `${headingMargin + shift}px`;
-			void nextPair.offsetHeight;
 			const drift =
 				nextPair.getBoundingClientRect().top - nextTopBefore;
-			const nextMargin =
-				parseFloat(getComputedStyle(nextPair).marginTop) || 0;
-			nextPair.style.marginTop = `${Math.max(0, nextMargin - drift)}px`;
+			nextPair.style.marginTop = `${Math.max(0, nextMarginBefore - drift)}px`;
 		}
 	}
 
-	/** Keep pair tops aligned after heading margin moves English without Pāli. */
-	function resyncPairTops(paraIds: (string | null)[]) {
+	/** Keep pair tops aligned after heading margin moves English without Pāli.
+	 *  Batches all layout reads per pass before writing styles to avoid O(N) reflows. */
+	function resyncPairTops(pairs: SplitPair[]) {
 		const threshold = 0.5;
-		const maxPasses = 4;
+		const maxPasses = 3;
 		for (let pass = 0; pass < maxPasses; pass++) {
+			// Single layout read pass across all pairs.
+			const engTops = new Float64Array(pairs.length);
+			const paliTops = new Float64Array(pairs.length);
+			const engMargins = new Float64Array(pairs.length);
+			const paliMargins = new Float64Array(pairs.length);
+			const engPrevMB = new Float64Array(pairs.length);
+			const paliPrevMB = new Float64Array(pairs.length);
+
+			for (let i = 0; i < pairs.length; i++) {
+				const { eng, pali } = pairs[i];
+				engTops[i] = eng.getBoundingClientRect().top;
+				paliTops[i] = pali.getBoundingClientRect().top;
+				engMargins[i] = parseFloat(eng.style.marginTop) || 8;
+				paliMargins[i] = parseFloat(pali.style.marginTop) || 8;
+				engPrevMB[i] = prevMarginBottom(eng);
+				paliPrevMB[i] = prevMarginBottom(pali);
+			}
+
+			// Compute cumulative adjustments in JS without interleaving writes.
+			let engShift = 0;
+			let paliShift = 0;
 			let moved = false;
-			for (const id of paraIds) {
-				const eng = pairInPanel("#panel1", id);
-				const pali = pairInPanel("#panel2", id);
-				if (!eng || !pali) continue;
-				void eng.offsetHeight;
-				const engTop = eng.getBoundingClientRect().top;
-				const paliTop = pali.getBoundingClientRect().top;
-				const diff = engTop - paliTop;
+			const writes: { el: HTMLElement; marginTop: number }[] = [];
+
+			for (let i = 0; i < pairs.length; i++) {
+				const diff = engTops[i] + engShift - (paliTops[i] + paliShift);
 				if (Math.abs(diff) <= threshold) continue;
 				moved = true;
-				// Always push the higher box down so earlier pairs are not pulled up.
 				if (diff > 0) {
-					const margin = parseFloat(getComputedStyle(pali).marginTop) || 0;
-					pali.style.marginTop = `${margin + diff}px`;
+					const eff = Math.max(paliMargins[i], paliPrevMB[i]);
+					const nextM = eff + diff;
+					paliShift += nextM - eff;
+					writes.push({ el: pairs[i].pali, marginTop: nextM });
 				} else {
-					const margin = parseFloat(getComputedStyle(eng).marginTop) || 0;
-					eng.style.marginTop = `${margin - diff}px`;
+					const delta = -diff;
+					const eff = Math.max(engMargins[i], engPrevMB[i]);
+					const nextM = eff + delta;
+					engShift += nextM - eff;
+					writes.push({ el: pairs[i].eng, marginTop: nextM });
 				}
 			}
+
 			if (!moved) break;
+			for (const w of writes) {
+				w.el.style.marginTop = `${w.marginTop}px`;
+			}
 		}
 	}
 
@@ -500,157 +524,162 @@ const paintInterleavedImmediately =
 		const splitWrapper = document.querySelector(".split-wrapper");
 
 		if (splitWrapper) {
-			// Check if there are any verse elements in the English content
-			const verseElements = document.querySelectorAll("#panel1 .verse");
-			if (verseElements.length > 0) {
-				splitWrapper.classList.add("has-verse");
-			} else {
-				splitWrapper.classList.remove("has-verse");
-			}
-
 			const leftPanel = document.querySelector("#panel1");
 			const rightPanel = document.querySelector("#panel2");
 
 			if (!leftPanel || !rightPanel) return;
 
-			// Reset margins and spacer heights to base value
-			document
-				.querySelectorAll(
-					"#panel1 [data-pair-id], #panel2 [data-pair-id]"
-				)
-				.forEach((el) => {
-					const node = el as HTMLElement;
-					node.style.marginTop = "8px";
-					if (node.classList.contains("english-pair-spacer")) {
-						node.style.minHeight = "";
-					}
-				});
+			// Check if there are any verse elements in the English content
+			if (leftPanel.querySelector(".verse")) {
+				splitWrapper.classList.add("has-verse");
+			} else {
+				splitWrapper.classList.remove("has-verse");
+			}
+
+			// Index both panels once in O(N) instead of O(N^2) querySelector calls.
+			const engNodes = Array.from(
+				leftPanel.querySelectorAll<HTMLElement>("[data-pair-id]"),
+			);
+			const paliNodes = Array.from(
+				rightPanel.querySelectorAll<HTMLElement>("[data-pair-id]"),
+			);
+			const paliById = new Map<string, HTMLElement>();
+			for (const p of paliNodes) {
+				const id = p.getAttribute("data-pair-id");
+				if (id && !paliById.has(id)) paliById.set(id, p);
+			}
+
+			const pairs: SplitPair[] = [];
+			for (const eng of engNodes) {
+				const id = eng.getAttribute("data-pair-id");
+				if (!id) continue;
+				const pali = paliById.get(id);
+				if (pali) pairs.push({ id, eng, pali });
+			}
+
+			// Phase 1 (writes only): reset margins and spacer heights to base value.
+			for (const node of engNodes) {
+				node.style.marginTop = "8px";
+				if (node.classList.contains("english-pair-spacer")) {
+					node.style.minHeight = "";
+				}
+			}
+			for (const node of paliNodes) {
+				node.style.marginTop = "8px";
+			}
 			leftPanel
-				.querySelectorAll("h1, h2, h3, h4, h5, h6")
+				.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")
 				.forEach((el) => {
-					(el as HTMLElement).style.marginTop = "";
+					el.style.marginTop = "";
 				});
 
-			// Get all paragraph pairs
-			const engParas = document.querySelectorAll(
-				"#panel1 [data-pair-id]"
-			);
-			const paraIds = Array.from(engParas).map((p) =>
-				p.getAttribute("data-pair-id")
-			);
-
-			// Empty English rows must match paired Pāli height so the left column
-			// doesn't collapse when Sujato skips peyyāla segments.
-			paraIds.forEach((id) => {
-				const eng = document.querySelector(
-					`#panel1 [data-pair-id="${id}"]`
-				);
-				const pali = document.querySelector(
-					`#panel2 [data-pair-id="${id}"]`
-				);
-				if (!eng || !pali) return;
-
+			// Phase 2 (batched read -> batched write): empty English rows must match
+			// paired Pāli height so the left column doesn't collapse when Sujato skips
+			// peyyāla segments.
+			const emptySpacers: { eng: HTMLElement; height: number }[] = [];
+			for (const { eng, pali } of pairs) {
 				const engText = (eng.textContent || "")
 					.replace(/\u200B/g, "")
 					.replace(/\s+/g, "")
 					.trim();
 				if (!engText) {
-					const paliHeight = (pali as HTMLElement).getBoundingClientRect()
-						.height;
+					const paliHeight = pali.getBoundingClientRect().height;
 					if (paliHeight > 0) {
-						(eng as HTMLElement).style.minHeight = `${paliHeight}px`;
+						emptySpacers.push({ eng, height: paliHeight });
 					}
 				}
-			});
+			}
+			for (const s of emptySpacers) {
+				s.eng.style.minHeight = `${s.height}px`;
+			}
 
-			// First align the tops of each paragraph pair
-			paraIds.forEach((id) => {
-				const eng = document.querySelector(
-					`#panel1 [data-pair-id="${id}"]`
-				);
-				const pali = document.querySelector(
-					`#panel2 [data-pair-id="${id}"]`
-				);
+			// Phase 3 (single batched layout read for ALL pairs).
+			const n = pairs.length;
+			const engTop0 = new Float64Array(n);
+			const engBot0 = new Float64Array(n);
+			const paliTop0 = new Float64Array(n);
+			const paliBot0 = new Float64Array(n);
+			const engPrevMB = new Float64Array(n);
+			const paliPrevMB = new Float64Array(n);
+			const engMargins = new Float64Array(n);
+			const paliMargins = new Float64Array(n);
 
-				if (eng && pali) {
-					void (eng as HTMLElement).offsetHeight;
-					void (pali as HTMLElement).offsetHeight;
+			for (let i = 0; i < n; i++) {
+				const { eng, pali } = pairs[i];
+				const er = eng.getBoundingClientRect();
+				const pr = pali.getBoundingClientRect();
+				engTop0[i] = er.top;
+				engBot0[i] = er.bottom;
+				paliTop0[i] = pr.top;
+				paliBot0[i] = pr.bottom;
+				engPrevMB[i] = prevMarginBottom(eng);
+				paliPrevMB[i] = prevMarginBottom(pali);
+				engMargins[i] = 8;
+				paliMargins[i] = 8;
+			}
 
-					const engRect = eng.getBoundingClientRect();
-					const paliRect = pali.getBoundingClientRect();
+			// Phase 4 (pure JS arithmetic, zero DOM reads/writes): align tops and
+			// enforce consistent PARAGRAPH_SPACING between paragraph pairs.
+			const PARAGRAPH_SPACING = 24;
+			let engShift = 0;
+			let paliShift = 0;
 
-					const topDiff = engRect.top - paliRect.top;
-					if (Math.abs(topDiff) > 1) {
-						if (topDiff > 0) {
-							(pali as HTMLElement).style.marginTop =
-								`${8 + topDiff}px`;
-						} else {
-							(eng as HTMLElement).style.marginTop =
-								`${8 - topDiff}px`;
-						}
+			for (let i = 0; i < n; i++) {
+				const curEngTop = engTop0[i] + engShift;
+				const curPaliTop = paliTop0[i] + paliShift;
+				const topDiff = curEngTop - curPaliTop;
+				if (Math.abs(topDiff) > 1) {
+					if (topDiff > 0) {
+						const eff = Math.max(paliMargins[i], paliPrevMB[i]);
+						const nextM = eff + topDiff;
+						paliMargins[i] = nextM;
+						paliShift += nextM - eff;
+					} else {
+						const delta = -topDiff;
+						const eff = Math.max(engMargins[i], engPrevMB[i]);
+						const nextM = eff + delta;
+						engMargins[i] = nextM;
+						engShift += nextM - eff;
 					}
 				}
-			});
 
-			// Add consistent spacing between paragraph pairs
-			const PARAGRAPH_SPACING = 24; // Constant spacing between paragraph blocks
+				if (i < n - 1) {
+					const maxBottom = Math.max(
+						engBot0[i] + engShift,
+						paliBot0[i] + paliShift,
+					);
+					const nextEngTop = engTop0[i + 1] + engShift;
+					const nextPaliTop = paliTop0[i + 1] + paliShift;
+					const engNeeded = maxBottom + PARAGRAPH_SPACING - nextEngTop;
+					const paliNeeded = maxBottom + PARAGRAPH_SPACING - nextPaliTop;
 
-			for (let i = 0; i < paraIds.length - 1; i++) {
-				const currentId = paraIds[i];
-				const nextId = paraIds[i + 1];
-
-				const currentEng = document.querySelector(
-					`#panel1 [data-pair-id="${currentId}"]`
-				);
-				const currentPali = document.querySelector(
-					`#panel2 [data-pair-id="${currentId}"]`
-				);
-				const nextEng = document.querySelector(
-					`#panel1 [data-pair-id="${nextId}"]`
-				);
-				const nextPali = document.querySelector(
-					`#panel2 [data-pair-id="${nextId}"]`
-				);
-
-				if (currentEng && currentPali && nextEng && nextPali) {
-					// Force reflow for accurate measurements
-					void (currentEng as HTMLElement).offsetHeight;
-					void (currentPali as HTMLElement).offsetHeight;
-
-					const engRect = currentEng.getBoundingClientRect();
-					const paliRect = currentPali.getBoundingClientRect();
-
-					// Find the bottom of the tallest paragraph in current pair
-					const maxBottom = Math.max(engRect.bottom, paliRect.bottom);
-
-					// Set consistent spacing from tallest paragraph
-					const nextEngRect = nextEng.getBoundingClientRect();
-					const nextPaliRect = nextPali.getBoundingClientRect();
-
-					// Calculate how much additional margin is needed
-					const engMarginNeeded =
-						maxBottom + PARAGRAPH_SPACING - nextEngRect.top;
-					const paliMarginNeeded =
-						maxBottom + PARAGRAPH_SPACING - nextPaliRect.top;
-
-					if (engMarginNeeded > 0) {
-						const currentMargin =
-							parseFloat(getComputedStyle(nextEng).marginTop) || 8;
-						(nextEng as HTMLElement).style.marginTop =
-							`${currentMargin + engMarginNeeded}px`;
+					if (engNeeded > 0) {
+						const eff = Math.max(engMargins[i + 1], engPrevMB[i + 1]);
+						const nextM = eff + engNeeded;
+						engMargins[i + 1] = nextM;
+						engShift += nextM - eff;
 					}
-
-					if (paliMarginNeeded > 0) {
-						const currentMargin =
-							parseFloat(getComputedStyle(nextPali).marginTop) || 8;
-						(nextPali as HTMLElement).style.marginTop =
-							`${currentMargin + paliMarginNeeded}px`;
+					if (paliNeeded > 0) {
+						const eff = Math.max(paliMargins[i + 1], paliPrevMB[i + 1]);
+						const nextM = eff + paliNeeded;
+						paliMargins[i + 1] = nextM;
+						paliShift += nextM - eff;
 					}
 				}
 			}
 
-			nudgeHeadingsTowardNextPair(leftPanel);
-			resyncPairTops(paraIds);
+			// Phase 5 (single batched style write pass).
+			for (let i = 0; i < n; i++) {
+				if (engMargins[i] !== 8) {
+					pairs[i].eng.style.marginTop = `${engMargins[i]}px`;
+				}
+				if (paliMargins[i] !== 8) {
+					pairs[i].pali.style.marginTop = `${paliMargins[i]}px`;
+				}
+			}
+
+			nudgeHeadingsTowardNextPair(leftPanel, paliById);
+			resyncPairTops(pairs);
 		}
 
 		showContent();

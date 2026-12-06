@@ -4,7 +4,7 @@ import { verifyUser } from "../../../middleware/auth";
 import { db } from "../../../service/firebase/server";
 import { loadHighlightDocs } from "../../../service/highlightStore";
 import { isSlugFullyRead } from "../../../utils/readPages";
-import { normalizeDiscourseSlug } from "../../../utils/reviewRoomStats";
+import { normalizeDiscourseSlug } from "../../../utils/discourseSlug";
 
 type PagesMap = Record<string, unknown>;
 

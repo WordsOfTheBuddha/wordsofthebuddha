@@ -88,6 +88,31 @@
 
 			if (figure) {
 				const svgPrint = figure.querySelector(".svg-print") as HTMLElement | null;
+				if (svgPrint && !svgPrint.querySelector("svg")) {
+					const svgSrc = svgPrint.getAttribute("data-svg-src");
+					if (svgSrc) {
+						try {
+							const xhr = new XMLHttpRequest();
+							xhr.open("GET", svgSrc, false);
+							xhr.send();
+							if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+								const doc = new DOMParser().parseFromString(
+									xhr.responseText,
+									"image/svg+xml"
+								);
+								const parsedSvg = doc.querySelector("svg");
+								if (parsedSvg) {
+									parsedSvg.removeAttribute("width");
+									parsedSvg.removeAttribute("height");
+									parsedSvg.setAttribute("style", "width:100%;height:auto");
+									svgPrint.appendChild(document.importNode(parsedSvg, true));
+								}
+							}
+						} catch {
+							// Fallback to on-screen raster/img in print
+						}
+					}
+				}
 				const svg = svgPrint?.querySelector("svg");
 				const insertionAnchor = (imageBlock || figure) as HTMLElement;
 				originalImageNode = insertionAnchor;

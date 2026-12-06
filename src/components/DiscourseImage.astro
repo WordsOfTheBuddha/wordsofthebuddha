@@ -169,7 +169,9 @@ const processedImages = allImages.map((img) => {
 	})();
 
 	// Compute safe Y-cut positions for print slicing (avoids cutting through text/shapes)
+	// without inlining the raw SVG markup (up to ~120 KB) into initial screen HTML.
 	const safeCuts = svgMarkup ? findSvgSafeCuts(svgMarkup) : null;
+	const hasSvgPrint = Boolean(svgMarkup);
 
 	return {
 		...img,
@@ -181,7 +183,7 @@ const processedImages = allImages.map((img) => {
 		isWithinFitBand,
 		isPortrait,
 		publicUrl,
-		svgMarkup,
+		hasSvgPrint,
 		safeCuts,
 	};
 });
@@ -215,7 +217,7 @@ const hasSvg = images.some((img) => img.isSvg);
 {images.length > 0 && (
 	<figure
 		id="discourseImageFigure"
-		class="discourse-image not-prose group relative m-0 mb-3 hidden w-full md:max-w-3xl"
+		class="discourse-image not-prose group relative m-0 mb-3 w-full md:max-w-3xl"
 		data-carousel={isCarousel ? "true" : undefined}
 	>
 	<script is:inline>
@@ -249,10 +251,8 @@ const hasSvg = images.some((img) => img.isSvg);
 				history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
 				document.documentElement.style.removeProperty("--viz-preload");
 				fig.classList.add("hidden");
-			} else if (hasViz) {
-				fig.classList.remove("hidden");
-			} else if (canShowImages) {
-				fig.classList.remove("hidden");
+			} else if (!hasViz && !canShowImages) {
+				fig.classList.add("hidden");
 			}
 		} catch (e) {}
 	</script>
@@ -276,7 +276,7 @@ const hasSvg = images.some((img) => img.isSvg);
 					data-permalink={img.publicUrl}
 				>
 					{img.isSvg ? (
-						img.svgMarkup ? (
+						img.hasSvgPrint ? (
 							<>
 								<img
 									src={img.publicUrl ?? img.image.src}
@@ -288,13 +288,14 @@ const hasSvg = images.some((img) => img.isSvg);
 										img.isPortrait && "svg-portrait",
 										img.isWithinFitBand ? "max-h-[440px]" : "max-h-[320px]",
 									]}
-									loading={idx === 0 ? "eager" : "lazy"}
-									decoding="async"
+									loading={idx === initialVizIndex ? "eager" : "lazy"}
+									decoding={idx === initialVizIndex ? "sync" : "async"}
+									fetchpriority={idx === initialVizIndex ? "high" : undefined}
 								/>
 								<div
 									class:list={["svg-print", img.isPortrait && "svg-portrait"]}
 									data-safe-cuts={img.safeCuts ? img.safeCuts.join(",") : undefined}
-									set:html={img.svgMarkup}
+									data-svg-src={img.publicUrl ?? img.image.src}
 								/>
 							</>
 						) : (
@@ -308,8 +309,9 @@ const hasSvg = images.some((img) => img.isSvg);
 									img.isPortrait && "svg-portrait",
 									img.isWithinFitBand ? "max-h-[440px]" : "max-h-[320px]",
 								]}
-								loading={idx === 0 ? "eager" : "lazy"}
-								decoding="async"
+								loading={idx === initialVizIndex ? "eager" : "lazy"}
+								decoding={idx === initialVizIndex ? "sync" : "async"}
+								fetchpriority={idx === initialVizIndex ? "high" : undefined}
 							/>
 						)
 					) : (
@@ -323,8 +325,9 @@ const hasSvg = images.some((img) => img.isSvg);
 									? "object-cover max-h-[440px]"
 									: "object-cover max-h-[320px]",
 							]}
-							loading={idx === 0 ? "eager" : "lazy"}
-							decoding="async"
+							loading={idx === initialVizIndex ? "eager" : "lazy"}
+							decoding={idx === initialVizIndex ? "sync" : "async"}
+							fetchpriority={idx === initialVizIndex ? "high" : undefined}
 						/>
 					)}
 				</div>

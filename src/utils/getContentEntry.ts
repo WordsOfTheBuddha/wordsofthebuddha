@@ -189,6 +189,14 @@ async function findStoredEntry(
 	slug: string,
 ) {
 	try {
+		// Glob-loaded collections (`all`, `pliAll`, `referenceSujato`, `referencePliMs`,
+		// `gu`) key entries by `<prefix>/<slug>` (e.g. `dn/dn18`). Try that O(1) key
+		// before building the full-collection fallback index via `getCollection()`.
+		const prefix = slug.match(/^([a-z]+)/i)?.[1]?.toLowerCase();
+		if (prefix && !slug.includes("/")) {
+			const prefixed = await getEntry(collection as "all", `${prefix}/${slug}`);
+			if (prefixed) return prefixed;
+		}
 		const entry = await getEntry(collection as "all", slug);
 		if (entry) return entry;
 		return (await getFallbackIndex(collection)).get(slug) ?? null;

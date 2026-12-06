@@ -107,16 +107,20 @@ function cacheStamp(root = process.cwd()): string {
 	return parts.join("|");
 }
 
-let cache: { stamp: string; index: EncyclopediaIndexFile } | null = null;
+let cache: { root: string; stamp: string; index: EncyclopediaIndexFile } | null = null;
 
 export function loadEncyclopediaIndex(
 	root = process.cwd(),
 ): EncyclopediaIndexFile {
-	const stamp = cacheStamp(root);
-	if (cache?.stamp === stamp) return cache.index;
+	// In production the generated index and YAML overlays are immutable for the
+	// lifetime of the serverless container, so avoid readdirSync/statSync on
+	// every SSR request.
+	if (import.meta.env?.PROD && cache?.root === root) return cache.index;
+	const stamp = import.meta.env?.PROD ? "prod" : cacheStamp(root);
+	if (cache?.root === root && cache.stamp === stamp) return cache.index;
 	const raw = readRawIndex() ?? { version: 1, entries: {} };
 	const index = mergeOverlayIntoIndex(raw, loadEncyclopediaOverlay(root));
-	cache = { stamp, index };
+	cache = { root, stamp, index };
 	return index;
 }
 

@@ -102,6 +102,87 @@ const externalLinksOptions = {
 	content: { type: "text", value: " ↗" },
 };
 
+const CLIENT_CORE_UTILS = new Set([
+	"appApiPath",
+	"authReturnTo",
+	"breadcrumbTrail",
+	"breadcrumbVisibility",
+	"collectionLinkHints",
+	"collectionPatterns",
+	"discourseSlug",
+	"discourseSort",
+	"glossDisplay",
+	"highlightSlug",
+	"listenDisplayWords",
+	"listenParagraphRange",
+	"navAuthClient",
+	"pageUserStateClient",
+	"paliInflectionUtils",
+	"paragraphNumbers",
+	"parentNavShortcut",
+	"personIndexCopy",
+	"plainCopy",
+	"readPages",
+	"recentDiscourses",
+	"refModeClient",
+	"routes",
+	"searchFocusShortcut",
+	"searchGatewayClient",
+	"signInPrompt",
+	"slugDiscourseCount",
+	"splitPrintLayout",
+	"splitViewClient",
+	"theme",
+	"tocClient",
+	"tooltipFormatter",
+	"transformId",
+	"urlRefParam",
+]);
+
+/**
+ * Collapse ~30 tiny (0.3-6 KB) shared client utility chunks into a single
+ * immutably-cached `client-core` chunk so discourse & encyclopedia pages do
+ * not stall behind a 60-file ES module waterfall. Scoped strictly to the
+ * client environment so the SSR `_render.func` bundle is unaffected.
+ */
+function clientCoreChunkVitePlugin() {
+	return {
+		name: "client-core-chunk",
+		configEnvironment(name, config) {
+			if (name !== "client") return;
+			const build = (config.build ??= {});
+			const ro = (build.rolldownOptions ??= {});
+			const prevOutput = ro.output;
+			const groupRule = {
+				name: "client-core",
+				test(id) {
+					const match = id.match(/\/src\/utils\/([^/]+)\.(?:ts|js|mjs)$/);
+					return Boolean(match && CLIENT_CORE_UTILS.has(match[1]));
+				},
+			};
+			const attach = (out) => {
+				const prev = out.codeSplitting;
+				const prevGroups =
+					prev && typeof prev === "object" && Array.isArray(prev.groups)
+						? prev.groups
+						: [];
+				return {
+					...out,
+					codeSplitting: {
+						...(prev && typeof prev === "object" ? prev : {}),
+						groups: [...prevGroups, groupRule],
+					},
+				};
+			};
+			if (Array.isArray(prevOutput)) {
+				ro.output = prevOutput.map(attach);
+			} else {
+				ro.output = attach(prevOutput ?? {});
+			}
+		},
+	};
+}
+
 // https://astro.build/config
 export default defineConfig({
 	// Production serves www; the bare domain 308s to it. Required for absolute
@@ -130,6 +211,7 @@ export default defineConfig({
 			mermaidVendorVitePlugin(),
 			contentImagesVitePlugin(),
 			externalDataStoreVitePlugin(),
+			clientCoreChunkVitePlugin(),
 		],
 		optimizeDeps: {
 			include: ["rangy"],

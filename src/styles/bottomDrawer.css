@@ -181,7 +181,7 @@ html.dark .bottom-popover {
 /* Preserve existing tooltip content styles */
 .tooltip-content .title {
 	color: var(--primary-color);
-	font-family: "Gentium Plus", serif;
+	font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	font-weight: 500;
 	border-bottom: 1px solid var(--auth-input-border);
 	margin-bottom: 0.5rem;
@@ -389,7 +389,7 @@ html.dark .tooltip-content .title {
 	font-weight: 500;
 	color: var(--primary-color);
 	margin-bottom: 0.25rem;
-	font-family: "Gentium Plus", serif;
+	font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 }
 
 /* Top-row sandhi parts only (meanings-body headers are not clickable). */
@@ -425,7 +425,7 @@ button.construction-part.lookup-word-btn:hover {
 	border: 1px solid var(--auth-input-border);
 	background: transparent;
 	color: var(--text-muted);
-	font-family: "Gentium Plus", serif;
+	font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	font-size: 0.9rem;
 	font-weight: 500;
 	line-height: 1.2;
@@ -507,7 +507,7 @@ button.construction-part.lookup-word-btn:hover {
 	border: 1px solid var(--auth-input-border);
 	background: transparent;
 	color: var(--text-muted);
-	font-family: "Gentium Plus", serif;
+	font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	font-size: 0.9rem;
 	font-weight: 500;
 	line-height: 1.2;
@@ -665,7 +665,7 @@ button.construction-part.lookup-word-btn:hover {
 }
 
 .ped-content .ped-entry-headword {
-	font-family: "Gentium Plus", serif;
+	font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	font-weight: 500;
 	color: var(--primary-color);
 	margin-bottom: 0.35rem;
