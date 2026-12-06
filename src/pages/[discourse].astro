@@ -21,6 +21,7 @@ import {
 } from "../utils/contentParser";
 import { getLastModified } from "../utils/getLastModified";
 import { findContentImages } from "../utils/contentImage";
+import { resolveDhpStoriesForDiscourse } from "../utils/dhpStories";
 
 /** Subset/paragraph slugs like sn49.1 (mirrors src/middleware.ts). */
 const DISCOURSE_SLICE = /^[a-z]+\d[\d]*\.\d/i;
@@ -104,6 +105,7 @@ const suttaProps = {
 	paragraphRequest: null,
 	discourseRange: null,
 	commentary: contentItem.data.commentary,
+	dhpStories: resolveDhpStoriesForDiscourse(id),
 	contentImage,
 	tmFullPaliParagraphs: import.meta.env.DEV
 		? extractPaliParagraphsForTm(paliContent.body)

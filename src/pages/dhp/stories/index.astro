@@ -1,0 +1,393 @@
+---
+export const prerender = true;
+
+import Layout from "../../../layouts/Layout.astro";
+import ScrollToTop from "../../../components/ScrollToTop.astro";
+import {
+	DHP_DEFAULT_SOURCE_CREDIT,
+	formatDhpVerseLabel,
+	getDhpArtUrl,
+	getDhpStoryChapters,
+} from "../../../utils/dhpStories";
+
+const chapters = getDhpStoryChapters();
+const totalStories = chapters.reduce((acc, ch) => acc + ch.stories.length, 0);
+const totalIllustrations = chapters.reduce(
+	(acc, ch) =>
+		acc + ch.stories.reduce((sAcc, st) => sAcc + st.illustrations.length, 0),
+	0,
+);
+---
+
+<Layout
+	fp="dhp/stories"
+	title="Dhammapada — Illustrated Stories"
+	description="Traditional commentary stories (Dhammapada-aṭṭhakathā) and illustrations paired with the canonical verses of the Dhammapada."
+	seoTitle="Dhammapada Illustrated Stories — Commentary & Artwork"
+	seoDescription="Browse traditional Dhammapada commentary stories (Dhammapada-aṭṭhakathā) with illustrations and parallel Pāli–English verses."
+	showAuth={true}
+>
+	<main class="container">
+		<div class="dhp-stories-chrome print:hidden mb-6">
+			<div
+				class="dhp-mode-toggle inline-flex w-fit shrink-0 items-center rounded-full border border-[var(--border-color)] bg-[var(--surface-paper)] p-1 not-prose"
+				role="navigation"
+				aria-label="Dhammapada view"
+			>
+				<a
+					href="/dhp"
+					class="px-4 py-1 text-sm rounded-full text-[var(--text-muted)] hover:text-[var(--text-color)] no-underline transition-colors"
+				>
+					Chapters
+				</a>
+				<span
+					class="px-4 py-1 text-sm rounded-full bg-primary text-white dark:text-gray-100"
+					aria-current="page"
+				>
+					Illustrated Stories
+				</span>
+			</div>
+
+			<div class="filter-toolbar not-prose w-full min-w-0">
+				<input
+					type="text"
+					id="dhp-stories-filter"
+					class="filter-toolbar-input"
+					placeholder="Filter stories by title, verse, or Pāli vatthu..."
+					aria-label="Filter Dhammapada stories"
+				/>
+			</div>
+		</div>
+
+		<p class="not-prose text-xs mb-6" style="color: var(--text-muted);">
+			Showing {totalStories} commentary stories ({totalIllustrations}{" "}
+			illustrations) · Chapter 1 (Yamakavagga) is live now; Chapters 2–26 are
+			being added progressively.
+		</p>
+
+		<div id="dhp-stories-chapters" class="space-y-10 not-prose">
+			{
+				chapters.map((chapter) => (
+					<section
+						class="dhp-story-chapter"
+						id={chapter.chapterSlug}
+					>
+						<div class="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-color)] pb-2">
+							<div>
+								<h2 class="text-xl font-semibold text-[var(--text-color)] m-0">
+									Chapter {chapter.chapterNumber}: {chapter.paliTitle} —{" "}
+									{chapter.englishTitle}
+								</h2>
+								<p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
+									Verses {chapter.verseStart}–{chapter.verseEnd} ·{" "}
+									{chapter.stories.length} stories
+								</p>
+							</div>
+							<a
+								href={`/${chapter.chapterSlug}`}
+								class="text-sm font-medium no-underline hover:underline"
+								style="color: var(--link-color);"
+							>
+								Read canonical chapter →
+							</a>
+						</div>
+
+						<div class="dhp-stories-grid">
+							{chapter.stories.map((story) => {
+								const primaryArt = story.illustrations[0];
+								const verseLabel = formatDhpVerseLabel(story.verses);
+								const searchBlob = [
+									verseLabel,
+									story.slug,
+									story.verses.join(" "),
+									story.title,
+									story.paliVatthu,
+									story.summary,
+									...(story.persons ?? []),
+								]
+									.join(" ")
+									.toLowerCase();
+
+								return (
+									<a
+										href={`/dhp/stories/${story.slug}`}
+										class="dhp-story-card group"
+										data-search={searchBlob}
+									>
+										{primaryArt && (
+											<div class="dhp-story-card-media">
+												<img
+													src={getDhpArtUrl(primaryArt.thumb)}
+													alt={primaryArt.alt}
+													loading="lazy"
+													decoding="async"
+													class="dhp-story-card-img"
+												/>
+												{story.illustrations.length > 1 && (
+													<span class="dhp-story-art-count">
+														{story.illustrations.length} illustrations
+													</span>
+												)}
+											</div>
+										)}
+										<div class="dhp-story-card-body">
+											<div class="dhp-story-card-meta">
+												<span class="dhp-story-card-verse">
+													{verseLabel}
+												</span>
+												<span class="dhp-story-card-vatthu">
+													{story.paliVatthu}
+												</span>
+											</div>
+											<h3 class="dhp-story-card-title">
+												{story.title}
+											</h3>
+											<p class="dhp-story-card-summary">
+												{story.summary}
+											</p>
+										</div>
+									</a>
+								);
+							})}
+						</div>
+					</section>
+				))
+			}
+		</div>
+
+		<p
+			id="dhp-stories-empty"
+			class="not-prose hidden text-center text-sm py-8"
+			style="color: var(--text-muted);"
+		>
+			No stories match your filter.
+		</p>
+
+		<aside
+			class="not-prose mt-10 pt-4 border-t border-[var(--border-color)] text-xs leading-relaxed"
+			style="color: var(--text-muted);"
+		>
+			<strong>About these stories:</strong> The Dhammapada commentary
+			(<em>Dhammapada-aṭṭhakathā</em>) is a post-canonical Theravāda narrative
+			tradition recounting the occasions on which the Buddha spoke each verse.{" "}
+			{DHP_DEFAULT_SOURCE_CREDIT}
+		</aside>
+	</main>
+
+	<ScrollToTop />
+</Layout>
+
+<script>
+	function initDhpStoriesFilter() {
+		const input = document.getElementById(
+			"dhp-stories-filter",
+		) as HTMLInputElement | null;
+		const chapters = document.querySelectorAll<HTMLElement>(".dhp-story-chapter");
+		const emptyEl = document.getElementById("dhp-stories-empty");
+		if (!input) return;
+
+		const normalize = (s: string) =>
+			s
+				.toLowerCase()
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "");
+
+		input.addEventListener("input", () => {
+			const query = normalize(input.value.trim());
+			let visibleTotal = 0;
+
+			chapters.forEach((chapter) => {
+				const cards =
+					chapter.querySelectorAll<HTMLElement>(".dhp-story-card");
+				let visibleInChapter = 0;
+				cards.forEach((card) => {
+					const haystack = normalize(card.dataset.search || "");
+					const match = !query || haystack.includes(query);
+					card.classList.toggle("hidden", !match);
+					if (match) {
+						visibleInChapter++;
+						visibleTotal++;
+					}
+				});
+				chapter.classList.toggle("hidden", visibleInChapter === 0);
+			});
+
+			emptyEl?.classList.toggle("hidden", visibleTotal > 0);
+		});
+	}
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", initDhpStoriesFilter);
+	} else {
+		initDhpStoriesFilter();
+	}
+</script>
+
+<style>
+	.bg-primary {
+		background-color: var(--primary-color);
+	}
+
+	.dhp-stories-chrome {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	@media (min-width: 768px) {
+		.dhp-stories-chrome {
+			flex-direction: row;
+			align-items: center;
+			gap: 1rem;
+		}
+	}
+
+	.filter-toolbar {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		flex: 1;
+		padding: 0.125rem 0.75rem 0.125rem 0.9rem;
+		border: 1px solid var(--border-color, rgba(44, 44, 44, 0.2));
+		border-radius: 9999px;
+		background: var(--surface-paper);
+	}
+
+	.filter-toolbar-input {
+		flex: 1;
+		min-width: 0;
+		width: 100%;
+		padding: 0.45rem 0;
+		font-size: 0.875rem;
+		font-family: inherit;
+		color: var(--text-color);
+		background: transparent;
+		border: none;
+		outline: none;
+	}
+
+	.filter-toolbar-input::placeholder {
+		color: var(--text-muted, #666);
+	}
+
+	.dhp-stories-grid {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 1.1rem;
+	}
+
+	@media (min-width: 640px) {
+		.dhp-stories-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.dhp-story-card {
+		display: flex;
+		flex-direction: column;
+		border-radius: 0.85rem;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-elevated);
+		color: var(--text-color);
+		text-decoration: none;
+		overflow: hidden;
+		transition:
+			transform 0.16s ease,
+			box-shadow 0.16s ease,
+			border-color 0.16s ease;
+	}
+
+	.dhp-story-card:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+		border-color: color-mix(in srgb, var(--primary-color) 45%, var(--surface-border));
+	}
+
+	.dhp-story-card-media {
+		position: relative;
+		aspect-ratio: 16 / 10;
+		background: var(--surface-paper);
+		border-bottom: 1px solid var(--surface-border);
+		overflow: hidden;
+	}
+
+	.dhp-story-card-img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	:global(.dark) .dhp-story-card-img {
+		filter: brightness(0.92);
+	}
+
+	.dhp-story-art-count {
+		position: absolute;
+		right: 0.55rem;
+		bottom: 0.55rem;
+		padding: 0.15rem 0.5rem;
+		border-radius: 9999px;
+		font-size: 0.7rem;
+		font-weight: 500;
+		background: rgba(0, 0, 0, 0.68);
+		color: #fff;
+		backdrop-filter: blur(4px);
+	}
+
+	.dhp-story-card-body {
+		padding: 0.9rem 1rem 1rem;
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.dhp-story-card-meta {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+		margin-bottom: 0.35rem;
+	}
+
+	.dhp-story-card-verse {
+		display: inline-flex;
+		padding: 0.1rem 0.5rem;
+		border-radius: 9999px;
+		font-size: 0.72rem;
+		font-weight: 600;
+		background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+		color: var(--primary-color);
+	}
+
+	.dhp-story-card-vatthu {
+		font-size: 0.76rem;
+		font-style: italic;
+		color: var(--text-muted);
+		font-family: "Gentium Plus", serif;
+	}
+
+	.dhp-story-card-title {
+		margin: 0 0 0.35rem;
+		font-size: 1.02rem;
+		line-height: 1.35;
+		font-weight: 600;
+		color: var(--text-color);
+	}
+
+	.dhp-story-card:hover .dhp-story-card-title {
+		color: var(--link-color);
+	}
+
+	.dhp-story-card-summary {
+		margin: 0;
+		font-size: 0.85rem;
+		line-height: 1.5;
+		color: var(--text-muted);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+</style>

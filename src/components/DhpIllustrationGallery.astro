@@ -1,0 +1,358 @@
+---
+/**
+ * DhpIllustrationGallery — Reusable artwork viewer with zoom lightbox for
+ * standalone `/dhp/stories/[story]` pages.
+ */
+interface GalleryItem {
+	verse: number;
+	src: string;
+	caption: string;
+	alt: string;
+}
+
+interface Props {
+	items: GalleryItem[];
+}
+
+const { items } = Astro.props;
+const multiple = items.length > 1;
+---
+
+{
+	items.length > 0 && (
+		<section
+			class="dhp-gallery not-prose my-6"
+			aria-label="Verse illustrations"
+		>
+			{multiple && (
+				<div
+					class="dhp-gallery-tabs mb-3 flex flex-wrap gap-2"
+					role="tablist"
+					aria-label="Select verse illustration"
+				>
+					{items.map((item, idx) => (
+						<button
+							type="button"
+							role="tab"
+							class:list={[
+								"dhp-gallery-tab",
+								idx === 0 && "active",
+							]}
+							aria-selected={idx === 0 ? "true" : "false"}
+							data-gallery-idx={idx}
+						>
+							Verse {item.verse}
+						</button>
+					))}
+				</div>
+			)}
+
+			<div class="dhp-gallery-stage">
+				{items.map((item, idx) => (
+					<figure
+						class:list={[
+							"dhp-gallery-slide m-0",
+							idx !== 0 && "hidden",
+						]}
+						data-gallery-slide={idx}
+					>
+						<button
+							type="button"
+							class="dhp-gallery-frame"
+							data-lightbox-src={item.src}
+							data-lightbox-alt={item.alt}
+							data-lightbox-caption={item.caption}
+							aria-label={`Enlarge illustration for verse ${item.verse}`}
+							title="Click to enlarge"
+						>
+							<img
+								src={item.src}
+								alt={item.alt}
+								loading={idx === 0 ? "eager" : "lazy"}
+								decoding="async"
+								class="dhp-gallery-img"
+							/>
+							<span class="dhp-gallery-zoom-hint" aria-hidden="true">
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<circle cx="11" cy="11" r="8" />
+									<path d="m21 21-4.3-4.3" />
+									<path d="M11 8v6" />
+									<path d="M8 11h6" />
+								</svg>
+							</span>
+						</button>
+						<figcaption class="dhp-gallery-caption">
+							{multiple && (
+								<span class="dhp-gallery-verse-tag">
+									Verse {item.verse} ·{" "}
+								</span>
+							)}
+							{item.caption}
+						</figcaption>
+					</figure>
+				))}
+			</div>
+
+			<dialog
+				id="dhpStoryPageLightbox"
+				class="dhp-page-lightbox"
+				aria-label="Enlarged illustration"
+			>
+				<button
+					id="dhpStoryPageLightboxClose"
+					type="button"
+					class="dhp-page-lightbox-close"
+					aria-label="Close enlarged illustration"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="22"
+						height="22"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M18 6 6 18" />
+						<path d="m6 6 12 12" />
+					</svg>
+				</button>
+				<div class="dhp-page-lightbox-inner">
+					<img
+						id="dhpStoryPageLightboxImg"
+						src=""
+						alt=""
+						class="dhp-page-lightbox-img"
+					/>
+					<p
+						id="dhpStoryPageLightboxCaption"
+						class="dhp-page-lightbox-caption"
+					/>
+				</div>
+			</dialog>
+		</section>
+	)
+}
+
+<script>
+	function initDhpGallery() {
+		const gallery = document.querySelector(".dhp-gallery");
+		if (!gallery || (gallery as HTMLElement).dataset.wired === "1") return;
+		(gallery as HTMLElement).dataset.wired = "1";
+
+		const tabs = gallery.querySelectorAll<HTMLButtonElement>("[data-gallery-idx]");
+		const slides = gallery.querySelectorAll<HTMLElement>("[data-gallery-slide]");
+
+		tabs.forEach((tab) => {
+			tab.addEventListener("click", () => {
+				const idx = tab.dataset.galleryIdx;
+				tabs.forEach((t) => {
+					const active = t.dataset.galleryIdx === idx;
+					t.classList.toggle("active", active);
+					t.setAttribute("aria-selected", active ? "true" : "false");
+				});
+				slides.forEach((s) => {
+					s.classList.toggle("hidden", s.dataset.gallerySlide !== idx);
+				});
+			});
+		});
+
+		const lightbox = document.getElementById(
+			"dhpStoryPageLightbox",
+		) as HTMLDialogElement | null;
+		const lightboxImg = document.getElementById(
+			"dhpStoryPageLightboxImg",
+		) as HTMLImageElement | null;
+		const lightboxCaption = document.getElementById(
+			"dhpStoryPageLightboxCaption",
+		);
+		const lightboxClose = document.getElementById(
+			"dhpStoryPageLightboxClose",
+		);
+
+		gallery
+			.querySelectorAll<HTMLButtonElement>(".dhp-gallery-frame")
+			.forEach((btn) => {
+				btn.addEventListener("click", () => {
+					if (!lightbox || !lightboxImg) return;
+					lightboxImg.src = btn.dataset.lightboxSrc || "";
+					lightboxImg.alt = btn.dataset.lightboxAlt || "";
+					if (lightboxCaption) {
+						lightboxCaption.textContent = btn.dataset.lightboxCaption || "";
+					}
+					if (!lightbox.open) lightbox.showModal();
+				});
+			});
+
+		lightboxClose?.addEventListener("click", () => lightbox?.close());
+		lightbox?.addEventListener("click", (e) => {
+			if (e.target === lightbox) lightbox.close();
+		});
+	}
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", initDhpGallery);
+	} else {
+		initDhpGallery();
+	}
+	document.addEventListener("astro:page-load", initDhpGallery);
+</script>
+
+<style>
+	.dhp-gallery-tab {
+		padding: 0.3rem 0.8rem;
+		border-radius: 9999px;
+		font-size: 0.82rem;
+		font-weight: 500;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-paper, transparent);
+		color: var(--text-muted);
+		cursor: pointer;
+		transition: all 0.15s ease;
+	}
+
+	.dhp-gallery-tab:hover {
+		color: var(--text-color);
+		border-color: var(--primary-color);
+	}
+
+	.dhp-gallery-tab.active {
+		background: var(--primary-color);
+		border-color: var(--primary-color);
+		color: #fff;
+	}
+
+	.dhp-gallery-frame {
+		position: relative;
+		display: block;
+		width: 100%;
+		padding: 0.75rem;
+		border-radius: 0.9rem;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-elevated);
+		cursor: zoom-in;
+		overflow: hidden;
+		transition: box-shadow 0.2s ease;
+	}
+
+	.dhp-gallery-frame:hover {
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+	}
+
+	.dhp-gallery-img {
+		display: block;
+		width: 100%;
+		max-height: 28rem;
+		object-fit: contain;
+		border-radius: 0.5rem;
+		margin: 0 auto;
+	}
+
+	:global(.dark) .dhp-gallery-img {
+		filter: brightness(0.92);
+	}
+
+	.dhp-gallery-zoom-hint {
+		position: absolute;
+		right: 1rem;
+		bottom: 1rem;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 9999px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background: rgba(0, 0, 0, 0.55);
+		color: #fff;
+		backdrop-filter: blur(4px);
+	}
+
+	.dhp-gallery-caption {
+		margin-top: 0.65rem;
+		text-align: center;
+		font-size: 0.9rem;
+		line-height: 1.5;
+		font-style: italic;
+		color: var(--text-muted);
+	}
+
+	.dhp-gallery-verse-tag {
+		font-style: normal;
+		font-weight: 600;
+		color: var(--text-color);
+	}
+
+	.dhp-page-lightbox {
+		padding: 1.25rem;
+		margin: 0;
+		max-width: none;
+		max-height: none;
+		width: 100%;
+		height: 100%;
+		border: none;
+		background: transparent;
+	}
+
+	.dhp-page-lightbox::backdrop {
+		background: rgba(0, 0, 0, 0.88);
+	}
+
+	.dhp-page-lightbox[open] {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.dhp-page-lightbox-close {
+		position: fixed;
+		top: max(1rem, env(safe-area-inset-top));
+		right: max(1rem, env(safe-area-inset-right));
+		z-index: 10;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 9999px;
+		border: 1px solid rgba(255, 255, 255, 0.2);
+		background: rgba(0, 0, 0, 0.65);
+		color: #fff;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+	}
+
+	.dhp-page-lightbox-inner {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		max-width: min(60rem, 94vw);
+		max-height: 90dvh;
+	}
+
+	.dhp-page-lightbox-img {
+		max-width: 100%;
+		max-height: 80dvh;
+		object-fit: contain;
+		border-radius: 0.5rem;
+	}
+
+	.dhp-page-lightbox-caption {
+		margin: 0.75rem 0 0;
+		max-width: 44rem;
+		text-align: center;
+		font-size: 0.92rem;
+		line-height: 1.5;
+		color: rgba(255, 255, 255, 0.92);
+	}
+</style>

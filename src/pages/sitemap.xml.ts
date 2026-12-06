@@ -19,6 +19,7 @@ import {
 	parsePostSlugFromGlobPath,
 } from "../utils/rootPostSlugs";
 import { directoryStructure } from "../data/directoryStructure";
+import { getAllDhpStories } from "../utils/dhpStories";
 
 const SITE_URL = "https://www.wordsofthebuddha.org";
 
@@ -171,6 +172,11 @@ export const GET: APIRoute = async () => {
 	// seeded and reviewed headwords are sitemap URLs.
 	for (const encyclopediaPath of encyclopediaSitemapPaths()) {
 		add(encyclopediaPath);
+	}
+
+	add("/dhp/stories");
+	for (const story of getAllDhpStories()) {
+		add(`/dhp/stories/${story.slug}`);
 	}
 
 	const body = [...entries.entries()]

@@ -15,6 +15,7 @@ import { routes } from "./routes";
 import { referenceOnlyRoutes } from "./referenceOnlyRoutes";
 import { transformId } from "./transformId";
 import { findContentImages } from "./contentImage";
+import { resolveDhpStoriesForDiscourse } from "./dhpStories";
 import { buildReferenceDiscoursePage } from "./referenceDiscoursePage";
 import { findParentDiscourseRoute } from "./referenceSegmentParser";
 
@@ -347,6 +348,10 @@ export async function resolveCatchAllDiscoursePage(
 		paragraphRequest,
 		discourseRange,
 		commentary: contentItem.data.commentary,
+		dhpStories: resolveDhpStoriesForDiscourse(id, {
+			sectionNumber,
+			discourseRange,
+		}),
 		contentImage,
 		vizPrev: prevViz,
 		vizNext: nextViz,

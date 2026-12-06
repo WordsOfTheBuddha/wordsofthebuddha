@@ -51,4 +51,29 @@ describe("buildBreadcrumbTrail", () => {
 		assert.ok(trail[2]?.label);
 		assert.notEqual(trail[2]?.label, "Persons");
 	});
+
+	it("nests Dhammapada stories under Discover > DHP > Illustrated Stories", () => {
+		const indexTrail = buildBreadcrumbTrail("dhp/stories", "/dhp/stories");
+		assert.deepEqual(
+			indexTrail.map((crumb) => crumb.label),
+			["Discover", "DHP", "Illustrated Stories"],
+		);
+		assert.deepEqual(
+			indexTrail.map((crumb) => crumb.path),
+			["/discover", "/dhp", "/dhp/stories"],
+		);
+
+		const storyTrail = buildBreadcrumbTrail(
+			"dhp/stories/dhp3-4",
+			"/dhp/stories/dhp3-4",
+		);
+		assert.deepEqual(
+			storyTrail.map((crumb) => crumb.label),
+			["Discover", "DHP", "Illustrated Stories", "Dhp 3–4"],
+		);
+		assert.equal(
+			currentBreadcrumbIndex(storyTrail, "dhp3-4"),
+			storyTrail.length - 1,
+		);
+	});
 });

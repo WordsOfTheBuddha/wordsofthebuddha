@@ -31,10 +31,12 @@ import ScrollToTop from "../components/ScrollToTop.astro";
 import QualityTags from "../components/QualityTags.astro";
 import CharacterTags from "../components/CharacterTags.astro";
 import Commentary from "../components/Commentary.astro";
+import DhpStoryDrawer from "../components/DhpStoryDrawer.astro";
 import DiscourseImage from "../components/DiscourseImage.astro";
 import ImageToggle from "../components/ImageToggle.astro";
 import TableOfContents from "../components/TableOfContents.astro";
 import type { ContentImageData } from "../utils/contentImage";
+import type { DhpStoryClientPayload } from "../utils/dhpStories";
 import {
 	DISCOURSE_TOC_HEADING_SELECTOR,
 	DISCOURSE_TOC_MIN_HEADINGS,
@@ -83,11 +85,13 @@ const {
 	paragraphRequest = null,
 	discourseRange = null,
 	commentary,
+	dhpStories = null,
 	contentImage = null, // Optional discourse header image
 	vizPrev = null,
 	vizNext = null,
 	fullWidthSlot = false,
 	viewSource = "en",
+	highlightScope = "page",
 	referenceFallback = false,
 	canonicalPath = null,
 	requestedSlug = null,
@@ -120,6 +124,7 @@ const {
 	/** Set when URL is a discourse excerpt (e.g. /dhp185-187); pairs with paragraphRequest for voice subset mode. */
 	discourseRange?: { start: string; end: string } | null;
 	commentary?: string | string[];
+	dhpStories?: DhpStoryClientPayload[] | null;
 	contentImage?: ContentImageData | ContentImageData[] | null;
 	vizPrev?: { slug: string; title: string } | null;
 	vizNext?: { slug: string; title: string } | null;
@@ -615,6 +620,7 @@ const structuredData = buildStructuredData({
 					currentPath={fp}
 					title={title}
 					description={description}
+					highlightScope={highlightScope}
 				>
 					{
 						!hideNavbar && (
@@ -733,6 +739,9 @@ const structuredData = buildStructuredData({
 					}
 					<Collapse defaultState="collapse" />
 					<slot />
+					{dhpStories && dhpStories.length > 0 && (
+						<DhpStoryDrawer stories={dhpStories} />
+					)}
 					<Commentary commentary={commentary} />
 					{
 						offerRead && (

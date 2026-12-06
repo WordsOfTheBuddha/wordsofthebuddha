@@ -286,6 +286,28 @@ html[data-collection-view="discourses"] #view-discourses {
 		)
 	}
 	<main class="container">
+		{
+			collectionSlug === "dhp" && (
+				<div
+					class="mb-4 inline-flex w-fit shrink-0 items-center rounded-full border border-[var(--border-color)] bg-[var(--surface-paper)] p-1 not-prose print:hidden"
+					role="navigation"
+					aria-label="Dhammapada view"
+				>
+					<span
+						class="px-4 py-1 text-sm rounded-full bg-primary text-white dark:text-gray-100"
+						aria-current="page"
+					>
+						Chapters
+					</span>
+					<a
+						href="/dhp/stories"
+						class="px-4 py-1 text-sm rounded-full text-[var(--text-muted)] hover:text-[var(--text-color)] no-underline transition-colors"
+					>
+						Illustrated Stories
+					</a>
+				</div>
+			)
+		}
 		<div
 			class:list={[
 				"collection-chrome print:hidden",

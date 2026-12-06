@@ -1,0 +1,375 @@
+---
+export const prerender = true;
+
+import Layout from "../../../layouts/Layout.astro";
+import MDContent from "../../../components/MDContent.astro";
+import DhpIllustrationGallery from "../../../components/DhpIllustrationGallery.astro";
+import { getEnglishEntry, getPaliEntry } from "../../../utils/getContentEntry";
+import {
+	createCombinedMarkdown,
+	hasPaliPairs,
+	parseContent,
+} from "../../../utils/contentParser";
+import {
+	DHP_DEFAULT_SOURCE_CREDIT,
+	formatDhpVerseLabel,
+	getAllDhpStories,
+	getDhpArtUrl,
+	getDhpStoryBySlug,
+	getDhpStoryChapter,
+	getDhpStoryNeighbors,
+} from "../../../utils/dhpStories";
+import { findContentBySlug } from "../../../utils/discover-data";
+
+export function getStaticPaths() {
+	return getAllDhpStories().map((story) => ({
+		params: { story: story.slug },
+	}));
+}
+
+const { story: storySlug = "" } = Astro.params;
+const story = getDhpStoryBySlug(storySlug);
+if (!story) {
+	return Astro.redirect("/dhp/stories");
+}
+
+const chapter = getDhpStoryChapter(story.chapterSlug);
+const { prev, next } = getDhpStoryNeighbors(story.slug);
+const verseLabel = formatDhpVerseLabel(story.verses);
+
+// Load canonical CC0 English + Pāli verses for this story directly from the chapter files
+const englishEntry = await getEnglishEntry(story.chapterSlug);
+const paliEntry = await getPaliEntry(story.chapterSlug);
+const paliContent = paliEntry ?? { body: "" };
+
+const isSingleVerse = story.verses.length === 1;
+const sectionNumber = isSingleVerse ? String(story.verses[0]) : undefined;
+const discourseRange = !isSingleVerse
+	? {
+			start: String(story.verses[0]),
+			end: String(story.verses[story.verses.length - 1]),
+		}
+	: null;
+
+let verseMarkdown = "";
+let splitAvailable = false;
+if (englishEntry) {
+	const { pairs } = parseContent(
+		paliContent,
+		englishEntry,
+		sectionNumber,
+		undefined,
+		null,
+		discourseRange,
+		story.slug,
+	);
+	const combined = createCombinedMarkdown(pairs, true, "interleaved");
+	verseMarkdown = typeof combined === "string" ? combined : "";
+	splitAvailable = hasPaliPairs(pairs);
+}
+
+const galleryItems = story.illustrations.map((ill) => ({
+	verse: ill.verse,
+	src: getDhpArtUrl(ill.file),
+	caption: ill.caption,
+	alt: ill.alt,
+}));
+
+const relatedPersons = (story.persons ?? [])
+	.map((slug) => {
+		const found = findContentBySlug(slug);
+		if (found.type === "person" && found.item) {
+			return { slug, title: found.item.title };
+		}
+		return null;
+	})
+	.filter((p): p is { slug: string; title: string } => p !== null);
+
+const sourceCredit = chapter?.sourceCredit ?? DHP_DEFAULT_SOURCE_CREDIT;
+---
+
+<Layout
+	fp={`dhp/stories/${story.slug}`}
+	title={`${verseLabel} — ${story.title}`}
+	description={story.summary}
+	seoTitle={`${verseLabel}: ${story.title} — Dhammapada Illustrated Story`}
+	seoDescription={`${story.summary} Read the parallel Pāli–English verse with illustration and traditional Dhammapada commentary story.`}
+	showAuth={true}
+	showPali={Boolean(verseMarkdown)}
+	canonicalPath={`/dhp/stories/${story.slug}`}
+>
+	<div class="not-prose flex flex-wrap items-center justify-between gap-2 text-sm mb-4">
+		<span class="dhp-story-page-vatthu">
+			{story.paliVatthu}
+			{chapter && (
+				<>
+					{" "}· Chapter {chapter.chapterNumber} ({chapter.paliTitle})
+				</>
+			)}
+		</span>
+		<a
+			href={`/${story.chapterSlug}#${story.verses[0]}`}
+			class="font-medium no-underline hover:underline"
+			style="color: var(--link-color);"
+		>
+			Read in {chapter ? `Chapter ${chapter.chapterNumber} (${story.chapterSlug.toUpperCase()})` : story.chapterSlug.toUpperCase()} →
+		</a>
+	</div>
+
+	{
+		verseMarkdown && (
+			<section
+				class="dhp-story-verses-box rounded-xl border p-4 sm:p-5 mb-6"
+				aria-label="Canonical Dhammapada verse"
+			>
+				<div class="not-prose flex items-center justify-between gap-2 mb-2">
+					<span class="dhp-section-eyebrow">
+						Canonical Verse · {verseLabel}
+					</span>
+					<a
+						href={`/${story.slug}`}
+						class="text-xs no-underline hover:underline"
+						style="color: var(--text-muted);"
+					>
+						Verse view →
+					</a>
+				</div>
+				<MDContent
+					content={verseMarkdown}
+					splitAvailable={splitAvailable}
+					discourseSlug={story.chapterSlug}
+				/>
+			</section>
+		)
+	}
+
+	<DhpIllustrationGallery items={galleryItems} />
+
+	<section
+		class="dhp-commentary-card not-prose rounded-xl border p-5 sm:p-6 my-6"
+		aria-labelledby="dhp-commentary-heading"
+	>
+		<div class="dhp-section-eyebrow mb-1">
+			Background Story · Dhammapada-aṭṭhakathā (Commentary)
+		</div>
+		<h2
+			id="dhp-commentary-heading"
+			class="text-xl font-semibold mt-0 mb-4"
+			style="color: var(--text-color);"
+		>
+			{story.title}
+		</h2>
+		<div class="dhp-commentary-prose">
+			{story.story.map((para) => <p>{para}</p>)}
+		</div>
+		<p class="dhp-commentary-credit">{sourceCredit}</p>
+	</section>
+
+	{
+		relatedPersons.length > 0 && (
+			<section
+				class="not-prose my-6"
+				aria-label="Related figures in the canon"
+			>
+				<div class="dhp-section-eyebrow mb-2">
+					Figures in this story
+				</div>
+				<div class="flex flex-wrap gap-2">
+					{relatedPersons.map((person) => (
+						<a
+							href={`/on/${person.slug}`}
+							class="dhp-person-pill"
+						>
+							{person.title}
+						</a>
+					))}
+				</div>
+			</section>
+		)
+	}
+
+	<nav
+		class="not-prose mt-8 mb-4 flex flex-col sm:flex-row gap-3 sm:gap-6 justify-between"
+		aria-label="Previous and next story"
+		data-dhp-story-nav
+	>
+		<div class="flex-1 min-w-0">
+			{
+				prev && (
+					<a
+						href={`/dhp/stories/${prev.slug}`}
+						data-dhp-story-nav-dir="prev"
+						title={`Previous story: ${prev.title} ([)`}
+						class="dhp-story-nav-card text-left"
+					>
+						<span class="dhp-story-nav-dir">← Previous story</span>
+						<span class="dhp-story-nav-label">
+							{formatDhpVerseLabel(prev.verses)} · {prev.title}
+						</span>
+					</a>
+				)
+			}
+		</div>
+		<div class="flex-1 min-w-0 flex sm:justify-end">
+			{
+				next && (
+					<a
+						href={`/dhp/stories/${next.slug}`}
+						data-dhp-story-nav-dir="next"
+						title={`Next story: ${next.title} (])`}
+						class="dhp-story-nav-card text-right"
+					>
+						<span class="dhp-story-nav-dir">Next story →</span>
+						<span class="dhp-story-nav-label">
+							{formatDhpVerseLabel(next.verses)} · {next.title}
+						</span>
+					</a>
+				)
+			}
+		</div>
+	</nav>
+
+	<script>
+		function isEditableTarget(el: Element | null): boolean {
+			if (!el) return false;
+			const tag = el.tagName;
+			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+				return true;
+			}
+			if ((el as HTMLElement).isContentEditable) return true;
+			return Boolean(el.closest?.('[contenteditable="true"]'));
+		}
+
+		const g = globalThis as typeof globalThis & {
+			__dhpStoryNavBracketKeys?: boolean;
+		};
+		if (!g.__dhpStoryNavBracketKeys) {
+			g.__dhpStoryNavBracketKeys = true;
+			document.addEventListener("keydown", (e: KeyboardEvent) => {
+				if (e.ctrlKey || e.metaKey || e.altKey) return;
+				if (isEditableTarget(document.activeElement)) return;
+				if (document.querySelector("dialog[open]")) return;
+
+				const nav = document.querySelector("[data-dhp-story-nav]");
+				if (!nav) return;
+
+				if (e.key === "[") {
+					const link = nav.querySelector(
+						'a[data-dhp-story-nav-dir="prev"]',
+					) as HTMLAnchorElement | null;
+					if (!link) return;
+					e.preventDefault();
+					window.location.assign(link.href);
+				} else if (e.key === "]") {
+					const link = nav.querySelector(
+						'a[data-dhp-story-nav-dir="next"]',
+					) as HTMLAnchorElement | null;
+					if (!link) return;
+					e.preventDefault();
+					window.location.assign(link.href);
+				}
+			});
+		}
+	</script>
+</Layout>
+
+<style>
+	.dhp-story-page-vatthu {
+		font-family: "Gentium Plus", serif;
+		font-style: italic;
+		color: var(--text-muted);
+	}
+
+	.dhp-section-eyebrow {
+		font-size: 0.72rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--text-muted);
+	}
+
+	.dhp-story-verses-box {
+		border-color: var(--surface-border);
+		background: var(--surface-elevated);
+	}
+
+	.dhp-story-verses-box :global(h4) {
+		margin-top: 0.5rem;
+	}
+
+	.dhp-commentary-card {
+		border-color: var(--surface-border);
+		background: var(--surface-paper, var(--background-color));
+	}
+
+	.dhp-commentary-prose p {
+		margin: 0 0 1rem;
+		font-size: 1.03rem;
+		line-height: 1.75;
+		color: var(--text-color);
+	}
+
+	.dhp-commentary-prose p:last-child {
+		margin-bottom: 0;
+	}
+
+	.dhp-commentary-credit {
+		margin: 1.5rem 0 0;
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--surface-border);
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: var(--text-muted);
+	}
+
+	.dhp-person-pill {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.3rem 0.75rem;
+		border-radius: 9999px;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-elevated);
+		color: var(--text-color);
+		font-size: 0.82rem;
+		text-decoration: none;
+		transition:
+			border-color 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.dhp-person-pill:hover {
+		border-color: var(--primary-color);
+		color: var(--link-color);
+	}
+
+	.dhp-story-nav-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		width: 100%;
+		padding: 0.75rem 1rem;
+		border-radius: 0.75rem;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-elevated);
+		text-decoration: none;
+		transition:
+			box-shadow 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.dhp-story-nav-card:hover {
+		border-color: color-mix(in srgb, var(--primary-color) 45%, var(--surface-border));
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+	}
+
+	.dhp-story-nav-dir {
+		font-size: 0.74rem;
+		color: var(--text-muted);
+	}
+
+	.dhp-story-nav-label {
+		font-size: 0.9rem;
+		font-weight: 500;
+		color: var(--link-color);
+	}
+</style>

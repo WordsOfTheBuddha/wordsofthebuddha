@@ -4,6 +4,7 @@ import { keyMap } from "./transformId";
 import { vaggaSectionHref } from "./vaggaSections";
 import { findContentBySlug } from "./discover-data";
 import { findWotbNode, wotbHref } from "./wordOfTheBuddha";
+import { formatDhpVerseLabel, getDhpStoryBySlug } from "./dhpStories";
 
 export interface BreadcrumbItem {
 	label: string;
@@ -87,6 +88,31 @@ export function getBreadcrumbPath(idPath: string[]): BreadcrumbItem[] {
 			label: "Simile",
 			path: "/simile",
 		});
+		return path;
+	}
+
+	if (idPath[0] === "dhp" && idPath[1] === "stories") {
+		const dhpCollection = directoryStructure.dhp;
+		path.push({
+			label: "DHP",
+			path: "/dhp",
+			title: dhpCollection?.title,
+		});
+		path.push({
+			label: "Illustrated Stories",
+			path: "/dhp/stories",
+		});
+		const storySlug = idPath[2];
+		if (storySlug) {
+			const story = getDhpStoryBySlug(storySlug);
+			path.push({
+				label: story
+					? formatDhpVerseLabel(story.verses)
+					: transformId(storySlug),
+				path: `/dhp/stories/${storySlug}`,
+				title: story?.title,
+			});
+		}
 		return path;
 	}
 
