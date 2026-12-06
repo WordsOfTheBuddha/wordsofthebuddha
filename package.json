@@ -84,7 +84,7 @@
 		"@vercel/speed-insights": "^1.1.0",
 		"astro": "7.4.14",
 		"cytoscape": "^3.33.1",
-		"fast-xml-parser": "4.5.4",
+		"fast-xml-parser": "5.12.1",
 		"firebase": "^11.2.0",
 		"firebase-admin": "^13.0.2",
 		"fuse.js": "^7.1.0",
