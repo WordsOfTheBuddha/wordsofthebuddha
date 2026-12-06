@@ -3,6 +3,7 @@ import type { APIRoute } from "astro";
 import { getAuth } from "firebase-admin/auth";
 import { verifyUser, clearUserCache } from "../../../middleware/auth";
 import { app, isFirebaseInitialized } from "../../../service/firebase/server";
+import { VERIFICATION_SEND_FAILED } from "../../../utils/emailVerificationCopy";
 import {
 	humanizeFirebaseAuthError,
 	sendFirebaseVerificationEmail,
@@ -16,7 +17,7 @@ import {
 export const POST: APIRoute = async ({ request, cookies }) => {
 	if (!isFirebaseInitialized || !app) {
 		return new Response(
-			JSON.stringify({ success: false, error: "Auth unavailable." }),
+			JSON.stringify({ success: false, error: VERIFICATION_SEND_FAILED }),
 			{ status: 503, headers: { "Content-Type": "application/json" } },
 		);
 	}
@@ -51,7 +52,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 			continueUrl,
 		});
 		if (!sent.ok) {
-			console.warn("resend-verification send failed:", sent.code, sent.message);
+			console.warn("resend-verification send failed:", sent.code, sent.detail);
 			const rateLimited = /TOO_MANY/i.test(sent.code);
 			return new Response(
 				JSON.stringify({
@@ -75,18 +76,14 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 		);
 	} catch (error: unknown) {
 		console.error("resend-verification failed:", error);
-		const raw =
-			error && typeof error === "object" && "message" in error
-				? String((error as { message?: unknown }).message)
-				: "SEND_FAILED";
 		const code =
 			error && typeof error === "object" && "code" in error
 				? String((error as { code?: unknown }).code)
-				: raw;
+				: "SEND_FAILED";
 		return new Response(
 			JSON.stringify({
 				success: false,
-				error: humanizeFirebaseAuthError(code, raw),
+				error: humanizeFirebaseAuthError(code),
 				code,
 			}),
 			{ status: 500, headers: { "Content-Type": "application/json" } },

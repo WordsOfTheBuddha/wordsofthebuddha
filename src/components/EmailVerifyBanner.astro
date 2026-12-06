@@ -18,9 +18,10 @@ const { email = null } = Astro.props;
 		<p class="m-0 text-sm leading-relaxed text-[var(--text-color)] opacity-90">
 			{
 				email
-					? `We sent a link to ${email}. Verify to unlock the full daily Ask allowance and keep your account secure.`
-					: "Check your inbox (and spam) for a verification link. Verify to unlock the full daily Ask allowance and keep your account secure."
+					? `Verify ${email} to unlock the full daily Ask allowance.`
+					: "Verify your email to unlock the full daily Ask allowance."
 			}
+			If you don’t have a verification link, request one here.
 		</p>
 		<p
 			class="mt-2 mb-0 hidden text-sm leading-relaxed"
@@ -33,7 +34,7 @@ const { email = null } = Astro.props;
 			class="inline-flex items-center justify-center rounded-md border border-[var(--primary-color)] bg-[var(--primary-color)] px-3.5 py-2 text-sm font-semibold text-white hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-[var(--secondary-color)] focus:ring-offset-2 focus:ring-offset-[var(--background-color)]"
 			data-email-verify-resend
 		>
-			Resend email
+			Send verification email
 		</button>
 		<button
 			type="button"
@@ -47,7 +48,11 @@ const { email = null } = Astro.props;
 
 <script>
 	import { resendVerificationEmail } from "../utils/emailVerificationClient";
-	import { verificationSentStatus } from "../utils/emailVerificationCopy";
+	import {
+		EMAIL_NOT_VERIFIED,
+		VERIFICATION_SEND_FAILED,
+		verificationSentStatus,
+	} from "../utils/emailVerificationCopy";
 
 	const root = document.querySelector<HTMLElement>("[data-email-verify-banner]");
 	if (root) {
@@ -71,7 +76,7 @@ const { email = null } = Astro.props;
 				return;
 			}
 			if (!result.ok) {
-				setStatus(result.error || "Could not resend.");
+				setStatus(result.error || VERIFICATION_SEND_FAILED);
 				resend.disabled = false;
 				return;
 			}
@@ -94,7 +99,7 @@ const { email = null } = Astro.props;
 					window.location.reload();
 					return;
 				}
-				setStatus("Not verified yet — open the link in your email, then try again.");
+				setStatus(EMAIL_NOT_VERIFIED);
 			} catch {
 				setStatus("Could not check verification status.");
 			} finally {

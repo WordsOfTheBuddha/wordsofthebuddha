@@ -4,32 +4,34 @@
  * needs either the client SDK or this REST hop.
  */
 
+import { VERIFICATION_SEND_FAILED } from "./emailVerificationCopy";
+
 const FIREBASE_WEB_API_KEY = "AIzaSyAqmA841Q4iPUszg2zZA07Z9PBOX0VUp6k";
 
 export type SendVerificationResult =
 	| { ok: true }
-	| { ok: false; code: string; message: string };
+	| { ok: false; code: string; message: string; detail: string };
 
 function identityError(
 	payload: { error?: { message?: string; errors?: { message?: string }[] } },
 	fallback: string,
-): { code: string; message: string } {
+): { code: string; message: string; detail: string } {
 	const raw =
 		payload.error?.message ||
 		payload.error?.errors?.[0]?.message ||
 		fallback;
 	const code = raw.split(":")[0]?.trim() || "unknown";
-	return { code, message: humanizeFirebaseAuthError(code, raw) };
+	return { code, message: humanizeFirebaseAuthError(code), detail: raw };
 }
 
 /** Map Firebase Auth / Identity Toolkit codes to short user-facing copy. */
-export function humanizeFirebaseAuthError(code: string, raw = ""): string {
-	const normalized = code.toUpperCase();
+export function humanizeFirebaseAuthError(code: string): string {
+	const normalized = code.toUpperCase().replaceAll("-", "_");
 	if (
 		normalized.includes("TOO_MANY_ATTEMPTS") ||
 		normalized.includes("TOO_MANY_REQUESTS")
 	) {
-		return "A verification email was already sent recently. Wait a few minutes, then check inbox and spam.";
+		return "Too many verification requests. Wait a few minutes before trying again.";
 	}
 	if (normalized.includes("EMAIL_EXISTS") || normalized.includes("EMAIL_ALREADY_EXISTS")) {
 		return "That email is already registered. Try signing in, or use a different address.";
@@ -40,14 +42,15 @@ export function humanizeFirebaseAuthError(code: string, raw = ""): string {
 	if (normalized.includes("USER_NOT_FOUND")) {
 		return "No account found for that email. Create an account first.";
 	}
-	if (normalized.includes("UNAUTHORIZED_CONTINUE_URI") || normalized.includes("INVALID_CONTINUE_URI")) {
-		return "Verification link setup is misconfigured for this site domain.";
+	if (
+		normalized.includes("UNAUTHORIZED_DOMAIN") ||
+		normalized.includes("UNAUTHORIZED_CONTINUE_URI") ||
+		normalized.includes("INVALID_CONTINUE_URI") ||
+		normalized.includes("OPERATION_NOT_ALLOWED")
+	) {
+		return "We couldn’t send your verification email because of a site configuration issue. Please try again later.";
 	}
-	if (normalized.includes("OPERATION_NOT_ALLOWED")) {
-		return "Email verification is disabled in Firebase Auth. Enable the Email/Password provider templates.";
-	}
-	if (raw && raw !== code) return raw;
-	return "Could not send the verification email. Try again in a few minutes.";
+	return VERIFICATION_SEND_FAILED;
 }
 
 export {
@@ -57,7 +60,7 @@ export {
 
 async function exchangeCustomToken(customToken: string): Promise<
 	| { ok: true; idToken: string }
-	| { ok: false; code: string; message: string }
+	| Extract<SendVerificationResult, { ok: false }>
 > {
 	const response = await fetch(
 		`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${FIREBASE_WEB_API_KEY}`,

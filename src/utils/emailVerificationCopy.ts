@@ -1,5 +1,11 @@
 /** Client-safe copy for verification emails (no Firebase secrets). */
 
+export const VERIFICATION_SEND_FAILED =
+	"We couldn’t send your verification email. Please try again later.";
+
+export const EMAIL_NOT_VERIFIED =
+	"Not verified yet. If you don’t have a link, request a verification email.";
+
 export function isGmailAddress(email: string): boolean {
 	const domain = email.trim().toLowerCase().split("@")[1] || "";
 	return domain === "gmail.com" || domain === "googlemail.com";

@@ -292,6 +292,11 @@ import {
 	SIGN_IN_CHECK_UNAVAILABLE,
 } from "./aiAskResearchAuth";
 import {
+	EMAIL_NOT_VERIFIED,
+	VERIFICATION_SEND_FAILED,
+	verificationSentStatus,
+} from "./emailVerificationCopy";
+import {
 	snapshotResearchHistoryStats,
 	type ResearchHistoryReportStats,
 } from "./aiAskResearchHistoryStats";
@@ -6732,14 +6737,9 @@ export function attachAiMode(options: {
 				return;
 			}
 			if (status) {
-				if (result.ok) {
-					const { verificationSentStatus } = await import(
-						"./emailVerificationCopy"
-					);
-					status.textContent = verificationSentStatus(result.email);
-				} else {
-					status.textContent = result.error || "Could not resend.";
-				}
+				status.textContent = result.ok
+					? verificationSentStatus(result.email)
+					: result.error || VERIFICATION_SEND_FAILED;
 			}
 		} finally {
 			if (button) button.disabled = false;
@@ -6765,8 +6765,7 @@ export function attachAiMode(options: {
 				return;
 			}
 			if (status) {
-				status.textContent =
-					"Not verified yet — open the link in your email, then try again.";
+				status.textContent = EMAIL_NOT_VERIFIED;
 			}
 		} finally {
 			if (button) button.disabled = false;

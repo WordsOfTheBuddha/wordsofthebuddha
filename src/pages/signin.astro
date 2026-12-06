@@ -276,7 +276,7 @@ if (Astro.cookies.has("__session")) {
 					if (code.includes("too-many-requests")) {
 						showError(
 							passwordError,
-							"Signed in, but a verification email was already sent recently. Check inbox/spam, or wait a few minutes and use Resend.",
+							"Signed in, but we couldn’t send a verification email right now. Wait a few minutes before requesting a link.",
 						);
 					}
 				}
