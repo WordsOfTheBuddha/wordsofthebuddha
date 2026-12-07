@@ -32,6 +32,17 @@ import chapter23 from "../data/dhp-stories/chapter-23.json";
 import chapter24 from "../data/dhp-stories/chapter-24.json";
 import chapter25 from "../data/dhp-stories/chapter-25.json";
 import chapter26 from "../data/dhp-stories/chapter-26.json";
+import {
+	extractDhpVersesFromMarkdown,
+	matchesDhpStoryQuery,
+	normalizeDhpSearchText,
+} from "./dhpStorySearch";
+
+export {
+	extractDhpVersesFromMarkdown,
+	matchesDhpStoryQuery,
+	normalizeDhpSearchText,
+};
 
 export interface DhpIllustration {
 	verse: number;
@@ -203,6 +214,46 @@ export function formatDhpVerseLabel(verses: number[]): string {
 	const first = verses[0];
 	const last = verses[verses.length - 1];
 	return `Dhp ${first}–${last}`;
+}
+
+/**
+ * Build a pre-normalized, diacritic-folded ASCII search blob for a story card,
+ * including metadata, illustration captions, persons, and canonical Pāli + English verse text.
+ */
+export function buildDhpStorySearchText(
+	story: DhpStory,
+	options?: {
+		chapter?: DhpStoryChapter;
+		paliVerses?: Map<number, string>;
+		englishVerses?: Map<number, string>;
+	},
+): string {
+	const parts: string[] = [
+		formatDhpVerseLabel(story.verses),
+		story.slug,
+		story.verses.join(" "),
+		story.title,
+		story.paliVatthu,
+		story.summary,
+		...story.illustrations.map((ill) => ill.caption),
+		...(story.persons ?? []),
+	];
+	if (options?.chapter) {
+		parts.push(options.chapter.paliTitle, options.chapter.englishTitle);
+	}
+	if (options?.paliVerses) {
+		for (const v of story.verses) {
+			const text = options.paliVerses.get(v);
+			if (text) parts.push(text);
+		}
+	}
+	if (options?.englishVerses) {
+		for (const v of story.verses) {
+			const text = options.englishVerses.get(v);
+			if (text) parts.push(text);
+		}
+	}
+	return normalizeDhpSearchText(parts.join(" "));
 }
 
 /** Return unique stories covering any verse in `verses`, in canonical order. */

@@ -3,8 +3,11 @@ export const prerender = true;
 
 import Layout from "../../../layouts/Layout.astro";
 import ScrollToTop from "../../../components/ScrollToTop.astro";
+import { getEnglishEntry, getPaliEntry } from "../../../utils/getContentEntry";
 import {
+	buildDhpStorySearchText,
 	DHP_DEFAULT_SOURCE_CREDIT,
+	extractDhpVersesFromMarkdown,
 	formatDhpVerseLabel,
 	getDhpArtFallbackUrl,
 	getDhpArtUrl,
@@ -18,6 +21,25 @@ const totalIllustrations = chapters.reduce(
 		acc + ch.stories.reduce((sAcc, st) => sAcc + st.illustrations.length, 0),
 	0,
 );
+
+// Load canonical Pāli & English verses per chapter at build time so readers can
+// filter stories by verse words (with or without Pāli diacritics).
+const chapterVersesEntries = await Promise.all(
+	chapters.map(async (chapter) => {
+		const [englishEntry, paliEntry] = await Promise.all([
+			getEnglishEntry(chapter.chapterSlug),
+			getPaliEntry(chapter.chapterSlug),
+		]);
+		return [
+			chapter.chapterSlug,
+			{
+				english: extractDhpVersesFromMarkdown(englishEntry?.body ?? ""),
+				pali: extractDhpVersesFromMarkdown(paliEntry?.body ?? ""),
+			},
+		] as const;
+	}),
+);
+const chapterVersesBySlug = new Map(chapterVersesEntries);
 ---
 
 <Layout
@@ -51,10 +73,10 @@ const totalIllustrations = chapters.reduce(
 
 			<div class="filter-toolbar not-prose w-full min-w-0">
 				<input
-					type="text"
+					type="search"
 					id="dhp-stories-filter"
 					class="filter-toolbar-input"
-					placeholder="Filter stories by title, verse, or Pāli vatthu..."
+					placeholder="Filter by title, verse text (Pāli/English), number, or person..."
 					aria-label="Filter Dhammapada stories"
 				/>
 			</div>
@@ -106,7 +128,12 @@ const totalIllustrations = chapters.reduce(
 								</h2>
 								<p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
 									Verses {chapter.verseStart}–{chapter.verseEnd} ·{" "}
-									{chapter.stories.length} stories
+									<span
+										class="dhp-chapter-story-count"
+										data-total={chapter.stories.length}
+									>
+										{chapter.stories.length} stories
+									</span>
 								</p>
 							</div>
 							<a
@@ -122,17 +149,14 @@ const totalIllustrations = chapters.reduce(
 							{chapter.stories.map((story) => {
 								const primaryArt = story.illustrations[0];
 								const verseLabel = formatDhpVerseLabel(story.verses);
-								const searchBlob = [
-									verseLabel,
-									story.slug,
-									story.verses.join(" "),
-									story.title,
-									story.paliVatthu,
-									story.summary,
-									...(story.persons ?? []),
-								]
-									.join(" ")
-									.toLowerCase();
+								const versesForChapter = chapterVersesBySlug.get(
+									chapter.chapterSlug,
+								);
+								const searchBlob = buildDhpStorySearchText(story, {
+									chapter,
+									paliVerses: versesForChapter?.pali,
+									englishVerses: versesForChapter?.english,
+								});
 
 								return (
 									<a
@@ -206,6 +230,8 @@ const totalIllustrations = chapters.reduce(
 </Layout>
 
 <script>
+	import { matchesDhpStoryQuery } from "../../../utils/dhpStorySearch";
+
 	function initDhpStoriesFilter() {
 		const input = document.getElementById(
 			"dhp-stories-filter",
@@ -218,19 +244,18 @@ const totalIllustrations = chapters.reduce(
 		const emptyEl = document.getElementById("dhp-stories-empty");
 		if (!input) return;
 
-		const normalize = (s: string) =>
-			s
-				.toLowerCase()
-				.normalize("NFD")
-				.replace(/[\u0300-\u036f]/g, "");
-
 		const indexed = chapters.map((chapter) => ({
 			el: chapter,
+			countEl: chapter.querySelector<HTMLElement>(".dhp-chapter-story-count"),
+			totalInChapter: Number(
+				chapter.querySelector<HTMLElement>(".dhp-chapter-story-count")?.dataset
+					.total || "0",
+			),
 			cards: Array.from(
 				chapter.querySelectorAll<HTMLElement>(".dhp-story-card"),
 			).map((card) => ({
 				el: card,
-				haystack: normalize(card.dataset.search || ""),
+				haystack: card.dataset.search || "",
 			})),
 		}));
 
@@ -238,31 +263,53 @@ const totalIllustrations = chapters.reduce(
 		const totalIllustrations = Number(statsEl?.dataset.illustrations || "0");
 		const totalChapters = Number(statsEl?.dataset.chapters || "26");
 
-		input.addEventListener("input", () => {
-			const query = normalize(input.value.trim());
+		function applyFilter() {
+			const rawQuery = input?.value.trim() || "";
+			const hasQuery = rawQuery.length > 0;
 			let visibleTotal = 0;
 
 			for (const ch of indexed) {
 				let visibleInChapter = 0;
 				for (const item of ch.cards) {
-					const match = !query || item.haystack.includes(query);
+					const match =
+						!hasQuery || matchesDhpStoryQuery(item.haystack, rawQuery);
+					item.el.hidden = !match;
 					item.el.classList.toggle("hidden", !match);
 					if (match) {
 						visibleInChapter++;
 						visibleTotal++;
 					}
 				}
-				ch.el.classList.toggle("hidden", visibleInChapter === 0);
+				const hideChapter = visibleInChapter === 0;
+				ch.el.hidden = hideChapter;
+				ch.el.classList.toggle("hidden", hideChapter);
+				if (ch.countEl) {
+					ch.countEl.textContent = hasQuery
+						? `${visibleInChapter} of ${ch.totalInChapter} stories`
+						: `${ch.totalInChapter} stories`;
+				}
 			}
 
-			jumpBar?.classList.toggle("hidden", Boolean(query));
+			if (jumpBar) {
+				jumpBar.hidden = hasQuery;
+				jumpBar.classList.toggle("hidden", hasQuery);
+			}
 			if (statsEl) {
-				statsEl.textContent = query
+				statsEl.textContent = hasQuery
 					? `Showing ${visibleTotal} of ${totalStories} commentary stories`
 					: `${totalChapters} chapters · ${totalStories} commentary stories · ${totalIllustrations} illustrations`;
 			}
-			emptyEl?.classList.toggle("hidden", visibleTotal > 0);
-		});
+			if (emptyEl) {
+				const hideEmpty = visibleTotal > 0;
+				emptyEl.hidden = hideEmpty;
+				emptyEl.classList.toggle("hidden", hideEmpty);
+			}
+		}
+
+		input.addEventListener("input", applyFilter);
+		if (input.value.trim()) {
+			applyFilter();
+		}
 	}
 
 	if (document.readyState === "loading") {
@@ -275,6 +322,15 @@ const totalIllustrations = chapters.reduce(
 <style>
 	.bg-primary {
 		background-color: var(--primary-color);
+	}
+
+	.dhp-story-card.hidden,
+	.dhp-story-card[hidden],
+	.dhp-story-chapter.hidden,
+	.dhp-story-chapter[hidden],
+	.dhp-chapter-jump.hidden,
+	.dhp-chapter-jump[hidden] {
+		display: none !important;
 	}
 
 	.dhp-chapter-jump {

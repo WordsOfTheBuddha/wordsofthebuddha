@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
+	buildDhpStorySearchText,
+	extractDhpVersesFromMarkdown,
 	formatDhpVerseLabel,
 	getAllDhpStories,
 	getDhpArtFallbackUrl,
@@ -12,6 +14,8 @@ import {
 	getDhpStoryChapters,
 	getDhpStoryForVerse,
 	getDhpStoryNeighbors,
+	matchesDhpStoryQuery,
+	normalizeDhpSearchText,
 	resolveDhpStoriesForDiscourse,
 } from "./dhpStories";
 
@@ -133,5 +137,45 @@ describe("dhpStories (Full Dhammapada — Chapters 1–26)", () => {
 			getDhpArtFallbackUrl("dhp-001.webp"),
 			"/dhp-art/thumbs/dhp-001.webp",
 		);
+	});
+
+	it("matches canonical Pāli and English verses without diacritics", () => {
+		assert.equal(
+			normalizeDhpSearchText("Sāre cāsāradassino;"),
+			"sare casaradassino",
+		);
+		assert.equal(
+			normalizeDhpSearchText("perceive |essence::core [sāra]| in Dhp 11–12"),
+			"perceive essence in dhp 11-12",
+		);
+
+		const pliCh1 = fs.readFileSync(
+			path.join(process.cwd(), "src/content/pli/dhp/dhp1-20.md"),
+			"utf-8",
+		);
+		const enCh1 = fs.readFileSync(
+			path.join(process.cwd(), "src/content/en/dhp/dhp1-20.mdx"),
+			"utf-8",
+		);
+		const paliVerses = extractDhpVersesFromMarkdown(pliCh1);
+		const englishVerses = extractDhpVersesFromMarkdown(enCh1);
+		assert.equal(paliVerses.size, 20);
+		assert.equal(englishVerses.size, 20);
+
+		const dhp11 = getDhpStoryBySlug("dhp11-12");
+		assert.ok(dhp11);
+		const haystack = buildDhpStorySearchText(dhp11, {
+			paliVerses,
+			englishVerses,
+		});
+
+		assert.equal(matchesDhpStoryQuery(haystack, "sare"), true);
+		assert.equal(matchesDhpStoryQuery(haystack, "sāre"), true);
+		assert.equal(matchesDhpStoryQuery(haystack, "sāre cāsāradassino;"), true);
+		assert.equal(matchesDhpStoryQuery(haystack, "sare casaradassino"), true);
+		assert.equal(matchesDhpStoryQuery(haystack, "essence essenceless"), true);
+		assert.equal(matchesDhpStoryQuery(haystack, "Assaji"), true);
+		assert.equal(matchesDhpStoryQuery(haystack, "dhp 11–12"), true);
+		assert.equal(matchesDhpStoryQuery(haystack, "nonexistentwordxyz"), false);
 	});
 });
