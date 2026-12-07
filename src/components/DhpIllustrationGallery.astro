@@ -211,46 +211,52 @@ const galleryPayload = JSON.stringify({
 					</svg>
 				</button>
 
-				<button
-					id="dhpPageLightboxArrowPrev"
-					type="button"
-					class="dhp-lightbox-side-arrow dhp-lightbox-side-prev hidden"
-					aria-label="Previous illustration"
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="22"
-						height="22"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d="M15 19l-7-7 7-7" />
-					</svg>
-				</button>
-				<button
-					id="dhpPageLightboxArrowNext"
-					type="button"
-					class="dhp-lightbox-side-arrow dhp-lightbox-side-next hidden"
-					aria-label="Next illustration"
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="22"
-						height="22"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d="M9 5l7 7-7 7" />
-					</svg>
-				</button>
+				{multiple && (
+					<>
+						<button
+							id="dhpPageLightboxArrowPrev"
+							type="button"
+							class="dhp-lightbox-side-arrow dhp-lightbox-side-prev hidden"
+							hidden
+							aria-label="Previous illustration"
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="22"
+								height="22"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M15 19l-7-7 7-7" />
+							</svg>
+						</button>
+						<button
+							id="dhpPageLightboxArrowNext"
+							type="button"
+							class="dhp-lightbox-side-arrow dhp-lightbox-side-next hidden"
+							hidden
+							aria-label="Next illustration"
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="22"
+								height="22"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M9 5l7 7-7 7" />
+							</svg>
+						</button>
+					</>
+				)}
 
 				<div
 					id="dhpPageLightboxViewport"
@@ -279,11 +285,13 @@ const galleryPayload = JSON.stringify({
 					id="dhpPageLightboxPrev"
 					href="#"
 					class="dhp-viz-nav-link dhp-viz-nav-prev hidden"
+					hidden
 				/>
 				<a
 					id="dhpPageLightboxNext"
 					href="#"
 					class="dhp-viz-nav-link dhp-viz-nav-next hidden"
+					hidden
 				/>
 
 				{multiple && (
@@ -652,15 +660,18 @@ const galleryPayload = JSON.stringify({
 		}
 
 		function updateNavControls() {
-			const hasPrev = activeIdx > 0 || Boolean(prevStory);
-			const hasNext = activeIdx < items.length - 1 || Boolean(nextStory);
+			const setHidden = (el: HTMLElement | null, hide: boolean) => {
+				if (!el) return;
+				el.hidden = hide;
+				el.classList.toggle("hidden", hide);
+			};
 
-			if (lightboxArrowPrev) {
-				lightboxArrowPrev.classList.toggle("hidden", !hasPrev);
-			}
-			if (lightboxArrowNext) {
-				lightboxArrowNext.classList.toggle("hidden", !hasNext);
-			}
+			const hasMulti = items.length > 1;
+			const hasPrevInStory = hasMulti && activeIdx > 0;
+			const hasNextInStory = hasMulti && activeIdx < items.length - 1;
+
+			setHidden(lightboxArrowPrev, !hasPrevInStory);
+			setHidden(lightboxArrowNext, !hasNextInStory);
 
 			if (prevLink) {
 				if (activeIdx > 0) {
@@ -673,7 +684,7 @@ const galleryPayload = JSON.stringify({
 						"aria-label",
 						`Previous illustration: DHP ${target.verse}`,
 					);
-					prevLink.classList.remove("hidden");
+					setHidden(prevLink, false);
 					lightboxArrowPrev?.setAttribute(
 						"title",
 						`Previous illustration: Verse ${target.verse} (←)`,
@@ -688,13 +699,9 @@ const galleryPayload = JSON.stringify({
 						"aria-label",
 						`Previous illustration: ${prevStory.label} - ${prevStory.title}`,
 					);
-					prevLink.classList.remove("hidden");
-					lightboxArrowPrev?.setAttribute(
-						"title",
-						`${prevStory.label} — ${prevStory.title} (←)`,
-					);
+					setHidden(prevLink, false);
 				} else {
-					prevLink.classList.add("hidden");
+					setHidden(prevLink, true);
 				}
 			}
 
@@ -709,7 +716,7 @@ const galleryPayload = JSON.stringify({
 						"aria-label",
 						`Next illustration: DHP ${target.verse}`,
 					);
-					nextLink.classList.remove("hidden");
+					setHidden(nextLink, false);
 					lightboxArrowNext?.setAttribute(
 						"title",
 						`Next illustration: Verse ${target.verse} (→)`,
@@ -723,13 +730,9 @@ const galleryPayload = JSON.stringify({
 						"aria-label",
 						`Next illustration: ${nextStory.label} - ${nextStory.title}`,
 					);
-					nextLink.classList.remove("hidden");
-					lightboxArrowNext?.setAttribute(
-						"title",
-						`${nextStory.label} — ${nextStory.title} (→)`,
-					);
+					setHidden(nextLink, false);
 				} else {
-					nextLink.classList.add("hidden");
+					setHidden(nextLink, true);
 				}
 			}
 
@@ -1470,5 +1473,10 @@ const galleryPayload = JSON.stringify({
 			width: 2.15rem;
 			height: 2.15rem;
 		}
+	}
+
+	.hidden,
+	[hidden] {
+		display: none !important;
 	}
 </style>

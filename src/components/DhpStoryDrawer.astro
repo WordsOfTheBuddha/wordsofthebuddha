@@ -120,6 +120,7 @@ const storiesJson = JSON.stringify(stories);
 										id="dhpStoryArtPrev"
 										type="button"
 										class="dhp-drawer-carousel-arrow dhp-drawer-carousel-prev hidden"
+										hidden
 										aria-label="Previous illustration in story"
 										title="Previous illustration"
 									>
@@ -141,6 +142,7 @@ const storiesJson = JSON.stringify(stories);
 										id="dhpStoryArtNext"
 										type="button"
 										class="dhp-drawer-carousel-arrow dhp-drawer-carousel-next hidden"
+										hidden
 										aria-label="Next illustration in story"
 										title="Next illustration"
 									>
@@ -162,11 +164,13 @@ const storiesJson = JSON.stringify(stories);
 								<div
 									id="dhpStoryArtDots"
 									class="dhp-drawer-carousel-dots hidden"
+									hidden
 									aria-label="Illustration slides"
 								/>
 								<div
 									id="dhpStoryArtOffline"
 									class="dhp-story-art-offline hidden"
+									hidden
 								>
 									Illustration is unavailable offline.
 								</div>
@@ -251,6 +255,7 @@ const storiesJson = JSON.stringify(stories);
 					id="dhpArtLightboxArrowPrev"
 					type="button"
 					class="dhp-art-lightbox-side-arrow dhp-art-lightbox-side-prev hidden"
+					hidden
 					aria-label="Previous illustration"
 				>
 					<svg
@@ -271,6 +276,7 @@ const storiesJson = JSON.stringify(stories);
 					id="dhpArtLightboxArrowNext"
 					type="button"
 					class="dhp-art-lightbox-side-arrow dhp-art-lightbox-side-next hidden"
+					hidden
 					aria-label="Next illustration"
 				>
 					<svg
@@ -315,16 +321,19 @@ const storiesJson = JSON.stringify(stories);
 					id="dhpArtLightboxPrev"
 					type="button"
 					class="dhp-art-viz-nav dhp-art-viz-prev hidden"
+					hidden
 				/>
 				<button
 					id="dhpArtLightboxNext"
 					type="button"
 					class="dhp-art-viz-nav dhp-art-viz-next hidden"
+					hidden
 				/>
 
 				<div
 					id="dhpArtLightboxDots"
 					class="dhp-art-lightbox-dots hidden"
+					hidden
 					aria-label="Illustration slides in this story"
 				/>
 
@@ -641,20 +650,26 @@ const storiesJson = JSON.stringify(stories);
 			}
 			resetLightboxZoom();
 
+			const setHidden = (el: HTMLElement | null, hide: boolean) => {
+				if (!el) return;
+				el.hidden = hide;
+				el.classList.toggle("hidden", hide);
+			};
+
 			const prevEntry = allArtSlides[flatIdx - 1];
 			const nextEntry = allArtSlides[flatIdx + 1];
+			const hasMultiInStory = entry.story.illustrations.length > 1;
+			const hasPrevInStory = hasMultiInStory && entry.artIdx > 0;
+			const hasNextInStory =
+				hasMultiInStory && entry.artIdx < entry.story.illustrations.length - 1;
 
-			if (lightboxArrowPrevBtn) {
-				lightboxArrowPrevBtn.classList.toggle("hidden", !prevEntry);
-				if (prevEntry) {
-					lightboxArrowPrevBtn.title = `DHP ${prevEntry.ill.verse} — ${prevEntry.story.title} (←)`;
-				}
+			setHidden(lightboxArrowPrevBtn, !hasPrevInStory);
+			if (lightboxArrowPrevBtn && hasPrevInStory && prevEntry) {
+				lightboxArrowPrevBtn.title = `Previous illustration: Verse ${prevEntry.ill.verse} (←)`;
 			}
-			if (lightboxArrowNextBtn) {
-				lightboxArrowNextBtn.classList.toggle("hidden", !nextEntry);
-				if (nextEntry) {
-					lightboxArrowNextBtn.title = `DHP ${nextEntry.ill.verse} — ${nextEntry.story.title} (→)`;
-				}
+			setHidden(lightboxArrowNextBtn, !hasNextInStory);
+			if (lightboxArrowNextBtn && hasNextInStory && nextEntry) {
+				lightboxArrowNextBtn.title = `Next illustration: Verse ${nextEntry.ill.verse} (→)`;
 			}
 
 			if (lightboxPrevBtn) {
@@ -665,9 +680,9 @@ const storiesJson = JSON.stringify(stories);
 						"aria-label",
 						`Previous illustration: DHP ${prevEntry.ill.verse} - ${prevEntry.story.title}`,
 					);
-					lightboxPrevBtn.classList.remove("hidden");
+					setHidden(lightboxPrevBtn, false);
 				} else {
-					lightboxPrevBtn.classList.add("hidden");
+					setHidden(lightboxPrevBtn, true);
 				}
 			}
 
@@ -679,15 +694,15 @@ const storiesJson = JSON.stringify(stories);
 						"aria-label",
 						`Next illustration: DHP ${nextEntry.ill.verse} - ${nextEntry.story.title}`,
 					);
-					lightboxNextBtn.classList.remove("hidden");
+					setHidden(lightboxNextBtn, false);
 				} else {
-					lightboxNextBtn.classList.add("hidden");
+					setHidden(lightboxNextBtn, true);
 				}
 			}
 
 			if (lightboxDotsEl) {
-				if (entry.story.illustrations.length > 1) {
-					lightboxDotsEl.classList.remove("hidden");
+				if (hasMultiInStory) {
+					setHidden(lightboxDotsEl, false);
 					lightboxDotsEl.innerHTML = "";
 					const storyFirstFlatIdx = flatIdx - entry.artIdx;
 					entry.story.illustrations.forEach((item, idx) => {
@@ -709,7 +724,7 @@ const storiesJson = JSON.stringify(stories);
 						lightboxDotsEl.appendChild(dot);
 					});
 				} else {
-					lightboxDotsEl.classList.add("hidden");
+					setHidden(lightboxDotsEl, true);
 					lightboxDotsEl.innerHTML = "";
 				}
 			}
@@ -725,9 +740,15 @@ const storiesJson = JSON.stringify(stories);
 				return;
 			}
 
+			const setHidden = (el: HTMLElement | null, hide: boolean) => {
+				if (!el) return;
+				el.hidden = hide;
+				el.classList.toggle("hidden", hide);
+			};
+
 			const offline = !navigator.onLine;
-			artZoomBtn.classList.toggle("hidden", offline);
-			artOfflineEl.classList.toggle("hidden", !offline);
+			setHidden(artZoomBtn, offline);
+			setHidden(artOfflineEl, !offline);
 
 			if (!offline) {
 				artImgEl.dataset.fb = "";
@@ -737,8 +758,8 @@ const storiesJson = JSON.stringify(stories);
 						artImgEl.src = ill.fallbackSrc;
 						return;
 					}
-					artZoomBtn.classList.add("hidden");
-					artOfflineEl.classList.remove("hidden");
+					setHidden(artZoomBtn, true);
+					setHidden(artOfflineEl, false);
 				};
 				artImgEl.src = ill.src;
 				artImgEl.alt = ill.alt;
@@ -749,12 +770,12 @@ const storiesJson = JSON.stringify(stories);
 				? `Verse ${ill.verse} · ${ill.caption}`
 				: ill.caption;
 
-			artPrevBtn?.classList.toggle("hidden", !hasMulti || offline);
-			artNextBtn?.classList.toggle("hidden", !hasMulti || offline);
+			setHidden(artPrevBtn, !hasMulti || offline);
+			setHidden(artNextBtn, !hasMulti || offline);
 
 			if (artDotsEl) {
 				if (hasMulti && !offline) {
-					artDotsEl.classList.remove("hidden");
+					setHidden(artDotsEl, false);
 					artDotsEl.innerHTML = "";
 					story.illustrations.forEach((item, idx) => {
 						const dot = document.createElement("button");
@@ -774,7 +795,7 @@ const storiesJson = JSON.stringify(stories);
 						artDotsEl.appendChild(dot);
 					});
 				} else {
-					artDotsEl.classList.add("hidden");
+					setHidden(artDotsEl, true);
 					artDotsEl.innerHTML = "";
 				}
 			}
@@ -1838,5 +1859,10 @@ const storiesJson = JSON.stringify(stories);
 			padding: 0.3rem 0.55rem;
 			font-size: 0.68rem;
 		}
+	}
+
+	.hidden,
+	[hidden] {
+		display: none !important;
 	}
 </style>
