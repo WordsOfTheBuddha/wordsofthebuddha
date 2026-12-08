@@ -1,9 +1,10 @@
 ---
+title: Gayāsīsa sutta - At Gayā's Head
+description: "The Buddha recounts how, before his awakening, he progressively purified his knowledge and vision concerning the deities through eight stages: from perceiving light and seeing forms to conversing with them, knowing their order, kamma, nutriment, lifespan, and past shared lives."
+qualities: vision, diligence, continuous effort, knowledge, liberation
+theme: story, wisdom
 slug: an8.64
-source: suttacentral/bilara-data
-title: Gayāsīsasutta
-edition: ms
-granularity: paragraph
+priority: 1.1
 ---
 
 Ekaṁ samayaṁ bhagavā gayāyaṁ viharati gayāsīse. Tatra kho bhagavā bhikkhū āmantesi …pe…
@@ -35,5 +36,3 @@ So kho ahaṁ, bhikkhave, aparena samayena appamatto ātāpī pahitatto viharant
 Yāvakīvañca me, bhikkhave, evaṁ aṭṭhaparivaṭṭaṁ adhidevañāṇadassanaṁ na suvisuddhaṁ ahosi, neva tāvāhaṁ, bhikkhave, ‘sadevake loke samārake sabrahmake sassamaṇabrāhmaṇiyā pajāya sadevamanussāya anuttaraṁ sammāsambodhiṁ abhisambuddho’ti paccaññāsiṁ.
 
 Yato ca kho me, bhikkhave, evaṁ aṭṭhaparivaṭṭaṁ adhidevañāṇadassanaṁ suvisuddhaṁ ahosi, athāhaṁ, bhikkhave, ‘sadevake loke samārake sabrahmake sassamaṇabrāhmaṇiyā pajāya sadevamanussāya anuttaraṁ sammāsambodhiṁ abhisambuddho’ti paccaññāsiṁ; ñāṇañca pana me dassanaṁ udapādi; akuppā me cetovimutti; ayamantimā jāti natthi dāni punabbhavo”ti.
-
-Catutthaṁ.
