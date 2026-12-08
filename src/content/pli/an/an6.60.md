@@ -1,21 +1,33 @@
 ---
+title: Hatthisāriputta sutta - With Hatthisāriputta
+description: When Citta keeps interrupting senior monks, Mahākoṭṭhita uses six vivid similes to warn that even deep jhānas cannot prevent falling back.
+qualities: jhana, collectedness, passion, negligence, companionship, solitude, diligence, giving up, liberation
+theme: story, cultivating discernment, wisdom
 slug: an6.60
 character:
   - Venerable Citta Hatthisāriputta
-  - Venerable Mahākoṭṭhita
-source: suttacentral/bilara-data
-title: Hatthisāriputtasutta
-edition: ms
-granularity: paragraph
+  - Venerable Mahākoṭṭhika
+simile:
+  - crop-eating ox
+  - rain settling dust at a crossroads
+  - rain covering shells and pebbles in a lake
+  - choice meal and day-old food
+  - sheltered mountain lake
+  - army silencing crickets in a forest grove
+priority: 1.3
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā bārāṇasiyaṁ viharati isipatane migadāye.
+
+### Citta Interrupts the Elders
 
 Tena kho pana samayena sambahulā therā bhikkhū pacchābhattaṁ piṇḍapātapaṭikkantā maṇḍalamāḷe sannisinnā sannipatitā abhidhammakathaṁ kathenti. Tatra sudaṁ āyasmā citto hatthisāriputto therānaṁ bhikkhūnaṁ abhidhammakathaṁ kathentānaṁ antarantarā kathaṁ opāteti.
 
 Atha kho āyasmā mahākoṭṭhiko āyasmantaṁ cittaṁ hatthisāriputtaṁ etadavoca: “māyasmā citto hatthisāriputto therānaṁ bhikkhūnaṁ abhidhammakathaṁ kathentānaṁ antarantarā kathaṁ opātesi, yāva kathāpariyosānaṁ āyasmā citto āgametū”ti.
 
 Evaṁ vutte, āyasmato cittassa hatthisāriputtassa sahāyakā bhikkhū āyasmantaṁ mahākoṭṭhikaṁ etadavocuṁ: “māyasmā mahākoṭṭhiko āyasmantaṁ cittaṁ hatthisāriputtaṁ apasādesi, paṇḍito āyasmā citto hatthisāriputto. Pahoti cāyasmā citto hatthisāriputto therānaṁ bhikkhūnaṁ abhidhammakathaṁ kathetun”ti.
+
+### Six Similes on Falling Away
 
 “Dujjānaṁ kho etaṁ, āvuso, parassa cetopariyāyaṁ ajānantehi.
 
@@ -67,6 +79,8 @@ Seyyathāpi, āvuso, rājā vā rājamahāmatto vā caturaṅginiyā senāya add
 
 Evamevaṁ kho, āvuso, idhekacco puggalo sabbanimittānaṁ amanasikārā animittaṁ cetosamādhiṁ upasampajja viharati. So ‘lābhimhi animittassa cetosamādhissā’ti saṁsaṭṭho viharati bhikkhūhi bhikkhunīhi upāsakehi upāsikāhi raññā rājamahāmattehi titthiyehi titthiyasāvakehi. Tassa saṁsaṭṭhassa vissatthassa pākatassa bhassamanuyuttassa viharato rāgo cittaṁ anuddhaṁseti. So rāgānuddhaṁsitena cittena sikkhaṁ paccakkhāya hīnāyāvattatī”ti.
 
+### Citta Leaves and Returns to the Training
+
 Atha kho āyasmā citto hatthisāriputto aparena samayena sikkhaṁ paccakkhāya hīnāyāvattati. Atha kho cittassa hatthisāriputtassa sahāyakā bhikkhū yenāyasmā mahākoṭṭhiko tenupasaṅkamiṁsu; upasaṅkamitvā āyasmantaṁ mahākoṭṭhikaṁ etadavocuṁ: “kiṁ nu kho āyasmatā mahākoṭṭhikena citto hatthisāriputto cetasā ceto paricca vidito: ‘imāsañca imāsañca vihārasamāpattīnaṁ citto hatthisāriputto lābhī, atha ca pana sikkhaṁ paccakkhāya hīnāyāvattissatī’ti; udāhu devatā etamatthaṁ ārocesuṁ: ‘citto, bhante, hatthisāriputto imāsañca imāsañca vihārasamāpattīnaṁ lābhī, atha ca pana sikkhaṁ paccakkhāya hīnāyāvattissatī’”ti?
 
 “Cetasā ceto paricca vidito me, āvuso: ‘citto hatthisāriputto imāsañca imāsañca vihārasamāpattīnaṁ lābhī, atha ca pana sikkhaṁ paccakkhāya hīnāyāvattissatī’ti. Devatāpi me etamatthaṁ ārocesuṁ: ‘citto, bhante, hatthisāriputto imāsañca imāsañca vihārasamāpattīnaṁ lābhī, atha ca pana sikkhaṁ paccakkhāya hīnāyāvattissatī’”ti.
@@ -78,5 +92,3 @@ Atha kho cittassa hatthisāriputtassa sahāyakā bhikkhū yena bhagavā tenupasa
 Atha kho citto hatthisāriputto nacirasseva kesamassuṁ ohāretvā kāsāyāni vatthāni acchādetvā agārasmā anagāriyaṁ pabbaji. Atha kho āyasmā citto hatthisāriputto eko vūpakaṭṭho appamatto ātāpī pahitatto viharanto nacirasseva—yassatthāya kulaputtā sammadeva agārasmā anagāriyaṁ pabbajanti, tadanuttaraṁ—brahmacariyapariyosānaṁ diṭṭheva dhamme sayaṁ abhiññā sacchikatvā upasampajja vihāsi.
 
 “Khīṇā jāti, vusitaṁ brahmacariyaṁ, kataṁ karaṇīyaṁ, nāparaṁ itthattāyā”ti abbhaññāsi. Aññataro ca panāyasmā citto hatthisāriputto arahataṁ ahosīti.
-
-Chaṭṭhaṁ.
