@@ -13,6 +13,11 @@ function stripGlossMarkup(text: string): string {
 const NUMERIC_SECTION_ID_RE =
 	/^(\d+\.\d+(?:\.\d+)*(?:[–-]\d+(?:\.\d+)*)?)/u;
 
+/** Bare Pāli section title, e.g. `2. Sīla` or `3.1.4. Amarāvikkhepavāda`. */
+export function isPlainPaliSectionHeading(block: string): boolean {
+	return /^(?:\d+\.)+[ \t]+\S/.test(block);
+}
+
 const INLINE_MDX_TOC_SUFFIX_RE =
 	/\s+\{\/\*\s*toc:\s*[\s\S]*?\s*\*\/\}\s*$/;
 

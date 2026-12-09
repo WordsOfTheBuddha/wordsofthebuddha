@@ -23,11 +23,12 @@ describe("extractPaliParagraphsForTm", () => {
 		assert.equal(paragraphs[2].text, "Rūpaṁ attato samanupassati.");
 	});
 
-	it("skips plain-text numbered section headings (e.g. `2. Soṇadaṇḍaguṇakathā`)", () => {
+	it("skips both single-level and nested numbered Pāli section headings", () => {
 		const pali = [
 			"1. Campeyyakabrāhmaṇagahapatikā",
 			"Evaṁ me sutaṁ.",
-			"2. Soṇadaṇḍaguṇakathā",
+			"2.1. Soṇadaṇḍaguṇakathā",
+			"2.1.3. Amarāvikkhepavāda",
 			"Tena kho pana samayena …pe…",
 		].join("\n\n");
 

@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { glob } from "glob";
 import matter from "gray-matter";
+import { isPlainPaliSectionHeading } from "./sectionHeading";
 import type {
 	TMEntry,
 	TranslationMemoryIndex,
@@ -20,6 +21,8 @@ import type {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const isDirectRun =
+	process.argv[1] !== undefined && path.resolve(process.argv[1]) === __filename;
 
 const CONTENT_DIR = path.join(__dirname, "..", "content");
 const OUTPUT_FILE = path.join(
@@ -28,6 +31,9 @@ const OUTPUT_FILE = path.join(
 	"public",
 	"translationMemory.json",
 );
+
+// Older indexes can contain misaligned paragraph pairs after nested headings.
+const TM_INDEX_VERSION = 3;
 
 // Minimum words to index a paragraph (skip very short ones)
 const MIN_WORDS_TO_INDEX = 4;
@@ -63,17 +69,6 @@ function normalizePali(text: string): string {
 }
 
 /**
- * Plain-text section heading, e.g. `2. Soṇadaṇḍaguṇakathā`.
- * Pāli files use bare numbered lines for section titles while the English
- * files mark the same sections as markdown headings (`#### 2. The Praises…`).
- * The site's renderer pairs Pāli/English blocks 1:1 by raw block index, so
- * these lines must be excluded here just like `#` headings, or every Pāli
- * paragraph after the first heading shifts and pairs with the wrong English
- * paragraph (and gets the wrong ¶ number).
- */
-const PLAIN_SECTION_HEADING = /^\d+\.\s+\S/;
-
-/**
  * Extract paragraphs from markdown content
  * Returns array of paragraph texts (excluding headings, frontmatter, etc.)
  */
@@ -100,8 +95,8 @@ function extractParagraphs(content: string): string[] {
 		if (block.startsWith("---")) return false;
 		// Skip MDX imports (no visual output; the page renderer skips them too)
 		if (block.startsWith("import ")) return false;
-		// Skip plain-text section headings (Pāli files use bare `N. Title` lines)
-		if (PLAIN_SECTION_HEADING.test(block)) return false;
+		// Pāli uses bare numbered section titles where English uses Markdown headings.
+		if (isPlainPaliSectionHeading(block)) return false;
 		return true;
 	});
 }
@@ -177,10 +172,24 @@ export async function extractEntriesForFile(
 		return null;
 	}
 
+	const { suttaId, collection } = extractSourceInfo(paliFilePath);
+	const entries = buildEntries(
+		paliContent,
+		englishContent,
+		suttaId,
+		collection,
+	);
+	return { suttaId, collection, entries };
+}
+
+function buildEntries(
+	paliContent: string,
+	englishContent: string,
+	suttaId: string,
+	collection: string,
+): TMEntry[] {
 	const paliParagraphs = extractParagraphs(paliContent);
 	const englishParagraphs = extractParagraphs(englishContent);
-	const { suttaId, collection } = extractSourceInfo(paliFilePath);
-
 	const pairCount = Math.min(paliParagraphs.length, englishParagraphs.length);
 	const entries: TMEntry[] = [];
 
@@ -208,7 +217,7 @@ export async function extractEntriesForFile(
 		});
 	}
 
-	return { suttaId, collection, entries };
+	return entries;
 }
 
 /**
@@ -218,7 +227,6 @@ export async function extractEntriesForFile(
  */
 export async function incrementalUpdate(changedEnglishFile: string) {
 	const startTime = Date.now();
-	const logStatus = process.argv[1]?.includes("generateTranslationMemory");
 
 	// Resolve the absolute path
 	const absPath = path.isAbsolute(changedEnglishFile)
@@ -234,9 +242,13 @@ export async function incrementalUpdate(changedEnglishFile: string) {
 		const raw = await readFile(OUTPUT_FILE, "utf-8");
 		existingIndex = JSON.parse(raw);
 	} catch {
-		if (logStatus) {
+		if (isDirectRun) {
 			console.log("translation-memory: no existing index, running full build");
 		}
+		return fullBuild();
+	}
+
+	if (existingIndex.version !== TM_INDEX_VERSION) {
 		return fullBuild();
 	}
 
@@ -308,7 +320,7 @@ export async function incrementalUpdate(changedEnglishFile: string) {
 	}
 
 	const index: TranslationMemoryIndex = {
-		version: 2,
+		version: TM_INDEX_VERSION,
 		generatedAt: new Date().toISOString(),
 		entries: allEntries,
 		ngrams,
@@ -319,7 +331,7 @@ export async function incrementalUpdate(changedEnglishFile: string) {
 	await writeFile(OUTPUT_FILE, indexJson, "utf-8");
 
 	const duration = Date.now() - startTime;
-	if (logStatus) {
+	if (isDirectRun) {
 		console.log(
 			`translation-memory: updated ${suttaId} (-${removedCount} +${result.entries.length} entries, ${duration}ms)`,
 		);
@@ -335,7 +347,6 @@ export async function fullBuild() {
 	const paliFiles = await glob("pli/**/*.md", { cwd: CONTENT_DIR });
 
 	let matchedFiles = 0;
-	let totalParagraphs = 0;
 
 	for (const paliFile of paliFiles) {
 		// Check for corresponding English file (.md or .mdx)
@@ -346,21 +357,18 @@ export async function fullBuild() {
 		const englishFileMdx = englishFileBase + ".mdx";
 
 		let englishContent: string | null = null;
-		let englishPath: string | null = null;
 
 		try {
 			englishContent = await readFile(
 				path.join(CONTENT_DIR, englishFileMdx),
 				"utf-8",
 			);
-			englishPath = englishFileMdx;
 		} catch {
 			try {
 				englishContent = await readFile(
 					path.join(CONTENT_DIR, englishFileMd),
 					"utf-8",
 				);
-				englishPath = englishFileMd;
 			} catch {
 				// No English translation exists
 				continue;
@@ -375,43 +383,15 @@ export async function fullBuild() {
 			"utf-8",
 		);
 
-		const paliParagraphs = extractParagraphs(paliContent);
-		const englishParagraphs = extractParagraphs(englishContent);
-
 		const { suttaId, collection } = extractSourceInfo(paliFile);
-
-		// Pair paragraphs by index
-		const pairCount = Math.min(
-			paliParagraphs.length,
-			englishParagraphs.length,
-		);
-
-		for (let i = 0; i < pairCount; i++) {
-			const paliOriginal = paliParagraphs[i];
-			const englishOriginal = englishParagraphs[i];
-
-			const paliNormalized = normalizePali(paliOriginal);
-			const wordCount = paliNormalized
-				.split(/\s+/)
-				.filter((w) => w.length > 0).length;
-
-			// Skip very short paragraphs
-			if (wordCount < MIN_WORDS_TO_INDEX) continue;
-
-			const entryId = entries.length; // ID before pushing
-			entries.push({
-				id: entryId,
-				paliNormalized,
-				paliOriginal,
-				englishOriginal,
-				wordCount,
-				source: {
-					suttaId,
-					paragraphNum: i + 1,
-					collection,
-				},
-			});
-			totalParagraphs++;
+		for (const entry of buildEntries(
+			paliContent,
+			englishContent,
+			suttaId,
+			collection,
+		)) {
+			entry.id = entries.length;
+			entries.push(entry);
 		}
 	}
 
@@ -440,7 +420,7 @@ export async function fullBuild() {
 
 	// Build the index
 	const index: TranslationMemoryIndex = {
-		version: 2, // Bumped version for n-gram support
+		version: TM_INDEX_VERSION,
 		generatedAt: new Date().toISOString(),
 		entries,
 		ngrams,
@@ -458,7 +438,7 @@ export async function fullBuild() {
 	const fileSizeKB = Math.round(indexJson.length / 1024);
 
 	console.log(
-		`translation-memory: ${matchedFiles} files, ${totalParagraphs} paragraphs, ${fileSizeKB} KB, ${duration}ms`,
+		`translation-memory: ${matchedFiles} files, ${entries.length} paragraphs, ${fileSizeKB} KB, ${duration}ms`,
 	);
 }
 
@@ -475,7 +455,6 @@ async function main() {
 }
 
 // Only run when executed directly (not when imported as a module)
-const isDirectRun = process.argv[1]?.includes("generateTranslationMemory");
 if (isDirectRun) {
 	main().catch((err) => {
 		console.error("❌ Error building Translation Memory index:", err);
