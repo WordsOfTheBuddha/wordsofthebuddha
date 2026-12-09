@@ -2,7 +2,7 @@
 slug: an4.174
 character:
   - Venerable Ānanda
-  - Venerable Mahākoṭṭhita
+  - Venerable Mahākoṭṭhika
 source: suttacentral/bilara-data
 title: Ānandasutta
 edition: ms

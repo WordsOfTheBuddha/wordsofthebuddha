@@ -2,7 +2,7 @@
 slug: an9.13
 character:
   - Venerable Sāriputta
-  - Venerable Mahākoṭṭhita
+  - Venerable Mahākoṭṭhika
 source: suttacentral/bilara-data
 translator: sujato
 license: CC0

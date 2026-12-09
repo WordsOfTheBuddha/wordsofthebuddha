@@ -5,7 +5,7 @@ character:
   - Venerable Mahāmoggallāna
   - Venerable Mahākassapa
   - Venerable Mahākaccāna
-  - Venerable Mahākoṭṭhita
+  - Venerable Mahākoṭṭhika
   - Venerable Mahācunda
   - Venerable Mahākappina
   - Venerable Anuruddha

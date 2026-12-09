@@ -1,7 +1,7 @@
 ---
 slug: an6.60
 character:
-  - Venerable Mahākoṭṭhita
+  - Venerable Mahākoṭṭhika
   - Venerable Citta Hatthisāriputta
 source: suttacentral/bilara-data
 title: Hatthisāriputtasutta
