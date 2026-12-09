@@ -1,8 +1,8 @@
 ---
 title: Gayāsīsa sutta - At Gayā's Head
 description: "The Buddha recounts how, before his awakening, he progressively purified his knowledge and vision concerning the deities through eight stages: from perceiving light and seeing forms to conversing with them, knowing their order, kamma, nutriment, lifespan, and past shared lives."
-qualities: vision, diligence, continuous effort, knowledge, liberation
-theme: story, wisdom
+qualities: vision, direct knowledge, diligence, continuous effort, liberation
+theme: story, directly knowing
 slug: an8.64
 priority: 1.1
 ---
