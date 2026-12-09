@@ -42,6 +42,7 @@ const STATIC_PAGES = [
 	"/recent",
 	"/anthologies",
 	"/buddha-quotes",
+	"/chanting",
 	"/qualities",
 	"/encyclopedia",
 	"/simile",

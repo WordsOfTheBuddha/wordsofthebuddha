@@ -375,6 +375,16 @@ describe("composeNavSuggestions", () => {
 		assert.equal(items[0]?.hit.href, "/discover");
 	});
 
+	it("suggests Chanting Verses by title, prefix, and aliases", () => {
+		for (const query of ["chanting verses", "chantin", "chants", "evening chanting", "pali chanting"]) {
+			const [item] = composeNavSuggestions(query, [], SITE_PAGE_SUGGESTIONS);
+			assert.ok(item?.type === "page", query);
+			assert.equal(item.hit.title, "Chanting Verses", query);
+			assert.equal(item.hit.href, "/chanting", query);
+			assert.equal(item.hit.kindLabel, "Page", query);
+		}
+	});
+
 	it("shows Support on give, gift, and donate aliases", () => {
 		for (const query of ["give", "gift", "donate"]) {
 			const items = composeNavSuggestions(

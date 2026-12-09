@@ -32,6 +32,7 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 	"/support",
 	"/success",
 	"/buddha-quotes",
+	"/chanting",
 	"/design-system",
 	"/404",
 ]);

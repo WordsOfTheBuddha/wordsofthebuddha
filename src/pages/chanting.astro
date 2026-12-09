@@ -1,0 +1,28 @@
+---
+export const prerender = true;
+
+import source from "../../docs/chanting-verses.md?raw";
+import MDContent from "../components/MDContent.astro";
+import Layout from "../layouts/Layout.astro";
+import { parseChantingVerses } from "../utils/chantingVerses";
+import { createCombinedMarkdown } from "../utils/contentParser";
+
+const pairs = parseChantingVerses(source);
+const content = createCombinedMarkdown(pairs, true, "interleaved") as string;
+---
+
+<Layout
+	title="Chanting Verses"
+	canonicalPath="/chanting"
+	seoDescription="Evening chants from the Sri Kalyāni Yogāshrama chanting guide, in Pāli with a line-by-line English translation."
+	showPali
+	showPaliByDefault
+	allowSplitView={false}
+	tocPlacement="grid"
+>
+	<p>
+		Evening chants from the Sri Kalyāni Yogāshrama chanting guide, with English
+		alongside the Pāli.
+	</p>
+	<MDContent content={content} />
+</Layout>

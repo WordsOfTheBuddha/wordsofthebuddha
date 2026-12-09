@@ -78,6 +78,9 @@ const {
 	showAuth = false,
 	showSearch = true,
 	showPali = false,
+	showPaliByDefault = false,
+	allowSplitView = true,
+	tocPlacement = "fixed",
 	showFilter = false,
 	hideNavbar = false,
 	showNavbarBrand = true,
@@ -117,6 +120,12 @@ const {
 	showAuth?: boolean | "signed-in";
 	showSearch?: boolean;
 	showPali?: boolean;
+	/** Show both languages unless the URL explicitly disables Pāli. */
+	showPaliByDefault?: boolean;
+	/** Ignore the split layout preference on this page. */
+	allowSplitView?: boolean;
+	/** Use the essay-style grid or the discourse-style fixed contents rail. */
+	tocPlacement?: "grid" | "fixed";
 	showFilter?: boolean;
 	hideNavbar?: boolean;
 	showNavbarBrand?: boolean;
@@ -165,6 +174,16 @@ const {
 const voiceDiscourseId = showPali && id ? id : undefined;
 /** Paragraph- or discourse-range URLs: voice plays only the visible excerpt. */
 const voiceFilteredSubset = Boolean(paragraphRequest || discourseRange);
+const defaultPali = viewSource === "gu" || showPaliByDefault;
+const hasReadingToc = showPali && !fullWidthSlot;
+const gridToc = hasReadingToc && tocPlacement === "grid";
+const readingTocProps = {
+	contentSelector: ".interleaved-article",
+	headingSelector: DISCOURSE_TOC_HEADING_SELECTOR,
+	nestedTag: "H4" as const,
+	minHeadings: DISCOURSE_TOC_MIN_HEADINGS,
+	requireNamed: true,
+};
 
 // Debug logging in development only
 debug("title is: ", title, " fp: ", fp);
@@ -329,11 +348,13 @@ const structuredData = buildStructuredData({
 	class:list={[
 		serverTheme,
 		defaultRefPaliOnly && "ref-pali-only",
+		defaultPali && "pali-on",
 		paragraphRequest && "show-paragraph-numbers",
 	]}
 	dir="ltr"
 	data-has-viz={hasViz || contentImage ? "true" : "false"}
-	data-force-pali={viewSource === "gu" ? "true" : undefined}
+	data-force-pali={defaultPali ? "true" : undefined}
+	data-interleaved-only={!allowSplitView ? "" : undefined}
 >
 	<head>
 		<meta charset="UTF-8" />
@@ -527,7 +548,7 @@ const structuredData = buildStructuredData({
 		</script>
 		{referenceFallback && <script is:inline set:html={refInitScript} />}
 		{
-			showPali && (
+			showPali && allowSplitView && (
 				<script is:inline>
 					/* Same rule as PaliLayoutToggle's initializeLayout. Applied before
 					   paint because the interleaved article now shows without JS. */
@@ -620,6 +641,7 @@ const structuredData = buildStructuredData({
 					fullWidthSlot
 						? "max-w-7xl mx-auto flex w-full flex-1 flex-col min-h-0"
 						: "max-w-4xl mx-auto flex w-full flex-1 flex-col min-h-0 prose prose-lg dark:prose-invert",
+					gridToc && "toc-shell toc-reserve",
 				]}
 			>
 				<HighlightLayout
@@ -667,8 +689,8 @@ const structuredData = buildStructuredData({
 														"ref-pali-controls",
 												]}
 											>
-												<PaliButton />
-												<PaliLayoutToggle />
+												<PaliButton defaultPali={defaultPali} />
+												{allowSplitView && <PaliLayoutToggle />}
 											</span>
 										)}
 										{contentImage && <ImageToggle />}
@@ -744,7 +766,14 @@ const structuredData = buildStructuredData({
 						)
 					}
 					<Collapse defaultState="collapse" />
-					<slot />
+					{gridToc ? (
+						<div class="toc-body">
+							<div class="toc-main"><slot /></div>
+							<TableOfContents {...readingTocProps} placement="grid" />
+						</div>
+					) : (
+						<slot />
+					)}
 					{dhpStories && dhpStories.length > 0 && (
 						<DhpStoryDrawer stories={dhpStories} />
 					)}
@@ -781,15 +810,8 @@ const structuredData = buildStructuredData({
 			</div>
 		</main>
 		{
-			showPali && !fullWidthSlot && (
-				<TableOfContents
-					placement="fixed"
-					contentSelector=".interleaved-article"
-					headingSelector={DISCOURSE_TOC_HEADING_SELECTOR}
-					nestedTag="H4"
-					minHeadings={DISCOURSE_TOC_MIN_HEADINGS}
-					requireNamed={true}
-				/>
+			hasReadingToc && !gridToc && (
+				<TableOfContents {...readingTocProps} placement="fixed" />
 			)
 		}
 		<ScrollToTop />
@@ -912,9 +934,7 @@ const structuredData = buildStructuredData({
 			initRefModeFromUrl();
 			const urlParams = new URLSearchParams(window.location.search);
 			const pliParam = urlParams.get("pli");
-			const forcePali =
-				document.documentElement.dataset.forcePali === "true" &&
-				pliParam === null;
+			const forcePali = document.documentElement.dataset.forcePali === "true";
 			const storedPali = localStorage.getItem("paliMode");
 			const resolvedShowPali =
 				pliParam !== null
@@ -943,7 +963,9 @@ const structuredData = buildStructuredData({
 					localStorage.paliLookup ??
 					false,
 			};
-			preferences.layout = preferences.showPali
+			const interleavedOnly =
+				document.documentElement.hasAttribute("data-interleaved-only");
+			preferences.layout = preferences.showPali && !interleavedOnly
 				? window.innerWidth < 768
 					? "interleaved"
 					: ((urlParams.get("layout") as "split" | "interleaved") ??
@@ -954,7 +976,6 @@ const structuredData = buildStructuredData({
 			if (forcePali) {
 				if (storedPali === null) localStorage.removeItem("paliMode");
 				else localStorage.setItem("paliMode", storedPali);
-				document.documentElement.classList.add("pali-on");
 			}
 			// Defensive: strip stray ?layout/pli parameters that may have been appended to the hash fragment by copy/paste
 			if (window.location.hash.includes("?")) {

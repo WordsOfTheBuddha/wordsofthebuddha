@@ -14,4 +14,9 @@ describe("hideBreadcrumbsForPath", () => {
 		assert.equal(hideBreadcrumbsForPath("/person"), true);
 		assert.equal(hideBreadcrumbsForPath("/on/sariputta"), false);
 	});
+
+	it("hides the breadcrumb strip on the chanting guide", () => {
+		assert.equal(hideBreadcrumbsForPath("/chanting"), true);
+		assert.equal(hideBreadcrumbsForPath("/chanting/"), true);
+	});
 });

@@ -59,7 +59,7 @@ export const MAX_DISCOURSES_FOR_CATALOG = 4;
 
 const MAX_CATALOG_HITS = 5;
 
-/** Hand-maintained site pages shown on exact title/alias match. */
+/** Hand-maintained site pages matched by title or alias. */
 export const SITE_PAGE_SUGGESTIONS: PageSuggestEntry[] = [
 	{
 		kind: "page",
@@ -110,6 +110,20 @@ export const SITE_PAGE_SUGGESTIONS: PageSuggestEntry[] = [
 		aliases: ["offline", "offline access"],
 	},
 	{ kind: "page", title: "Anthologies", href: "/anthologies", aliases: [] },
+	{
+		kind: "page",
+		title: "Chanting Verses",
+		href: "/chanting",
+		aliases: [
+			"chant",
+			"chants",
+			"chanting",
+			"evening chants",
+			"evening chanting",
+			"Pāli chanting",
+			"chanting guide",
+		],
+	},
 	{
 		kind: "page",
 		title: "Similes",
