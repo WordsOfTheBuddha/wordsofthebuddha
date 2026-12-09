@@ -7,13 +7,7 @@ slug: an6.60
 character:
   - Venerable Citta Hatthisāriputta
   - Venerable Mahākoṭṭhika
-simile:
-  - crop-eating ox
-  - rain settling dust at a crossroads
-  - rain covering shells and pebbles in a lake
-  - choice meal and day-old food
-  - sheltered mountain lake
-  - army silencing crickets in a forest grove
+simile: crop-eating ox, rain settling dust at a crossroads, rain covering shells and pebbles in a lake, choice meal and day-old food, sheltered mountain lake, army silencing crickets in a forest grove
 priority: 1.3
 ---
 
