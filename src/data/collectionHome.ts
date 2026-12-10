@@ -80,6 +80,7 @@ export const homeCollections: HomeCollection[] = [
 		description:
 			"Early poetic discourses on simplicity, renunciation, and the heart of the path.",
 		suffix: "teachings",
+		badge: "new-translation",
 	},
 	{
 		slug: "kp",
