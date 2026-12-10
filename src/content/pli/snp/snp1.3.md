@@ -1,6 +1,11 @@
 ---
-title: Khaggavisāṇa sutta - The Rhinoceros Horn
+title: Khaggavisāṇa sutta - The Horned Rhinoceros
+description: Forty-one celebrated verses extolling the clarity and freedom of solitude. Through vivid images of bamboo shoots, clashing gold bracelets, wild deer, and lions, the discourse contrasts the entanglements of worldly association with the quiet independence of wandering alone like a horned rhinoceros.
+qualities: solitude, giving up, perceiving drawback, companionship, good friendship, bad friendship, dispassion, contentment, liberation
+theme: inspiration, cultivating discernment, wisdom
 slug: snp1.3
+simile: horned rhinoceros, bamboo shoot, wild deer, gold bracelets, elephant, fish tearing a net, lion, wind in a net, lotus in water
+priority: 2
 ---
 
 “Sabbesu bhūtesu nidhāya daṇḍaṁ,
