@@ -2,6 +2,11 @@ h1 {
 	color: var(--text-color);
 }
 
+/* Typography colors h1–h4 with --tw-prose-headings and leaves h5 on body text. */
+.md-content h5 {
+	color: var(--tw-prose-headings);
+}
+
 p {
 	line-height: 1.8;
 }
