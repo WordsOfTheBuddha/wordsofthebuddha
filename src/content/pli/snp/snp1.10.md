@@ -1,10 +1,11 @@
 ---
+title: Āḷavaka sutta - With Āḷavaka
+description: Confronted by the spirit Āḷavaka in his haunt, the Blessed One answers his questions on faith, Dhamma, truth, wisdom, crossing the flood, and the qualities that lead to well-being in this life and the next.
+qualities: faith, wisdom, truth, diligence, vigour, giving, self-control, patience
+theme: inspiration, wisdom, principle, householder life
 slug: snp1.10
 character: Spirit Āḷavaka
-source: suttacentral/bilara-data
-title: Āḷavakasutta
-edition: ms
-granularity: paragraph
+priority: 1.8
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā āḷaviyaṁ viharati āḷavakassa yakkhassa bhavane. Atha kho āḷavako yakkho yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavantaṁ etadavoca: “nikkhama, samaṇā”ti. “Sādhāvuso”ti bhagavā nikkhami. “Pavisa, samaṇā”ti. “Sādhāvuso”ti bhagavā pāvisi.
@@ -78,5 +79,3 @@ So ahaṁ vicarissāmi,
 Gāmā gāmaṁ purā puraṁ;
 Namassamāno sambuddhaṁ,
 Dhammassa ca sudhammatan”ti.
-
-Āḷavakasuttaṁ dasamaṁ.
