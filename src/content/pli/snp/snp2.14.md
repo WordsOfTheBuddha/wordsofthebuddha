@@ -1,10 +1,7 @@
 ---
+title: Dhammika sutta
 slug: snp2.14
 character: Lay follower Dhammika
-source: suttacentral/bilara-data
-title: Dhammikasutta
-edition: ms
-granularity: paragraph
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā sāvatthiyaṁ viharati jetavane anāthapiṇḍikassa ārāme. Atha kho dhammiko upāsako pañcahi upāsakasatehi saddhiṁ yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavantaṁ abhivādetvā ekamantaṁ nisīdi. Ekamantaṁ nisinno kho dhammiko upāsako bhagavantaṁ gāthāhi ajjhabhāsi:
@@ -153,19 +150,3 @@ Dhammena mātāpitaro bhareyya,
 Payojaye dhammikaṁ so vaṇijjaṁ;
 Etaṁ gihī vattayamappamatto,
 Sayampabhe nāma upeti deve”ti.
-
-Dhammikasuttaṁ cuddasamaṁ.
-
-Cūḷavaggo dutiyo.
-
-Tassuddānaṁ
-
-Ratanāmagandho hiri ca,
-maṅgalaṁ sūcilomena;
-Dhammacariyañca brāhmaṇo,
-nāvā kiṁsīlamuṭṭhānaṁ.
-
-Rāhulo puna kappo ca,
-paribbājaniyaṁ tathā;
-Dhammikañca viduno āhu,
-cūḷavagganti cuddasāti.
