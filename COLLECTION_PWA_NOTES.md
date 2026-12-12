@@ -1,8 +1,6 @@
 # Offline PWA notes (implementation)
 
-This app uses one vanilla Service Worker (`public/sw.js`) with a TypeScript mirror kept in parity (`src/sw.ts`) and an Offline Control Center (`/offline`) to drive user‑selected caching. Dev and prod share behavior; `/sw.js` is registered once from `Layout.astro`.
-
-Updated: 2025‑09‑17
+This app uses one vanilla Service Worker (`public/sw.js`) with a TypeScript mirror kept in parity (`src/sw.ts`) and an Offline Control Center (`/offline`) to drive user‑selected caching. In production, `Layout.astro` registers the worker after page load and the first interaction (scroll, pointer, key or click). Already controlled pages, standalone apps and `/offline` do not wait for interaction. The download flow can also register the worker directly. Dev unregisters workers.
 
 ---
 
@@ -18,7 +16,7 @@ Updated: 2025‑09‑17
 -   Strategies
 
     -   Navigations: network‑first (8s timeout if that URL is already cached, otherwise 28s). On failure: serve the cached page if present; otherwise a lightweight “page unavailable” HTML with Retry / Home / Offline links — **not** the Offline control center (avoids `/iti99` showing a blank control center when the origin is slow).
-    -   Assets (/\_astro, /assets, icons, fonts): cache‑first.
+    -   Assets (/\_astro, /assets, icons, fonts): cache‑first. Core icons, manifest and fonts are reused from core-v4 during both shell preparation and normal requests. Installation fetches the offline manifest once and lets the browser reuse immutable fonts.
     -   offline-manifest: cache‑first with `{}` JSON fallback when offline; refreshed into core when possible.
 
 -   Robust navigation classification

@@ -58,7 +58,6 @@ function buildCoreAssets(): string[] {
 		"/apple-touch-icon.png",
 		"/android-chrome-192x192.png",
 		"/android-chrome-512x512.png",
-		"/robots.txt",
 		// Fonts (local)
 		"/assets/fonts/Spectral-Regular-core.woff2",
 		"/assets/fonts/Spectral-Italic-core.woff2",

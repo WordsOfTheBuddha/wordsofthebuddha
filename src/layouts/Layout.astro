@@ -818,6 +818,7 @@ const structuredData = buildStructuredData({
 	</body>
 	<script>
 		import { installDiscoursePlainCopy } from "../utils/plainCopy";
+		import { scheduleOfflineSetup } from "../utils/scheduleOfflineSetup";
 
 		// Always install here — CopyButton's script is omitted when highlighting
 		// is disabled, and Safari/WebKit native copy still needs this handler.
@@ -844,7 +845,7 @@ const structuredData = buildStructuredData({
 
 		// Register the Service Worker for offline support (prod only)
 		if (import.meta.env.PROD && "serviceWorker" in navigator) {
-			window.addEventListener("load", () => {
+			scheduleOfflineSetup(() => {
 				navigator.serviceWorker.register("/sw.js?v=12").catch(() => {
 					/* ignore */
 				});

@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Vanilla Service Worker for Words of the Buddha
- * - On install: cache core assets + collection pages from offline-manifest.json
+ * - On install: cache a minimal, durable core from offline-manifest.json
  * - Fetch: navigation NetworkFirst with offline fallback; static assets CacheFirst
  * - Message API: CACHE_URLS (bulk), CANCEL_JOB, CLEAR_ALL
  */
@@ -120,7 +120,10 @@ async function putCoreUrls(urls: string[]) {
 	const cache = await caches.open(CORE_CACHE);
 	for (const url of urls) {
 		try {
-			const res = await fetch(url, { cache: "reload" });
+			// Fonts have immutable HTTP caching; refresh the mutable shell only.
+			const res = await fetch(url, {
+				cache: url.startsWith("/assets/fonts/") ? "default" : "reload",
+			});
 			if (res && res.ok) await cache.put(url, res.clone());
 		} catch {}
 	}
@@ -149,13 +152,16 @@ self.addEventListener("install", (event) => {
 					const res = await fetch("/offline-manifest.json", {
 						cache: "no-store",
 					});
-					if (res && res.ok) manifest = await res.json();
+					if (res.ok) {
+						manifest = await res.clone().json();
+						const core = await caches.open(CORE_CACHE);
+						await core.put("/offline-manifest.json", res);
+					}
 				} catch {}
 				// Minimal, durable core; do NOT include collection pages here
 				const coreList = new Set<string>([
 					"/",
 					"/offline",
-					"/offline-manifest.json",
 					"/search",
 					"/manifest.webmanifest",
 					...((manifest && manifest.coreAssets) || []),
@@ -334,9 +340,21 @@ async function networkFirst(req, event) {
 	}
 }
 
+// Core assets are stored separately so clearing downloads keeps the shell usable.
+async function matchAsset(cache: Cache, req: Request) {
+	const path = new URL(req.url).pathname;
+	if (!path.startsWith("/_astro/")) {
+		const core = await caches.match(req, { cacheName: CORE_CACHE });
+		if (core) return core;
+	}
+	return cache.match(req);
+}
+
 async function cacheFirst(req, cacheName) {
 	const cache = await caches.open(cacheName);
-	const cached = await cache.match(req);
+	const cached = cacheName === ASSETS_CACHE
+		? await matchAsset(cache, req)
+		: await cache.match(req);
 	if (cached) return cached;
 	try {
 		const res = await fetch(req);
@@ -653,7 +671,7 @@ async function prefetchLinkedAssets(html: string, baseUrl: URL) {
 					const req = new Request(href, {
 						credentials: "same-origin",
 					});
-					const hit = await cache.match(req);
+					const hit = await matchAsset(cache, req);
 					if (hit) return;
 					const res = await fetch(req);
 					if (res && (res.ok || res.type === "opaque")) {
