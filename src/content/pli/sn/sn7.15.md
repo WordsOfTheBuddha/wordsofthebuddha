@@ -1,10 +1,11 @@
 ---
+title: Mānatthaddha sutta - Stiff with Conceit
+description: Humbled when the Buddha reads his mind, the proud brahmin Mānatthaddha abandons his conceit and learns who is truly worthy of respect, esteem, and supreme homage.
+qualities: conceit, stubbornness, humility, respect, faith, psychic power, quenching
+theme: inspiration, wisdom, story
 slug: sn7.15
 character: Brahmin Mānatthaddha
-source: suttacentral/bilara-data
-title: Mānatthaddhasutta
-edition: ms
-granularity: paragraph
+priority: 1.3
 ---
 
 Sāvatthinidānaṁ.
