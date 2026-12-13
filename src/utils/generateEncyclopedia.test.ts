@@ -5,12 +5,15 @@ import { describe, it } from "node:test";
 import yaml from "js-yaml";
 import {
 	automationKeyForText,
+	discourseCount,
 	discourseCountLabel,
 	extractGlossHits,
 	glossLineDistinctFromLabel,
 	mergeEncyclopediaItems,
 	mergeHumanOverlay,
 	overlayItemsFromDocument,
+	personDiscourseGroups,
+	personDiscoursesAttachToNorm,
 	queryEncyclopedia,
 } from "./encyclopedia";
 import { normalizeEncyclopediaPathname } from "./encyclopediaPath";
@@ -194,6 +197,80 @@ describe("mergeEncyclopediaItems", () => {
 			twice.items.filter((item) => item.origin === "human").length,
 			1,
 		);
+	});
+});
+
+describe("person discourses", () => {
+	const canki: EncyclopediaEntry = {
+		norm: "canki",
+		pali: "Caṅkī",
+		labels: [],
+		kind: "person",
+		status: "seeded",
+		related: [{ slug: "canki", kind: "person", title: "Brahmin Caṅkī" }],
+		dictionary: null,
+		items: [
+			{
+				id: "person:canki",
+				origin: "automation",
+				source: "person",
+				automationKey: "canki",
+				onSlug: "canki",
+				occurrences: [
+					{ id: "mn95", title: "Caṅkī sutta - With Caṅkī" },
+				],
+			},
+		],
+	};
+
+	it("keeps a person's discourses on that person's headword", () => {
+		assert.equal(
+			personDiscoursesAttachToNorm("canki", {
+				onSlug: "canki",
+				seedNorms: ["canki"],
+			}),
+			true,
+		);
+		assert.equal(
+			personDiscoursesAttachToNorm("kosala", {
+				onSlug: "pasenadi",
+				seedNorms: ["pasenadi"],
+			}),
+			false,
+		);
+	});
+
+	it("lists person discourses when no gloss names the headword", () => {
+		assert.equal(discourseCount(canki), 1);
+		const groups = personDiscourseGroups(canki);
+		assert.equal(groups.length, 1);
+		assert.equal(groups[0]?.title, "Brahmin Caṅkī");
+		assert.deepEqual(
+			groups[0]?.occurrences.map((occurrence) => occurrence.id),
+			["mn95"],
+		);
+	});
+
+	it("does not repeat a discourse already listed under a gloss", () => {
+		const glossed: EncyclopediaEntry = {
+			...canki,
+			items: [
+				{
+					id: "tooltip:canki",
+					origin: "automation",
+					source: "tooltip",
+					automationKey: "brahmin [canki]",
+					gloss: "a brahmin [caṅkī]",
+					label: "Caṅkī",
+					occurrences: [
+						{ id: "mn95", title: "Caṅkī sutta - With Caṅkī" },
+					],
+				},
+				...canki.items,
+			],
+		};
+		assert.equal(discourseCount(glossed), 1);
+		assert.deepEqual(personDiscourseGroups(glossed), []);
 	});
 });
 

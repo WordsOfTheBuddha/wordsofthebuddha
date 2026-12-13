@@ -33,7 +33,8 @@ export interface EncyclopediaOccurrence {
 
 /**
  * One provenance-bearing fact on an entry.
- * A gloss sense keeps its occurrences here; a map link points at `/on/:slug`.
+ * A gloss sense keeps its occurrences here. A person map link also carries
+ * the discourses recorded for that person. Other map links point at `/on/:slug`.
  */
 export interface EncyclopediaItem {
 	id: string;

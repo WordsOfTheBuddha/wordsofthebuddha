@@ -2,7 +2,9 @@
 
 /**
  * Build generated/encyclopedia-index.json from English MDX glosses plus the
- * topic, quality, person, and simile maps. Human YAML wins on key collision.
+ * topic, quality, person, and simile maps. A person's recorded discourses
+ * are kept on that person's headword, alongside any gloss senses.
+ * Human YAML wins on key collision.
  */
 
 import { readFileSync, existsSync } from "node:fs";
@@ -31,6 +33,7 @@ import {
 	mergeOverlayIntoIndex,
 	mostCommonForm,
 	onSlug,
+	personDiscoursesAttachToNorm,
 	sortOccurrences,
 	summarizeEncyclopedia,
 } from "./encyclopedia";
@@ -39,6 +42,7 @@ import type {
 	EncyclopediaItem,
 	EncyclopediaKind,
 	EncyclopediaMeta,
+	EncyclopediaOccurrence,
 	EncyclopediaRelated,
 } from "../types/encyclopedia";
 
@@ -61,6 +65,8 @@ interface CuratedLink {
 	/** Pāli norms that become entries even with no gloss. */
 	seedNorms: string[];
 	surfaces: Map<string, string>;
+	/** Discourses from a person record. Attached only on that person's headword. */
+	occurrences?: EncyclopediaOccurrence[];
 }
 
 interface SenseDraft {
@@ -256,6 +262,7 @@ function simileLinksFromFiles(files: ParsedFile[]): CuratedLink[] {
 function personLink(
 	slug: string,
 	title: string,
+	occurrences: EncyclopediaOccurrence[] = [],
 ): CuratedLink | null {
 	const linkSlug = onSlug(slug);
 	if (!linkSlug || isAnonymousPersonLabel(title)) return null;
@@ -273,6 +280,7 @@ function personLink(
 			surfaces.set(norm, tokens[0]);
 		}
 	}
+	const unique = sortOccurrences(dedupeOccurrences(occurrences));
 	return {
 		source: "person",
 		onSlug: linkSlug,
@@ -280,7 +288,41 @@ function personLink(
 		norms: [...norms],
 		seedNorms,
 		surfaces,
+		...(unique.length > 0 ? { occurrences: unique } : {}),
 	};
+}
+
+function dedupeOccurrences(
+	occurrences: EncyclopediaOccurrence[],
+): EncyclopediaOccurrence[] {
+	const seen = new Set<string>();
+	const unique: EncyclopediaOccurrence[] = [];
+	for (const occurrence of occurrences) {
+		const id = occurrence.id.trim();
+		if (!id || seen.has(id)) continue;
+		seen.add(id);
+		unique.push({ id, title: occurrence.title.trim() || id });
+	}
+	return unique;
+}
+
+function discoursesFromPersonRow(row: unknown): EncyclopediaOccurrence[] {
+	if (!row || typeof row !== "object") return [];
+	const discourses = (row as { discourses?: unknown }).discourses;
+	if (!Array.isArray(discourses)) return [];
+	const occurrences: EncyclopediaOccurrence[] = [];
+	for (const item of discourses) {
+		if (!item || typeof item !== "object") continue;
+		const record = item as { id?: unknown; title?: unknown };
+		const id = typeof record.id === "string" ? record.id.trim() : "";
+		if (!id) continue;
+		const title =
+			typeof record.title === "string" && record.title.trim()
+				? record.title.trim()
+				: id;
+		occurrences.push({ id, title });
+	}
+	return occurrences;
 }
 
 function personLinksFromJson(data: unknown): CuratedLink[] {
@@ -295,7 +337,7 @@ function personLinksFromJson(data: unknown): CuratedLink[] {
 				typeof (row as { title?: unknown }).title === "string"
 					? (row as { title: string }).title
 					: slug;
-			const link = personLink(slug, title);
+			const link = personLink(slug, title, discoursesFromPersonRow(row));
 			if (link) links.push(link);
 		}
 	}
@@ -312,14 +354,35 @@ function personLinksFromFiles(root: string, files: ParsedFile[]): CuratedLink[] 
 		curation = curationJson as Record<string, { title?: string }>;
 	}
 	const bySlug = new Map<string, CuratedLink>();
-	for (const raw of labels) {
-		const resolved = resolvePersonLabel(raw, catalog).label;
-		if (isAnonymousPersonLabel(resolved)) continue;
-		const slug = canonicalSlugForPerson(resolved, catalog);
-		if (!slug || bySlug.has(slug)) continue;
-		const curated = curation[slug]?.title?.trim();
-		const link = personLink(slug, curated || resolved);
-		if (link) bySlug.set(slug, link);
+	for (const file of files) {
+		const seenInFile = new Set<string>();
+		for (const raw of file.characters) {
+			const resolved = resolvePersonLabel(raw, catalog).label;
+			if (isAnonymousPersonLabel(resolved)) continue;
+			const slug = canonicalSlugForPerson(resolved, catalog);
+			if (!slug || seenInFile.has(slug)) continue;
+			seenInFile.add(slug);
+			let link = bySlug.get(slug);
+			if (!link) {
+				const curated = curation[slug]?.title?.trim();
+				const created = personLink(slug, curated || resolved);
+				if (!created) continue;
+				link = created;
+				bySlug.set(slug, link);
+			}
+			const occurrences = link.occurrences ?? [];
+			if (!occurrences.some((occurrence) => occurrence.id === file.id)) {
+				occurrences.push({ id: file.id, title: file.title });
+				link.occurrences = occurrences;
+			}
+		}
+	}
+	for (const link of bySlug.values()) {
+		if (link.occurrences?.length) {
+			link.occurrences = sortOccurrences(link.occurrences);
+		} else {
+			delete link.occurrences;
+		}
 	}
 	return [...bySlug.values()];
 }
@@ -422,13 +485,36 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 			(b.occurrences?.length ?? 0) - (a.occurrences?.length ?? 0) ||
 			(a.gloss ?? "").localeCompare(b.gloss ?? ""),
 	);
-	const maps: EncyclopediaItem[] = related.map((relatedLink) => ({
-		id: `${relatedLink.kind}:${relatedLink.slug}`,
-		origin: "automation",
-		source: relatedLink.kind,
-		automationKey: relatedLink.slug,
-		onSlug: relatedLink.slug,
-	}));
+	const occurrencesBySlug = new Map<string, EncyclopediaOccurrence[]>();
+	for (const link of draft.links) {
+		if (
+			link.source !== "person" ||
+			!link.occurrences?.length ||
+			!personDiscoursesAttachToNorm(norm, link)
+		) {
+			continue;
+		}
+		const prev = occurrencesBySlug.get(link.onSlug) ?? [];
+		const seen = new Set(prev.map((occurrence) => occurrence.id));
+		const merged = [...prev];
+		for (const occurrence of link.occurrences) {
+			if (seen.has(occurrence.id)) continue;
+			seen.add(occurrence.id);
+			merged.push(occurrence);
+		}
+		occurrencesBySlug.set(link.onSlug, sortOccurrences(merged));
+	}
+	const maps: EncyclopediaItem[] = related.map((relatedLink) => {
+		const occurrences = occurrencesBySlug.get(relatedLink.slug);
+		return {
+			id: `${relatedLink.kind}:${relatedLink.slug}`,
+			origin: "automation",
+			source: relatedLink.kind,
+			automationKey: relatedLink.slug,
+			onSlug: relatedLink.slug,
+			...(occurrences && occurrences.length > 0 ? { occurrences } : {}),
+		};
+	});
 	const kind = bestKind(draft.links);
 	return {
 		norm,

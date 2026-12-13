@@ -283,6 +283,49 @@ export function discourseCount(entry: EncyclopediaEntry): number {
 	return ids.size;
 }
 
+/**
+ * Person discourses belong on the headword that is that person
+ * (`canki` for Brahmin Caṅkī), not on every token the display name shares.
+ */
+export function personDiscoursesAttachToNorm(
+	norm: string,
+	link: { onSlug: string; seedNorms: readonly string[] },
+): boolean {
+	return link.onSlug === norm || link.seedNorms.includes(norm);
+}
+
+export interface PersonDiscourseGroup {
+	title: string;
+	occurrences: EncyclopediaOccurrence[];
+}
+
+/** Person-record discourses that a gloss sense does not already list. */
+export function personDiscourseGroups(
+	entry: EncyclopediaEntry,
+): PersonDiscourseGroup[] {
+	const seen = new Set<string>();
+	for (const sense of entrySenses(entry)) {
+		for (const occurrence of sense.occurrences ?? []) seen.add(occurrence.id);
+	}
+	const groups: PersonDiscourseGroup[] = [];
+	for (const item of entry.items) {
+		if (item.source !== "person" || !item.occurrences?.length) continue;
+		const occurrences = item.occurrences.filter((occurrence) => {
+			if (seen.has(occurrence.id)) return false;
+			seen.add(occurrence.id);
+			return true;
+		});
+		if (occurrences.length === 0) continue;
+		const title =
+			entry.related.find(
+				(related) =>
+					related.kind === "person" && related.slug === item.onSlug,
+			)?.title ?? entry.pali;
+		groups.push({ title, occurrences });
+	}
+	return groups;
+}
+
 function mergeKey(item: EncyclopediaItem): string {
 	const key = item.automationKey?.trim();
 	return key ? key : `id:${item.id}`;

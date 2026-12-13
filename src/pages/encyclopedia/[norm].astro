@@ -12,6 +12,7 @@ import {
 	glossDefinition,
 	glossLineDistinctFromLabel,
 	kindPillClass,
+	personDiscourseGroups,
 } from "../../utils/encyclopedia";
 import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
 import { transformId } from "../../utils/transformId";
@@ -46,6 +47,7 @@ const seoDescription = !entry
 			: `How the Nikāyas use ${entry.pali}.`);
 const totalDiscourses = entry ? discourseCount(entry) : 0;
 const countLabel = discourseCountLabel(totalDiscourses);
+const personGroups = entry ? personDiscourseGroups(entry) : [];
 ---
 
 {
@@ -132,7 +134,7 @@ const countLabel = discourseCountLabel(totalDiscourses);
 		</div>
 
 		{
-			senses.length === 0 ? (
+			senses.length === 0 && personGroups.length === 0 ? (
 				<div class="post-item rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] p-5">
 					<p class="text-sm my-0" style="color:var(--text-muted);">
 						No gloss is recorded for this headword yet.
@@ -194,6 +196,30 @@ const countLabel = discourseCountLabel(totalDiscourses);
 							</section>
 						);
 					})}
+					{personGroups.map((group) => (
+						<section class="post-item relative flex flex-col w-full p-5 rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] shadow-md">
+							<h2 class="my-0 text-base sm:text-lg font-semibold">
+								{group.title}
+							</h2>
+							<ul class="mt-3 space-y-2 list-none pl-0">
+								{group.occurrences.map((occurrence) => (
+									<li>
+										<a
+											href={`/${occurrence.id}`}
+											class:list={[
+												"post-link text-[var(--text-muted)] hover:text-[var(--link-color)] id font-normal",
+												ENCYCLOPEDIA_FOCUS,
+											]}
+										>
+											{transformId(occurrence.id)}&nbsp;<span
+												style="color:var(--text-color)"
+											>{occurrence.title}</span>
+										</a>
+									</li>
+								))}
+							</ul>
+						</section>
+					))}
 				</div>
 			)
 		}
