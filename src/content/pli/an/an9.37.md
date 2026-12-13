@@ -1,12 +1,13 @@
 ---
+title: Ānanda sutta - By Ānanda
+description: Asked by Udāyī how one remains percipient without experiencing the senses, Venerable Ānanda points to the formless attainments and the unforced, liberated collectedness whose fruit is final knowledge.
+qualities: collectedness, contentment, imperturbable, liberation, direct knowledge, sorrow, lamentation, suffering
+theme: training guideline, wisdom, recollection of the Buddha
 slug: an9.37
 character:
   - Venerable Udāyī
   - Venerable Ānanda
-source: suttacentral/bilara-data
-title: Ānandasutta
-edition: ms
-granularity: paragraph
+priority: 1.4
 ---
 
 Ekaṁ samayaṁ āyasmā ānando kosambiyaṁ viharati ghositārāme. Tatra kho āyasmā ānando bhikkhū āmantesi: “āvuso bhikkhave”ti.
@@ -34,5 +35,3 @@ Puna caparaṁ, āvuso, bhikkhu sabbaso viññāṇañcāyatanaṁ samatikkamma 
 Ekamidāhaṁ, āvuso, samayaṁ sākete viharāmi añjanavane migadāye. Atha kho, āvuso, jaṭilavāsikā bhikkhunī yenāhaṁ tenupasaṅkami; upasaṅkamitvā maṁ abhivādetvā ekamantaṁ aṭṭhāsi. Ekamantaṁ ṭhitā kho, āvuso, jaṭilavāsikā bhikkhunī maṁ etadavoca: ‘yāyaṁ, bhante ānanda, samādhi na cābhinato na cāpanato na ca sasaṅkhāraniggayhavāritagato, vimuttattā ṭhito, ṭhitattā santusito, santusitattā no paritassati. Ayaṁ, bhante ānanda, samādhi kiṁphalo vutto bhagavatā’ti?
 
 Evaṁ vutte, sohaṁ, āvuso, jaṭilavāsikaṁ bhikkhuniṁ etadavocaṁ: ‘yāyaṁ, bhagini, samādhi na cābhinato na cāpanato na ca sasaṅkhāraniggayhavāritagato, vimuttattā ṭhito, ṭhitattā santusito, santusitattā no paritassati. Ayaṁ, bhagini, samādhi aññāphalo vutto bhagavatā’ti. Evaṁsaññīpi kho, āvuso, tadāyatanaṁ no paṭisaṁvedetī”ti.
-
-Chaṭṭhaṁ.
