@@ -1,10 +1,7 @@
 ---
+title: Bakabrahma sutta
 slug: sn6.4
 character: Baka the Brahmā
-source: suttacentral/bilara-data
-title: Bakabrahmasutta
-edition: ms
-granularity: paragraph
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā sāvatthiyaṁ viharati jetavane anāthapiṇḍikassa ārāme.
