@@ -381,6 +381,13 @@ html.dark .tooltip-content .title {
 	}
 }
 
+/* The attribution sits after the constituent groups. In the two-column
+   grid it would take the next cell, so an odd number of parts parks the
+   DPD line beside the last definition instead of under the whole entry. */
+.compound-content > .dict-attribution {
+	grid-column: 1 / -1;
+}
+
 .constituent-group {
 	margin-bottom: 0.75rem;
 }
