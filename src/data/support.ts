@@ -17,7 +17,7 @@ export const supportAreasLede =
 
 /** Sentence above the other-ways list, so the two columns can run in parallel. */
 export const supportOtherWaysLede =
-	"Help others find the translations and other ways to support the work.";
+	"Passing a teaching on is already a way to help. So is a note about the work.";
 
 /** What support goes toward. No amounts — categories only. Edit as the work changes. */
 export const supportAreas: SupportArea[] = [

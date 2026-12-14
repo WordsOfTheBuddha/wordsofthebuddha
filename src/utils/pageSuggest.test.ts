@@ -122,7 +122,7 @@ const similesIndex: PageSuggestEntry = {
 
 const supportPage: PageSuggestEntry = {
 	kind: "page",
-	title: "Support",
+	title: "Support Us",
 	href: "/support",
 	aliases: ["give", "gift", "donate"],
 };
@@ -394,7 +394,7 @@ describe("composeNavSuggestions", () => {
 			);
 			assert.equal(items[0]?.type, "page", query);
 			assert.equal(items[0]?.hit.href, "/support", query);
-			assert.equal(items[0]?.hit.title, "Support", query);
+			assert.equal(items[0]?.hit.title, "Support Us", query);
 		}
 	});
 

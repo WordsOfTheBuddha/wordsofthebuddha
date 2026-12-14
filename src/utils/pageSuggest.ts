@@ -63,7 +63,7 @@ const MAX_CATALOG_HITS = 5;
 export const SITE_PAGE_SUGGESTIONS: PageSuggestEntry[] = [
 	{
 		kind: "page",
-		title: "Support",
+		title: "Support Us",
 		href: "/support",
 		aliases: ["give", "gift", "donate", "donation", "giving"],
 	},
