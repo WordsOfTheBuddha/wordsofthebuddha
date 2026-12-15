@@ -1,10 +1,11 @@
 ---
+title: Nibbuta sutta - Quenched
+description: The Buddha explains to Jāṇussoṇi that Nibbāna is directly visible whenever passion, aversion, and delusion subside, and fully realized in their remainderless exhaustion, free from harm and mental distress.
+qualities: passion, aversion, delusion, harm, suffering, displeasure, ending, quenching, direct knowledge
+theme: wisdom, directly knowing
 slug: an3.55
 character: Brahmin Jāṇussoṇi
-source: suttacentral/bilara-data
-title: Nibbutasutta
-edition: ms
-granularity: paragraph
+priority: 1.2
 ---
 
 Atha kho jāṇussoṇi brāhmaṇo yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavantaṁ abhivādetvā ekamantaṁ nisīdi. Ekamantaṁ nisinno kho jāṇussoṇi brāhmaṇo bhagavantaṁ etadavoca:
