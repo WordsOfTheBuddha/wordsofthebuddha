@@ -4,8 +4,9 @@ description: Through a simile of a tree, the Buddha describes the importance of 
 qualities: conscience, fear of wrongdoing, ethical conduct, sense restraint, collectedness, vision
 theme: inquisitiveness, cultivating discernment, wisdom
 simile: tree
-priority: 1.4
+priority: 1.2
 slug: an7.65
+commentary: See [AN 8.81](/an8.81) for radical comprehension (satisampajañña) as the vital condition for all other factors.
 ---
 
 “Hirottappe, bhikkhave, asati hirottappavipannassa hatūpaniso hoti indriyasaṁvaro; indriyasaṁvare asati indriyasaṁvaravipannassa hatūpanisaṁ hoti sīlaṁ; sīle asati sīlavipannassa hatūpaniso hoti sammāsamādhi; sammāsamādhimhi asati sammāsamādhivipannassa hatūpanisaṁ hoti yathābhūtañāṇadassanaṁ; yathābhūtañāṇadassane asati yathābhūtañāṇadassanavipannassa hatūpaniso hoti nibbidāvirāgo; nibbidāvirāge asati nibbidāvirāgavipannassa hatūpanisaṁ hoti vimuttiñāṇadassanaṁ.

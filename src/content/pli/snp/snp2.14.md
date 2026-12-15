@@ -1,5 +1,6 @@
 ---
 title: Dhammika sutta
+qualities: ethical conduct, sense restraint, solitude, right speech, non-harm, generosity, diligence, wisdom
 slug: snp2.14
 character: Lay follower Dhammika
 ---

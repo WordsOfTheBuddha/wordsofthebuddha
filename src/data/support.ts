@@ -43,7 +43,7 @@ export const supportAreas: SupportArea[] = [
 export const supportOtherWays: SupportOtherWay[] = [
 	{
 		item: "Share a discourse",
-		note: "If a teaching was useful, passing it on is enough",
+		note: "If a teaching was useful, pass it on",
 	},
 	{
 		item: "Point someone here",

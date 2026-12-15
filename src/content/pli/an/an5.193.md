@@ -5,6 +5,7 @@ qualities: ill will, sensual desire, dullness, drowsiness, doubt, anxiety, disce
 theme: wisdom, inspiration, inquisitiveness
 slug: an5.193
 priority: 1.3
+similar: sn46.55
 ---
 
 Atha kho saṅgāravo brāhmaṇo yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavatā saddhiṁ sammodi. Sammodanīyaṁ kathaṁ sāraṇīyaṁ vītisāretvā ekamantaṁ nisīdi. Ekamantaṁ nisinno kho saṅgāravo brāhmaṇo bhagavantaṁ etadavoca:

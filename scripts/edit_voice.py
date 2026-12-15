@@ -39,6 +39,7 @@ Environment variables (same as voice:gen):
   TTS_PARAGRAPH_BREAK_MS            Verse/section break in ms (default: 1200)
   TTS_CONSECUTIVE_PARAGRAPH_BREAK_MS  Prose break in ms (default: 800)
   GOOGLE_APPLICATION_CREDENTIALS   Path to GCP service account JSON
+  GRPC_DNS_RESOLVER                 gRPC DNS backend (default: native; set ares to opt out)
 
 Optional SSML prosody (retake only): use --prosody-pitch / --prosody-rate / --prosody-volume
 to wrap re-synthesized groups/paragraphs in <prosody> (see Google Cloud TTS SSML). Combining

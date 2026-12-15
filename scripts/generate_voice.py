@@ -29,6 +29,8 @@ Environment variables:
   TTS_PARAGRAPH_BREAK_MS            Verse/section break in ms (default: 1200)
   TTS_CONSECUTIVE_PARAGRAPH_BREAK_MS  Prose break in ms (default: 800)
   GOOGLE_APPLICATION_CREDENTIALS   Path to GCP service account JSON
+  GRPC_DNS_RESOLVER                 gRPC DNS backend (default: native).
+                                    Set to ares to use c-ares instead.
 
 Optional SSML <prosody> (voice:gen): --prosody-pitch / --prosody-rate / --prosody-volume
 (see Google Cloud TTS SSML). Combining SSML rate with TTS_SPEAKING_RATE may compound speed.
@@ -69,6 +71,14 @@ def load_dotenv() -> None:
         _load(REPO_ROOT / ".env")
     except ImportError:
         pass
+    # c-ares reads /etc/resolv.conf and sometimes cancels the lookup when IPv6
+    # nameservers are listed first but do not answer. The system resolver already
+    # skips those. Set this before the first gRPC channel; it does not change
+    # the TTS request or the audio. Export GRPC_DNS_RESOLVER=ares to opt out.
+    os.environ.setdefault("GRPC_DNS_RESOLVER", "native")
+
+
+load_dotenv()
 
 
 def load_routes() -> list[str]:
