@@ -1,9 +1,6 @@
 ---
+title: Dussīla sutta
 slug: an5.24
-source: suttacentral/bilara-data
-title: Dussīlasutta
-edition: ms
-granularity: paragraph
 ---
 
 “Dussīlassa, bhikkhave, sīlavipannassa hatūpaniso hoti sammāsamādhi; sammāsamādhimhi asati sammāsamādhivipannassa hatūpanisaṁ hoti yathābhūtañāṇadassanaṁ; yathābhūtañāṇadassane asati yathābhūtañāṇadassanavipannassa hatūpaniso hoti nibbidāvirāgo; nibbidāvirāge asati nibbidāvirāgavipannassa hatūpanisaṁ hoti vimuttiñāṇadassanaṁ.
@@ -17,5 +14,3 @@ Sīlavato, bhikkhave, sīlasampannassa upanisasampanno hoti sammāsamādhi; samm
 Seyyathāpi, bhikkhave, rukkho sākhāpalāsasampanno. Tassa papaṭikāpi pāripūriṁ gacchati, tacopi pāripūriṁ gacchati, pheggupi pāripūriṁ gacchati, sāropi pāripūriṁ gacchati;
 
 evamevaṁ kho, bhikkhave, sīlavato sīlasampannassa upanisasampanno hoti sammāsamādhi; sammāsamādhimhi sati sammāsamādhisampannassa upanisasampannaṁ hoti yathābhūtañāṇadassanaṁ; yathābhūtañāṇadassane sati yathābhūtañāṇadassanasampannassa upanisasampanno hoti nibbidāvirāgo; nibbidāvirāge sati nibbidāvirāgasampannassa upanisasampannaṁ hoti vimuttiñāṇadassanan”ti.
-
-Catutthaṁ.
