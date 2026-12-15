@@ -6,7 +6,7 @@
 // - generated/search-meta.json (slug/title/description only; light client search)
 // - matching .json.gz companions (Vercel function includeFiles; ~5 MB vs ~26 MB)
 
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { glob } from "glob";
@@ -158,37 +158,150 @@ async function parseFileToDoc(
 	return doc;
 }
 
+/**
+ * Replace `filePath` only after the new bytes are fully on disk.
+ * A reader then sees the previous complete file or the new one, never a
+ * truncated JSON document that an incremental update could mistake for empty.
+ */
+async function atomicWriteFile(
+	filePath: string,
+	data: string | Buffer,
+): Promise<void> {
+	const tmp = `${filePath}.${process.pid}.tmp`;
+	try {
+		await writeFile(tmp, data);
+		await rename(tmp, filePath);
+	} catch (error) {
+		await rm(tmp, { force: true });
+		throw error;
+	}
+}
+
 /** Write the full index and the metadata-only sibling used by light client search. */
 async function writeSearchIndex(docs: SearchDoc[]) {
 	await mkdir(generatedDir, { recursive: true });
 	const json = JSON.stringify(docs);
 	const meta = JSON.stringify(toMetaDocs(docs));
-	await writeFile(jsonOutFile, json, "utf8");
-	await writeFile(metaOutFile, meta, "utf8");
+	await atomicWriteFile(jsonOutFile, json);
+	await atomicWriteFile(metaOutFile, meta);
 	await writeGzipCompanion(jsonOutFile, json);
 	await writeGzipCompanion(metaOutFile, meta);
 	return json;
 }
 
-async function readExistingDocs(): Promise<SearchDoc[]> {
+type ExistingIndexRead =
+	| { status: "ok"; docs: SearchDoc[] }
+	| { status: "missing" | "invalid"; detail: string };
+
+async function readExistingDocs(): Promise<ExistingIndexRead> {
+	let existing: string;
 	try {
-		const existing = await readFile(jsonOutFile, "utf8");
-		return JSON.parse(existing) as SearchDoc[];
-	} catch {
-		return [];
+		existing = await readFile(jsonOutFile, "utf8");
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT") {
+			return { status: "missing", detail: "search-index.json is not on disk" };
+		}
+		return {
+			status: "invalid",
+			detail: error instanceof Error ? error.message : String(error),
+		};
+	}
+
+	try {
+		const parsed: unknown = JSON.parse(existing);
+		if (!Array.isArray(parsed)) {
+			return { status: "invalid", detail: "search-index.json is not an array" };
+		}
+		return { status: "ok", docs: parsed as SearchDoc[] };
+	} catch (error) {
+		return {
+			status: "invalid",
+			detail: error instanceof Error ? error.message : String(error),
+		};
 	}
 }
+
+async function countEnglishContentFiles(): Promise<number> {
+	const files = await glob(path.join(contentRoot, "**/*.mdx"));
+	return files.length;
+}
+
+export type IncrementalIndexPlan = "apply" | "rebuild";
+
+/**
+ * An incremental write may add, replace, or drop a single slug. It must not
+ * publish an index that is only a fragment of the English corpus — that is
+ * what removes the surrounding discourses from collection pages.
+ * Half the file count leaves room for non-discourse pages and still treats
+ * a wiped index (a handful of docs against a full nikāya) as unsafe.
+ */
+export function planIncrementalIndexWrite(input: {
+	readStatus: ExistingIndexRead["status"];
+	existingCount: number;
+	contentFileCount: number;
+}): IncrementalIndexPlan {
+	if (input.readStatus !== "ok") return "rebuild";
+	if (input.contentFileCount <= 0) return "rebuild";
+	if (input.existingCount < Math.floor(input.contentFileCount / 2)) {
+		return "rebuild";
+	}
+	return "apply";
+}
+
+/**
+ * Load the on-disk index for an incremental edit.
+ * A missing, unreadable, or truncated index is rebuilt from content instead
+ * of being replaced with the single file that just changed.
+ */
+async function loadIndexOrRebuild(): Promise<SearchDoc[] | "rebuilt"> {
+	const read = await readExistingDocs();
+	const contentFileCount =
+		read.status === "ok" ? await countEnglishContentFiles() : 0;
+	const plan = planIncrementalIndexWrite({
+		readStatus: read.status,
+		existingCount: read.status === "ok" ? read.docs.length : 0,
+		contentFileCount,
+	});
+	if (plan === "apply" && read.status === "ok") return read.docs;
+
+	const why =
+		read.status === "ok"
+			? `index has ${read.docs.length} docs but ${contentFileCount} English files`
+			: `${read.status} index (${read.detail})`;
+	console.warn(
+		`search-index: ${why}; rebuilding from content instead of an incremental write`,
+	);
+	await fullBuild();
+	return "rebuilt";
+}
+
+/** One incremental update at a time so two saves cannot clobber each other's write. */
+let incrementalChain: Promise<void> = Promise.resolve();
 
 /**
  * Incrementally update the search index for a single changed English file.
  * Loads the existing index, replaces/adds the entry for this file, and rewrites.
  */
-export async function incrementalSearchIndexUpdate(changedFile: string) {
+export function incrementalSearchIndexUpdate(
+	changedFile: string,
+): Promise<void> {
+	const run = incrementalChain.then(() =>
+		applyIncrementalSearchIndexUpdate(changedFile),
+	);
+	incrementalChain = run.then(
+		() => undefined,
+		() => undefined,
+	);
+	return run;
+}
+
+async function applyIncrementalSearchIndexUpdate(changedFile: string) {
 	const start = Date.now();
 	const absPath = path.isAbsolute(changedFile)
 		? changedFile
 		: path.resolve(changedFile);
-	const logStatus = process.argv[1]?.includes("generateSearchIndex");
+	const logStatus = isDirectRun;
 
 	// Read the changed file
 	let raw: string;
@@ -197,19 +310,15 @@ export async function incrementalSearchIndexUpdate(changedFile: string) {
 	} catch {
 		// File was deleted — remove from index
 		const slug = path.basename(absPath).replace(/\.[^.]+$/, "");
-		try {
-			const docs = await readExistingDocs();
-			if (docs.length > 0) {
-				const filtered = docs.filter((d) => d.slug !== slug);
-				await writeSearchIndex(filtered);
-				if (logStatus) {
-					console.log(
-						`search-index: removed ${slug} (${Date.now() - start}ms)`,
-					);
-				}
-			}
-		} catch {
-			// No existing index, nothing to remove
+		const docs = await loadIndexOrRebuild();
+		if (docs === "rebuilt") return;
+		const filtered = docs.filter((d) => d.slug !== slug);
+		if (filtered.length === docs.length) return;
+		await writeSearchIndex(filtered);
+		if (logStatus) {
+			console.log(
+				`search-index: removed ${slug} (${Date.now() - start}ms)`,
+			);
 		}
 		return;
 	}
@@ -217,8 +326,8 @@ export async function incrementalSearchIndexUpdate(changedFile: string) {
 	const newDoc = await parseFileToDoc(absPath, raw);
 	if (!newDoc) return;
 
-	// Load existing index
-	const docs = await readExistingDocs();
+	const docs = await loadIndexOrRebuild();
+	if (docs === "rebuilt") return;
 
 	// Replace existing entry or add new one
 	const existingIdx = docs.findIndex((d) => d.slug === newDoc.slug);
@@ -245,7 +354,7 @@ export async function incrementalSearchIndexUpdate(changedFile: string) {
 		docs.push(newDoc);
 	}
 
-	const json = await writeSearchIndex(docs);
+	await writeSearchIndex(docs);
 	const ms = Date.now() - start;
 	if (logStatus) {
 		console.log(
@@ -261,6 +370,12 @@ export async function fullBuild() {
 	const files = (
 		await Promise.all(patterns.map((p) => glob(path.join(contentRoot, p))))
 	).flat();
+
+	if (files.length === 0) {
+		throw new Error(
+			"search-index: no English content files found; refusing to replace the index",
+		);
+	}
 
 	const docs: SearchDoc[] = [];
 
@@ -307,8 +422,11 @@ async function main() {
 	}
 }
 
-// Only run when executed directly (not when imported as a module)
-const isDirectRun = process.argv[1]?.includes("generateSearchIndex");
+// Only run when this file is the entry script. A substring check also matches
+// generateSearchIndex.test.ts and would rebuild the index on every test run.
+const isDirectRun =
+	path.basename(process.argv[1] ?? "").replace(/\.[^.]+$/, "") ===
+	"generateSearchIndex";
 if (isDirectRun) {
 	main().catch((err) => {
 		console.error("search-index generation failed:", err);
