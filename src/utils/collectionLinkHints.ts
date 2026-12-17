@@ -24,6 +24,7 @@ export const COLLECTION_LINK_HINT_ROOT_IDS = [
 export const DISCOURSE_HINT_LINK_SELECTORS = [
 	"#drawer-disc-cards a.post-link",
 	"a.search-discourse-card[data-search-result]",
+	"a.search-discourse-open[data-search-result]",
 ] as const;
 
 export const COLLECTION_LINK_HINTS_ROOT_ID = "collection-link-hints-root";
@@ -318,7 +319,9 @@ function positionHintBadge(
 	const isDictTab = element.hasAttribute("data-dict-panel");
 	const isDictChip = element.hasAttribute("data-ped-part");
 	const isPostLink = element.classList.contains("post-link");
-	const isSearchCard = element.classList.contains("search-discourse-card");
+	const isSearchCard =
+		element.classList.contains("search-discourse-card") ||
+		element.classList.contains("search-discourse-open");
 
 	if (isDictTab || isDictChip || isPostLink || isSearchCard) {
 		badge.classList.add(
@@ -343,6 +346,7 @@ function positionHintBadge(
 		if (isPostLink || isSearchCard) {
 			const card =
 				element.closest(".post-item") ??
+				element.closest(".search-discourse-card") ??
 				(isSearchCard ? element : null);
 			const cardLeft = card?.getBoundingClientRect().left ?? 0;
 			left = Math.max(cardLeft + 4, left);

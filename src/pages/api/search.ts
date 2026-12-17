@@ -1241,6 +1241,10 @@ export const GET: APIRoute = async ({ url }) => {
 			pali: r.item.pali,
 			synonyms: r.item.synonyms,
 			contentSnippet: r.item.contentSnippet,
+			snippetParagraph:
+				typeof r.item.snippetParagraph === "number"
+					? r.item.snippetParagraph
+					: null,
 			score: r.score,
 			matchType: r.matchType,
 			priority: r.priority || 1,

@@ -266,6 +266,35 @@ describe("collectViewportCollectionPostLinks", () => {
 		}
 	});
 
+	it("hints the discourse link and not the paragraph link on a search card", () => {
+		const dom = new JSDOM(`<!doctype html>
+			<html><body>
+				<div class="search-discourse-card">
+					<a class="search-discourse-open" data-search-result href="/sn12.35"><h2>SN 12.35</h2></a>
+					<a class="search-discourse-paragraph" data-search-paragraph href="/sn12.35#4">paragraph</a>
+				</div>
+			</body></html>`);
+		const { document } = dom.window;
+		const open = document.querySelector("a.search-discourse-open")!;
+		const paragraph = document.querySelector("a.search-discourse-paragraph")!;
+		stubVisibleGeometry(dom, [open, paragraph, document.querySelector(".search-discourse-card")!]);
+
+		const previousWindow = globalThis.window;
+		const previousDocument = globalThis.document;
+		globalThis.window = dom.window as unknown as Window & typeof globalThis;
+		globalThis.document = document;
+		try {
+			const links = collectViewportCollectionPostLinks(document);
+			assert.deepEqual(
+				links.map((link) => link.getAttribute("href")),
+				["/sn12.35"],
+			);
+		} finally {
+			globalThis.window = previousWindow;
+			globalThis.document = previousDocument;
+		}
+	});
+
 	it("skips Ask source cards inside a closed sources list", () => {
 		const dom = new JSDOM(`<!doctype html>
 			<html><body>

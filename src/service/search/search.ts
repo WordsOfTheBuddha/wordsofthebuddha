@@ -28,6 +28,7 @@ import {
 	clipSnippetAroundHighlight,
 	formatSearchCardSnippet,
 } from "../../utils/searchSnippetHighlight";
+import { paragraphNumberLookup } from "../../utils/discourseParagraphIndex";
 import {
 	getPtsDisplay,
 	hasPtsDirective,
@@ -50,6 +51,8 @@ export interface SearchResult {
 	title: string;
 	description: string;
 	contentSnippet: string | null;
+	/** English paragraph id for contentSnippet, when the page can scroll to it. */
+	snippetParagraph?: number | null;
 	maxScore?: number;
 	priority?: number;
 	referenceOnly?: boolean;
@@ -288,6 +291,11 @@ export interface SearchOptions {
 	perf?: SearchPerfStats;
 }
 
+interface SnippetMatch {
+	html: string;
+	paragraphNumber: number | null;
+}
+
 interface ParagraphMatch {
 	text: string;
 	matchCount: number;
@@ -321,7 +329,8 @@ function findBestMatchingParagraph(
 	indices: [number, number][],
 	highlightTerms: HighlightTerm[],
 	paliMode = false,
-): string | null {
+	paragraphNumberAt?: (rawIndex: number) => number | null,
+): SnippetMatch | null {
 	const termsToHighlight = highlightTerms.filter(
 		(ht) =>
 			(!ht.field || ht.field === "content") &&
@@ -555,6 +564,7 @@ function findBestMatchingParagraph(
 	// If the best match is a section heading, include the next paragraph too
 	let snippetText = bestMatch.text;
 	const isHeading = /^#{2,6}\s+/.test(snippetText.trim());
+	let includedNext = false;
 	if (
 		isHeading &&
 		bestMatchIndex >= 0 &&
@@ -564,6 +574,7 @@ function findBestMatchingParagraph(
 		// Only include if next paragraph is not too long (avoid huge snippets)
 		if (nextParagraph && nextParagraph.length < 500) {
 			snippetText = snippetText + "\n\n" + nextParagraph;
+			includedNext = true;
 		}
 	}
 
@@ -571,7 +582,15 @@ function findBestMatchingParagraph(
 		highlightSnippetText(snippetText, termsToHighlight, paliMode),
 	).trim();
 
-	return formatSearchCardSnippet(result);
+	let paragraphNumber = paragraphNumberAt?.(bestMatchIndex) ?? null;
+	if (paragraphNumber == null && includedNext) {
+		paragraphNumber = paragraphNumberAt?.(bestMatchIndex + 1) ?? null;
+	}
+
+	return {
+		html: formatSearchCardSnippet(result),
+		paragraphNumber,
+	};
 }
 
 function termMatchesInText(
@@ -632,6 +651,22 @@ function isPaliOnlyContentMatch(
 
 function countHighlightMarks(snippet: string | null | undefined): number {
 	return countSnippetHighlightTerms(snippet);
+}
+
+function pickSnippetMatch(
+	paliSnippet: SnippetMatch | null,
+	englishSnippet: SnippetMatch | null,
+	paliOnly: boolean,
+): SnippetMatch | null {
+	const chosen = pickContentSnippet(
+		paliSnippet?.html ?? null,
+		englishSnippet?.html ?? null,
+		paliOnly,
+	);
+	if (!chosen) return null;
+	if (paliSnippet && chosen === paliSnippet.html) return paliSnippet;
+	if (englishSnippet && chosen === englishSnippet.html) return englishSnippet;
+	return null;
 }
 
 /** Prefer the snippet that highlights more query terms; break ties toward Pali. */
@@ -1230,23 +1265,29 @@ async function performSearchInner(
 				normalizedMap,
 			);
 
-			const tryPaliSnippet = (): string | null => {
+			const tryPaliSnippet = (): SnippetMatch | null => {
 				if (!item.contentPali || typeof item.contentPali !== "string") {
 					return null;
 				}
 				const paliIndices = contentPaliMatches.length
 					? contentPaliMatches.flatMap((match) => match.indices ?? [])
 					: [];
+				// Pāli blocks have no page anchor. Scroll to the English paragraph
+				// shown beside the matched Pāli, when the two files line up.
+				const paragraphNumberAt = item.content?.trim()
+					? paragraphNumberLookup(item.contentPali, item.content)
+					: () => null;
 				const paliSnippet = findBestMatchingParagraph(
 					item.contentPali,
 					paliIndices,
 					highlightTerms,
 					true, // paliMode: flexible stem vowels, Unicode-aware boundaries
+					paragraphNumberAt,
 				);
-				return paliSnippet?.includes("<mark") ? paliSnippet : null;
+				return paliSnippet?.html.includes("<mark") ? paliSnippet : null;
 			};
 
-			const tryEnglishSnippet = (): string | null => {
+			const tryEnglishSnippet = (): SnippetMatch | null => {
 				if (!item.content) return null;
 				const indices = contentMatches.length
 					? contentMatches.flatMap((match) => match.indices ?? [])
@@ -1255,15 +1296,21 @@ async function performSearchInner(
 					item.content,
 					indices,
 					highlightTerms,
+					false,
+					paragraphNumberLookup(item.content),
 				);
-				return contentSnippet?.includes("<mark") ? contentSnippet : null;
+				return contentSnippet?.html.includes("<mark") ? contentSnippet : null;
 			};
 
-			result.contentSnippet = pickContentSnippet(
+			const picked = pickSnippetMatch(
 				tryPaliSnippet(),
 				tryEnglishSnippet(),
 				paliOnly,
 			);
+			result.contentSnippet = picked?.html ?? null;
+			if (picked?.paragraphNumber) {
+				result.snippetParagraph = picked.paragraphNumber;
+			}
 		}
 
 		return result;
