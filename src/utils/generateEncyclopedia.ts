@@ -4,7 +4,8 @@
  * Build generated/encyclopedia-index.json from English MDX glosses plus the
  * topic, quality, person, and simile maps. A person's recorded discourses
  * are kept on that person's headword, alongside any gloss senses.
- * Human YAML wins on key collision.
+ * Quality and topic Pāli headwords also pick up discourses where that form
+ * occurs in the Pāli text. Human YAML wins on key collision.
  */
 
 import { readFileSync, existsSync } from "node:fs";
@@ -31,9 +32,11 @@ import {
 	extractGlossHits,
 	isPaliHeadword,
 	mergeOverlayIntoIndex,
+	mapDiscoursesAttachToNorm,
 	mostCommonForm,
 	onSlug,
-	personDiscoursesAttachToNorm,
+	paliSurfaceTokens,
+	paliTokensHaveLemma,
 	sortOccurrences,
 	summarizeEncyclopedia,
 } from "./encyclopedia";
@@ -67,6 +70,8 @@ interface CuratedLink {
 	surfaces: Map<string, string>;
 	/** Discourses from a person record. Attached only on that person's headword. */
 	occurrences?: EncyclopediaOccurrence[];
+	/** Pāli-text discourses for each seeded quality or topic headword. */
+	occurrencesByNorm?: Map<string, EncyclopediaOccurrence[]>;
 }
 
 interface SenseDraft {
@@ -136,6 +141,9 @@ function addPaliNorm(
 	seedEntry: boolean,
 ) {
 	if (!isPaliHeadword(surface)) return;
+	// Sanskrit aliases such as buddhānusmṛti are kept on the quality map for
+	// search, but they are not Nikāya headwords.
+	if (/[ṛṝḷḹ]/u.test(surface)) return;
 	const norm = automationKeyForText(surface);
 	if (norm.length < 2) return;
 	norms.add(norm);
@@ -387,6 +395,94 @@ function personLinksFromFiles(root: string, files: ParsedFile[]): CuratedLink[] 
 	return [...bySlug.values()];
 }
 
+interface PaliDiscourse {
+	id: string;
+	title: string;
+	body: string;
+}
+
+function referenceTitles(root: string): Map<string, string> {
+	const titles = new Map<string, string>();
+	const files = globSync("src/content/references/sujato/**/*.md", { cwd: root });
+	for (const rel of files) {
+		try {
+			const doc = matter(readFileSync(path.join(root, rel), "utf8"));
+			const slug =
+				typeof doc.data.slug === "string" && doc.data.slug.trim()
+					? doc.data.slug.trim()
+					: path.basename(rel, ".md");
+			const title =
+				typeof doc.data.title === "string" ? doc.data.title.trim() : "";
+			if (slug && title) titles.set(slug, title);
+		} catch {
+			// A missing reference title falls back to the Pāli file title.
+		}
+	}
+	return titles;
+}
+
+function parsePaliDiscourses(root: string): PaliDiscourse[] {
+	const files = globSync("src/content/pli/**/*.md", { cwd: root });
+	const parsed: PaliDiscourse[] = [];
+	for (const rel of files) {
+		try {
+			const text = readFileSync(path.join(root, rel), "utf8");
+			const doc = matter(text);
+			const slug =
+				typeof doc.data.slug === "string" && doc.data.slug.trim()
+					? doc.data.slug.trim()
+					: path.basename(rel, ".md");
+			const title =
+				typeof doc.data.title === "string" && doc.data.title.trim()
+					? doc.data.title.trim()
+					: slug;
+			parsed.push({ id: slug, title, body: doc.content });
+		} catch (err) {
+			console.warn(`encyclopedia: skipped ${rel}`, err);
+		}
+	}
+	return parsed;
+}
+
+function attachPaliOccurrences(
+	links: CuratedLink[],
+	paliFiles: PaliDiscourse[],
+	titles: Map<string, string>,
+) {
+	const needles = new Map<string, string>();
+	for (const link of links) {
+		if (link.source !== "quality" && link.source !== "topic") continue;
+		for (const norm of link.seedNorms) {
+			if (!needles.has(norm)) {
+				needles.set(norm, link.surfaces.get(norm) ?? norm);
+			}
+		}
+	}
+	const hits = new Map<string, EncyclopediaOccurrence[]>();
+	for (const norm of needles.keys()) hits.set(norm, []);
+	for (const file of paliFiles) {
+		const tokens = paliSurfaceTokens(file.body);
+		for (const [norm, surface] of needles) {
+			if (!paliTokensHaveLemma(tokens, file.body, surface)) continue;
+			hits.get(norm)?.push({
+				id: file.id,
+				title: titles.get(file.id) || file.title || file.id,
+			});
+		}
+	}
+	for (const link of links) {
+		if (link.source !== "quality" && link.source !== "topic") continue;
+		const byNorm = new Map<string, EncyclopediaOccurrence[]>();
+		for (const norm of link.seedNorms) {
+			const occurrences = sortOccurrences(
+				dedupeOccurrences(hits.get(norm) ?? []),
+			);
+			if (occurrences.length > 0) byNorm.set(norm, occurrences);
+		}
+		if (byNorm.size > 0) link.occurrencesByNorm = byNorm;
+	}
+}
+
 function parseDiscourses(root: string): ParsedFile[] {
 	const files = globSync("src/content/en/**/*.mdx", { cwd: root });
 	const parsed: ParsedFile[] = [];
@@ -487,17 +583,16 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 	);
 	const occurrencesBySlug = new Map<string, EncyclopediaOccurrence[]>();
 	for (const link of draft.links) {
-		if (
-			link.source !== "person" ||
-			!link.occurrences?.length ||
-			!personDiscoursesAttachToNorm(norm, link)
-		) {
-			continue;
-		}
+		if (!mapDiscoursesAttachToNorm(norm, link)) continue;
+		const incoming =
+			link.source === "person"
+				? (link.occurrences ?? [])
+				: (link.occurrencesByNorm?.get(norm) ?? []);
+		if (incoming.length === 0) continue;
 		const prev = occurrencesBySlug.get(link.onSlug) ?? [];
 		const seen = new Set(prev.map((occurrence) => occurrence.id));
 		const merged = [...prev];
-		for (const occurrence of link.occurrences) {
+		for (const occurrence of incoming) {
 			if (seen.has(occurrence.id)) continue;
 			seen.add(occurrence.id);
 			merged.push(occurrence);
@@ -531,6 +626,9 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 export async function generateEncyclopedia(root = repoRoot): Promise<EncyclopediaMeta> {
 	const start = Date.now();
 	const files = parseDiscourses(root);
+	const paliFiles = parsePaliDiscourses(root);
+	const titles = new Map(referenceTitles(root));
+	for (const file of files) titles.set(file.id, file.title);
 	const drafts = new Map<string, EntryDraft>();
 
 	for (const file of files) {
@@ -568,6 +666,7 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 			? personLinksFromJson(personJson)
 			: personLinksFromFiles(root, files)),
 	];
+	attachPaliOccurrences(links, paliFiles, titles);
 
 	for (const link of links) {
 		for (const norm of link.seedNorms) {

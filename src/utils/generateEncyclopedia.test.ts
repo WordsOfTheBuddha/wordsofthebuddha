@@ -12,6 +12,9 @@ import {
 	mergeEncyclopediaItems,
 	mergeHumanOverlay,
 	overlayItemsFromDocument,
+	mapDiscourseGroups,
+	mapDiscoursesAttachToNorm,
+	paliTextHasLemma,
 	personDiscourseGroups,
 	personDiscoursesAttachToNorm,
 	queryEncyclopedia,
@@ -251,6 +254,51 @@ describe("person discourses", () => {
 		);
 	});
 
+	it("lists quality discourses from Pāli occurrences when no gloss names the headword", () => {
+		const entry: EncyclopediaEntry = {
+			norm: "nanupadaya",
+			pali: "nānupādāya",
+			labels: [],
+			kind: "quality",
+			status: "seeded",
+			related: [
+				{
+					slug: "free-from-attachment",
+					kind: "quality",
+					title: "Free from attachment",
+				},
+			],
+			dictionary: null,
+			items: [
+				{
+					id: "quality:free-from-attachment",
+					origin: "automation",
+					source: "quality",
+					automationKey: "free-from-attachment",
+					onSlug: "free-from-attachment",
+					occurrences: [
+						{ id: "mn32", title: "Mahāgosiṅga" },
+						{ id: "an3.130", title: "Anuruddha" },
+					],
+				},
+			],
+		};
+		assert.equal(discourseCount(entry), 2);
+		assert.equal(
+			mapDiscoursesAttachToNorm("nanupadaya", {
+				source: "quality",
+				onSlug: "free-from-attachment",
+				seedNorms: ["nanupadaya"],
+			}),
+			true,
+		);
+		const groups = mapDiscourseGroups(entry);
+		assert.deepEqual(
+			groups[0]?.occurrences.map((occurrence) => occurrence.id),
+			["mn32", "an3.130"],
+		);
+	});
+
 	it("does not repeat a discourse already listed under a gloss", () => {
 		const glossed: EncyclopediaEntry = {
 			...canki,
@@ -271,6 +319,92 @@ describe("person discourses", () => {
 		};
 		assert.equal(discourseCount(glossed), 1);
 		assert.deepEqual(personDiscourseGroups(glossed), []);
+	});
+});
+
+describe("paliTextHasLemma", () => {
+	it("finds nānupādāya and ignores the shorter anupādāya form", () => {
+		assert.equal(
+			paliTextHasLemma(
+				"yāva me nānupādāya āsavehi cittaṁ vimuccissatī",
+				"nānupādāya",
+			),
+			true,
+		);
+		assert.equal(
+			paliTextHasLemma(
+				"anupādāya āsavehi cittaṁ vimucci",
+				"nānupādāya",
+			),
+			false,
+		);
+	});
+
+	it("matches compound members without swallowing sammāsamādhi into asamādhi", () => {
+		assert.equal(
+			paliTextHasLemma("ānāpānassatisamādhi bhāvito", "ānāpāna"),
+			true,
+		);
+		assert.equal(
+			paliTextHasLemma("dhammavicayasambojjhaṅgo", "dhammavicaya"),
+			true,
+		);
+		assert.equal(
+			paliTextHasLemma("dhammavicayasambojjhaṅgo", "vicaya"),
+			true,
+		);
+		assert.equal(
+			paliTextHasLemma("kammārāmatā", "ārāmatā"),
+			true,
+		);
+		assert.equal(
+			paliTextHasLemma("sammāsamādhi", "asamādhi"),
+			false,
+		);
+		assert.equal(
+			paliTextHasLemma("chandasamādhi", "asamādhi"),
+			false,
+		);
+		assert.equal(
+			paliTextHasLemma("samādhi maggo, asamādhi kummaggo", "asamādhi"),
+			true,
+		);
+		assert.equal(
+			paliTextHasLemma("manasānupekkhitā", "anupekkhita"),
+			true,
+		);
+		assert.equal(paliTextHasLemma("medhāvī", "medhā"), false);
+		assert.equal(paliTextHasLemma("vuṭṭhāna", "uṭṭhāna"), false);
+		assert.equal(
+			paliTextHasLemma("pariyuṭṭhānajjhosānahetu", "uṭṭhāna"),
+			false,
+		);
+		assert.equal(paliTextHasLemma("pariyuṭṭhāna", "uṭṭhāna"), false);
+		assert.equal(paliTextHasLemma("paccuṭṭhāna", "uṭṭhāna"), false);
+	});
+
+	it("requires every part of a plus-joined gloss phrase", () => {
+		assert.equal(
+			paliTextHasLemma(
+				"anuyogo akusalānaṁ dhammānaṁ",
+				"anuyoga + akusala",
+			),
+			true,
+		);
+		assert.equal(
+			paliTextHasLemma(
+				"tassa cittaṁ na namati ātappāya anuyogāya",
+				"anuyoga + akusala",
+			),
+			false,
+		);
+		assert.equal(
+			paliTextHasLemma(
+				"anuyogo kusalānaṁ dhammānaṁ",
+				"anuyoga + kusala",
+			),
+			true,
+		);
 	});
 });
 

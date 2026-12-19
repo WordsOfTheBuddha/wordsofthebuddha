@@ -294,13 +294,36 @@ export function personDiscoursesAttachToNorm(
 	return link.onSlug === norm || link.seedNorms.includes(norm);
 }
 
+/**
+ * Quality and topic Pāli occurrences belong on the seeded headword itself,
+ * not on every English token the map title shares.
+ */
+export function mapDiscoursesAttachToNorm(
+	norm: string,
+	link: {
+		source: string;
+		onSlug: string;
+		seedNorms: readonly string[];
+	},
+): boolean {
+	if (link.source === "person") {
+		return personDiscoursesAttachToNorm(norm, link);
+	}
+	if (link.source === "quality" || link.source === "topic") {
+		return link.seedNorms.includes(norm);
+	}
+	return false;
+}
+
 export interface PersonDiscourseGroup {
 	title: string;
 	occurrences: EncyclopediaOccurrence[];
 }
 
-/** Person-record discourses that a gloss sense does not already list. */
-export function personDiscourseGroups(
+const MAP_DISCOURSE_SOURCES = new Set(["person", "quality", "topic"]);
+
+/** Map-record discourses that a gloss sense does not already list. */
+export function mapDiscourseGroups(
 	entry: EncyclopediaEntry,
 ): PersonDiscourseGroup[] {
 	const seen = new Set<string>();
@@ -309,7 +332,9 @@ export function personDiscourseGroups(
 	}
 	const groups: PersonDiscourseGroup[] = [];
 	for (const item of entry.items) {
-		if (item.source !== "person" || !item.occurrences?.length) continue;
+		if (!MAP_DISCOURSE_SOURCES.has(item.source) || !item.occurrences?.length) {
+			continue;
+		}
 		const occurrences = item.occurrences.filter((occurrence) => {
 			if (seen.has(occurrence.id)) return false;
 			seen.add(occurrence.id);
@@ -319,11 +344,162 @@ export function personDiscourseGroups(
 		const title =
 			entry.related.find(
 				(related) =>
-					related.kind === "person" && related.slug === item.onSlug,
+					related.kind === item.source && related.slug === item.onSlug,
 			)?.title ?? entry.pali;
 		groups.push({ title, occurrences });
 	}
 	return groups;
+}
+
+/** Person-record discourses that a gloss sense does not already list. */
+export function personDiscourseGroups(
+	entry: EncyclopediaEntry,
+): PersonDiscourseGroup[] {
+	return mapDiscourseGroups({
+		...entry,
+		items: entry.items.filter((item) => item.source === "person" || item.gloss),
+	});
+}
+
+const PALI_FINAL_VOWEL = /[aāiīuūeo]$/u;
+const PALI_ENDING =
+	/^(?:ṁ|ṃ|m|a|ā|i|ī|u|ū|e|o|aṁ|aṃ|iṁ|iṃ|uṁ|uṃ|ya|yā|ssa|smiṁ|smiṃ|mhi|hi|su|naṁ|naṃ|no|ni|ti|si|mi|ma|tha|to|so|ena|āya|ehi|esu|ānaṁ|ānaṃ|assa|asmiṁ|asmiṃ)?$/u;
+
+/** NFC Pāli with `ṃ` folded to `ṁ`. */
+export function normalizePaliSurface(value: string): string {
+	return value.normalize("NFC").toLowerCase().replace(/ṃ/g, "ṁ");
+}
+
+export function paliSurfaceTokens(text: string): string[] {
+	return normalizePaliSurface(text)
+		.split(/[^\p{L}]+/u)
+		.filter((token) => token.length >= 2);
+}
+
+function paliLemmaParts(surface: string): string[] {
+	return normalizePaliSurface(surface)
+		.replace(/\s*\+\s*/g, " ")
+		.trim()
+		.split(/\s+/)
+		.filter(Boolean);
+}
+
+function wholeWordHasLemma(token: string, lemma: string): boolean {
+	if (token === lemma) return true;
+	if (
+		token.startsWith(lemma) &&
+		PALI_ENDING.test(token.slice(lemma.length))
+	) {
+		return true;
+	}
+	const stem = lemma.replace(PALI_FINAL_VOWEL, "");
+	if (stem.length < 4 || !token.startsWith(stem)) return false;
+	const rest = token.slice(stem.length);
+	return rest.length <= 4 && PALI_ENDING.test(rest);
+}
+
+const INFLECTED_FORMS = new Map<string, string[]>();
+
+function inflectedForms(lemma: string): string[] {
+	const cached = INFLECTED_FORMS.get(lemma);
+	if (cached) return cached;
+	const forms = new Set<string>([lemma]);
+	const stem = lemma.replace(PALI_FINAL_VOWEL, "");
+	if (stem.length >= 4) {
+		for (const ending of ["a", "ā", "aṁ", "o", "i", "ī", "ū", ""]) {
+			forms.add(stem + ending);
+		}
+	}
+	const list = [...forms];
+	INFLECTED_FORMS.set(lemma, list);
+	return list;
+}
+
+function tokenEndsWithForm(token: string, form: string): boolean {
+	if (form.length < 6 || !token.endsWith(form) || token.length < form.length + 3) {
+		return false;
+	}
+	// `paccuṭṭhāna` and `pariyuṭṭhāna` end with `uṭṭhāna` after a consonant.
+	// A true compound member is joined after a vowel, as in `kamma` + `ārāmatā`.
+	if (/^[iīuūeo]/u.test(form)) {
+		const before = token[token.length - form.length - 1] ?? "";
+		return PALI_FINAL_VOWEL.test(before);
+	}
+	return true;
+}
+
+/** Lemma sits inside a compound after a vowel-final member: dhamma + vicaya + sambojjhaṅga. */
+function tokenHasInternalForm(token: string, form: string): boolean {
+	if (form.length < 6 || token.length < form.length + 3) return false;
+	let from = 1;
+	while (from <= token.length - form.length - 1) {
+		const index = token.indexOf(form, from);
+		if (index < 1 || index + form.length >= token.length) return false;
+		const before = token[index - 1] ?? "";
+		if (PALI_FINAL_VOWEL.test(before)) return true;
+		from = index + 1;
+	}
+	return false;
+}
+
+function compoundHasLemma(token: string, lemma: string): boolean {
+	if (lemma.length < 6) return false;
+	if (token.startsWith(lemma) && token.length >= lemma.length + 3) return true;
+	const stem = lemma.replace(PALI_FINAL_VOWEL, "");
+	if (stem.length >= 6 && token.startsWith(stem) && token.length >= stem.length + 3) {
+		return true;
+	}
+	// Suffix and internal matching are skipped for lemmas that start with short `a`.
+	// `chandasamādhi` ends with `asamādhi` only because `chanda` already ends in `a`.
+	if (!lemma.startsWith("a")) {
+		for (const form of inflectedForms(lemma)) {
+			if (tokenEndsWithForm(token, form) || tokenHasInternalForm(token, form)) {
+				return true;
+			}
+		}
+		return false;
+	}
+	// Vowel sandhi: manasā + anupekkhitā → manasānupekkhitā.
+	const sandhi = lemma.slice(1);
+	if (sandhi.length < 8) return false;
+	for (const form of inflectedForms(sandhi)) {
+		if (tokenEndsWithForm(token, form)) return true;
+	}
+	return false;
+}
+
+function tokenHasLemma(token: string, lemma: string): boolean {
+	return wholeWordHasLemma(token, lemma) || compoundHasLemma(token, lemma);
+}
+
+export function paliTokensHaveLemma(
+	tokens: readonly string[],
+	text: string,
+	surface: string,
+): boolean {
+	const parts = paliLemmaParts(surface);
+	if (parts.length === 0) return false;
+	if (parts.length === 1) {
+		return tokens.some((token) => tokenHasLemma(token, parts[0]!));
+	}
+	const compact = parts.join("");
+	const phrase = parts.join(" ");
+	const haystack = normalizePaliSurface(text);
+	if (haystack.includes(phrase) || haystack.includes(compact)) return true;
+	if (tokens.some((token) => tokenHasLemma(token, compact))) return true;
+	return parts.every((part) =>
+		tokens.some((token) => tokenHasLemma(token, part)),
+	);
+}
+
+/**
+ * True when a Pāli surface form occurs in a discourse.
+ * Whole-word matches allow case endings. Longer lemmas also match as
+ * compound members (`ānāpāna` in `ānāpānassati`, `vicaya` in
+ * `dhammavicayasambojjhaṅga`, `ārāmatā` in `kammārāmatā`).
+ */
+export function paliTextHasLemma(text: string, surface: string): boolean {
+	return paliTokensHaveLemma(paliSurfaceTokens(text), text, surface);
 }
 
 function mergeKey(item: EncyclopediaItem): string {
