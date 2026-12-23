@@ -12,6 +12,9 @@ const TRUNK = [
 	[[-112, -124], [-150, -128], [-172, -170], [-140, -212]],
 ];
 
+/** The trunk curled under, with its tip at the mouth. */
+const TO_MOUTH = [[-112, -124], [-162, -98], [-140, -38], [-104, -90]];
+
 type ElephantPose = {
 	size?: number;
 	/** Runs on as it walks. */
@@ -20,6 +23,10 @@ type ElephantPose = {
 	reach?: number;
 	/** From -1 to 1, moves the tip of the trunk a little. */
 	curl?: number;
+	/** From 0 to 1, brings the tip of the hanging trunk to the mouth. */
+	eat?: number;
+	/** It holds some leaves. */
+	leaves?: boolean;
 	right?: boolean;
 };
 
@@ -28,7 +35,7 @@ export function drawElephant(
 	g: Ctx,
 	x: number,
 	y: number,
-	{ size = 1, step = 0, reach = 0, curl = 0, right = false }: ElephantPose = {},
+	{ size = 1, step = 0, reach = 0, curl = 0, eat = 0, leaves = false, right = false }: ElephantPose = {},
 ): void {
 	oval(g, x, y + 3, 112 * size, 20 * size, "rgba(20,50,30,.28)");
 	g.save();
@@ -64,8 +71,9 @@ export function drawElephant(
 	const half = reach < 0.5 ? 0 : 1;
 	const part = reach * 2 - half;
 	const sway = (Math.sin(step * 0.5) * 7 + curl * 6) * (1 - reach);
-	const curve = TRUNK[half].map(([px, py], k) => {
+	const curve = TRUNK[half].map(([hx, hy], k) => {
 		const [nx, ny] = TRUNK[half + 1][k];
+		const [px, py] = [hx + (TO_MOUTH[k][0] - hx) * eat, hy + (TO_MOUTH[k][1] - hy) * eat];
 		const loose = k / 3;
 		return [px + (nx - px) * part + sway * loose, py + (ny - py) * part + curl * 5 * loose];
 	});
@@ -74,6 +82,13 @@ export function drawElephant(
 		const [a, b, c, d] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
 		const [px, py] = [0, 1].map((k) => a * curve[0][k] + b * curve[1][k] + c * curve[2][k] + d * curve[3][k]);
 		dot(g, px, py, 14 - 8.5 * t, HIDE);
+	}
+	if (leaves) {
+		const [tipX, tipY] = curve[3];
+		for (let i = 0; i < 9; i++) {
+			const turn = i * 2.4;
+			oval(g, tipX + Math.cos(turn) * 11, tipY + Math.sin(turn) * 9, 10, 5, ["#467550", "#5f8d58", "#7ea566"][i % 3], turn);
+		}
 	}
 	oval(g, -92, -132, 38, 42, HIDE);
 	oval(g, -88, -166, 25, 14, LIGHT);

@@ -1,6 +1,6 @@
 /** Animals that come and go while someone is in the grove. They change nothing. */
 import { drawElephant, drawSpray } from "./groveElephant";
-import { drawDeer, type Deer } from "./groveItems";
+import { BITES, drawDeer, type Deer } from "./groveItems";
 import { GROVE_SETTINGS, gateAt, poolAt, streamX, type DeerVisit, type Land } from "./groveRules";
 import { FIELD, type Placed } from "./groveState";
 import type { Ctx } from "./groveTrees";
@@ -163,6 +163,8 @@ type Sneak = {
 	hurry: boolean;
 	/** For one that comes to drink: whether it throws up water, for each time it lifts its trunk. */
 	sprays: boolean[] | null;
+	/** For one that comes to eat: the plant. */
+	plant: Spot | null;
 	/** Whether the clearing, or the water, is to its right. */
 	right: boolean;
 };
@@ -190,13 +192,19 @@ function onLeg({ from, to, at, until, sway, rest }: Leg, now: number): Spot & { 
 /** One drink: the trunk in the water, then lifted, and perhaps some of it thrown up. In milliseconds. */
 const DRINK = { low: 3200, lift: 900, high: 2600 };
 const DRINK_MS = DRINK.low + DRINK.lift * 2 + DRINK.high;
+/** One mouthful: the trunk pulls at the plant, goes to the mouth, and hangs down again. In milliseconds. */
+const EAT = { pull: 1900, lift: 900, chew: 1900, lower: 700 };
+const EAT_MS = EAT.pull + EAT.lift + EAT.chew + EAT.lower;
 /** Where elephants find water: in the clearing, or only outside its finished wall. */
 export type Water = "none" | "inside" | "outside";
+/** Where it stops, on which side of the clearing, and what it eats there. */
+type Stop = Spot & { side: number; plant?: Spot };
 const sizeAt = (y: number, depth: Depth) => 0.62 * depth(y) + 0.12;
 
 /**
  * An elephant that comes while someone is there. It steals up to the clearing,
- * thinks better of it, and goes. Once there is water, it mostly comes to drink.
+ * thinks better of it, and goes. Or it eats from the wild plants outside, and
+ * once there is water, it comes to drink.
  */
 export class SneakingElephant {
 	private sneak: Sneak | null = null;
@@ -209,16 +217,20 @@ export class SneakingElephant {
 		if (this.nextAt === Infinity) this.nextAt = now + between(GROVE_SETTINGS.sneakAfter);
 	}
 
-	/** Sends one now, to drink or to the edge of the clearing, somewhere else than the last time and in sight if it can. */
+	/** Sends one now, to eat, to drink or to the edge of the clearing, somewhere else than the last time and in sight if it can. */
 	come(
 		land: Land,
 		water: Water,
+		plants: Spot[],
 		see: { depth: Depth; inSight: (spot: Spot) => boolean; open: (spot: Spot) => boolean },
 		now: number,
 	): void {
-		const drinks = water === "outside" || (water === "inside" && Math.random() < GROVE_SETTINGS.drinkChance);
+		const food = Math.random() < GROVE_SETTINGS.feedChance ? this.meals(land, plants, see) : [];
+		const drinks = food.length
+			? false
+			: water === "outside" || (water === "inside" && Math.random() < GROVE_SETTINGS.drinkChance);
 		const banks = drinks ? this.banks(land, water, see.depth).filter(see.open) : [];
-		const spots = banks.length ? banks : this.edges(land);
+		const spots: Stop[] = food.length ? food : banks.length ? banks : this.edges(land);
 		const near = spots.filter(see.inSight).slice(0, 4);
 		const last = this.last;
 		const far = (spot: Spot) => (last ? Math.hypot(spot.x - last.x, spot.y - last.y) : 0);
@@ -232,10 +244,12 @@ export class SneakingElephant {
 		const { elephantPace, sneakLook, sneakSpots, sprayChance, sneakAgainAfter } = GROVE_SETTINGS;
 		const pace = () => elephantPace[0] + Math.random() * (elephantPace[1] - elephantPace[0]);
 		const legs = [legOf(from, to, now, pace())];
+		const plant = to.plant ?? null;
 		const sprays = banks.length ? Array.from({ length: 3 }, () => Math.random() < sprayChance) : null;
-		let leaves = legs[0].until + (sprays ? sprays.length * DRINK_MS : between(sneakLook));
+		let leaves =
+			legs[0].until + (plant ? BITES * EAT_MS : sprays ? sprays.length * DRINK_MS : between(sneakLook));
 		// One that only looks may try again a little farther along the edge.
-		for (let tries = Math.floor(Math.random() * sneakSpots); !sprays && tries > 0; tries--) {
+		for (let tries = Math.floor(Math.random() * sneakSpots); !sprays && !plant && tries > 0; tries--) {
 			const here = legs[legs.length - 1].to;
 			const next = this.edges(land).find((spot) => {
 				const far = Math.hypot(spot.x - here.x, spot.y - here.y);
@@ -246,8 +260,42 @@ export class SneakingElephant {
 			leaves = legs[legs.length - 1].until + between(sneakLook);
 		}
 		legs.push(legOf(legs[legs.length - 1].to, from, leaves, pace()));
-		this.sneak = { legs, hurry: false, sprays, right: to.side < 0 };
+		this.sneak = { legs, hurry: false, sprays, plant, right: to.side < 0 };
 		this.nextAt = legs[legs.length - 1].until + between(sneakAgainAfter);
+	}
+
+	/** Spots just outside plants near the clearing, with room for the trunk to reach them. */
+	private meals(
+		land: Land,
+		plants: Spot[],
+		{ depth, inSight }: { depth: Depth; inSight: (spot: Spot) => boolean },
+	): Stop[] {
+		const [cx, cy, rx, ry] = land;
+		const gate = gateAt(land);
+		const stops = plants
+			.filter((plant) => {
+				const out = Math.hypot((plant.x - cx) / rx, (plant.y - cy) / ry);
+				// To either side, where nothing hides it and no buttons lie over it.
+				const beside = Math.abs(plant.x - cx) > rx * 0.55 && plant.y > 380 && plant.y < FIELD.height - 180;
+				return beside && out < 1.45 && Math.hypot(plant.x - gate.x, plant.y - gate.y) > 230 && inSight(plant);
+			})
+			.map((plant) => {
+				const side = plant.x > cx ? 1 : -1;
+				const y = plant.y + 3;
+				return { x: plant.x + side * 122 * sizeAt(y, depth), y, side, plant };
+			})
+			.sort(() => Math.random() - 0.5);
+		// Where all of it can be seen, if there is such a spot.
+		const whole = stops.filter(({ x, y, side }) => inSight({ x: x + side * 90, y }));
+		return whole.length ? whole : stops;
+	}
+
+	/** The plant it eats from, and how many mouthfuls it has taken. */
+	meal(now: number): { plant: Spot; bites: number } | null {
+		const { plant, legs } = this.sneak ?? {};
+		if (!plant || !legs || now < legs[0].until) return null;
+		const since = Math.min(now, legs[1].at) - legs[0].until;
+		return { plant, bites: Math.min(BITES, Math.floor((since + EAT_MS - EAT.pull) / EAT_MS)) };
 	}
 
 	/** Spots on the edge of the clearing, clear of the gate. */
@@ -283,9 +331,9 @@ export class SneakingElephant {
 		return this.sneak ? 0 : this.nextAt - now;
 	}
 
-	/** Whether the one here has come to drink, and so has nothing to hide. */
-	get isDrinking(): boolean {
-		return Boolean(this.sneak?.sprays);
+	/** What the one here has come for. Without either, it has something to hide. */
+	get comesTo(): "eat" | "drink" | null {
+		return this.sneak?.plant ? "eat" : this.sneak?.sprays ? "drink" : null;
 	}
 
 	/** Seen! It turns at once. */
@@ -293,7 +341,7 @@ export class SneakingElephant {
 		const sneak = this.sneak;
 		const home = sneak?.legs[0].from;
 		const at = this.at(now);
-		if (!sneak || !home || !at || sneak.sprays || now >= sneak.legs[sneak.legs.length - 1].at) return;
+		if (!sneak || !home || !at || this.comesTo || now >= sneak.legs[sneak.legs.length - 1].at) return;
 		sneak.legs = [legOf(at, home, now, 2.4, true)];
 		sneak.hurry = true;
 		this.nextAt = sneak.legs[0].until + between(GROVE_SETTINGS.sneakAgainAfter);
@@ -321,6 +369,7 @@ export class SneakingElephant {
 		const size = sizeAt(at.y, depth);
 		const stands = !at.goesTo;
 		if (sprays && stands) return this.drinker(at, size, sneak, now);
+		if (sneak.plant && stands) return this.eater(at, size, sneak, now);
 		// A few steps to the side are taken with the eyes on the clearing.
 		const ahead = at.goesTo ? at.goesTo.x - at.x : 0;
 		const last = legs[legs.length - 1];
@@ -360,6 +409,19 @@ export class SneakingElephant {
 			...print,
 			left: Math.min(1, (1 - (now - print.at) / lasts) * 1.6),
 		}));
+	}
+
+	private eater(at: Spot, size: number, { legs, right }: Sneak, now: number): Actor {
+		const time = (now - legs[0].until) % EAT_MS;
+		const lifting = time - EAT.pull;
+		const eat = ease(Math.min(1, Math.max(0, lifting / EAT.lift), Math.max(0, (EAT_MS - time) / EAT.lower)));
+		// It tugs at the leaves, and later chews.
+		const curl = lifting < 0 ? Math.sin(now / 210) * 0.9 : Math.sin(now / 160) * 0.25 * eat;
+		const leaves = lifting > 0 && lifting < EAT.lift + 350;
+		return {
+			y: at.y,
+			draw: (g) => drawElephant(g, at.x, at.y, { size, eat, curl, leaves, right }),
+		};
 	}
 
 	private drinker(at: Spot, size: number, { legs, right, sprays }: Sneak, now: number): Actor {

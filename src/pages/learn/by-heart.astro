@@ -1254,6 +1254,7 @@ import "../../styles/learn-pali.css";
 		const question = questions[cursor];
 		const dots = questions.map((_, i) => `<span class="${right[i] === undefined ? (i === cursor ? "is-now" : "") : right[i] ? "is-right" : "is-missed"}"></span>`).join("");
 		const good = question && isItemCorrect(question.item, ask.selection);
+		const more = question ? 0 : wordsLeft(Date.now());
 		const panel = document.createElement("section");
 		panel.className = "lp-story lp-menu lp-sheet lp-practice";
 		panel.setAttribute("aria-label", question ? `Words: ${cursor + 1} of ${total}` : "Words: done for today");
@@ -1276,7 +1277,9 @@ import "../../styles/learn-pali.css";
 						</div>` : ""}` : renderWordsDone(round)}
 			</div>
 			<footer>${!question
-					? `<button type="button" class="lp-btn" data-action="see-words">All your words</button><button type="button" class="lp-btn lp-btn-primary" data-action="end-words">Back to the grove</button>`
+					? more
+						? `<button type="button" class="lp-btn" data-action="end-words">Back to the grove</button><button type="button" class="lp-btn lp-btn-primary" data-action="practise-words">${more === 1 ? "One more word" : `${more} more words`} →</button>`
+						: `<button type="button" class="lp-btn" data-action="see-words">All your words</button><button type="button" class="lp-btn lp-btn-primary" data-action="end-words">Back to the grove</button>`
 					: ask.checked
 						? `<span></span><button type="button" class="lp-btn lp-btn-primary" data-action="next-guide-question">${cursor + 1 < total ? "Next word" : "Finish"} →</button>`
 						: question.item.kind === "single"
@@ -1338,12 +1341,12 @@ import "../../styles/learn-pali.css";
 		drawPractice(".lp-practice h2");
 	}
 
-	/** known: its last answers were right. due: it waits for its turn, at most ten a day. */
+	/** known: its last answers were right. due: it can be practised now. */
 	function wordState(id: string, due: Set<string>): "known" | "due" | "new" {
 		return due.has(id) ? "due" : progress.vocabulary[id]?.stones ? "known" : "new";
 	}
 
-	const WORD_STATES = { known: "known", due: "waiting to be practised", new: "still learning" };
+	const WORD_STATES = { known: "known", due: "ready to practise", new: "still learning" };
 
 	function wordChips(ids: string[]): string {
 		const due = new Set(dueWords(learnedPassages(), progress.vocabulary, Date.now()));
@@ -1396,7 +1399,7 @@ import "../../styles/learn-pali.css";
 		const stones = wall.reduce((sum, { wordId }) => sum + (progress.vocabulary[wordId]?.stones ?? 0), 0);
 		return `
 			<p>A right answer lays a stone in the wall round your grove, up to ${STONE_RULES.high} for each word. Once the wall is finished, elephants can’t come in.</p>
-			<div class="lp-story-told"><span>${stones} of ${wall.length * STONE_RULES.high} stones</span><progress max="${wall.length * STONE_RULES.high}" value="${stones}" aria-hidden="true"></progress></div>`;
+			${stones ? `<div class="lp-story-told"><span>${stones} of ${wall.length * STONE_RULES.high} stones</span><progress max="${wall.length * STONE_RULES.high}" value="${stones}" aria-hidden="true"></progress></div>` : ""}`;
 	}
 
 	function renderWordsPage(): string {
@@ -3166,6 +3169,11 @@ import "../../styles/learn-pali.css";
 		}
 
 		if (action === "practise-words") {
+			// After a finished round, the next one.
+			if (!openRound(Date.now())) {
+				if (wordRound) layStones(wordRound);
+				wordRound = null;
+			}
 			field?.openMenu("words");
 			return;
 		}

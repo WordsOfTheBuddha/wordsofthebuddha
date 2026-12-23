@@ -439,8 +439,15 @@ export function drawGate(g: Ctx, x: number, y: number, open = true): void {
 }
 
 /* ---- wild ground ---- */
-/** A bush, a tall tuft, a fallen log or a stone of the ground that is not cleared yet. */
-export function drawScrub(g: Ctx, x: number, y: number, n: number, size = 1): void {
+/** After this many bites, elephants leave a plant alone. */
+export const BITES = 3;
+const vary = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+
+/** Not a log or a stone. */
+export const isPlant = (n: number): boolean => n % 9 !== 4 && n % 9 !== 7;
+
+/** A bush, a tall tuft, a fallen log or a stone of the ground that is not cleared yet. `eaten`: how often elephants took from it, up to BITES. */
+export function drawScrub(g: Ctx, x: number, y: number, n: number, size = 1, eaten = 0): void {
 	const random = rng(n * 97 + 5);
 	const pick = n % 9;
 	at(g, x, y, size, size, () => {
@@ -462,7 +469,7 @@ export function drawScrub(g: Ctx, x: number, y: number, n: number, size = 1): vo
 		if (pick % 3 === 1) {
 			for (let i = 0; i < 17; i++) {
 				const gx = (i - 8) * 3.4,
-					tall = 24 + random() * 24;
+					tall = (24 + random() * 24) * (1 - eaten * (0.14 + vary(i) * 0.14));
 				line(
 					g,
 					["#7f9a52", "#a5b366", "#64874a", "#c4bd78"][i % 4],
@@ -473,13 +480,20 @@ export function drawScrub(g: Ctx, x: number, y: number, n: number, size = 1): vo
 			return;
 		}
 		oval(g, 3, 2, 38, 10, SHADOW);
+		// Bare twigs stick out where the leaves are gone.
+		for (let i = 0; eaten && i < 9; i++) {
+			const lean = (i - 4) * 6.5;
+			line(g, "#7a6248", 2.6, `M${lean * 0.3} 0 Q${lean * 0.5} -14 ${lean} ${-20 - vary(i + n) * 13}`);
+		}
 		for (let i = 0; i < 95; i++) {
 			const a = random() * TAU,
 				r = Math.sqrt(random()),
 				lx = Math.cos(a) * r * 34,
 				ly = -17 + Math.sin(a) * r * 18;
+			const isGone = -ly > 35 - eaten * (6 + vary(i) * 5);
 			const tone = Math.max(0, Math.min(3, Math.floor((0.62 - (ly + 17) / 34 + random() * 0.35) * 3.4)));
-			oval(g, lx, ly, 6.4, 3.4, ["#33604a", "#467550", "#5f8d58", "#7ea566"][tone], random() * 3);
+			const lies = random() * 3;
+			if (!isGone) oval(g, lx, ly, 6.4, 3.4, ["#33604a", "#467550", "#5f8d58", "#7ea566"][tone], lies);
 		}
 	});
 }

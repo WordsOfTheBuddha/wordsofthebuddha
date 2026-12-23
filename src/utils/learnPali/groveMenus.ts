@@ -103,6 +103,7 @@ const ICONS = {
 		"M12 20.5V11m0 2C12 8.5 9 6.5 4.5 6.5 4.5 11 7.5 13 12 13Zm0-3c0-4 2.8-6 7.5-6 0 4.3-3 6-7.5 6ZM6.5 20.5h11",
 	add: "M12 5v14M5 12h14",
 	close: "M6 6l12 12M18 6 6 18",
+	done: "M5 12.5l4.5 4.5L19 7.5",
 	in: "M12 5.5v13M5.5 12h13",
 	out: "M5.5 12h13",
 	full: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
@@ -372,21 +373,31 @@ export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuE
 		if (current === item.id) return;
 		current = item.id;
 		for (const [id, tile] of tiles) tile.setAttribute("aria-pressed", String(id === item.id));
-		const isEarned = item.state === "ready" && !item.action;
+		const isEarned = item.state === "ready" || item.state === "here";
 		detail.replaceChildren(
 			make("h3", "", item.title),
-			make("p", "", isEarned ? "You have earned this." : item.how),
+			isEarned && !item.action
+				? make("p", "lp-menu-earned", icon("done"), make("span", "lp-sr-only", "Earned: "), item.how)
+				: make("p", "", item.how),
 		);
 		if (item.state === "soon") {
 			detail.append(make("p", "lp-menu-note", "Its lessons are still being written."));
-		} else if (item.state !== "ready" && item.state !== "here") {
+		} else {
 			for (const { label, done, of } of item.needs) {
+				// Something earned under earlier rules has nothing left to show.
+				if (isEarned && done < of) continue;
 				const bar = make("progress", "");
 				bar.max = of;
-				bar.value = done;
+				bar.value = Math.min(done, of);
 				bar.setAttribute("aria-hidden", "true");
 				detail.append(
-					make("div", "lp-menu-need", make("span", "", label), make("b", "", `${done} of ${of}`), bar),
+					make(
+						"div",
+						"lp-menu-need",
+						make("span", "", label),
+						make("b", "", `${Math.min(done, of)} of ${of}`),
+						bar,
+					),
 				);
 			}
 		}

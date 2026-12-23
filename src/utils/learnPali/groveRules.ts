@@ -51,6 +51,8 @@ export const GROVE_SETTINGS = {
 	/** The chance that the next one comes to drink, once there is water, and that it throws some up at a lift of its trunk. */
 	drinkChance: 0.7,
 	sprayChance: 0.45,
+	/** The chance that the next one comes to eat from a plant outside the clearing. */
+	feedChance: 0.5,
 	/** Seconds until a butterfly or a bird comes to a wildflower while someone is there, first and later. */
 	visitorAfter: [15, 80],
 	visitorAgainAfter: [70, 200],
@@ -70,6 +72,8 @@ export type TreeState = {
 	/** A longer passage makes a bigger full tree. */
 	scale: number;
 	fruit: "none" | "bloom" | "fruit";
+	/** How far it has come towards its next stage, by how much it was practised: from 0 to FULLEST. */
+	full: number;
 	broken: boolean;
 	evergreen: boolean;
 	due: boolean;
@@ -233,6 +237,18 @@ function lastTended(saved: SeedProgress): number {
 	);
 }
 
+const FULLEST = 0.8;
+
+/**
+ * A longer passage and every recall make a tree fuller within its stage. This only ever adds up, and a short
+ * passage gets there too, with more recalls.
+ */
+export function fullnessOf(seed: LearnPaliSeed, saved: SeedProgress): number {
+	const words = seed.pali.split(/\s+/).filter(Boolean).length;
+	const tended = words / 25 + (saved.reviewCount + saved.independentCount) * 0.3;
+	return Math.round(FULLEST * (1 - 0.5 ** tended) * 10) / 10;
+}
+
 const isHurt = (tree: PlantedTree, saved: SeedProgress) => (tree.hurt?.at ?? 0) > lastTended(saved);
 
 /** Elephants want branches, and leave an evergreen tree inside the grove alone. */
@@ -252,6 +268,7 @@ export function treeState(
 			size: 0,
 			scale: 1,
 			fruit: "none",
+			full: 0,
 			broken: false,
 			evergreen: false,
 			due: false,
@@ -268,6 +285,8 @@ export function treeState(
 		size,
 		scale: size === 3 ? 1 + GROVE_SETTINGS.partScale * ((seed.parts?.length ?? 1) - 1) : 1,
 		fruit: hurt ? "none" : growth >= 5 ? "fruit" : growth === 4 ? "bloom" : "none",
+		// Elephants take the flowers and fruit.
+		full: growth === 4 ? fullnessOf(seed, saved) / 2 : hurt && size === 3 ? 0 : fullnessOf(seed, saved),
 		broken: hurt && size > 1,
 		evergreen: !wild && !hurt && growth === EVERGREEN,
 		due,

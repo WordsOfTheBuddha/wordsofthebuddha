@@ -162,6 +162,8 @@ export type GroundLook = {
 	green: number;
 	/** The small flowers in the wild ground. */
 	wild: Placed[];
+	/** How often elephants took from a bush. */
+	eaten: (bush: Bush) => number;
 	dark: boolean;
 	now: number;
 };
@@ -243,7 +245,7 @@ function paintRoad(g: Ctx, cleared: Land, color: string): void {
 	g.fill();
 }
 
-type Bush = { x: number; y: number; kind: number; size: number };
+export type Bush = { x: number; y: number; kind: number; size: number };
 
 /** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
 export function bushesAround([cx, cy, rx, ry]: Land, pool: boolean, stands: boolean, road: boolean): Bush[] {
@@ -291,7 +293,7 @@ function tintAll(g: Ctx, tint?: string, top = 0, height = FIELD.height): void {
 	g.fillRect(FIELD.left, top, WIDTH, height);
 }
 
-function paintBushes(g: Ctx, bushes: Bush[], dark: boolean): void {
+function paintBushes(g: Ctx, bushes: Bush[], dark: boolean, eaten: (bush: Bush) => number): void {
 	// Painted apart, so that the dark only falls on the bushes.
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
@@ -300,8 +302,9 @@ function paintBushes(g: Ctx, bushes: Bush[], dark: boolean): void {
 	if (!p) return;
 	p.scale(SHARP, SHARP);
 	p.translate(-FIELD.left, 0);
-	for (const { x, y, kind, size } of bushes) {
-		drawScrub(p, x, y, kind, size * (0.62 + 0.36 * ((y - 250) / 700)));
+	for (const bush of bushes) {
+		const { x, y, kind, size } = bush;
+		drawScrub(p, x, y, kind, size * (0.62 + 0.36 * ((y - 250) / 700)), eaten(bush));
 	}
 	if (dark) {
 		p.globalCompositeOperation = "source-atop";
@@ -312,7 +315,7 @@ function paintBushes(g: Ctx, bushes: Bush[], dark: boolean): void {
 }
 
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
-	const { begun, gate, road, stream, pool, green, wild, dark, now } = options;
+	const { begun, gate, road, stream, pool, green, wild, eaten, dark, now } = options;
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
 	canvas.height = FIELD.height * SHARP;
@@ -354,7 +357,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	roll(192, 26, 190, 1, land.far);
 	roll(270, 24, 230, 2.6, land.near);
 	if (!begun) {
-		paintBushes(g, wildBushes(), dark);
+		paintBushes(g, wildBushes(), dark, () => 0);
 		tintAll(g, sky.tint);
 		if (hour === "night") paintMoonlight(g, dark, now);
 		return canvas;
@@ -416,7 +419,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	g.restore();
 	if (pool) paintPool(g, cleared, land);
 	if (road) paintRoad(g, cleared, land.bank);
-	paintBushes(g, bushesAround(cleared, pool, gate, road), dark);
+	paintBushes(g, bushesAround(cleared, pool, gate, road), dark, eaten);
 	for (const { x, y, at } of [...wild].sort((a, b) => a.y - b.y)) {
 		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));
 	}

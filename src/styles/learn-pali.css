@@ -3977,6 +3977,18 @@ html.dark .lp-grove-lantern-glow {
 	color: var(--lp-muted);
 }
 
+.lp-menu-earned svg {
+	width: 1.1em;
+	height: 1.1em;
+	margin-right: 0.4em;
+	vertical-align: -0.2em;
+	fill: none;
+	stroke: var(--lp-accent);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
 .lp-menu-detail {
 	flex: none;
 	display: flex;

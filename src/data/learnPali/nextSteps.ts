@@ -59,8 +59,8 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 				"The Buddha sums up suffering as five things we cling to. What does that say about where suffering is found?",
 			points: [
 				"Suffering is in more than painful events",
-				"It has to do with holding on",
-				"What is held on to is close: body, feeling, perception, choices, consciousness",
+				"It is found where there is holding on",
+				"We hold on to five things as “me” or “mine”: body, feeling, perception, choices, consciousness",
 			],
 			hints: ["Think of a time when things were going well and you were still uneasy."],
 			explanation:
@@ -440,8 +440,8 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			prompt: "What makes one search noble and another not, in this passage?",
 			points: [
 				"The seeker is subject to birth, aging and death",
-				"The ignoble search looks for more of what is subject to the same",
-				"The noble one has seen the drawback in that",
+				"The ignoble search goes after things that are also born, grow old and die",
+				"The noble search sees the drawback in that, and looks for what is unborn and deathless",
 			],
 			hints: ["Both people are subject to birth. What does each one look for?"],
 			explanation:
@@ -583,7 +583,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			kind: "own",
 			skill: "context",
 			prompt: "“Mine”, “I am” and “my self” are not the same thought. How would you tell them apart?",
-			points: ["“Mine” is about having", "“I am” is about being, or comparing", "“My self” is about something lasting inside"],
+			points: ["“Mine” is about having", "“I am” is about what I take myself to be", "“My self” is about something lasting inside"],
 			hints: ["Try all three with your voice, or your job."],
 			explanation:
 				"“My voice” is something I have. “I am a good singer” is something I am, and it can be hurt. “The real me” is something I believe is there underneath. The passage answers all three.",
@@ -785,7 +785,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			kind: "own",
 			skill: "context",
 			prompt: "The Buddha compares craving to a great fire. What is the fuel, and how does the fire go out?",
-			points: ["The fuel is dwelling on what is enjoyable", "Seeing the drawback adds no fuel", "The fire goes out by itself when nothing is added"],
+			points: ["The fuel is dwelling on what is enjoyable", "When one sees the drawback, one stops adding fuel", "The fire goes out by itself when nothing is added"],
 			hints: ["Upādāna means both “clinging” and “fuel”."],
 			explanation:
 				"Each time I dwell on how good something would be, I throw on dry grass. I don’t have to beat the fire down. When I see the drawback I stop adding to it, and it burns out.",
@@ -851,7 +851,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			kind: "own",
 			skill: "context",
 			prompt: "Everyone knows that things end. What did Koṇḍañña see that was more than that?",
-			points: ["He saw it of everything that arises, without exception", "He saw it in himself, not as an idea"],
+			points: ["He saw it of everything that arises, without exception", "He saw it directly for himself, not just as an idea"],
 			hints: ["Yaṁ kiñci is “whatever”. Does it leave anything out?"],
 			explanation:
 				"I know that things end, and I make exceptions: not this, not yet. Koṇḍañña saw it with no exceptions. Whatever arises because of conditions will cease, and that includes what he took himself to be.",
@@ -920,7 +920,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			kind: "own",
 			skill: "context",
 			prompt: "The passage says “come and see”, not “come and believe”. What would there be to see?",
-			points: ["It is found in one’s own mind", "It shows when greed or anger is gone", "Each person knows it for themselves"],
+			points: ["One looks at one’s own mind", "One can see what the mind is like when greed, anger or confusion is gone", "Each person knows it for themselves"],
 			hints: ["Ehipassikaṁ is ehi, “come”, and passa, “see”."],
 			explanation:
 				"I can look at my own mind when anger is there, and again when it is gone. Without it I don’t plan to hurt anyone, and it doesn’t hurt me. That much I can see for myself, and it points the way.",
@@ -1258,7 +1258,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			kind: "own",
 			skill: "context",
 			prompt: "The verse says that craving brings two things, sorrow and fear. How are they different?",
-			points: ["Sorrow is about what is lost", "Fear is about what may be lost", "Both need something held on to"],
+			points: ["Sorrow is about what is lost", "Fear is about what may be lost", "Both come from holding on to something"],
 			hints: ["One looks back and the other looks ahead."],
 			explanation:
 				"Sorrow comes when what I hold on to is gone. Fear comes while I still have it. So craving hurts before and after, and without it neither has anything to stand on.",
@@ -1389,7 +1389,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			kind: "own",
 			skill: "context",
 			prompt: "The verse goes straight from taking refuge to seeing the four truths. How are the two connected?",
-			points: ["Refuge gives a direction", "Seeing the truths is what frees", "One goes for refuge so as to see"],
+			points: ["Going for refuge means trusting where the Buddha points", "Seeing the truths is what frees", "That trust leads one to look, and to see the truths"],
 			hints: ["Which verb is in the verse, “believes” or “sees”?"],
 			explanation:
 				"Going for refuge means that I trust the Buddha, the Dhamma and the Saṅgha enough to look where they point. What makes the refuge safe is what I then see: the four truths, with wisdom.",

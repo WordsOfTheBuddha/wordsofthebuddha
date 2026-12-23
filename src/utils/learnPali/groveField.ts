@@ -3,8 +3,17 @@ import type { LearnPaliPlace, PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
 import { DeerHerd, FlowerVisitor, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawFootprint, drawPrints } from "./groveElephant";
-import { bushesAround, drawClearing, hourOf, orbAt, paintGround, paintSkyAbove } from "./groveGround";
-import { drawLotus, drawStone } from "./groveItems";
+import {
+	bushesAround,
+	type Bush,
+	drawClearing,
+	hourOf,
+	orbAt,
+	paintGround,
+	paintSkyAbove,
+} from "./groveGround";
+import { bite, eatenOf, saveBrowsed, savedBrowsed } from "./groveBrowsed";
+import { drawLotus, drawStone, isPlant } from "./groveItems";
 import { drawRingWord, ringSpots, type RingSpot, type RingWord } from "./groveRing";
 import { readerPanel } from "./groveReader";
 import {
@@ -58,6 +67,9 @@ import {
 	treeSprite,
 	type Ctx,
 } from "./groveTrees";
+import { grownFrom, lifeOf, momentOf, noteSeen, shapeOf, type Life, type SeenTrees } from "./groveGrowing";
+import { GrowingTree } from "./groveGrowingTree";
+import { TreePainter } from "./groveTreePainter";
 
 export type FieldTree = {
 	id: string;
@@ -166,6 +178,11 @@ const ARRIVE_MS = 7000;
 /** How long a new stone comes down, and how soon the next one follows. */
 const LAY_MS = 650;
 const LAY_AGAIN_MS = 260;
+/** A ring of light spreads from where a stone came down. */
+const GLOW_MS = 1500;
+/** The grove steps aside for a menu, if this much room is left for it, in pixels. */
+const MAKE_ROOM_MS = 520;
+const FREE_LEAST = 400;
 /** An elephant walks up, takes a branch at half way, and leaves. */
 const RAID_MS = 11000;
 const SCENE_MS = 1800;
@@ -210,7 +227,7 @@ function drawLeaves(g: Ctx, x: number, y: number): void {
 const GATE = { wide: 70, tall: 110 };
 
 /** Where the learner looks, and from how near. */
-type Look = { x: number; y: number; zoom: number };
+type Look = { x: number; y: number; zoom: number; covered: number };
 
 /** What the photo's licence asks for beside the Buddha image. */
 function reliefCredit(): (Node | string)[] {
@@ -248,11 +265,35 @@ function saveZoom(zoom: number): void {
 		// Without storage, the zoom lasts for this visit.
 	}
 }
+
+/** The stage each tree was last seen at on this device. */
+const SEEN_KEY = "learn-pali-trees-seen";
+
+function savedTrees(): SeenTrees {
+	try {
+		const seen: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}");
+		return seen && typeof seen === "object" ? (seen as SeenTrees) : {};
+	} catch {
+		return {};
+	}
+}
+
 const ZOOM_STEP = 1.6;
 const CLOSEST = 1.6;
 const GLIDE_MS = 260;
 /** Room for the buttons under the land, in pixels, when all of it is in view. */
 const FOOT = 56;
+
+function drawGlow(g: Ctx, { x, y }: RingSpot, part: number): void {
+	g.save();
+	g.globalAlpha = 1 - part;
+	g.strokeStyle = "#ffd98a";
+	g.lineWidth = 6 * (1 - part) + 1;
+	g.beginPath();
+	g.ellipse(x, y, 18 + 46 * part, 9 + 24 * part, 0, 0, Math.PI * 2);
+	g.stroke();
+	g.restore();
+}
 
 function drawPost(g: Ctx, x: number, y: number, dark: boolean): void {
 	const [body, shade, top] = dark ? ["#6f5a40", "#54432f", "#8a7252"] : ["#9a7850", "#7c5e3c", "#c09c6c"];
@@ -280,7 +321,12 @@ export class GroveField {
 	/** How large the field is drawn, before the learner zooms, and how far they have zoomed. */
 	private base = 1;
 	private zoom = savedZoom();
-	private glide: { at: number; from: Look; to: Look } | null = null;
+	private glide: { at: number; lasts: number; from: Look; to: Look } | null = null;
+	/** How much of the right side lies under a menu, in pixels. The grove moves over to the rest. */
+	private covered = 0;
+	/** The view to go back to once the menu is closed. */
+	private before: Look | null = null;
+	private browsed = savedBrowsed();
 	private readonly fingers = new Map<number, { x: number; y: number }>();
 	/** Two fingers on the field: how far apart they began, and the spot between them. */
 	private pinch: { gap: number; zoom: number; at: [number, number] } | null = null;
@@ -288,6 +334,10 @@ export class GroveField {
 	private open: { tree: string } | { thing: string } | { menu: MenuName; item?: string } | null = null;
 	private rainOn = new Map<string, number>();
 	private grown: { id: string; at: number } | null = null;
+	private seen = savedTrees();
+	/** The tree that is growing on from where the learner saw it last. */
+	private growing: GrowingTree | null = null;
+	private readonly painter = new TreePainter(() => this.draw());
 	private arrivedAt = 0;
 	private raid: { id: string; at: number } | null = null;
 	private readonly deer = new DeerHerd();
@@ -409,6 +459,10 @@ export class GroveField {
 			if (spot) this.lookAt([spot.x, spot.y]);
 			this.say(`Elephants came by. ${this.knockedLine(view)}`);
 		}
+		// Trees that have nothing to show are noted as they stand.
+		for (const { id, kind, state } of view.trees) {
+			if (this.still || !grownFrom(this.seen, id, lifeOf(state))) this.note(id, state);
+		}
 		const now = performance.now();
 		this.deer.invite(
 			view.deer,
@@ -423,6 +477,59 @@ export class GroveField {
 		}
 		this.showLayer();
 		this.draw();
+	}
+
+	private note(id: string, state: TreeState): void {
+		const seen = noteSeen(this.seen, id, lifeOf(state));
+		if (seen === this.seen) return;
+		this.seen = seen;
+		try {
+			localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+		} catch {
+			// Without storage, a tree is not shown growing on the next visit.
+		}
+	}
+
+	/** How many pixels of the screen one unit of a tree's picture takes up. */
+	private sharpness({ y, state }: FieldTree): number {
+		return 0.62 * depth(y) * state.scale * this.scale * Math.min(2, window.devicePixelRatio || 1);
+	}
+
+	/** What to show of a tree: how it stood when the learner saw it last, until it grows on from there. */
+	private lifeShown({ id, kind, state }: FieldTree): Life {
+		const now = lifeOf(state);
+		return (!this.still && this.raid?.id !== id && grownFrom(this.seen, id, now)) || now;
+	}
+
+	/** One tree after another grows to where practice has brought it, once nothing covers the grove. */
+	private growNext(trees: readonly FieldTree[], now: number): void {
+		const { growing } = this;
+		if (growing && !trees.some(({ id }) => id === growing.tree.id)) {
+			growing.stop();
+			this.growing = null;
+		}
+		if (this.growing || !this.painter.isIdle || this.raid || this.open || this.story || this.placing) return;
+		for (const tree of trees) {
+			const { id, kind, state } = tree;
+			const from = this.lifeShown(tree);
+			const to = lifeOf(state);
+			if (from.stage === to.stage && from.torn === to.torn) continue;
+			const shape = shapeOf(id);
+			const sharp = this.sharpness(tree);
+			const old = this.painter.picture(kind, from, shape, sharp, now);
+			if (!old) continue;
+			// Its new look will be ready when it gets there.
+			this.painter.picture(kind, to, shape, sharp, now);
+			this.growing = new GrowingTree(
+				{ id, kind, shape, from, to, sharp: Math.min(2, sharp) },
+				this.painter,
+				old.image,
+			);
+			this.note(id, state);
+			if (!this.before && !this.isInSight({ x: tree.x, y: tree.y - 100 }))
+				this.lookAt([tree.x, tree.y - 110]);
+			return;
+		}
 	}
 
 	/** Begin choosing a spot for a passage's tree. */
@@ -448,7 +555,8 @@ export class GroveField {
 	say(message: string): void {
 		this.told = { message, until: performance.now() + TOLD_MS };
 		this.status.textContent = message;
-		this.showLayer();
+		// An open menu stays as it is, with whatever is in focus.
+		if (!this.menu) this.showLayer();
 		this.draw();
 	}
 
@@ -506,10 +614,55 @@ export class GroveField {
 		return this.height / this.scale > FIELD.height + 1;
 	}
 
-	private lookAt([x, y]: readonly [number, number]): void {
+	private lookAt(spot: readonly [number, number]): void {
+		if (this.before) {
+			this.zoom = Math.max(this.farthest, this.before.zoom);
+			this.covered = 0;
+			this.before = null;
+		}
+		this.pan(spot);
+		this.zoomChanged();
+	}
+
+	private pan([x, y]: readonly [number, number]): void {
 		this.glide = null;
 		this.camera = { x, y };
 		this.clampCamera();
+	}
+
+	private get look(): Look {
+		return { ...this.camera, zoom: this.zoom, covered: this.covered };
+	}
+
+	private glideTo(to: Look, lasts: number): void {
+		if (this.still) this.show(to);
+		else this.glide = { at: performance.now(), lasts, from: this.look, to };
+		this.draw();
+	}
+
+	/** The whole clearing in the part of the view that a menu leaves free, or null if that is too narrow. */
+	private lookBeside(covered: number): Look | null {
+		const free = this.width - covered;
+		if (!this.view || free < FREE_LEAST) return null;
+		const [x, y, rx, ry] = this.view.land;
+		const fit = Math.min(free / (2 * rx + 200), this.height / (2 * ry + 210));
+		const zoom = Math.min(this.before?.zoom ?? this.zoom, fit / this.base);
+		return { x: x + 25 + covered / 2 / (this.base * zoom), y: y - 20, zoom, covered };
+	}
+
+	/** Moves the grove out from under an open menu, and back once it is closed. */
+	private makeRoom(panel: HTMLElement | null): void {
+		const covered = panel ? this.width - panel.offsetLeft : 0;
+		const look = panel && this.lookBeside(covered);
+		if (look) {
+			if (this.before && (this.glide?.to.covered ?? this.covered) === covered) return;
+			this.before ??= this.look;
+			this.glideTo(look, MAKE_ROOM_MS);
+		} else if (this.before) {
+			const back = { ...this.before, zoom: Math.max(this.farthest, this.before.zoom) };
+			this.before = null;
+			this.glideTo(back, MAKE_ROOM_MS);
+		}
 	}
 
 	private zoomBy(by: number): void {
@@ -524,10 +677,9 @@ export class GroveField {
 			x: to === this.farthest ? land[0] : camera.x,
 			y: by > 1 && this.tall ? land[1] : camera.y,
 			zoom: to,
+			covered: this.covered,
 		};
-		if (this.still) this.show(look);
-		else this.glide = { at: performance.now(), from: { ...camera, zoom }, to: look };
-		this.draw();
+		this.glideTo(look, GLIDE_MS);
 	}
 
 	/** Zoom so that a spot of the field stays under the pointer or the fingers. */
@@ -535,13 +687,21 @@ export class GroveField {
 		this.glide = null;
 		const next = Math.min(CLOSEST, Math.max(this.farthest, zoom));
 		saveZoom(next);
+		if (this.before) this.before.zoom = next;
 		const scale = this.base * next;
-		this.show({ zoom: next, x: x - (sx - this.width / 2) / scale, y: y - (sy - this.height / 2) / scale });
+		const { covered } = this;
+		this.show({
+			covered,
+			zoom: next,
+			x: x - (sx - this.width / 2) / scale,
+			y: y - (sy - this.height / 2) / scale,
+		});
 		this.draw();
 	}
 
-	private show({ x, y, zoom }: Look): void {
+	private show({ x, y, zoom, covered }: Look): void {
 		this.zoom = zoom;
+		this.covered = covered;
 		this.camera = { x, y };
 		this.clampCamera();
 		this.zoomChanged();
@@ -558,7 +718,10 @@ export class GroveField {
 	private clampCamera(): void {
 		const halfW = this.width / 2 / this.scale;
 		const halfH = this.height / 2 / this.scale;
-		this.camera.x = Math.min(FIELD.right - halfW, Math.max(FIELD.left + halfW, this.camera.x));
+		this.camera.x = Math.min(
+			FIELD.right - halfW + this.covered / this.scale,
+			Math.max(FIELD.left + halfW, this.camera.x),
+		);
 		// When more than the field fits, the land stays at the foot and the sky rises above it.
 		const foot = this.tall ? FOOT / this.scale : 0;
 		this.camera.y = Math.min(FIELD.height + foot - halfH, Math.max(halfH, this.camera.y));
@@ -595,6 +758,12 @@ export class GroveField {
 		this.base = Math.max(width / 1400, height / 900) * close;
 		this.zoom = Math.max(this.farthest, this.zoom);
 		if (first && this.view) this.lookAt(this.firstLook());
+		const beside = this.before && this.lookBeside(this.glide?.to.covered ?? this.covered);
+		if (beside) {
+			this.glide = null;
+			Object.assign(this, { zoom: beside.zoom, covered: beside.covered });
+			this.camera = { x: beside.x, y: beside.y };
+		}
 		this.clampCamera();
 		this.zoomChanged();
 		this.showLayer();
@@ -626,13 +795,25 @@ export class GroveField {
 	}
 
 	/** Footprints show on the grass, not on the bushes. */
-	private isInBush({ land, gate, road, ringDone, stream }: FieldView, x: number, y: number): boolean {
+	private isInBush(view: FieldView, x: number, y: number): boolean {
+		return this.bushesOf(view).some(
+			(bush) => Math.abs(bush.x - x) < 34 * bush.size && y < bush.y + 4 && y > bush.y - 30 * bush.size,
+		);
+	}
+
+	private bushesOf({ land, gate, road, ringDone, stream }: FieldView): Bush[] {
 		const pool = ringDone && stream === 3;
 		const key = `${land} ${pool} ${gate} ${road}`;
 		if (this.bushes.key !== key) this.bushes = { key, all: bushesAround(land, pool, gate, road) };
-		return this.bushes.all.some(
-			(bush) => Math.abs(bush.x - x) < 34 * bush.size && y < bush.y + 4 && y > bush.y - 30 * bush.size,
-		);
+		return this.bushes.all;
+	}
+
+	/** An elephant took another mouthful, so less of the plant is left. */
+	private browse(now: number): void {
+		const meal = this.elephant.meal(now);
+		if (!meal || meal.bites <= eatenOf(this.browsed, meal.plant, Date.now())) return;
+		this.browsed = bite(this.browsed, meal.plant, Date.now());
+		saveBrowsed(this.browsed);
 	}
 
 	private get wildflowers(): Placed[] {
@@ -641,7 +822,8 @@ export class GroveField {
 	}
 
 	private isInSight = ({ x, y }: { x: number; y: number }): boolean =>
-		Math.abs(x - this.camera.x) * this.scale < this.width / 2 - 30 &&
+		(x - this.camera.x) * this.scale > 30 - this.width / 2 &&
+		(x - this.camera.x) * this.scale < this.width / 2 - this.covered - 30 &&
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
 
 	private groundImage(dark: boolean): HTMLCanvasElement {
@@ -649,6 +831,7 @@ export class GroveField {
 		const pool = ringDone && stream >= 3;
 		const now = Date.now();
 		const wild = this.wildflowers;
+		const eaten = (bush: Bush) => eatenOf(this.browsed, bush, now);
 		const key = [
 			land,
 			begun,
@@ -660,14 +843,28 @@ export class GroveField {
 			wild.at(-1)?.at,
 			dark,
 			orbAt(now)[0],
+			...Object.values(this.browsed).map(({ bites }) => bites),
 		].join();
 		if (this.ground?.key !== key) {
 			this.ground = {
 				key,
-				image: paintGround(land, { begun, gate, road, stream, pool, green, wild, dark, now }),
+				image: paintGround(land, { begun, gate, road, stream, pool, green, wild, eaten, dark, now }),
 			};
 		}
 		return this.ground.image;
+	}
+
+	/** The land goes on under a menu, past the edge of the field: the same again, without a second sun. */
+	private paintBeyond(paintLand: () => void): void {
+		const { left, right } = FIELD;
+		const g = this.canvas.getContext("2d");
+		if (!g) return;
+		const isSunNear = orbAt(Date.now())[0] > (left + right) / 2;
+		g.save();
+		g.translate(isSunNear ? right - left : 2 * right, 0);
+		g.scale(isSunNear ? 1 : -1, 1);
+		paintLand();
+		g.restore();
 	}
 
 	/** Returns true while there is more to animate. */
@@ -679,13 +876,14 @@ export class GroveField {
 		const ground = this.groundImage(dark);
 		const gliding = this.glide;
 		if (gliding) {
-			const part = Math.min(1, Math.max(0, now - gliding.at) / GLIDE_MS);
+			const part = Math.min(1, Math.max(0, now - gliding.at) / gliding.lasts);
 			const mix = (a: number, b: number) => a + (b - a) * (1 - (1 - part) ** 3);
 			const { from, to } = gliding;
 			this.show({
 				x: mix(from.x, to.x),
 				y: mix(from.y, to.y),
 				zoom: part < 1 ? mix(from.zoom, to.zoom) : to.zoom,
+				covered: mix(from.covered, to.covered),
 			});
 			if (part === 1) this.glide = null;
 		}
@@ -694,16 +892,30 @@ export class GroveField {
 		g.translate(this.width / 2, this.height / 2);
 		g.scale(this.scale, this.scale);
 		g.translate(-this.camera.x, -this.camera.y);
-		g.drawImage(ground, FIELD.left, 0, FIELD.right - FIELD.left, FIELD.height);
-		if (this.tall) {
-			// More of the same undergrowth, behind the buttons.
-			const more = 300;
-			const from = ((FIELD.height - more) / FIELD.height) * ground.height;
-			const { left, right, height } = FIELD;
-			g.drawImage(ground, 0, from, ground.width, ground.height - from, left, height - 1, right - left, more);
-		}
 		const above = this.height / 2 / this.scale - this.camera.y;
-		if (above > 0) paintSkyAbove(g, above, dark, Date.now());
+		const paintLand = () => {
+			g.drawImage(ground, FIELD.left, 0, FIELD.right - FIELD.left, FIELD.height);
+			if (this.tall) {
+				// More of the same undergrowth, behind the buttons.
+				const more = 300;
+				const from = ((FIELD.height - more) / FIELD.height) * ground.height;
+				const { left, right, height } = FIELD;
+				g.drawImage(
+					ground,
+					0,
+					from,
+					ground.width,
+					ground.height - from,
+					left,
+					height - 1,
+					right - left,
+					more,
+				);
+			}
+			if (above > 0) paintSkyAbove(g, above, dark, Date.now());
+		};
+		paintLand();
+		if (this.camera.x + this.width / 2 / this.scale > FIELD.right) this.paintBeyond(paintLand);
 		this.drawStones(g, view);
 
 		let moving = Boolean(this.glide);
@@ -755,13 +967,14 @@ export class GroveField {
 		items.push(...this.ringStones(g, view, dark, now));
 		if (view.ringDone) items.push(...this.posts(g, view.land, dark));
 		for (const [id, at] of this.laidAt) {
-			if (now - at > LAY_MS || this.still) this.laidAt.delete(id);
+			if (now - at > LAY_MS + GLOW_MS || this.still) this.laidAt.delete(id);
 			else moving = true;
 		}
 		if (view.lotus) items.push(...this.lotuses(g, view.land, now));
 		const { actors, walking } = this.deer.actors(now, depth);
 		const busy = this.raid || this.story || this.placing;
 		if (this.elephant.isDue(now) && !busy) this.sendElephant(now);
+		this.browse(now);
 		const sneaking = busy ? null : this.elephant.actor(now, depth);
 		if (!this.still) this.visitor.move(this.wildflowers, this.isInSight, now);
 		const visitor = this.visitor.actor(now, depth);
@@ -796,12 +1009,14 @@ export class GroveField {
 			if (since < 1) moving = true;
 			items.push(...this.scene(g, event.scene, since, dark));
 		}
+		this.growNext(view.trees, now);
 		for (const tree of view.trees) {
+			if (this.growing) moving = true;
 			const grow = this.growth(tree.id, now);
 			if (grow !== 1) moving = true;
 			const shown = raided === tree && tree.before && part < 0.5 ? { ...tree, state: tree.before } : tree;
 			if (tree.state.atRisk) items.push({ y: 0, draw: () => drawPrints(g, tree.x, tree.y, dark) });
-			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, dark) });
+			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, dark, now) });
 		}
 		const placing = this.placing;
 		if (placing && !view.stream) items.push({ y: 0, draw: () => this.drawCourse(g, view.land, dark) });
@@ -830,7 +1045,7 @@ export class GroveField {
 			if (now < this.told.until) moving = true;
 			else {
 				this.told = null;
-				queueMicrotask(() => this.showLayer());
+				if (!this.menu) queueMicrotask(() => this.showLayer());
 			}
 		}
 		return moving;
@@ -856,8 +1071,17 @@ export class GroveField {
 			if (!word.met) return [];
 			const laid = this.laidAt.get(word.id);
 			const part = laid === undefined || this.still ? 1 : Math.min(1, Math.max(0, now - laid) / LAY_MS);
+			const glow = laid === undefined || this.still ? 0 : (now - laid - LAY_MS) / GLOW_MS;
 			const look = { depth: depth(spot.y), dark, lift: (1 - part) ** 2 * 90 };
-			return [{ y: spot.y, draw: () => drawRingWord(g, spot, n, word, look) }];
+			return [
+				{
+					y: spot.y,
+					draw: () => {
+						drawRingWord(g, spot, n, word, look);
+						if (glow > 0 && glow < 1) drawGlow(g, spot, glow);
+					},
+				},
+			];
 		});
 	}
 
@@ -880,7 +1104,8 @@ export class GroveField {
 	lay(ids: string[]): void {
 		const at = performance.now() + 300;
 		ids.forEach((id, i) => this.laidAt.set(id, at + i * LAY_AGAIN_MS));
-		const spot = this.spotOf(ids[0]);
+		// Beside an open menu, all of the wall is in view.
+		const spot = this.before ? undefined : this.spotOf(ids[0]);
 		const beside = this.menu && this.isWide ? 240 / this.scale : 0;
 		if (spot) this.lookAt([spot.x + beside, spot.y]);
 		this.draw();
@@ -916,27 +1141,30 @@ export class GroveField {
 	}
 
 	private lotuses(g: Ctx, [, cy, , ry]: Land, now: number): { y: number; draw: () => void }[] {
-		return Array.from({ length: 8 }, (_, i) => {
-			const y = cy - ry * 0.74 + (i / 7) * ry * 1.5 + (i % 3) * 8;
+		return [-0.42, 0.14, 0.62].map((along, i) => {
+			const y = cy + ry * along;
 			const x = streamX(y) + (i % 2 ? 10 : -9);
 			const lift = this.still ? 0 : Math.sin(now / 700 + i);
 			return {
 				y,
-				draw: () => drawLotus(g, x, y + lift, (["red", "white", "blue"] as const)[i % 3], 1.05 * depth(y)),
+				draw: () => drawLotus(g, x, y + lift, (["red", "white", "blue"] as const)[i], 1.05 * depth(y)),
 			};
 		});
 	}
 
 	private sendElephant(now: number): void {
-		const { land, ringDone, stream, place, grove } = this.view as FieldView;
+		const view = this.view as FieldView;
+		const { land, ringDone, stream, place, grove } = view;
+		const plants = this.bushesOf(view).filter(
+			(bush) => isPlant(bush.kind) && !eatenOf(this.browsed, bush, Date.now()),
+		);
 		const water = stream < 3 ? "none" : ringDone ? "outside" : "inside";
 		// It keeps off whatever stands by the water.
 		const open = ({ x, y }: { x: number; y: number }) =>
 			water === "outside" || blockedAt(place, grove, x, y) !== "taken";
-		this.elephant.come(land, water, { depth, inSight: this.isInSight, open }, now);
-		// One that comes to drink is simply there to be noticed.
-		if (!this.elephant.isDrinking)
-			this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
+		this.elephant.come(land, water, plants, { depth, inSight: this.isInSight, open }, now);
+		// One that comes to eat or drink is simply there to be noticed.
+		if (!this.elephant.comesTo) this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
 	}
 
 	/** It comes out of the nearer woods: -1 left, 1 right. */
@@ -1029,20 +1257,35 @@ export class GroveField {
 		g.globalAlpha = 1;
 	}
 
-	private drawTree(g: Ctx, tree: FieldTree, grow: number, dark: boolean): void {
-		const { x, y, state, kind } = tree;
-		const s = 0.62 * depth(y) * grow * state.scale;
+	private drawTree(g: Ctx, tree: FieldTree, grow: number, dark: boolean, now: number): void {
+		const { id, x, y, state, kind } = tree;
+		const growing = this.growing?.tree.id === id ? this.growing : null;
+		const life = this.lifeShown(tree);
+		// A longer passage's tree reaches its larger size as it becomes a full tree.
+		const wider = growing && growing.tree.from.stage < 3 ? growing.part(now) : life.stage < 3 ? 0 : 1;
+		const s = 0.62 * depth(y) * grow * (1 + (state.scale - 1) * wider);
 		if (state.wild) drawClearing(g, x, y, grow, dark);
 		if (state.evergreen) oval(g, x, y + 3, 122 * s * 1.6, 40 * s * 1.6, "rgba(255,226,140,.5)");
-		if (state.size)
-			oval(g, x + 6, y + 4, (24 + state.size * 22) * grow, (8 + state.size * 6) * grow, "rgba(20,50,30,.28)");
-		g.drawImage(
-			treeSprite(kind, state),
-			x - SPRITE.footX * s,
-			y - SPRITE.footY * s,
-			SPRITE.width * s,
-			SPRITE.height * s,
-		);
+		if (state.size) {
+			const size = growing
+				? growing.tree.from.stage + (growing.tree.to.stage - growing.tree.from.stage) * growing.part(now)
+				: life.stage;
+			const wide = Math.min(3, size);
+			oval(g, x + 6, y + 4, (24 + wide * 22) * grow, (8 + wide * 6) * grow, "rgba(20,50,30,.28)");
+		}
+		const box = [x - SPRITE.footX * s, y - SPRITE.footY * s, SPRITE.width * s, SPRITE.height * s] as const;
+		if (growing) {
+			if (!growing.draw(g, ...box, now)) this.growing = null;
+			return;
+		}
+		if (state.size) {
+			const picture = this.painter.picture(kind, life, shapeOf(id), this.sharpness(tree), now);
+			if (!picture) return;
+			if (picture.shown < 1) this.draw();
+			g.globalAlpha = picture.shown;
+			g.drawImage(picture.image, ...box);
+			g.globalAlpha = 1;
+		} else g.drawImage(treeSprite(kind, state), ...box);
 		if (!state.due && !tree.ready) return;
 		const top = y - this.treeHeight(tree) - 26;
 		// The mark keeps its size on the screen when the whole grove is in view.
@@ -1063,12 +1306,9 @@ export class GroveField {
 
 	private treeHeight({ y, kind, state }: Pick<FieldTree, "y" | "kind" | "state">): number {
 		const full = kind === "sal" ? 500 : 440;
-		return (
-			0.62 *
-			depth(y) *
-			state.scale *
-			(state.size === 0 ? 50 : state.size === 1 ? 90 : state.size === 2 ? full * 0.66 : full)
-		);
+		const { a } = momentOf(lifeOf(state).stage);
+		const tall = state.size ? 90 + (full - 90) * Math.max(0, (a - 0.1) / 0.9) ** 0.7 : 50;
+		return 0.62 * depth(y) * state.scale * tall;
 	}
 
 	/** Where the stream will run one day, shown only while the learner looks for a spot. */
@@ -1119,6 +1359,7 @@ export class GroveField {
 				size: 1,
 				scale: 1,
 				fruit: "none",
+				full: 0,
 				broken: false,
 				evergreen: false,
 				due: false,
@@ -1130,6 +1371,7 @@ export class GroveField {
 				{ id: "", title: "", status: "", ready: false, kind: what.kind, x, y, state },
 				1,
 				dark,
+				performance.now(),
 			);
 		}
 		g.globalAlpha = 1;
@@ -1183,6 +1425,7 @@ export class GroveField {
 		this.el.classList.toggle("is-placing", Boolean(placing));
 		this.el.classList.toggle("is-wild", !view.begun);
 		layer.replaceChildren();
+		if (!this.menu || this.story || placing) this.makeRoom(null);
 		this.el.classList.toggle("is-telling", Boolean(this.story));
 		if (this.story) {
 			layer.append(this.story.reader ?? this.storyPanel(this.story.index));
@@ -1236,6 +1479,7 @@ export class GroveField {
 				course: () => this.pagePanel(this.events.course()),
 			};
 			layer.append(panels[menu]());
+			this.makeRoom(layer.querySelector(".lp-story"));
 			const body = layer.querySelector(".lp-story-body");
 			if (body && this.scrolled.menu === this.menuKey()) body.scrollTop = this.scrolled.top;
 			return;
@@ -1761,7 +2005,7 @@ export class GroveField {
 				const dy = event.offsetY - drag.y;
 				if (Math.hypot(dx, dy) > 7) drag.moved = true;
 				if (!drag.moved) return;
-				this.lookAt([drag.cx - dx / this.scale, drag.cy - dy / this.scale]);
+				this.pan([drag.cx - dx / this.scale, drag.cy - dy / this.scale]);
 				if ((this.open && !this.menu) || placing?.stage === "chosen") this.showLayer();
 				this.draw();
 			} else if (placing && placing.stage !== "chosen" && event.pointerType === "mouse") {
@@ -1812,7 +2056,9 @@ export class GroveField {
 		const now = performance.now();
 		const elephant = this.placing || this.raid ? null : this.elephant.at(now);
 		if (elephant && Math.abs(x - elephant.x) < 110 && y < elephant.y + 20 && y > elephant.y - 160) {
-			if (this.elephant.isDrinking) return this.say("It has come to the stream to drink.");
+			const { comesTo } = this.elephant;
+			if (comesTo === "drink") return this.say("It has come to the stream to drink.");
+			if (comesTo === "eat") return this.say("It is eating leaves. They grow back in a few days.");
 			this.elephant.startle(now);
 			this.say("Seen! It wasn’t doing anything. Really.");
 			return;
@@ -1878,7 +2124,7 @@ export class GroveField {
 				placing.stage = "chosen";
 				this.lookAt([placing.x, placing.y]);
 			} else {
-				this.lookAt([this.camera.x + step[0] * 2, this.camera.y + step[1] * 2]);
+				this.pan([this.camera.x + step[0] * 2, this.camera.y + step[1] * 2]);
 			}
 		} else if (/^[-+=]$/.test(event.key) && !event.ctrlKey && !event.metaKey) {
 			event.preventDefault();
