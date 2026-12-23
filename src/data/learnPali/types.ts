@@ -106,7 +106,22 @@ export type LearnPaliPart = {
 	pali: string;
 	english: string;
 	words: Array<[pali: string, meaning: string]>;
+	/** A guide that prepares for this part. Its opening comes first, in place of the passage's own. */
+	guide?: string;
 	items: LearnPaliItem[];
+};
+
+/** How a passage opens a grammar guide: one of its own lines, and what the grammar does there. */
+export type GuideOpening = {
+	guide: string;
+	title: string;
+	/** Word for word from the passage. */
+	line: string;
+	/** The words of the line to light up. */
+	focus: string[];
+	text: string;
+	/** One question on the line. A miss holds nothing up. */
+	ask: LearnPaliItem;
 };
 
 /** A line the learner has not met, built from words or grammar they know. */

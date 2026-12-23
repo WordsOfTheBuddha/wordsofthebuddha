@@ -1,3 +1,4 @@
+import { MARAS_SNARE_PARTS } from "./marasSnareParts";
 import type { LearnPaliSeed } from "./types";
 
 /**
@@ -849,17 +850,18 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 		suttaId: "sn4.4",
 		suttaTitle: "Paṭhama mārapāsa sutta",
 		passageLabel: "SN 4.4",
-		pali: "Mayhaṁ kho, bhikkhave, yoniso manasikārā yoniso sammappadhānā anuttarā vimutti anuppattā, anuttarā vimutti sacchikatā",
+		pali: "Mayhaṁ kho, bhikkhave, yoniso manasikārā yoniso sammappadhānā anuttarā vimutti anuppattā, anuttarā vimutti sacchikatā. Tumhepi, bhikkhave, yoniso manasikārā yoniso sammappadhānā anuttaraṁ vimuttiṁ anupāpuṇātha, anuttaraṁ vimuttiṁ sacchikarothā\n\nBaddhosi mārapāsena,\nye dibbā ye ca mānusā;\nMārabandhanabaddhosi,\nna me samaṇa mokkhasī\n\nMuttāhaṁ mārapāsena,\nYe dibbā ye ca mānusā;\nMārabandhanamuttomhi,\nNihato tvamasi antakā",
 		english:
-			"Bhikkhus, it is through radical attention and radically striving aright that I have attained the unsurpassed liberation and personally experienced the unsurpassed liberation",
+			"Bhikkhus, it is through radical attention and radically striving aright that I have attained the unsurpassed liberation and personally experienced the unsurpassed liberation. You too, bhikkhus, should attain the unsurpassed liberation and personally experience the unsurpassed liberation through radical attention and right striving.\n\nYou are bound by Māra’s snare, both celestial and human;\nYou are bound by Mara’s bonds: You won’t escape me, ascetic!\n\nI am freed from Māra’s snare, both celestial and human;\nI am freed from Māra’s bonds: You are defeated, End-maker!",
 		contextNote:
-			"In the Deer Park, the Buddha tells the bhikkhus how he was freed, and that they can be too. Then Māra comes and says, “You are bound by Māra’s snare.” The Buddha answers, and Māra vanishes.",
+			"In the Deer Park, the Buddha tells the bhikkhus how he was freed, and that they can be too. At once Māra comes with a verse: you are bound. The Buddha answers in Māra’s own words and turns them around, and Māra vanishes.",
 		paliKey: {
 			plain: "yoniso is “from the source”, from yoni, “womb, origin”. manasikārā, “through attention”, and sammappadhānā, “through right striving”, end in the -ā that says “from, through”. vimutti, “liberation”, is feminine, so anuttarā, anuppattā (“attained”) and sacchikatā (“realised”) all end in -ā to match it.",
 			examples: ["yoniso manasikārā", "sammappadhānā", "vimutti anuppattā"],
 		},
 		grammarRuleIds: ["from-a", "done-ta", "done-agreement"],
 		themeIds: ["nibbana"],
+		parts: MARAS_SNARE_PARTS,
 		items: [
 			{
 				id: "maras-snare-through",

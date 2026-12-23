@@ -1295,17 +1295,13 @@
 			"gives": "itself",
 			"needs": [
 				{
-					"item": "place-gaya"
+					"item": "buddha"
 				},
 				{
-					"count": "recalled",
-					"of": [
-						"turning-away"
-					],
-					"atLeast": 1
+					"item": "wheel"
 				}
 			],
-			"how": "Recall “Turning away, set free” from memory.",
+			"how": "Bring the Buddha’s image and the Dhamma wheel to your grove.",
 			"passages": [
 				"maras-snare"
 			],

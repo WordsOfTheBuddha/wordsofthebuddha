@@ -135,7 +135,10 @@ import "../../styles/learn-pali.css";
 	import {
 		CORE_SEEDS,
 		groveItems,
-		guideFor,
+		buddhaTeaches,
+		lessonGrammar,
+		litWords,
+		type LessonGrammar,
 		isGuideDone,
 		isGuideResting,
 		isTold,
@@ -203,9 +206,11 @@ import "../../styles/learn-pali.css";
 		step: string | null;
 		title: string;
 		seedIds: string[];
-		phase: "preview" | "intro" | "grammar" | "grammar-check" | "passage-review" | "question" | "summary";
+		phase: "preview" | "intro" | "opening" | "grammar" | "grammar-check" | "opening-ask" | "passage-review" | "question" | "summary";
 		/** The guide that opens the lesson. It is chosen once, so finishing it does not bring the next. */
 		guideId?: string | null;
+		/** How the passage opens that guide, with its one question. */
+		grammar?: LessonGrammar & { ask: Ask };
 		/** A recital on a day when the lines were already shown. It earns nothing. */
 		practice?: boolean;
 		queue: QueueEntry[];
@@ -766,7 +771,7 @@ import "../../styles/learn-pali.css";
 			}
 			const waits = passageWaits(progress, seed.id, now);
 			if (waits) {
-				const guideId = waits.learn.length || waits.recall.length ? undefined : waits.read[0];
+				const guideId = waits.learn.length || waits.recall.length || waits.how ? undefined : waits.read[0];
 				return [{ ...entry, group: "later", note: waitsLine(waits), guideId }];
 			}
 			if (!sp) return [{ ...entry, group: "new", note: `${seed.passageLabel}. ${capital(size)}.` }];
@@ -799,10 +804,11 @@ import "../../styles/learn-pali.css";
 	}
 
 	/** The first thing a passage waits for, such as “First learn “Craving”.” */
-	function waitsLine({ learn, recall, read }: Waits): string {
+	function waitsLine({ learn, recall, read, how }: Waits): string {
 		const names = (ids: string[]) => ids.flatMap((id) => getSeed(id)?.title ?? []).map((title) => `“${title}”`).join(" and ");
 		if (names(learn)) return `First learn ${names(learn)}.`;
 		if (names(recall)) return `First recall ${names(recall)} from memory.`;
+		if (how) return how;
 		const guide = getGrammarGuide(read[0] ?? "");
 		return guide ? `First finish a guide: ${guide.title}.` : "It opens later in the course.";
 	}
@@ -913,6 +919,7 @@ import "../../styles/learn-pali.css";
 			hall: "Open on all sides, and empty for now.",
 			hut: "An empty hut, for saying the teachings by heart.",
 		};
+		const teaching = getSeed((id === "buddha" && buddhaTeaches(progress, place, Date.now())) || "");
 		return {
 			title: id === "gate" && !progress.grove.quests[place.id] ? "The closed gate" : (item?.title ?? ""),
 			text: line ? `“${line}” ${label}` : (texts[id] ?? (label ? `It is named in ${label}.` : "")),
@@ -920,6 +927,7 @@ import "../../styles/learn-pali.css";
 				hut: "Recite the four truths",
 				seat: writings().length ? "Read what you wrote" : undefined,
 				gate: questOpen(Date.now()) ? "Begin the quest" : undefined,
+				buddha: teaching && `Learn “${teaching.title}”`,
 			}[id],
 		};
 	}
@@ -954,6 +962,7 @@ import "../../styles/learn-pali.css";
 				if (id === "hut" && progress.grove.recited[place.id]) startRecital();
 				else if (id === "seat" && progress.grove.things[place.id]?.seat) field?.openMenu("writings");
 				else if (id === "gate") startQuest();
+				else if (id === "buddha" && progress.grove.things[place.id]?.buddha) field?.openMenu("plant", buddhaTeaches(progress, place, Date.now()));
 				else if (id === "path") stepAction("read")?.run();
 				else {
 					const entry = groveItems(progress, place, Date.now()).find(({ item }) => item.id === id);
@@ -1486,13 +1495,15 @@ import "../../styles/learn-pali.css";
 		return seed.parts?.find((part) => part.id === state.step);
 	}
 
-	/** The one guide that opens this lesson, if its passage still has one to finish. */
+	/** The guide that opens this lesson. A new line has one only until it is finished. */
 	function sessionGuide(seed: LearnPaliSeed, state: SessionState): LearnPaliGrammarGuide | undefined {
 		if (state.guideId === undefined) {
 			const teaches = state.queue.length > 0 && (!state.step || currentPart(seed, state));
 			const forLine = state.step === "read" ? getGrammarGuide(seed.newLine?.guide ?? "") : undefined;
-			const guide = teaches ? guideFor(progress, seed.id) : forLine && !isGuideDone(progress, forLine.id) ? forLine : undefined;
-			state.guideId = guide && !isGuideResting(progress, guide.id, Date.now()) ? guide.id : null;
+			const grammar = teaches ? lessonGrammar(progress, seed.id, currentPart(seed, state)) : undefined;
+			if (grammar) state.grammar = { ...grammar, ask: newAsk(grammar.opening.ask) };
+			const line = forLine && !isGuideDone(progress, forLine.id) && !isGuideResting(progress, forLine.id, Date.now()) ? forLine : undefined;
+			state.guideId = (grammar?.guide ?? line)?.id ?? null;
 		}
 		return state.guideId ? getGrammarGuide(state.guideId) : undefined;
 	}
@@ -1548,17 +1559,19 @@ import "../../styles/learn-pali.css";
 		const newLine = state.step === "read" ? seed.newLine : undefined;
 		const looking = !state.queue.length;
 		const early = looking && sp && canRecall(sp, Date.now());
+		// A guide met before adds one page here, and a new one adds the guide as well.
+		const steps = state.grammar && !state.grammar.isNew ? 2 : 3;
 		const kicker = looking
 			? "Passage"
 			: newLine
-				? `${hasGrammar ? "Step 1 of 3 · " : ""}A line you haven’t met`
-				: `${hasGrammar ? "Step 1 of 3 · " : ""}Passage`;
+				? `${hasGrammar ? `Step 1 of ${steps} · ` : ""}A line you haven’t met`
+				: `${hasGrammar ? `Step 1 of ${steps} · ` : ""}Passage`;
 		const footer = looking
 			? `<p class="lp-session-rest">${early ? "Not due yet, but you can recall it early." : `You’ve done this one today. It opens again ${dayLabel(sp ? lookAgainIn(seed, sp) : 1)}.`}</p>
 				${early ? `<button type="button" class="lp-btn lp-btn-primary" data-action="start-review-one" data-seed-id="${esc(seed.id)}">Recall it →</button>` : `<button type="button" class="lp-btn lp-btn-primary" data-action="exit-session">Back</button>`}`
 			: `${hasGrammar ? `<button type="button" class="lp-btn" data-action="begin-questions">Skip to questions</button>` : ""}
 				${hasGrammar
-					? `<button type="button" class="lp-btn lp-btn-primary" data-action="go-grammar-step">Grammar →</button>`
+					? `<button type="button" class="lp-btn lp-btn-primary" data-action="${state.grammar ? "go-opening" : "go-grammar-step"}">Grammar →</button>`
 					: `<button type="button" class="lp-btn lp-btn-primary" data-action="begin-questions">Begin ${state.queue.length === 1 ? "" : `${state.queue.length} questions`} →</button>`}`;
 		return `
 			<div class="lp-intro">
@@ -1589,12 +1602,71 @@ import "../../styles/learn-pali.css";
 	const beginButton = (state: SessionState) =>
 		`<button type="button" class="lp-btn lp-btn-primary" data-action="begin-questions">Begin ${state.queue.length === 1 ? "" : `${state.queue.length} questions`} →</button>`;
 
+	/**
+	 * What the grammar does in this passage. A guide met before shows only this, with its
+	 * one question. A new guide shows it first, and comes back to it for the question.
+	 */
+	function renderOpening(state: SessionState): string {
+		const { grammar } = state;
+		if (!grammar) return renderSessionPassageReview(state);
+		const { guide, opening, isNew, ask } = grammar;
+		const asks = state.phase === "opening-ask";
+		const correct = isItemCorrect(opening.ask, ask.selection);
+		const line = litWords(opening).map(({ text, lit }) => (lit ? `<mark class="lp-lit">${renderClickablePali(text)}</mark>` : renderClickablePali(text)));
+		const isDone = isGuideDone(progress, guide.id);
+		const whole = `<button type="button" class="lp-link" data-action="go-grammar-step">${isDone || isNew ? "See the whole guide" : "See the whole guide and its questions"}</button>`;
+		const needsCheck = asks && !ask.checked && opening.ask.kind !== "single";
+		return `
+			<div class="lp-intro">
+				<div class="lp-session-body">
+					<div class="lp-source-row">
+						<p class="lp-step-kicker">${!isNew ? "Step 2 of 2 · Grammar" : asks ? "Step 3 of 3 · Back to the line" : "Step 2 of 3 · Grammar"} · ${esc(guide.title)}</p>
+						${asks ? whole : ""}
+					</div>
+					<h2 class="lp-grammar-inline-title">${esc(opening.title)}</h2>
+					<blockquote class="lp-intro-passage pali-paragraph" lang="pi">${line.join("")}</blockquote>
+					<p class="lp-opening-text">${esc(opening.text)}</p>
+					${asks ? `
+						<p class="lp-grammar-check-prompt">${esc(opening.ask.prompt)}</p>
+						${questionBody(opening.ask, ask)}
+						${ask.checked ? `
+							<div class="lp-feedback ${correct ? "is-correct" : "is-wrong"}" role="status" aria-live="polite">
+								<p class="lp-feedback-title">${correct ? "Right" : "Not quite"}</p>
+								${correct ? "" : answerLine(opening.ask, ask.selection)}
+								<p>${esc(opening.ask.explanation)}</p>
+							</div>` : ""}` : ""}
+				</div>
+				<div class="lp-session-footer">
+					${ask.checked ? "" : `<button type="button" class="lp-btn" data-action="begin-questions">Skip to questions</button>`}
+					${!asks
+						? `<button type="button" class="lp-btn lp-btn-primary" data-action="go-grammar-step">See how it works →</button>`
+						: needsCheck
+							? `<button type="button" class="lp-btn lp-btn-primary" data-action="check-guide-answer" ${isAnswerReady(opening.ask, ask.selection) ? "" : "disabled"}>Check answer</button>`
+							: ask.checked ? beginButton(state) : ""}
+				</div>
+			</div>
+		`;
+	}
+
+	function answerOpening(state: SessionState): void {
+		const { grammar } = state;
+		if (!grammar || grammar.ask.checked || !isAnswerReady(grammar.opening.ask, grammar.ask.selection)) return;
+		const item = grammar.opening.ask;
+		grammar.ask.checked = true;
+		const record = isItemCorrect(item, grammar.ask.selection) ? recordGrammarRuleIndependentCorrect : recordGrammarRuleMiss;
+		persistProgress(item.grammarRuleIds.reduce((next, ruleId) => record(next, ruleId), progress));
+		render();
+		root?.querySelector(".lp-feedback")?.scrollIntoView({ block: "nearest" });
+	}
+
 	function renderSessionGrammarStep(state: SessionState): string {
 		const seed = getSeed(state.seedIds[0]);
 		const guide = seed && sessionGuide(seed, state);
 		if (!guide) return renderSessionPassageReview(state);
 		const onCheck = state.phase === "grammar-check";
 		const read = `<button type="button" class="lp-btn" data-action="go-passage-review">Read the passage again</button>`;
+		const back = (primary: boolean) => `<button type="button" class="lp-btn ${primary ? "lp-btn-primary" : ""}" data-action="go-opening-ask">Back to the line${primary ? " →" : ""}</button>`;
+		const { grammar } = state;
 		return `
 			<div class="lp-intro">
 				<div class="lp-session-body">
@@ -1609,12 +1681,12 @@ import "../../styles/learn-pali.css";
 						? guideCheckButtons(
 								guide,
 								`<button type="button" class="lp-btn" data-action="go-grammar-step">← Patterns</button>`,
-								`${roundOf(guide).missed.length ? "" : read}${beginButton(state)}`,
+								grammar ? back(true) : `${roundOf(guide).missed.length ? "" : read}${beginButton(state)}`,
 							)
 						: guideStage(guide) === "ask"
-							? `<button type="button" class="lp-btn" data-action="begin-questions">Skip to the passage</button>
+							? `${grammar ? back(false) : `<button type="button" class="lp-btn" data-action="begin-questions">Skip to the passage</button>`}
 								${askButton(guide, 'data-action="go-grammar-check"')}`
-							: beginButton(state)}
+							: grammar ? back(true) : beginButton(state)}
 				</div>
 			</div>
 		`;
@@ -1949,6 +2021,8 @@ import "../../styles/learn-pali.css";
 						? renderPreview(state)
 						: state.phase === "intro"
 						? state.mode === "quest" ? renderQuestIntro(state) : state.reading ? renderReadingIntro(state, state.reading) : renderSessionIntro(state)
+						: state.phase === "opening" || state.phase === "opening-ask"
+							? renderOpening(state)
 						: state.phase === "grammar" || state.phase === "grammar-check"
 							? renderSessionGrammarStep(state)
 							: state.phase === "passage-review"
@@ -2342,6 +2416,13 @@ import "../../styles/learn-pali.css";
 		`;
 	}
 
+	function beginQuestions(): void {
+		if (!session) return;
+		session.phase = "question";
+		resetSelectionForCurrentItem();
+		render();
+	}
+
 	/** The question on screen, in a session or a guide, and what can be done with it. */
 	function askingNow() {
 		if (session) {
@@ -2360,6 +2441,21 @@ import "../../styles/learn-pali.css";
 					next: advanceQuestion,
 				};
 			}
+		}
+		const opening = session?.phase === "opening-ask" ? session.grammar : undefined;
+		if (session && opening) {
+			const state = session;
+			return {
+				item: opening.opening.ask,
+				ask: opening.ask,
+				answer: (change: Pick<Ask, "selection" | "matchRow">) => {
+					Object.assign(opening.ask, change);
+					if (opening.opening.ask.kind === "single") answerOpening(state);
+					else render();
+				},
+				check: () => answerOpening(state),
+				next: beginQuestions,
+			};
 		}
 		const guide = getGrammarGuide(session?.guideId ?? activeGuideId ?? "");
 		const shown = session ? session.phase === "grammar-check" : guideStep === "check";
@@ -2569,9 +2665,8 @@ import "../../styles/learn-pali.css";
 			return;
 		}
 
-		const guide = getGrammarGuide(session?.guideId ?? activeGuideId ?? "");
-		if (guide && action === "check-guide-answer") return answerGuide(guide);
-		if (guide && action === "next-guide-question") return nextGuideQuestion(guide);
+		if (action === "check-guide-answer") return askingNow()?.check();
+		if (action === "next-guide-question") return askingNow()?.next();
 
 		if (action === "start-lesson") {
 			const seedId = target.dataset.seedId;
@@ -2684,6 +2779,14 @@ import "../../styles/learn-pali.css";
 			return;
 		}
 
+		if ((action === "go-opening" || action === "go-opening-ask") && session?.grammar) {
+			const { isNew, guide } = session.grammar;
+			session.phase = action === "go-opening" && isNew ? "opening" : "opening-ask";
+			if (session.phase === "opening-ask") markGuidesViewed([guide.id]);
+			render();
+			return;
+		}
+
 		if (action === "go-grammar-check" && session) {
 			session.phase = "grammar-check";
 			render();
@@ -2696,10 +2799,8 @@ import "../../styles/learn-pali.css";
 			return;
 		}
 
-		if (action === "begin-questions" && session) {
-			session.phase = "question";
-			resetSelectionForCurrentItem();
-			render();
+		if (action === "begin-questions") {
+			beginQuestions();
 			return;
 		}
 

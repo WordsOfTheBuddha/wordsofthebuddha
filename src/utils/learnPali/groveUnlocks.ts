@@ -1,8 +1,14 @@
 /** What the grove can still become: the rules in unlocks.json, answered from the learner's progress. */
 import { GRAMMAR_GUIDES, getGrammarGuide, getSeed, grammarGuidesForSeed } from "../../data/learnPali";
 import { PLACES, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
-import type { LearnPaliGrammarGuide, LearnPaliSeed } from "../../data/learnPali/types";
+import type {
+	GuideOpening,
+	LearnPaliGrammarGuide,
+	LearnPaliPart,
+	LearnPaliSeed,
+} from "../../data/learnPali/types";
 import { GROUNDWORK } from "../../data/learnPali/groundwork";
+import { OPENINGS } from "../../data/learnPali/openings";
 import { QUESTS } from "../../data/learnPali/quests";
 import rules from "../../data/learnPali/unlocks.json";
 import { localDayKey } from "../learningActivity";
@@ -60,11 +66,48 @@ export function isGuideResting(progress: LearnPaliProgress, id: string, now: num
 	return localDayKey(new Date(guide.missedAt)) === localDayKey(new Date(now));
 }
 
-/** The guide that opens a lesson: the first one its passage uses that is not finished. */
-export function guideFor(progress: LearnPaliProgress, seedId: string): LearnPaliGrammarGuide | undefined {
-	const guides = GROUNDWORK[seedId]?.guides ?? grammarGuidesForSeed(seedId).map(({ id }) => id);
-	const next = guides.find((id) => !isGuideDone(progress, id));
-	return next ? getGrammarGuide(next) : undefined;
+export type LessonGrammar = {
+	guide: LearnPaliGrammarGuide;
+	/** The passage's own way into the guide. */
+	opening: GuideOpening;
+	/** Nobody has seen the guide yet, so all of it is shown. */
+	isNew: boolean;
+};
+
+/**
+ * The grammar that opens a lesson: a guide the learner has never seen, or else the one
+ * they saw longest ago. A part with a guide of its own opens with that.
+ */
+export function lessonGrammar(
+	progress: LearnPaliProgress,
+	seedId: string,
+	part?: LearnPaliPart,
+): LessonGrammar | undefined {
+	const listed = GROUNDWORK[seedId]?.guides ?? grammarGuidesForSeed(seedId).map(({ id }) => id);
+	const seen = (id: string) => progress.grammarGuides[id]?.lastViewedAt ?? 0;
+	const [first] = (part?.guide ? [part.guide] : [...listed])
+		.sort((a, b) => seen(a) - seen(b))
+		.flatMap((id) => {
+			const guide = getGrammarGuide(id);
+			const opening = OPENINGS[seedId]?.find((entry) => entry.guide === id);
+			return guide && opening ? [{ guide, opening, isNew: !progress.grammarGuides[id]?.viewed }] : [];
+		});
+	return first;
+}
+
+/** A line cut where its lit words begin and end. Only whole words are lit. */
+export function litWords({
+	line,
+	focus,
+}: Pick<GuideOpening, "line" | "focus">): { text: string; lit: boolean }[] {
+	const words = [...focus]
+		.sort((a, b) => b.length - a.length)
+		.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+	const pattern = new RegExp(`(?<![\\p{L}\\p{M}])(${words.join("|")})(?![\\p{L}\\p{M}])`, "gu");
+	return line
+		.split(pattern)
+		.map((text, i) => ({ text, lit: i % 2 === 1 }))
+		.filter(({ text }) => text);
 }
 
 function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
@@ -181,7 +224,13 @@ export function groveItems(progress: LearnPaliProgress, place: LearnPaliPlace, n
 }
 
 /** What comes before a passage: others to learn or to recall, and guides to finish. */
-export type Waits = { learn: string[]; recall: string[]; read: string[] };
+export type Waits = {
+	learn: string[];
+	recall: string[];
+	read: string[];
+	/** What else its rule asks for, in the rule's own words. */
+	how?: string;
+};
 
 /** What a passage still waits for, or null when it can be begun. One that was begun stays open. */
 export function passageWaits(progress: LearnPaliProgress, seedId: string, now: number): Waits | null {
@@ -203,8 +252,31 @@ export function passageWaits(progress: LearnPaliProgress, seedId: string, now: n
 		waits.recall = needs.flatMap(({ need, met }) =>
 			!met && isCount(need) && Array.isArray(need.of) ? need.of.filter((id) => !seeds[id]?.recalls) : [],
 		);
+		if (!open && !waits.recall.length) waits.how = rule.how;
 	}
 	return open && !waits.learn.length && !waits.read.length ? null : waits;
+}
+
+/** A discourse that the Buddha's image makes room for, once it can be learned and until it is planted. */
+export function buddhaTeaches(
+	progress: LearnPaliProgress,
+	place: LearnPaliPlace,
+	now: number,
+): string | undefined {
+	const taught = UNLOCKS.items
+		.filter(
+			({ status, needs }) =>
+				status !== "idea" && needs.some((need) => "item" in need && need.item === "buddha"),
+		)
+		.flatMap(({ passages = [] }) => passages);
+	return taught.find(
+		(id) =>
+			place.seedIds.includes(id) &&
+			getSeed(id) &&
+			!progress.seeds[id] &&
+			!progress.grove.trees[id] &&
+			!passageWaits(progress, id, now),
+	);
 }
 
 /** Whether this part of a place's story has opened. It opens with what is learned there. */

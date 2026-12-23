@@ -964,7 +964,7 @@ export class GroveField {
 				menu === "recall"
 					? recallPanel(view.menus, events)
 					: menu === "plant"
-						? plantPanel(view.menus, events)
+						? plantPanel(view.menus, item ?? null, events)
 						: menu === "writings"
 							? writingsPanel(view.menus, events)
 							: addPanel(view.menus, item ?? null, events),
@@ -1075,6 +1075,10 @@ export class GroveField {
 			x = thing.x;
 			y = thing.y - 118;
 		} else if (thing && id === "buddha") {
+			const { action } = (this.view as FieldView).about(id);
+			const teaches = action
+				? [button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id))]
+				: [];
 			const picture = make("img", "lp-field-relief");
 			picture.src = RELIEF_SRC;
 			picture.alt = "Stone relief of the Buddha seated cross-legged, hands raised in the teaching gesture";
@@ -1092,7 +1096,7 @@ export class GroveField {
 						"The Buddha’s hands turn the wheel of Dhamma, as he taught the four noble truths to the group of five.",
 					),
 					make("p", "lp-field-credit", "Carved in Bihar, 11th century. The Met, public domain."),
-					make("div", "lp-field-row", story(place.events.findIndex((event) => event.relief))),
+					make("div", "lp-field-row", ...teaches, story(place.events.findIndex((event) => event.relief))),
 				),
 			);
 			x = thing.x;

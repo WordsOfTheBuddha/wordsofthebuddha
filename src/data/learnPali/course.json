@@ -644,19 +644,20 @@
    "place": "deer-park",
    "taughtAt": "Deer Park",
    "commentaryPlace": false,
-   "line": "Mayhaṁ kho, bhikkhave, yoniso manasikārā yoniso sammappadhānā anuttarā vimutti anuppattā, anuttarā vimutti sacchikatā",
-   "words": 13,
+   "line": "mayhaṁ kho, bhikkhave, yoniso manasikārā … tumhepi, bhikkhave … baddhosi mārapāsena … muttāhaṁ mārapāsena …",
+   "words": 48,
    "kind": "mind",
    "depth": 3,
    "core": false,
-   "buildsOn": [
-    "turning-away"
-   ],
+   "buildsOn": [],
    "guides": [
-    "from-because",
-    "done-to"
+    "from-because"
    ],
-   "wordsFrom": []
+   "wordsFrom": [],
+   "opensWith": [
+    "buddha",
+    "wheel"
+   ]
   },
   {
    "id": "what-not-to-go-by",

@@ -3,7 +3,7 @@
  * guides come from course.json. The place, and the passages to recall first,
  * come from the unlock rules.
  */
-import { isAny, isCount, type UnlockItem, type UnlockRules, type UnlockState } from "../unlocks";
+import { isAny, isCount, isItem, type UnlockItem, type UnlockRules, type UnlockState } from "../unlocks";
 import type { Passage } from "./describe";
 
 export type Guide = { id: string; title: string; onSite: boolean };
@@ -27,6 +27,13 @@ export function buildsOn(rules: UnlockRules, id: string): string[] {
 	];
 }
 
+/** The things to have before this one, such as the Dhamma wheel. Groves are not among them. */
+export function thingsBefore(rules: UnlockRules, id: string): string[] {
+	const groves = new Set(rules.items.filter(({ opens }) => opens).map((item) => item.id));
+	const needs = openersOf(rules, id).flatMap((item) => item.needs.flatMap((need) => (isAny(need) ? need.any : [need])));
+	return [...new Set(needs.flatMap((need) => (isItem(need) && !groves.has(need.item) ? need.item : [])))];
+}
+
 /** Every passage that comes before this one, directly. */
 export const passagesBefore = (rules: UnlockRules, passage: Passage): string[] => [
 	...new Set([...passage.wordsFrom, ...buildsOn(rules, passage.id)]),
@@ -40,8 +47,8 @@ export const unreadOf = (passage: Passage, read: ReadonlySet<string>) => passage
 
 /**
  * The order in which a learner could learn one grove, core passages first, when
- * they know every passage of the groves in `before`. What waits for a later
- * grove is left out.
+ * they know every passage of the groves in `before`. What waits for something in
+ * the grove comes last, and what waits for a later grove is left out.
  */
 export function learnOrder(
 	rules: UnlockRules,
@@ -52,19 +59,18 @@ export function learnOrder(
 	const known = passages.filter(({ place }) => before.has(place));
 	const learned = new Set(known.map(({ id }) => id));
 	const read = new Set(known.flatMap(({ guides }) => guides));
-	const left = passages.filter(({ place }) => place === here).sort((a, b) => Number(b.core) - Number(a.core));
+	const turn = ({ core, id }: Passage) => (core ? 0 : thingsBefore(rules, id).length ? 2 : 1);
+	const left = passages.filter(({ place }) => place === here).sort((a, b) => turn(a) - turn(b));
 	const order: string[] = [];
 	for (;;) {
-		const next = left.findIndex(
-			(passage) =>
-				passagesBefore(rules, passage).every((id) => learned.has(id)) &&
-				unreadOf(passage, read).length <= UNREAD_AT_ONCE,
-		);
-		if (next < 0) return order;
-		const [passage] = left.splice(next, 1);
-		order.push(passage.id);
-		learned.add(passage.id);
-		for (const id of passage.guides) read.add(id);
+		const ready = left.filter((passage) => passagesBefore(rules, passage).every((id) => learned.has(id)));
+		// With too many guides unread everywhere, they read some on their own first.
+		const next = ready.find((passage) => unreadOf(passage, read).length <= UNREAD_AT_ONCE) ?? ready[0];
+		if (!next) return order;
+		left.splice(left.indexOf(next), 1);
+		order.push(next.id);
+		learned.add(next.id);
+		for (const id of next.guides) read.add(id);
 	}
 }
 
@@ -75,6 +81,8 @@ export type PassageState = {
 	closed: boolean;
 	learn: string[];
 	recall: string[];
+	/** The items to have first. */
+	things: string[];
 	/** Guides to read first, when more than one is left. */
 	guides: string[];
 };
@@ -99,6 +107,7 @@ export function passageStates(
 			const recall = waiting.length ? buildsOn(rules, passage.id).filter((id) => !recalled.has(id)) : [];
 			const guides = unread.length > UNREAD_AT_ONCE ? unread : [];
 			const closed = !open.has(passage.place);
+			const things = waiting.length ? thingsBefore(rules, passage.id).filter((id) => states.get(id)?.state !== "open") : [];
 			const elsewhere = [...learn, ...recall].some((id) => !open.has(placeOf.get(id) ?? ""));
 			const state = learned.has(passage.id)
 				? "learned"
@@ -107,7 +116,7 @@ export function passageStates(
 					: learn.length || waiting.length || guides.length
 						? "near"
 						: "open";
-			return [passage.id, { state, closed, learn, recall, guides }];
+			return [passage.id, { state, closed, learn, recall, things, guides }];
 		}),
 	);
 }

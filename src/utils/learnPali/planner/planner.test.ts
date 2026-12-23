@@ -78,6 +78,15 @@ test("a passage opens once its words, first passages and guides are known", () =
 	assert.ok(passagesAfter(rules, passages, "dukkha-in-brief").includes("craving-arising"));
 });
 
+test("a passage can wait for something in the grove", () => {
+	const early = attempt({ learned: 6, recalled: 6, guides: 15 }).passages.get("maras-snare");
+	assert.equal(early?.state, "near");
+	assert.deepEqual(early?.things, ["buddha", "wheel"]);
+	const later = attempt({ days: 9, learned: 6, recalled: 6, times: 2, guides: 15, quest: true });
+	assert.equal(later.passages.get("maras-snare")?.state, "open");
+	assert.equal(later.order.at(-1), "maras-snare");
+});
+
 test("every core passage can be learned in its own grove", () => {
 	const before = (id: string) => grovesBefore(rules, id);
 	assert.deepEqual(findStuckPassages(rules, passages, before), []);

@@ -22,7 +22,7 @@ import {
 } from "../unlocks";
 import { ACTIONS, countsPassages, countsPlaces, describeNeed, type Names, type Passage } from "./describe";
 import { MOMENTS, grovesBefore, tryLearner, type Learner, type Tried } from "./learner";
-import { buildsOn, findStuckPassages, openersOf, passagesAfter, passagesBefore, type Guide, type PassageState } from "./passages";
+import { buildsOn, findStuckPassages, openersOf, passagesAfter, passagesBefore, thingsBefore, type Guide, type PassageState } from "./passages";
 
 const API = "/api/admin/unlocks";
 const STATUS_NAMES: Record<Status, string> = { live: "In the grove", next: "To build", idea: "Later idea" };
@@ -248,11 +248,13 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 		return gridHtml(visiblePassages().map((passage) => ({ id: passage.id, lane: passage.place, html: card(passage) })), rules.places, "Needs no other passage");
 	}
 	const titles = (ids: string[]) => ids.map((id) => `“${passageName(id)}”`).join(", ");
+	const have = (ids: string[]) => ids.map((id) => `After “${find(id)?.title ?? id}”`);
 	const waitsFor = (passage: Passage): string[] => {
 		const recall = buildsOn(rules, passage.id);
 		return [
 			passage.wordsFrom.length ? `Learn ${titles(passage.wordsFrom)}` : "",
 			recall.length ? `Recall ${titles(recall)}` : "",
+			...have(thingsBefore(rules, passage.id)),
 			passage.guides.length > 1 ? `Read ${passage.guides.length - 1} of ${passage.guides.length} guides` : "",
 		].filter(Boolean);
 	};
@@ -262,6 +264,7 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 			now.closed ? `${placeName(passage.place)} opens first` : "",
 			now.learn.length ? `Learn ${titles(now.learn)}` : "",
 			now.recall.length ? `Recall ${titles(now.recall)}` : "",
+			...have(now.things),
 			now.guides.length ? `Read ${plural(now.guides.length - 1, "guide")} first` : "",
 		].filter(Boolean);
 	};
@@ -432,8 +435,9 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 				place ? `Its grove, <button type="button" class="up-link" data-do="go" data-id="${esc(place.id)}">${esc(placeName(passage.place))}</button>` : "",
 				...passage.wordsFrom.map((id) => `Learn ${link(id)}`),
 				...recall.map((id) => `Recall ${link(id)} once`),
+				...thingsBefore(rules, passage.id).map((id) => `Have <button type="button" class="up-link" data-do="go" data-id="${esc(id)}">${esc(find(id)?.title ?? id)}</button>`),
 			].filter(Boolean), "Nothing.")}
-			${rule.map(({ id }) => `<button type="button" class="up-link" data-do="go" data-id="${esc(id)}">Change what is recalled first</button>`).join("")}
+			${rule.map(({ id }) => `<button type="button" class="up-link" data-do="go" data-id="${esc(id)}">Change what comes first</button>`).join("")}
 			<h3>Grammar guides it rests on</h3>
 			${list(passage.guides.map((id) => `${esc(guideById.get(id)?.title ?? id)}${guideById.get(id)?.onSite ? "" : ` <span class="up-quiet">not written yet</span>`}`), "None.")}
 			<p class="up-quiet">One of them may still be unread. It then opens the lesson.</p>

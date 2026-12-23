@@ -1491,6 +1491,32 @@ html.lp-focus-mode .learn-pali {
 	white-space: pre-wrap;
 }
 
+.lp-lit {
+	padding: 0 0.16rem;
+	border-radius: 4px;
+	background: var(--lp-accent-soft);
+	color: var(--lp-accent);
+	font-weight: 700;
+}
+
+.lp-opening-text {
+	margin: 0;
+	max-width: 68ch;
+	font-size: calc(1rem * var(--lp-font-scale, 1));
+	line-height: 1.6;
+	color: var(--lp-ink);
+}
+
+.lp-source-row button.lp-link {
+	padding: 0;
+	border-width: 0 0 1px;
+	background: none;
+	font: inherit;
+	font-weight: 600;
+	text-align: start;
+	cursor: pointer;
+}
+
 .lp-context {
 	margin: 0;
 	font-size: calc(0.9rem * var(--lp-font-scale, 1));

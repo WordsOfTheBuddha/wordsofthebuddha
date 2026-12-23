@@ -27,7 +27,7 @@ export const GROUNDWORK: Record<string, Groundwork> = {
 	"putting-down-the-burden": { wordsFrom: ["dukkha-in-brief"], guides: ["agreement-plurals", "compounds"] },
 	"good-friends": { wordsFrom: ["eightfold-path"], guides: ["compounds", "indeclinables-frames"] },
 	"what-you-often-think": { guides: ["verbs-moods", "indeclinables-frames"] },
-	"maras-snare": { guides: ["from-because", "done-to"] },
+	"maras-snare": { guides: ["from-because"] },
 	"craving-and-sorrow": { wordsFrom: ["craving-arising"], guides: ["case-endings", "verbs-moods"] },
 	"foremost-path": { wordsFrom: ["cessation-truth", "eightfold-path"], guides: ["gender-nominative", "case-endings"] },
 	"safe-refuge": { wordsFrom: ["craving-arising", "cessation-truth", "eightfold-path"], guides: ["case-endings", "verbs-moods"] },

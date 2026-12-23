@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GRAMMAR_GUIDES, getSeed } from "../../data/learnPali";
+import { GRAMMAR_GUIDES, SEEDS, getGrammarGuide, getSeed, grammarGuidesForSeed } from "../../data/learnPali";
 import course from "../../data/learnPali/course.json";
 import { GROUNDWORK } from "../../data/learnPali/groundwork";
+import { OPENINGS } from "../../data/learnPali/openings";
 import { COMING_PLACES, PLACES } from "../../data/learnPali/places";
 import { onMap } from "./groveMap";
 import { placeThing, plant } from "./groveRules";
@@ -11,9 +12,11 @@ import {
 	CORE_SEEDS,
 	UNLOCKS,
 	groveItems,
-	guideFor,
+	buddhaTeaches,
 	isGuideResting,
 	isTold,
+	lessonGrammar,
+	litWords,
 	passageWaits,
 	questState,
 	unlocked,
@@ -26,6 +29,7 @@ import {
 	mergeLearnPaliProgress,
 	sanitizeLearnPaliProgress,
 	recordGrammarGuideMiss,
+	recordGrammarGuideViewed,
 	type LearnPaliProgress,
 	type SeedProgress,
 } from "./progress";
@@ -252,22 +256,6 @@ test("the story opens bit by bit, and all of it in the end", () => {
 	}
 });
 
-test("a lesson opens with one guide, the first that is not finished", () => {
-	assert.equal(guideFor(base, "aggregates-not-self")?.id, "gender-nominative");
-	const one = reading(base, "gender-nominative");
-	assert.equal(guideFor(one, "aggregates-not-self")?.id, "verbs-moods");
-	assert.equal(guideFor(one, "dukkha-in-brief"), undefined);
-	const read = {
-		...one,
-		grammarGuides: { "gender-nominative": { ...one.grammarGuides["gender-nominative"], finishedAt: null } },
-	};
-	assert.equal(
-		guideFor(read, "dukkha-in-brief")?.id,
-		"gender-nominative",
-		"reading alone does not finish it",
-	);
-});
-
 test("a missed guide rests until the next day, unless it is already finished", () => {
 	const missed = recordGrammarGuideMiss(base, "verbs-moods", NOW);
 	assert.equal(isGuideResting(missed, "verbs-moods", NOW + 1), true);
@@ -292,4 +280,61 @@ test("every place is on the map", () => {
 		const [x, y] = onMap(at);
 		assert.ok(x > 60 && x < 940 && y > 90 && y < 520, `${x}, ${y}`);
 	}
+});
+
+test("every guide that opens a lesson has an opening, in the passage's own words", () => {
+	for (const seed of SEEDS) {
+		const own = GROUNDWORK[seed.id]?.guides ?? grammarGuidesForSeed(seed.id).map(({ id }) => id);
+		const wanted = new Set([...own, ...(seed.parts ?? []).flatMap(({ guide }) => guide ?? [])]);
+		const openings = OPENINGS[seed.id] ?? [];
+		assert.deepEqual(new Set(openings.map(({ guide }) => guide)), wanted, seed.id);
+		for (const opening of openings) {
+			const { ask, guide, line, focus } = opening;
+			assert.equal(ask.id, `${seed.id}:opening:${guide}`);
+			assert.notEqual(ask.kind, "own");
+			const text = [seed.pali, ...(seed.parts ?? []).map((part) => part.pali)].join(" ").replace(/\s+/g, " ");
+			for (const piece of line.split(" … "))
+				assert.ok(text.includes(piece.replace(/\s+/g, " ")), `${ask.id}: ${piece}`);
+			const rules = getGrammarGuide(guide)?.rules.map(({ id }) => id) ?? [];
+			for (const id of ask.grammarRuleIds) assert.ok(rules.includes(id), `${ask.id}: ${id}`);
+			const cut = litWords(opening);
+			assert.equal(cut.map((part) => part.text).join(""), line);
+			for (const word of focus)
+				assert.ok(
+					cut.some((part) => part.lit && part.text === word),
+					`${ask.id}: ${word}`,
+				);
+		}
+	}
+});
+
+test("a lesson opens with a guide nobody has seen, or the one seen longest ago", () => {
+	const seen = (times: Record<string, number>): LearnPaliProgress =>
+		Object.entries(times).reduce(
+			(progress, [id, now]) => recordGrammarGuideViewed(progress, id, { now }),
+			emptyLearnPaliProgress(),
+		);
+	const first = lessonGrammar(seen({ "gender-nominative": 5 }), "eightfold-path");
+	assert.deepEqual([first?.guide.id, first?.isNew], ["agreement-plurals", true]);
+	const later = lessonGrammar(seen({ "gender-nominative": 5, "agreement-plurals": 9 }), "eightfold-path");
+	assert.deepEqual([later?.guide.id, later?.isNew], ["gender-nominative", false]);
+	const snare = getSeed("maras-snare");
+	const guides = snare?.parts?.map(
+		(part) => lessonGrammar(seen({ "from-because": 5 }), "maras-snare", part)?.guide.id,
+	);
+	assert.deepEqual(guides, ["from-because", "from-because", "done-to"]);
+});
+
+test("the Buddha's image teaches Māra's snare once the wheel stands", () => {
+	const at = { x: 500, y: 500, at: 1 };
+	const having = (...things: string[]): LearnPaliProgress => ({
+		...emptyLearnPaliProgress(),
+		grove: { ...emptyGrove(), things: { [place.id]: Object.fromEntries(things.map((id) => [id, at])) } },
+	});
+	assert.equal(buddhaTeaches(having("buddha"), place, NOW), undefined);
+	assert.match(passageWaits(having("buddha"), "maras-snare", NOW)?.how ?? "", /wheel/);
+	assert.equal(buddhaTeaches(having("buddha", "wheel"), place, NOW), "maras-snare");
+	const planted = having("buddha", "wheel");
+	planted.grove.trees["maras-snare"] = { ...at, kind: "mango" };
+	assert.equal(buddhaTeaches(planted, place, NOW), undefined);
 });

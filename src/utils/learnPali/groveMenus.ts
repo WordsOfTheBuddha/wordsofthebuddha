@@ -229,7 +229,8 @@ const PASSAGE_GROUPS: Record<PassageChoice["group"], string> = {
 };
 
 /** First the passage, then the kind of tree. The spot is chosen on the ground. */
-export function plantPanel(menus: GroveMenus, events: MenuEvents): HTMLElement {
+/** With a passage given, it goes straight to the choice of a tree. */
+export function plantPanel(menus: GroveMenus, chosen: string | null, events: MenuEvents): HTMLElement {
 	const root = make("div", "lp-menu-holder");
 	const passages = () => {
 		const { node, body } = panel("Plant a seed", "Choose a passage. Its tree grows as you learn it.", events);
@@ -287,7 +288,11 @@ export function plantPanel(menus: GroveMenus, events: MenuEvents): HTMLElement {
 		root.replaceChildren(node);
 		root.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
 	};
-	passages();
+	const passage = menus.passages.find(
+		({ id, group }) => id === chosen && (group === "new" || group === "waiting"),
+	);
+	if (passage) kinds(passage);
+	else passages();
 	return root;
 }
 

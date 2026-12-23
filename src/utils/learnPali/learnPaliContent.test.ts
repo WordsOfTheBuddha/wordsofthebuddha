@@ -437,7 +437,8 @@ test("seeds and items map to valid grammar rules from their guides", () => {
 test("parts are the passage itself, and their lines are verbatim", () => {
 	for (const seed of SEEDS) {
 		if (!seed.parts) continue;
-		assert.equal(seed.parts.map((part) => part.pali).join(" "), seed.pali);
+		const oneLine = (text: string) => text.replace(/\s+/g, " ");
+		assert.equal(oneLine(seed.parts.map((part) => part.pali).join(" ")), oneLine(seed.pali));
 		assert.ok(seed.ownWords, `${seed.id} needs an own-words step`);
 		const source = sourceText(seed.suttaId);
 		const plain = (text: string) => normalizePaliText(text).replace(/[.,;—]/g, "");
