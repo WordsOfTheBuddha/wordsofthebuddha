@@ -6,7 +6,8 @@ import NavSearch from "./NavSearch.astro";
 interface Props {
 	/** `true` shows the user menu or a Sign in CTA. `"signed-in"` shows the menu only when authenticated. */
 	showAuth?: boolean | "signed-in";
-	showSearch?: boolean;
+	/** `"icon"` shows only the search icon at every width, with no field. */
+	showSearch?: boolean | "icon";
 	showBrand?: boolean;
 	/** The name of a part of the site with pages of its own. It follows the brand, or goes under it on a phone. */
 	sectionName?: string | null;
@@ -49,7 +50,8 @@ const isInReviewSection =
 					<a
 						href="/search"
 						class:list={[
-							"nav-search-link md:hidden p-2 shrink-0",
+							"nav-search-link p-2 shrink-0",
+							showSearch !== "icon" && "md:hidden",
 							showBrand
 								? "hover:text-[var(--link-hover-color)]"
 								: "nav-search-link--subtle",
@@ -59,7 +61,7 @@ const isInReviewSection =
 					>
 						<Fragment set:html={SearchIcon} />
 					</a>
-					<NavSearch />
+					{showSearch !== "icon" && <NavSearch />}
 				</>
 			)
 		}

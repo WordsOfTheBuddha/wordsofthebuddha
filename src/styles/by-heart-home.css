@@ -114,9 +114,52 @@ html.dark .bh { --bh-paper: #1f1c17; --bh-ink: #e7dcc4; --bh-card: #262018; --bh
 .bh .bh-tabs button:hover { border-color: var(--bh-btn); }
 .bh .bh-tabs [aria-selected=true] { border-color: var(--bh-btn); border-style: solid; background: var(--bh-soft); }
 .bh .bh-panels { display: grid; margin-top: 0.7rem; }
-.bh .bh-panels>div { grid-area: 1/1; display: grid; place-items: center; padding: 1rem clamp(0.8rem, 3vw, 2rem); border-radius: 16px; background: var(--bh-soft); font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.4; transition: opacity 0.2s; }
-.bh .bh-panels [inert] { opacity: 0; }
-.bh .bh-panels p { max-width: 46rem; text-wrap: balance; }
+.bh .bh-panels>div { grid-area: 1/1; display: grid; align-items: center; gap: 1rem clamp(1.2rem, 3vw, 2.4rem); padding: clamp(1rem, 3vw, 2rem); border-radius: 16px; background: var(--bh-soft); }
+.bh .bh-panels>div:has(.bh-demo) { grid-template-columns: 5fr 7fr; text-align: left; }
+.bh .bh-panels>[inert] { display: none; }
+.bh .bh-how { font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.4; }
+.bh .bh-how p { max-width: 46rem; margin: auto; text-wrap: balance; }
+.bh .bh-flow .bh-turns { justify-items: stretch; margin-top: 1.1rem; counter-reset: turn; font-size: 1.08rem; }
+.bh .bh-flow .bh-turns li { display: grid; grid-template-columns: 1.9rem 1fr; justify-items: start; align-items: baseline; gap: 0.6rem; padding: 0.3rem 0; color: var(--bh-muted); transition: color 0.3s; counter-increment: turn; }
+.bh .bh-turns li::before { content: counter(turn); display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--bh-muted); border-radius: 50%; font-size: 0.95rem; font-weight: 700; line-height: 1; transition: background 0.3s; }
+.bh .bh-flow .bh-turns .is-now { color: var(--bh-ink); }
+.bh .bh-turns .is-now::before { border-color: var(--bh-btn); background: var(--bh-btn); color: var(--bh-on); }
+
+/* a question as the course shows it, in the course's own colours */
+.bh .bh-demo { --card: #fffdf7; --paper: #fbf6ea; --ink: #2c2c2c; --soft: #6f6a5f; --edge: rgba(60, 45, 25, 0.14); --leaf: #2f6b46; --on: #fff; --rust: #a34a2a; display: grid; gap: 0.7em; min-width: 0; padding: 1.2em 1.3em 1.3em; border: 1px solid var(--edge); border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: 0 10px 30px rgba(70, 55, 30, 0.1); font-size: 1rem; line-height: 1.45; }
+html.dark .bh .bh-demo { --card: #2f281d; --paper: #252017; --ink: #eee4cf; --soft: #b5aa94; --edge: rgba(231, 220, 196, 0.18); --leaf: #7fbf93; --on: #102016; --rust: #e08b6b; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3); }
+.bh .bh-demo .bh-kick { color: var(--leaf); font-size: 0.75em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.bh .bh-demo .bh-from { color: var(--soft); font-size: 0.9em; }
+.bh .bh-demo .bh-ask { font-size: 1.15em; font-weight: 600; line-height: 1.35; }
+.bh .bh-demo .bh-pali { padding: 0.75em 0.9em; border-left: 3px solid var(--leaf); border-radius: 0 14px 14px 0; background: var(--paper); font-size: 1.2em; }
+.bh .bh-demo .bh-field { padding: 0.7em 0.9em; border: 1.5px solid var(--leaf); border-radius: 14px; background: var(--paper); }
+.bh .bh-demo .bh-reply { display: grid; gap: 0.45em; padding: 0.8em 1em; border: 1px solid var(--edge); border-left: 4px solid var(--leaf); border-radius: 16px; background: color-mix(in srgb, var(--leaf) 8%, var(--paper)); font-size: 0.95em; }
+.bh .bh-demo .bh-point { position: relative; padding-left: 1.75em; }
+.bh .bh-demo .bh-point::before { content: ""; position: absolute; left: 0; top: 0.2em; width: 1.1em; height: 1.1em; border: 1.5px solid var(--soft); border-radius: 4px; }
+.bh .bh-demo .bh-point.is-said::before { border-color: var(--leaf); background: var(--leaf); }
+.bh .bh-demo .bh-point.is-said::after { content: ""; position: absolute; left: 0.4em; top: 0.33em; width: 0.32em; height: 0.62em; border: solid var(--on); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.bh .bh-demo .bh-choice { padding: 0.55em 0.85em; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); line-height: 1.35; }
+.bh .bh-demo .bh-choice.is-picked { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 14%, var(--paper)); }
+.bh .bh-voice { display: grid; gap: 0.7em; min-width: 0; padding: 0.85em 1em; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
+.bh .bh-sound { grid-area: 1/1; display: flex; align-items: center; gap: 0.8em; min-width: 0; }
+.bh .bh-sound b { display: grid; flex: none; place-items: center; width: 2.7em; height: 2.7em; border-radius: 50%; background: var(--leaf); color: var(--on); transition: background 0.3s; }
+.bh .bh-sound svg { width: 1.4em; height: 1.4em; fill: currentColor; }
+.bh .bh-sound div { display: flex; flex: 1; align-items: center; gap: 0.7%; min-width: 0; height: 2.4em; }
+.bh .bh-sound i { flex: 1; height: calc(8% + 92% * var(--loud)); border-radius: 2px; background: color-mix(in srgb, var(--leaf) 45%, var(--edge)); }
+.bh .bh-sound span { color: var(--soft); font-size: 0.88em; font-variant-numeric: tabular-nums; }
+.bh .bh-turn { grid-area: 2/1; display: grid; align-content: start; gap: 0.7em; opacity: 0; visibility: hidden; transition: opacity 0.35s; }
+.bh [data-turn="0"] .bh-turn:nth-of-type(2), .bh [data-turn="1"] .bh-turn:nth-of-type(3), .bh [data-turn="2"] .bh-turn:nth-of-type(4) { opacity: 1; visibility: visible; }
+.bh .bh-demo .bh-said { font-size: 1.12em; }
+.bh .bh-picks { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.bh .bh-picks b { padding: 0.45em 0.95em; border: 1px solid var(--edge); border-radius: 99px; font-size: 0.92em; font-weight: 600; }
+.bh .bh-picks .bh-hint { border-style: dashed; }
+.bh .bh-picks b:first-child:not(.bh-hint) { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 14%, var(--paper)); }
+.bh [data-turn="0"] .bh-play, .bh [data-bh-recite]:not([data-turn="0"]) .bh-stop { display: none; }
+.bh [data-turn="0"] .bh-sound b { background: var(--rust); box-shadow: 0 0 0 5px color-mix(in srgb, var(--rust) 16%, transparent); }
+.bh [data-turn="0"] .bh-sound i { background: var(--rust); animation: bh-speak 3.4s calc(var(--n) * 0.075s) backwards; }
+.bh [data-turn="1"] .bh-sound i { animation: bh-hear 0.1s calc(var(--n) * 0.1s) forwards; }
+@keyframes bh-speak { from { height: 8%; } 6% { height: calc(8% + 92% * var(--loud)); } }
+@keyframes bh-hear { to { background: var(--leaf); } }
 .bh .bh-join { display: block; width: 100%; height: clamp(84px, 13vw, 120px); overflow: visible; }
 .bh .bh-join path, .bh .bh-drop path { fill: none; stroke: var(--bh-blue); stroke-width: 2.5; stroke-dasharray: 7 7; vector-effect: non-scaling-stroke; animation: bh-flow 1.1s linear infinite; }
 .bh .bh-join path { opacity: 0.6; }
@@ -179,7 +222,11 @@ html.dark .bh .bh-flow .bh-clear { color: #1f1c17; }
 	.bh .bh-slide::before { background: linear-gradient(rgba(12, 32, 28, 0) 30%, rgba(12, 32, 28, 0.8) 56%, rgb(12, 32, 28) 88%); }
 	.bh .bh-slide>div { padding: 1.2rem; }
 	.bh .bh-slide blockquote { font-size: 1.5rem; }
-	.bh .bh-panels>div { padding: 0.9rem; }
+	.bh .bh-panels>div { padding: 1rem 0.8rem 0.8rem; }
+	.bh .bh-panels>div:has(.bh-demo) { grid-template-columns: minmax(0, 1fr); }
+	.bh .bh-how { padding: 0 0.3rem; }
+	.bh .bh-flow .bh-turns { margin-top: 0.7rem; font-size: 1.02rem; }
+	.bh .bh-demo { padding: 1em; }
 	.bh .bh-flow li>span { min-width: 15.5rem; font-size: 1.08rem; }
 	.bh .bh-drop { height: 24px; }
 	.bh .bh-free strong { width: 10.5rem; height: 10.5rem; font-size: 1.55rem; }

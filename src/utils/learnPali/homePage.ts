@@ -70,8 +70,8 @@ for (const film of document.querySelectorAll<HTMLElement>("[data-bh-film]")) {
 	video.addEventListener("seeked", show);
 	video.addEventListener("timeupdate", run);
 	const shape = innerWidth < 700 ? "tall" : "wide";
-	video.poster = `/images/learn-pali/home/film-${shape}.webp?v=7`;
-	const load = () => { if (!video.src) video.src = `/images/learn-pali/home/film-${shape}.mp4?v=7`; };
+	video.poster = `/images/learn-pali/home/film-${shape}.webp?v=8`;
+	const load = () => { if (!video.src) video.src = `/images/learn-pali/home/film-${shape}.mp4?v=8`; };
 	const start = () => { load(); video.play().catch(label); };
 	let chosen = false;
 	play.addEventListener("click", () => { chosen = true; if (video.paused) start(); else video.pause(); });
@@ -116,6 +116,23 @@ tabs.forEach((tab, i) => {
 		tabs[next].focus();
 	});
 });
+
+/** The recitation goes round by itself while it is on screen: saying it, listening back, and the recall. */
+const recital = document.querySelector<HTMLElement>("[data-bh-recite]");
+if (recital) {
+	const turns = [...document.querySelectorAll(".bh-turns li")], LASTS = [4200, 5600, 5200];
+	const turn = (n: number) => {
+		recital.dataset.turn = String(n);
+		turns.forEach((el, i) => el.classList.toggle("is-now", i === n));
+	};
+	if (still) turn(1);
+	else {
+		let timer = 0;
+		const run = (n: number) => { turn(n); timer = window.setTimeout(run, LASTS[n], (n + 1) % LASTS.length); };
+		// Opening the tab brings it on screen too, so it starts from the beginning each time.
+		new IntersectionObserver(([entry]) => { clearTimeout(timer); if (entry.isIntersecting) run(0); }, { threshold: 0.3 }).observe(recital);
+	}
+}
 
 for (const form of document.querySelectorAll<HTMLFormElement>("[data-bh-notify]")) {
 	form.addEventListener("submit", async (event) => {
