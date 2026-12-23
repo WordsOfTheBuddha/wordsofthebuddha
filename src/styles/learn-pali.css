@@ -3945,6 +3945,30 @@ html.dark .lp-grove-lantern-glow {
 	background: var(--lp-accent-soft);
 }
 
+/* Earned and ready to place: the whole row is the button, with how it was earned */
+.lp-tile.is-yours {
+	grid-column: 1 / -1;
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+	padding: 6px 14px 6px 8px;
+	text-align: start;
+}
+
+.lp-tile.is-yours canvas {
+	flex: none;
+	width: 96px;
+}
+
+.lp-tile.is-yours small {
+	display: block;
+	margin-top: 4px;
+	font-size: 0.93em;
+	font-weight: 400;
+	line-height: 1.35;
+	color: var(--lp-muted);
+}
+
 /* Farther off: fainter, and still easy to read */
 .lp-tile.is-far {
 	border-style: dashed;
@@ -4005,6 +4029,10 @@ html.dark .lp-grove-lantern-glow {
 	padding: 13px 20px 16px;
 	border-top: 1px solid var(--lp-border);
 	line-height: 1.45;
+}
+
+.lp-menu-detail:empty {
+	display: none;
 }
 
 .lp-menu-note {

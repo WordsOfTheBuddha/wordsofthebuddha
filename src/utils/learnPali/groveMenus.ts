@@ -361,7 +361,11 @@ const ITEM_GROUPS: [string, ItemChoice["state"][]][] = [
 	["In your grove", ["here"]],
 ];
 
-/** Everything that can come to the grove. Choosing one shows what it asks for. */
+/** Tapping it is enough to go and place it. A seat comes in two kinds, so it asks first. */
+const canPlace = ({ id, state, action, noRoom }: ItemChoice) =>
+	state === "ready" && id !== "seat" && !action && !noRoom;
+
+/** Everything that can come to the grove. An earned thing goes straight to its place. Any other shows what it asks for. */
 export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuEvents): HTMLElement {
 	const { node, body } = panel("Add to your grove", menus.summary, events);
 	const detail = make("div", "lp-menu-detail");
@@ -422,16 +426,16 @@ export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuE
 				),
 				button("Place a wooden bench", "lp-btn lp-btn-small", () => events.place("seat", "wood")),
 			);
-		} else if (item.more || (item.state === "ready" && !item.action)) {
+		} else if (item.more) {
 			row.append(
-				button(item.more ? "Place another" : "Choose a spot", "lp-btn lp-btn-small lp-btn-primary", () =>
-					events.place(item.id as ThingId),
-				),
+				button("Place another", "lp-btn lp-btn-small lp-btn-primary", () => events.place(item.id as ThingId)),
 			);
 		} else if (item.action) {
 			row.append(button(item.action, "lp-btn lp-btn-small lp-btn-primary", () => events.go(item.id)));
 		}
 		if (row.childElementCount) detail.append(row);
+		// The details take room from the list, so keep the chosen one in view.
+		tiles.get(item.id)?.scrollIntoView({ block: "nearest" });
 	};
 
 	for (const [title, states] of ITEM_GROUPS) {
@@ -439,16 +443,32 @@ export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuE
 		if (!list.length) continue;
 		const grid = make("div", "lp-tiles");
 		for (const item of list) {
+			if (canPlace(item)) {
+				const earned = make(
+					"small",
+					"lp-menu-earned",
+					icon("done"),
+					make("span", "lp-sr-only", "Earned: "),
+					item.how,
+				);
+				grid.append(
+					button([picture(item.id), make("span", "", item.title, earned)], "lp-tile is-yours", () =>
+						events.place(item.id as ThingId),
+					),
+				);
+				continue;
+			}
 			const tile = button([picture(item.id), make("span", "", item.title)], "lp-tile", () => show(item));
 			tile.classList.toggle("is-far", states.includes("far"));
 			tile.title = item.how;
+			tile.setAttribute("aria-pressed", "false");
 			tiles.set(item.id, tile);
 			grid.append(tile);
 		}
 		body.append(make("h3", "", title), grid);
 	}
 	node.append(detail);
-	const first = menus.items.find(({ id }) => id === (chosen ?? tiles.keys().next().value));
-	if (first) show(first);
+	const asked = menus.items.find(({ id }) => id === chosen);
+	if (asked && !canPlace(asked)) show(asked);
 	return node;
 }
