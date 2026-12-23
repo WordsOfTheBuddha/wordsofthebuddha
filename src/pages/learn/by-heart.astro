@@ -1405,14 +1405,14 @@ import "../../styles/learn-pali.css";
 	function renderWordsPage(): string {
 		const now = Date.now();
 		const met = [...metWords(learnedPassages()).keys()];
-		if (!met.length) return "<p>The words of a passage gather here once you have learned it. From the next day, you can practise them on their own.</p>";
+		if (!met.length) return "<p>The words of a passage gather here as soon as you have learned it, ready to practise on their own.</p>";
 		const known = met.filter((id) => progress.vocabulary[id]?.stones).length;
 		const families = wordFamilies(met);
 		const others = met.filter((id) => !families.some(({ ids }) => ids.includes(id)));
 		return `
 			${wordsLeft(now)
 				? renderWordsCard(now)
-				: `<p>Nothing more to practise today.${met.some((id) => !progress.vocabulary[id]) ? " The other words come in turn, up to ten a day, from the day after you learn their passage." : ""}</p>`}
+				: "<p>You have practised all the words that were ready. Each comes back on its own day, and new ones come with your next passage.</p>"}
 			<p><b>You know ${known} of the ${met.length} words you have met.</b></p>
 			${renderWallLine()}
 			<p class="lp-word-key">${Object.entries(WORD_STATES).map(([state, label]) => `<span class="is-${state}">${capital(label)}</span>`).join("")}</p>

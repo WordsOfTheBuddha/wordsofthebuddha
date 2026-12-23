@@ -149,11 +149,11 @@ export function knockStones(
 	return { saved: out, knocked };
 }
 
-/** Asked at most once a day, from the day after its passage is learned. */
-const canAsk = (metAt: number, word: WordProgress | undefined, now: number) =>
-	dayNumber(word?.lastAt ?? metAt) < dayNumber(now);
+/** Asked at most once a day, for the first time as soon as its passage is learned. */
+const canAsk = (word: WordProgress | undefined, now: number) =>
+	!word || dayNumber(word.lastAt) < dayNumber(now);
 
-/** Words to ask today, most overdue first, then new ones. */
+/** Words to ask now, most overdue first, then new ones. */
 export function dueWords(
 	learned: LearnedPassages,
 	saved: VocabularyProgress,
@@ -163,7 +163,7 @@ export function dueWords(
 	const due: Array<{ id: string; isNew: number; at: number }> = [];
 	for (const [id, metAt] of metWords(learned)) {
 		const word = saved[id];
-		if (!canAsk(metAt, word, now)) continue;
+		if (!canAsk(word, now)) continue;
 		if (!word) due.push({ id, isNew: 1, at: metAt });
 		else if (dayNumber(word.dueAt) <= today) due.push({ id, isNew: 0, at: word.dueAt });
 	}
@@ -454,20 +454,16 @@ export function askWord(
 	return all[asked % all.length];
 }
 
-/** Today's questions. Words asked today are out, so ask for a round once and keep it while it lasts. */
+/** The next questions. Words asked today are out, so ask for a round once and keep it while it lasts. */
 export function todaysRound(
 	learned: LearnedPassages,
 	saved: VocabularyProgress,
 	now: number,
 ): WordQuestion[] {
-	const left = Math.max(0, ROUND_SIZE - askedToday(saved, now));
 	return dueWords(learned, saved, now)
-		.slice(0, left)
+		.slice(0, ROUND_SIZE)
 		.flatMap((id) => askWord(id, learned, saved, now) ?? []);
 }
-
-const askedToday = (saved: VocabularyProgress, now: number) =>
-	Object.values(saved).filter(({ lastAt }) => dayNumber(lastAt) === dayNumber(now)).length;
 
 /** The first answer to a word on a day. A second on the same day changes nothing. */
 export function answerWord(
@@ -479,7 +475,7 @@ export function answerWord(
 ): VocabularyProgress {
 	const metAt = metWords(learned).get(wordId);
 	const before = saved[wordId];
-	if (metAt === undefined || !canAsk(metAt, before, now)) return saved;
+	if (metAt === undefined || !canAsk(before, now)) return saved;
 	const memory = afterRecall(
 		before?.memory ?? newMemory(),
 		Math.max(1, dayNumber(now) - dayNumber(before?.lastAt ?? metAt)),

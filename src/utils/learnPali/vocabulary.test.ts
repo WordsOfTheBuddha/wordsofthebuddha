@@ -77,17 +77,23 @@ test("the wall has each word of the grove once, passage by passage", () => {
 	assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
 
-test("words are first asked the day after their passage, at most ten a day", () => {
+test("words can be asked as soon as their passage is learned, ten at a time and once a day", () => {
 	const learned = { "craving-arising": START };
-	assert.deepEqual(todaysRound(learned, {}, START + 1000), []);
-	const round = todaysRound(learned, {}, day(1));
+	const now = START + 1000;
+	const round = todaysRound(learned, {}, now);
 	assert.equal(round.length, ROUND_SIZE);
 	assert.ok(round.every(({ kind }) => kind === "alone"));
-	assert.deepEqual(todaysRound(learned, {}, day(1)), round, "a reload asks the same");
+	assert.deepEqual(todaysRound(learned, {}, now), round, "a reload asks the same");
 	let saved: VocabularyProgress = {};
-	for (const { wordId } of round) saved = answerWord(saved, learned, wordId, true, day(1));
-	assert.deepEqual(todaysRound(learned, saved, day(1)), []);
-	assert.ok(todaysRound(learned, saved, day(2)).length > 0);
+	const met = metWords(learned).size;
+	for (let asked = 0; asked < met; ) {
+		const next = todaysRound(learned, saved, now);
+		assert.equal(next.length, Math.min(ROUND_SIZE, met - asked));
+		for (const { wordId } of next) saved = answerWord(saved, learned, wordId, true, now);
+		asked += next.length;
+	}
+	assert.deepEqual(todaysRound(learned, saved, now), [], "none twice on a day");
+	assert.ok(todaysRound(learned, saved, day(9)).length > 0);
 });
 
 test("every question has its answer once and no wrong answer that is also right", () => {
@@ -144,7 +150,7 @@ test("a right answer sets one stone a day up to three, and a miss takes the top 
 	const learned = { "craving-arising": START };
 	let saved: VocabularyProgress = {};
 	const answer = (right: boolean, at: number) => (saved = answerWord(saved, learned, "taṇhā", right, at)).taṇhā;
-	assert.deepEqual(answerWord(saved, learned, "taṇhā", true, START + 5), {}, "not on the day it is learned");
+	assert.equal(answerWord(saved, learned, "taṇhā", true, START + 5).taṇhā.stones, 1, "as soon as it is learned");
 	assert.equal(answer(true, day(1)).stones, 1);
 	assert.equal(answer(true, day(1) + 60_000).stones, 1, "once a day");
 	assert.equal(answer(true, day(2)).stones, 2);
