@@ -2,6 +2,7 @@
 export const prerender = true;
 import Layout from "../layouts/Layout.astro";
 import CourseNotify from "../components/CourseNotify.astro";
+import { passages } from "../data/learnPali/course.json";
 import "../styles/by-heart-home.css";
 
 /** Set to true when the course opens: both email sign-ups then become buttons that lead to it. */
@@ -118,7 +119,7 @@ const outcomes = [
 			<h2>Your practice grows a grove</h2>
 			<p>Each passage you learn becomes a tree, beginning in the Deer Park, where the Buddha first taught.</p>
 			<dl class="bh-facts">
-				<div><dt>108</dt><dd>passages to know by heart</dd></div>
+				<div><dt>{passages.length}</dt><dd>passages to know by heart</dd></div>
 				<div><dt>11</dt><dd>places where the Buddha taught</dd></div>
 				<div><dt>6 months</dt><dd>or so, at 20 minutes a day</dd></div>
 			</dl>
