@@ -3,7 +3,7 @@ import type { LearnPaliPlace, PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
 import { DeerHerd, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawPrints } from "./groveElephant";
-import { drawClearing, hourOf, paintGround } from "./groveGround";
+import { ORB, drawClearing, hourOf, paintGround, paintSkyAbove } from "./groveGround";
 import { drawLotus, drawStone } from "./groveItems";
 import { readerPanel } from "./groveReader";
 import {
@@ -178,6 +178,14 @@ function drawLeaves(g: Ctx, x: number, y: number): void {
 /** Around the foot of the gate, for tapping it. */
 const GATE = { wide: 70, tall: 110 };
 
+/** Where the learner looks, and from how near. */
+type Look = { x: number; y: number; zoom: number };
+const ZOOM_STEP = 1.6;
+const CLOSEST = 1.6;
+const GLIDE_MS = 260;
+/** Room for the buttons under the land, in pixels, when all of it is in view. */
+const FOOT = 56;
+
 export class GroveField {
 	readonly el = make("div", "lp-field");
 	private readonly canvas = make("canvas", "lp-field-scene");
@@ -191,7 +199,13 @@ export class GroveField {
 	private camera = { x: 0, y: 0 };
 	private width = 0;
 	private height = 0;
-	private scale = 1;
+	/** How large the field is drawn, before the learner zooms, and how far they have zoomed. */
+	private base = 1;
+	private zoom = 1;
+	private glide: { at: number; from: Look; to: Look } | null = null;
+	private readonly fingers = new Map<number, { x: number; y: number }>();
+	/** Two fingers on the field: how far apart they began, and the spot between them. */
+	private pinch: { gap: number; zoom: number; at: [number, number] } | null = null;
 	private placing: Placing | null = null;
 	private open: { tree: string } | { thing: string } | { menu: MenuName; item?: string } | null = null;
 	private rainOn = new Map<string, number>();
@@ -206,6 +220,8 @@ export class GroveField {
 	private readonly tools = make("div", "lp-field-tools");
 	private readonly storyTool: HTMLButtonElement;
 	private readonly fullTool: HTMLButtonElement;
+	private readonly zoomIn = button(icon("in"), "", () => this.zoomBy(ZOOM_STEP));
+	private readonly zoomOut = button(icon("out"), "", () => this.zoomBy(1 / ZOOM_STEP));
 	private readonly relief = new Image();
 	private drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
 	private frame = 0;
@@ -220,7 +236,15 @@ export class GroveField {
 		this.mini.height = 118;
 		this.mini.setAttribute("aria-hidden", "true");
 		this.status.setAttribute("role", "status");
-		this.el.append(this.canvas, this.mini, this.tools, this.layer, this.status);
+		const zoom = make("div", "lp-field-zoom", this.zoomIn, this.zoomOut);
+		for (const [node, name] of [
+			[this.zoomIn, "Zoom in"],
+			[this.zoomOut, "Zoom out"],
+		] as const) {
+			node.title = name;
+			node.setAttribute("aria-label", name);
+		}
+		this.el.append(this.canvas, this.mini, zoom, this.tools, this.layer, this.status);
 		const map = button(icon("map"), "lp-field-tool", () => this.events.map());
 		map.title = "Map";
 		map.setAttribute("aria-label", "Map of the groves");
@@ -244,7 +268,7 @@ export class GroveField {
 		this.view = view;
 		this.canvas.setAttribute(
 			"aria-label",
-			`${view.place.name} grove, ${view.trees.length} trees. Arrow keys look around. The Lessons tab lists the same passages.`,
+			`${view.place.name} grove, ${view.trees.length} trees. Arrow keys look around, plus and minus zoom. The Lessons tab lists the same passages.`,
 		);
 		const told = view.told.filter(Boolean).length;
 		this.storyTool.style.setProperty(
@@ -338,16 +362,79 @@ export class GroveField {
 		return tree ? [tree.x + 60, tree.y - 60] : [x + 90, y - 40];
 	}
 
+	private get scale(): number {
+		return this.base * this.zoom;
+	}
+
+	/** The zoom at which the whole clearing and the sun are in view. */
+	private get farthest(): number {
+		const { width, height, view } = this;
+		const [cx, , rx] = view?.land ?? [0, 0, FIELD.right];
+		// A tall screen is only as wide as the clearing, or it would be nearly all sky.
+		const across = 2 * Math.max(rx + 70, ORB[0] + 60 - cx);
+		const fit = Math.max(width / (FIELD.right - FIELD.left), Math.min(width / across, height / FIELD.height));
+		return Math.min(1, fit / this.base);
+	}
+
+	/** Whether more than the field fits from top to bottom. */
+	private get tall(): boolean {
+		return this.height / this.scale > FIELD.height + 1;
+	}
+
 	private lookAt([x, y]: readonly [number, number]): void {
+		this.glide = null;
 		this.camera = { x, y };
 		this.clampCamera();
+	}
+
+	private zoomBy(by: number): void {
+		const { zoom, camera } = this;
+		const { land } = this.view as FieldView;
+		let to = Math.min(CLOSEST, Math.max(this.farthest, zoom * by));
+		// A last small step would hardly show.
+		if (to < this.farthest * 1.15) to = this.farthest;
+		// Seen whole on a tall screen, the middle is sky. Go back in to the clearing instead.
+		const look = {
+			x: to === this.farthest ? land[0] : camera.x,
+			y: by > 1 && this.tall ? land[1] : camera.y,
+			zoom: to,
+		};
+		if (this.still) this.show(look);
+		else this.glide = { at: performance.now(), from: { ...camera, zoom }, to: look };
+		this.draw();
+	}
+
+	/** Zoom so that a spot of the field stays under the pointer or the fingers. */
+	private zoomAt(zoom: number, [x, y]: [number, number], sx: number, sy: number): void {
+		this.glide = null;
+		const next = Math.min(CLOSEST, Math.max(this.farthest, zoom));
+		const scale = this.base * next;
+		this.show({ zoom: next, x: x - (sx - this.width / 2) / scale, y: y - (sy - this.height / 2) / scale });
+		this.draw();
+	}
+
+	private show({ x, y, zoom }: Look): void {
+		this.zoom = zoom;
+		this.camera = { x, y };
+		this.clampCamera();
+		this.zoomChanged();
+		if ((this.open && !("menu" in this.open)) || this.placing?.stage === "chosen") this.showLayer();
+	}
+
+	private zoomChanged(): void {
+		const land = this.view?.land;
+		this.mini.hidden = Boolean(land && this.width / this.scale > land[2] * 2 + 60);
+		this.zoomIn.disabled = this.zoom >= CLOSEST;
+		this.zoomOut.disabled = this.zoom <= this.farthest;
 	}
 
 	private clampCamera(): void {
 		const halfW = this.width / 2 / this.scale;
 		const halfH = this.height / 2 / this.scale;
 		this.camera.x = Math.min(FIELD.right - halfW, Math.max(FIELD.left + halfW, this.camera.x));
-		this.camera.y = Math.min(FIELD.height - halfH, Math.max(halfH, this.camera.y));
+		// When more than the field fits, the land stays at the foot and the sky rises above it.
+		const foot = this.tall ? FOOT / this.scale : 0;
+		this.camera.y = Math.min(FIELD.height + foot - halfH, Math.max(halfH, this.camera.y));
 	}
 
 	private toScreen(x: number, y: number): [number, number] {
@@ -378,11 +465,11 @@ export class GroveField {
 		this.canvas.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
 		// A young grove is seen from closer, so one sprout does not look lost.
 		const close = (this.view?.trees.length ?? 0) < 3 ? 1.2 : 1;
-		this.scale = Math.max(width / 1400, height / 900) * close;
+		this.base = Math.max(width / 1400, height / 900) * close;
+		this.zoom = Math.max(this.farthest, this.zoom);
 		if (first && this.view) this.lookAt(this.firstLook());
 		this.clampCamera();
-		const land = this.view?.land;
-		this.mini.hidden = Boolean(land && width / this.scale > land[2] * 2 + 60);
+		this.zoomChanged();
 		this.showLayer();
 		this.draw();
 	}
@@ -422,15 +509,36 @@ export class GroveField {
 		if (!g || !view || !this.width) return false;
 		const dark = document.documentElement.classList.contains("dark");
 		const ground = this.groundImage(dark);
+		const gliding = this.glide;
+		if (gliding) {
+			const part = Math.min(1, Math.max(0, now - gliding.at) / GLIDE_MS);
+			const mix = (a: number, b: number) => a + (b - a) * (1 - (1 - part) ** 3);
+			const { from, to } = gliding;
+			this.show({
+				x: mix(from.x, to.x),
+				y: mix(from.y, to.y),
+				zoom: part < 1 ? mix(from.zoom, to.zoom) : to.zoom,
+			});
+			if (part === 1) this.glide = null;
+		}
 		g.save();
 		g.clearRect(0, 0, this.width, this.height);
 		g.translate(this.width / 2, this.height / 2);
 		g.scale(this.scale, this.scale);
 		g.translate(-this.camera.x, -this.camera.y);
 		g.drawImage(ground, FIELD.left, 0, FIELD.right - FIELD.left, FIELD.height);
+		if (this.tall) {
+			// More of the same undergrowth, behind the buttons.
+			const more = 300;
+			const from = ((FIELD.height - more) / FIELD.height) * ground.height;
+			const { left, right, height } = FIELD;
+			g.drawImage(ground, 0, from, ground.width, ground.height - from, left, height - 1, right - left, more);
+		}
+		const above = this.height / 2 / this.scale - this.camera.y;
+		if (above > 0) paintSkyAbove(g, above, dark, Date.now());
 		this.drawStones(g, view);
 
-		let moving = false;
+		let moving = Boolean(this.glide);
 		const items: { y: number; draw: () => void }[] = [];
 		const things = view.grove.things[view.place.id] ?? {};
 		const { buddha } = things;
@@ -684,7 +792,12 @@ export class GroveField {
 		);
 		if (!state.due && !tree.ready) return;
 		const top = y - this.treeHeight(tree) - 26;
-		if (!state.due) return drawLeaves(g, x, top);
+		// The mark keeps its size on the screen when the whole grove is in view.
+		this.scaled(g, x, top + 21, Math.max(1, 0.55 / this.scale), () => this.drawMark(g, x, top, state.due));
+	}
+
+	private drawMark(g: Ctx, x: number, top: number, due: boolean): void {
+		if (!due) return drawLeaves(g, x, top);
 		dot(g, x, top, 21, "#fffdf7");
 		// A drop of water: this one is ready for review.
 		g.fillStyle = "#4f93ad";
@@ -1318,11 +1431,24 @@ export class GroveField {
 		const { canvas } = this;
 		canvas.addEventListener("pointerdown", (event) => {
 			canvas.setPointerCapture(event.pointerId);
+			this.fingers.set(event.pointerId, { x: event.offsetX, y: event.offsetY });
+			if (this.fingers.size === 2) {
+				const { gap, x, y } = this.spread();
+				this.drag = null;
+				this.pinch = { gap, zoom: this.zoom, at: this.toField(x, y) };
+			}
+			if (this.fingers.size > 1) return;
 			this.drag = { x: event.offsetX, y: event.offsetY, cx: this.camera.x, cy: this.camera.y, moved: false };
 		});
 		canvas.addEventListener("pointermove", (event) => {
-			const { drag, placing } = this;
-			if (drag) {
+			const { drag, placing, pinch } = this;
+			if (this.fingers.has(event.pointerId)) {
+				this.fingers.set(event.pointerId, { x: event.offsetX, y: event.offsetY });
+			}
+			if (pinch) {
+				const { gap, x, y } = this.spread();
+				this.zoomAt((pinch.zoom * gap) / pinch.gap, pinch.at, x, y);
+			} else if (drag) {
 				const dx = event.offsetX - drag.x;
 				const dy = event.offsetY - drag.y;
 				if (Math.hypot(dx, dy) > 7) drag.moved = true;
@@ -1336,13 +1462,40 @@ export class GroveField {
 				this.draw();
 			}
 		});
-		canvas.addEventListener("pointercancel", () => (this.drag = null));
+		canvas.addEventListener("pointercancel", (event) => {
+			this.drag = null;
+			this.lift(event);
+		});
+		canvas.addEventListener(
+			"wheel",
+			(event) => {
+				// A pinch on a trackpad arrives as a wheel with Ctrl. A plain wheel scrolls the page, if there is one.
+				if (!event.ctrlKey && !this.isFull) return;
+				event.preventDefault();
+				const turn = event.deltaY * (event.deltaMode ? 16 : 1);
+				const { offsetX: x, offsetY: y } = event;
+				this.zoomAt(this.zoom * Math.exp(-turn * (event.ctrlKey ? 0.01 : 0.002)), this.toField(x, y), x, y);
+			},
+			{ passive: false },
+		);
 		canvas.addEventListener("pointerup", (event) => {
+			this.lift(event);
 			const { drag } = this;
 			this.drag = null;
 			if (drag && !drag.moved) this.tap(...this.toField(event.offsetX, event.offsetY));
 		});
 		canvas.addEventListener("keydown", (event) => this.key(event));
+	}
+
+	private lift({ pointerId }: PointerEvent): void {
+		this.fingers.delete(pointerId);
+		if (this.fingers.size < 2) this.pinch = null;
+	}
+
+	/** How far apart two fingers are, and the middle between them. */
+	private spread(): { gap: number; x: number; y: number } {
+		const [a, b] = [...this.fingers.values()];
+		return { gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 	}
 
 	private tap(x: number, y: number): void {
@@ -1360,21 +1513,26 @@ export class GroveField {
 		} else if (this.placing) {
 			Object.assign(this.placing, { x, y, stage: "chosen" });
 		} else {
-			const hit = [...view.trees]
-				.sort((a, b) => b.y - a.y)
-				.find((tree) => {
-					const reach = tree.state.size < 2 ? 44 : 95 * depth(tree.y);
-					const top = this.treeHeight(tree) + (tree.state.due || tree.ready ? 50 : 10);
-					return Math.abs(x - tree.x) < reach && y < tree.y + 22 && y > tree.y - Math.max(70, top);
-				});
+			// Seen from far away, things are small. Then a tap near one is enough, and the nearest is meant.
+			const slack = Math.max(0, 24 / this.scale - 44);
+			const nearer = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+				slack ? Math.abs(x - a.x) - Math.abs(x - b.x) : b.y - a.y;
+			const hit = [...view.trees].sort(nearer).find((tree) => {
+				const reach = (tree.state.size < 2 ? 44 : 95 * depth(tree.y)) + slack;
+				const top = this.treeHeight(tree) + (tree.state.due || tree.ready ? 50 : 10);
+				return (
+					Math.abs(x - tree.x) < reach && y < tree.y + 22 + slack && y > tree.y - Math.max(70, top) - slack
+				);
+			});
 			const thing = Object.entries(view.grove.things[view.place.id] ?? {})
-				.sort(([, a], [, b]) => b.y - a.y)
+				.sort(([, a], [, b]) => nearer(a, b))
 				.find(([key, at]) => {
 					const { wide, tall } = THING_ART[thingOf(key) as ThingId];
-					return Math.abs(x - at.x) < wide && y < at.y + 16 && y > at.y - tall;
+					return Math.abs(x - at.x) < wide + slack && y < at.y + 16 + slack && y > at.y - tall;
 				});
 			const gate = gateAt(view.land);
-			const atGate = Math.abs(x - gate.x) < GATE.wide && y < gate.y + 16 && y > gate.y - GATE.tall - 40;
+			const atGate =
+				Math.abs(x - gate.x) < GATE.wide + slack && y < gate.y + 16 && y > gate.y - GATE.tall - 40;
 			this.open = hit ? { tree: hit.id } : thing || atGate ? { thing: thing ? thing[0] : "gate" } : null;
 		}
 		this.showLayer();
@@ -1396,6 +1554,10 @@ export class GroveField {
 			} else {
 				this.lookAt([this.camera.x + step[0] * 2, this.camera.y + step[1] * 2]);
 			}
+		} else if (/^[-+=]$/.test(event.key) && !event.ctrlKey && !event.metaKey) {
+			event.preventDefault();
+			this.zoomBy(event.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP);
+			return;
 		} else if (event.key === "Enter" && placing) {
 			event.preventDefault();
 			this.commit();

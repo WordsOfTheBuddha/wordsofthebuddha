@@ -2102,42 +2102,60 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 
 /* ---------- Passages learned in parts ---------- */
 
+.lp-preview-title {
+	margin: 0.6rem 0 0;
+	font-size: calc(1.15rem * var(--lp-font-scale, 1));
+}
+
+/* A road from one step to the next. Nothing on it can be tapped, so nothing looks like a button. */
 .lp-parts {
 	list-style: none;
 	margin: 0;
 	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 0.4rem;
-	font-size: calc(0.95rem * var(--lp-font-scale, 1));
+	font-size: calc(1rem * var(--lp-font-scale, 1));
 }
 
 .lp-parts li {
+	position: relative;
 	display: flex;
-	align-items: center;
-	gap: 0.6rem;
+	align-items: baseline;
+	gap: 0.85rem;
+	padding-bottom: 0.95rem;
 	color: var(--lp-muted);
+}
+
+.lp-parts li:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	top: 1.5rem;
+	bottom: -0.1rem;
+	left: calc(0.75rem - 1px);
+	width: 2px;
+	background: var(--lp-border);
+}
+
+.lp-parts li.is-done::before {
+	background: var(--lp-accent);
 }
 
 .lp-parts li.is-done {
 	color: var(--lp-ink);
 }
 
-.lp-part-mark {
-	display: inline-grid;
-	place-items: center;
-	width: 1.5rem;
-	height: 1.5rem;
-	flex: none;
-	border-radius: 50%;
-	border: 1px solid var(--lp-border);
-	font-size: calc(0.8rem * var(--lp-font-scale, 1));
+.lp-parts li.is-current {
+	color: var(--lp-ink);
+	font-weight: 600;
 }
 
-.lp-parts .is-done .lp-part-mark {
-	border-color: var(--lp-accent);
-	background: var(--lp-accent);
-	color: var(--lp-accent-ink);
+.lp-part-mark {
+	flex: none;
+	width: 1.5rem;
+	text-align: center;
+	font-weight: 600;
+}
+
+.lp-parts :is(.is-done, .is-current) .lp-part-mark {
+	color: var(--lp-accent);
 }
 
 .lp-before {
@@ -4173,9 +4191,57 @@ html.dark .lp-grove-lantern-glow {
 	gap: 8px;
 }
 
+/* Under the small map, or in its corner while the whole clearing is in view. */
+.lp-field-zoom {
+	position: absolute;
+	top: 103px;
+	right: 14px;
+	display: grid;
+	border-radius: 99px;
+	background: var(--lp-card);
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+	overflow: hidden;
+}
+
+.lp-field-mini[hidden] + .lp-field-zoom {
+	top: 14px;
+}
+
+.lp-field-zoom button {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 46px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lp-ink);
+	cursor: pointer;
+}
+
+.lp-field-zoom button + button {
+	border-top: 1px solid var(--lp-border);
+}
+
+.lp-field-zoom button:hover {
+	color: var(--lp-accent);
+}
+
+.lp-field-zoom button:disabled {
+	color: var(--lp-muted);
+	opacity: 0.45;
+	cursor: default;
+}
+
+.lp-field-zoom button:focus-visible {
+	outline: 2px solid var(--lp-accent);
+	outline-offset: -4px;
+	border-radius: 99px;
+}
+
 .lp-field.is-placing .lp-field-tools,
-.lp-field.is-telling :is(.lp-field-tools, .lp-field-mini),
-.lp-field.has-menu .lp-field-mini {
+.lp-field.is-telling :is(.lp-field-tools, .lp-field-mini, .lp-field-zoom),
+.lp-field.has-menu :is(.lp-field-mini, .lp-field-zoom) {
 	display: none;
 }
 
@@ -4215,7 +4281,7 @@ html.dark .lp-grove-lantern-glow {
 	color: var(--lp-accent);
 }
 
-:is(.lp-field-tool, .lp-bar-button, .lp-story-round, .lp-story-lesson) svg {
+:is(.lp-field-tool, .lp-field-zoom, .lp-bar-button, .lp-story-round, .lp-story-lesson) svg {
 	flex: none;
 	width: 24px;
 	height: 24px;

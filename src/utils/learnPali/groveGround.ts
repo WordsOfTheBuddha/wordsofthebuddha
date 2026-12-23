@@ -8,7 +8,8 @@ const TAU = Math.PI * 2;
 const WIDTH = FIELD.right - FIELD.left;
 /** Drawn larger than it is shown, so that it stays sharp. */
 const SHARP = 1.5;
-const ORB: [number, number] = [1090, 150];
+/** Where the sun and the moon stand. */
+export const ORB: [number, number] = [1090, 150];
 
 type Hour = "dawn" | "day" | "dusk" | "night";
 
@@ -92,6 +93,34 @@ export type GroundLook = {
 	dark: boolean;
 	now: number;
 };
+
+/** The sky above the painted land, for when the whole grove is seen on a tall screen. */
+export function paintSkyAbove(g: Ctx, height: number, dark: boolean, now: number): void {
+	const hour = hourOf(now);
+	g.fillStyle = SKIES[dark ? "dark" : "light"][hour].top;
+	// It laps over the land's own sky, so that no seam shows between them.
+	g.fillRect(FIELD.left, -height, WIDTH, height + 2);
+	const random = rng(31);
+	if (hour === "night") {
+		for (let i = 0; i < height / 16; i++) {
+			const star = dark ? "#f7f3df" : "#fdfbf0";
+			dot(g, FIELD.left + random() * WIDTH, -random() * height, 1.6 + random() * 2.6, star);
+		}
+		return;
+	}
+	const cloud = dark ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.42)";
+	for (let y = -170; y > 160 - height; y -= 430) {
+		const x = FIELD.left + 260 + random() * (WIDTH - 520);
+		const size = 0.8 + random() * 0.6;
+		for (const [dx, dy, rx] of [
+			[0, 0, 190],
+			[-90, 22, 130],
+			[110, 20, 150],
+		]) {
+			oval(g, x + dx * size, y + dy * size, rx * size, 26 * size, cloud);
+		}
+	}
+}
 
 /** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
 function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {

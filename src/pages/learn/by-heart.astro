@@ -203,7 +203,7 @@ import "../../styles/learn-pali.css";
 		step: string | null;
 		title: string;
 		seedIds: string[];
-		phase: "intro" | "grammar" | "grammar-check" | "passage-review" | "question" | "summary";
+		phase: "preview" | "intro" | "grammar" | "grammar-check" | "passage-review" | "question" | "summary";
 		/** The guide that opens the lesson. It is chosen once, so finishing it does not bring the next. */
 		guideId?: string | null;
 		/** A recital on a day when the lines were already shown. It earns nothing. */
@@ -532,12 +532,12 @@ import "../../styles/learn-pali.css";
 		`;
 	}
 
-	function renderPaliKeys(seed: LearnPaliSeed): string {
+	function renderPaliKeys(seed: LearnPaliSeed, open: boolean): string {
 		const examples = seed.paliKey.examples
 			.map((example) => `<li class="lp-example-chip">${esc(example)}</li>`)
 			.join("");
 		return `
-			<details class="lp-keys">
+			<details class="lp-keys" ${open ? "open" : ""}>
 				<summary>Pali keys</summary>
 				<div class="lp-keys-body">
 					<p>${esc(seed.paliKey.plain)}</p>
@@ -585,13 +585,16 @@ import "../../styles/learn-pali.css";
 			sp && sp.recalls >= EVERGREEN_RECALLS,
 		];
 		const learned = seed.parts?.filter((part) => sp?.parts?.[part.id]).length ?? 0;
+		const current = has.findIndex((there, index) => there && !done[index]);
+		let number = 0;
 		const rows = GROWS_FROM.flatMap((label, index) => {
 			if (!has[index]) return [];
+			number++;
 			const parts = index === 0 && seed.parts && !done[0] ? ` (${learned} of ${seed.parts.length} parts)` : "";
 			const count = index === 5 && !done[5] && sp?.recalls ? ` (${sp.recalls} so far)` : "";
 			return [`
-				<li class="${done[index] ? "is-done" : ""}">
-					<span class="lp-part-mark" aria-hidden="true">${done[index] ? "✓" : ""}</span>
+				<li class="${done[index] ? "is-done" : index === current ? "is-current" : ""}" ${index === current ? 'aria-current="step"' : ""}>
+					<span class="lp-part-mark" aria-hidden="true">${done[index] ? "✓" : number}</span>
 					<span>${label}${parts}${count}${done[index] ? `<span class="lp-sr-only"> (done)</span>` : ""}</span>
 				</li>`];
 		});
@@ -715,7 +718,7 @@ import "../../styles/learn-pali.css";
 			garland: open.has("garland"),
 			gateOpen: open.has("gate"),
 			questReady: questOpen(now),
-			stones: placeSeeds.filter(({ id }) => seeds[id]?.steps?.read).length,
+			stones: stonesLaid(),
 			green: Math.min(1, learned / 8),
 			deer: deerVisit(progress, open.has("deer"), water, now),
 			told: place.events.map((event) => isTold(progress, place, event)),
@@ -828,13 +831,21 @@ import "../../styles/learn-pali.css";
 		);
 		return items.flatMap((entry): ItemChoice[] => {
 			const { item, placed, progress: needs } = entry;
-			const { id, title, how, source } = item;
+			const { id, title, source } = item;
 			// The kinds of tree the learner has are chosen while planting.
 			const mine = id.startsWith("tree-") && entry.state === "open";
 			if (!hasPicture(id) || hidden.has(id) || mine) return [];
 			const here = placed > 0 || isHere(entry);
 			const more = placed > 0 && isThing(id) && nextKey(id, progress.grove.things[place.id]) !== null;
 			const forQuest = !here && needs.some(({ need, met }) => !met && isCount(need) && need.count === "quest" && !need.of);
+			// The path is laid one stone at a time, so it goes on after the first.
+			const laying = id === "path" && here && stonesLaid() < place.planned;
+			const how =
+				id !== "path" || !here
+					? item.how
+					: laying
+						? `Read a new line to lay the next stone. You have laid ${stonesLaid()} of ${place.planned}.`
+						: "Every stone is laid.";
 			return [{
 				id,
 				title,
@@ -843,7 +854,7 @@ import "../../styles/learn-pali.css";
 				more,
 				state: here ? "here" : entry.state === "open" ? "ready" : entry.state,
 				needs: needs.map((need) => needBar(need)),
-				action: here ? undefined : itemAction(entry)?.label,
+				action: laying ? stepAction("read")?.label : here ? undefined : itemAction(entry)?.label,
 			}];
 		});
 	}
@@ -864,6 +875,18 @@ import "../../styles/learn-pali.css";
 			: { label: needLabel(entry), done, of };
 	}
 
+	/** Each new line that was read is a stone in the path. */
+	const stonesLaid = () => placeSeeds.filter(({ id }) => progress.seeds[id]?.steps?.read).length;
+
+	/** The first passage of this grove that is ready for a step, if any is. */
+	function stepAction(id: string): { label: string; run: () => void } | null {
+		const seed = placeSeeds.find((entry) => {
+			const step = nextStep(entry, progress.seeds[entry.id], Date.now());
+			return step?.open && step.id === id;
+		});
+		return seed ? { label: STEP_NAMES[id], run: () => startLesson(seed.id) } : null;
+	}
+
 	/** What a learner can start now towards an item, if anything. */
 	function itemAction({ progress: needs }: GroveItem): { label: string; run: () => void } | null {
 		const missing = needs.find(({ met }) => !met);
@@ -876,11 +899,7 @@ import "../../styles/learn-pali.css";
 			return guide ? { label: `Open “${guide.title}”`, run: () => openGuide(guide.id) } : null;
 		}
 		if (count === "read" || count === "own" || count === "life") {
-			const seed = placeSeeds.find((entry) => {
-				const step = nextStep(entry, progress.seeds[entry.id], Date.now());
-				return step?.open && step.id === count;
-			});
-			return seed ? { label: STEP_NAMES[count], run: () => startLesson(seed.id) } : null;
+			return stepAction(count);
 		}
 		if (count === "quest" && questOpen(Date.now())) return { label: "Begin the quest", run: startQuest };
 		if (count === "recited" && canRecite()) return { label: slippedToday() ? "Practise them" : "Recite them now", run: startRecital };
@@ -938,6 +957,7 @@ import "../../styles/learn-pali.css";
 				if (id === "hut" && progress.grove.recited[place.id]) startRecital();
 				else if (id === "seat" && progress.grove.things[place.id]?.seat) field?.openMenu("writings");
 				else if (id === "gate") startQuest();
+				else if (id === "path") stepAction("read")?.run();
 				else {
 					const entry = groveItems(progress, place, Date.now()).find(({ item }) => item.id === id);
 					if (entry) itemAction(entry)?.run();
@@ -1498,6 +1518,30 @@ import "../../styles/learn-pali.css";
 		`;
 	}
 
+	/** What a passage is and how it grows, before anything is asked. */
+	function renderPreview(state: SessionState): string {
+		const seed = getSeed(state.seedIds[0]);
+		if (!seed) return "";
+		const sp = progress.seeds[seed.id];
+		const early = !state.queue.length && sp && canRecall(sp, Date.now());
+		const onwards = sp && state.step && STEP_NAMES[state.step] ? "Begin" : "Read the passage";
+		return `
+			<div class="lp-intro">
+				<div class="lp-session-body">
+					<div class="lp-source-row">
+						<span>${esc(`${seed.passageLabel} · ${seed.suttaTitle}`)}</span>
+					</div>
+					<h2 class="lp-preview-title">How this passage grows</h2>
+					${renderPathOf(seed, sp)}
+				</div>
+				<div class="lp-session-footer">
+					${early ? `<button type="button" class="lp-btn" data-action="start-review-one" data-seed-id="${esc(seed.id)}">Recall it early</button>` : ""}
+					<button type="button" class="lp-btn lp-btn-primary" data-action="leave-preview">${onwards} →</button>
+				</div>
+			</div>
+		`;
+	}
+
 	function renderSessionIntro(state: SessionState): string {
 		const seed = getSeed(state.seedIds[0]);
 		if (!seed) return "";
@@ -1531,8 +1575,7 @@ import "../../styles/learn-pali.css";
 					${newLine
 						? `<p class="lp-context">See how much you can read. Some words come from “${esc(seed.title)}”. Tap any word to look it up.</p>`
 						: `${!part || part === seed.parts?.[0] ? `<p class="lp-context">${esc(seed.contextNote)}</p>` : ""}
-							${seed.parts || sp ? "" : renderPaliKeys(seed)}
-							${renderPathOf(seed, sp)}`}
+							${seed.parts ? "" : renderPaliKeys(seed, !sp)}`}
 				</div>
 				<div class="lp-session-footer">${footer}</div>
 			</div>
@@ -1945,7 +1988,9 @@ import "../../styles/learn-pali.css";
 				}
 
 				${
-					state.phase === "intro"
+					state.phase === "preview"
+						? renderPreview(state)
+						: state.phase === "intro"
 						? state.mode === "quest" ? renderQuestIntro(state) : state.reading ? renderReadingIntro(state, state.reading) : renderSessionIntro(state)
 						: state.phase === "grammar" || state.phase === "grammar-check"
 							? renderSessionGrammarStep(state)
@@ -1980,7 +2025,11 @@ import "../../styles/learn-pali.css";
 		}
 	}
 
-		function startLesson(seedId: string): void {
+	/** A daily-life question needs no passage in front of it. */
+	const firstPhase = (step: string | null) => (step === "life" ? "question" : "intro");
+
+	/** A passage opens on its preview when it is new, or when it was picked from the list of lessons. */
+	function startLesson(seedId: string, picked = false): void {
 		const seed = getSeed(seedId);
 		if (!seed) return;
 		activeGuideId = null;
@@ -2003,8 +2052,7 @@ import "../../styles/learn-pali.css";
 			step: stepId,
 			title: seed.parts?.find((part) => part.id === stepId)?.title ?? seed.title,
 			seedIds: [seed.id],
-				// A daily-life question needs no passage in front of it.
-			phase: stepId === "life" ? "question" : "intro",
+			phase: picked || !progress.seeds[seed.id] ? "preview" : firstPhase(stepId),
 			queue,
 			totalInitial: queue.length,
 			completedInitial: 0,
@@ -2586,7 +2634,7 @@ import "../../styles/learn-pali.css";
 
 		if (action === "start-lesson") {
 			const seedId = target.dataset.seedId;
-			if (seedId) startLesson(seedId);
+			if (seedId) startLesson(seedId, target.classList.contains("lp-row-open"));
 			return;
 		}
 
@@ -2671,6 +2719,13 @@ import "../../styles/learn-pali.css";
 
 		if (action === "exit-session") {
 			session = null;
+			render();
+			return;
+		}
+
+		if (action === "leave-preview" && session) {
+			session.phase = firstPhase(session.step);
+			if (session.phase === "question") resetSelectionForCurrentItem();
 			render();
 			return;
 		}
