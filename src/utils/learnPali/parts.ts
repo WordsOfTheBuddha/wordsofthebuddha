@@ -123,7 +123,6 @@ export function importTryout(
 		independentCount: recalls,
 		hintedCount: 0,
 		wrongCount: 0,
-		dropsEarned: 0,
 		parts,
 		...(ownAt === null ? {} : { steps: { own: ownAt } }),
 	};

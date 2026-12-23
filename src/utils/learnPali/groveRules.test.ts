@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getSeed } from "../../data/learnPali";
 import { PLACES, placeOfSeed } from "../../data/learnPali/places";
+import { rng } from "./groveTrees";
 import { newMemory } from "./memory";
 import {
 	blockedAt,
 	importTryoutGrove,
 	deerVisit,
 	gateAt,
+	growWildflower,
 	landAt,
 	lookIn,
 	placeThing,
@@ -15,7 +17,15 @@ import {
 	streamX,
 	treeState,
 } from "./groveRules";
-import { CLEARINGS, emptyGrove, isCleared, mergeGroves, nextKey, type Hurt } from "./groveState";
+import {
+	CLEARINGS,
+	emptyGrove,
+	isCleared,
+	mergeGroves,
+	nextKey,
+	sanitizeGrove,
+	type Hurt,
+} from "./groveState";
 import {
 	DAY_MS,
 	emptyLearnPaliProgress,
@@ -49,7 +59,6 @@ const saved = (recalls: number, reviewed: number, extra: Partial<SeedProgress> =
 	independentCount: recalls,
 	hintedCount: 0,
 	wrongCount: 0,
-	dropsEarned: 0,
 	...extra,
 });
 /** A passage with every further step, learned in three parts. */
@@ -288,4 +297,29 @@ test("the try-out's tree comes over once", () => {
 	assert.equal(importTryoutGrove({ ...progress, grove }, raw), grove);
 	assert.equal(importTryoutGrove(progress, "{"), progress.grove);
 	assert.equal(importTryoutGrove(progress, null), progress.grove);
+});
+
+test("wildflowers come up on wild ground, clear of everything, and are never lost", () => {
+	const random = rng(3);
+	const small = landAt(place, 0);
+	let progress = emptyLearnPaliProgress();
+	for (let i = 0; i < 120; i++) progress = growWildflower(progress, place, small, NOW + i, random);
+	const flowers = progress.grove.wild[place.id];
+	assert.ok(flowers.length > 100);
+	const gate = gateAt(small);
+	for (const { x, y } of flowers) {
+		assert.ok(!isCleared(small, x, y), `${x}, ${y} is in the clearing`);
+		assert.equal(blockedAt(place, progress.grove, x, y), null);
+		assert.ok(x < gate.x - 40 || Math.abs(y - gate.y - 4) >= 48, "on the road");
+	}
+	const known = { seed: () => true, place: () => true };
+	const saved = sanitizeGrove(JSON.parse(JSON.stringify(progress.grove)), known);
+	assert.deepEqual(saved.wild, progress.grove.wild);
+	const [one, two] = [flowers.slice(0, 60), flowers.slice(40)].map((some) => ({
+		...emptyGrove(),
+		wild: { [place.id]: some },
+	}));
+	assert.deepEqual(mergeGroves(one, two).wild[place.id], flowers);
+	assert.deepEqual(mergeGroves(two, one).wild[place.id], flowers);
+	assert.deepEqual(sanitizeGrove({ wild: { [place.id]: [{ x: 1e9, y: 3, at: 1 }, null] } }, known).wild, {});
 });

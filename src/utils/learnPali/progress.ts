@@ -77,7 +77,6 @@ export type SeedProgress = {
 	independentCount: number;
 	hintedCount: number;
 	wrongCount: number;
-	dropsEarned: number;
 	/** For a passage learned in parts: when each part was finished. */
 	parts?: Record<string, number>;
 	/** When each further step was first done. */
@@ -113,11 +112,9 @@ const MAX_ANSWERS = 300;
 
 export type LearnPaliProgress = {
 	version: typeof PROGRESS_VERSION;
-	drops: number;
 	seeds: Record<string, SeedProgress>;
 	days: string[];
 	badges: string[];
-	hiddenBonusFound: number;
 	activeView: "path" | "themes";
 	activeThemeId: string | null;
 	reviewThemeOnly: boolean;
@@ -139,13 +136,10 @@ export type LearnPaliProgress = {
 };
 
 export type SeedSessionOutcome = {
-	dropsEarned: number;
 	/** Every question answered correctly on the first try with no hints. */
 	independent: boolean;
 	hadHint: boolean;
 	hadWrong: boolean;
-	/** Hidden rain tile triggered in this seed's questions. */
-	bonusFound: boolean;
 	itemsTotal: number;
 	itemsIndependent: number;
 };
@@ -153,11 +147,9 @@ export type SeedSessionOutcome = {
 export function emptyLearnPaliProgress(): LearnPaliProgress {
 	return {
 		version: PROGRESS_VERSION,
-		drops: 0,
 		seeds: {},
 		days: [],
 		badges: [],
-		hiddenBonusFound: 0,
 		activeView: "path",
 		activeThemeId: null,
 		reviewThemeOnly: false,
@@ -269,7 +261,6 @@ function sanitizeSeedProgress(seedId: string, raw: unknown, now: number): SeedPr
 		independentCount: safeNonNegativeInt(record.independentCount),
 		hintedCount: safeNonNegativeInt(record.hintedCount),
 		wrongCount: safeNonNegativeInt(record.wrongCount),
-		dropsEarned: safeNonNegativeInt(record.dropsEarned),
 		...(partTimes.length ? { parts: parts as Record<string, number> } : {}),
 		...(Object.keys(steps).length ? { steps } : {}),
 	};
@@ -388,14 +379,12 @@ export function computeEarnedBadges(progress: LearnPaliProgress): string[] {
 	const earned = new Set<string>();
 	if (planted.length >= 1) earned.add("first-seed");
 	if (planted.some((seed) => seed.recalls >= 1)) earned.add("first-sprout");
-	if (progress.hiddenBonusFound >= 1) earned.add("rain-catcher");
 	if (FIELD_DUKKHA.seedIds.every((id) => plantedIds.includes(id))) {
 		earned.add("field-tender");
 	}
 	if (planted.filter((seed) => seed.recalls >= 2).length >= 3) {
 		earned.add("steady-growth");
 	}
-	if (progress.drops >= 100) earned.add("drops-gatherer");
 	return BADGES.map((badge) => badge.id).filter((id) => earned.has(id));
 }
 
@@ -438,12 +427,6 @@ export function sanitizeLearnPaliProgress(
 	}
 	const days = [...daySet].sort();
 
-	const seedDrops = Object.values(seeds).reduce(
-		(sum, seed) => sum + seed.dropsEarned,
-		0,
-	);
-	const drops = Math.max(safeNonNegativeInt(record.drops), seedDrops);
-
 	const activeThemeId =
 		typeof record.activeThemeId === "string" &&
 		getTheme(record.activeThemeId)
@@ -481,11 +464,9 @@ export function sanitizeLearnPaliProgress(
 
 	const next: LearnPaliProgress = {
 		version: PROGRESS_VERSION,
-		drops,
 		seeds,
 		days,
 		badges: [...new Set(badges)],
-		hiddenBonusFound: safeNonNegativeInt(record.hiddenBonusFound),
 		// Legacy "grammar" views now return to the grove path; grammar guides
 		// open as a focused reader without a third top-level view.
 		activeView: record.activeView === "themes" ? "themes" : "path",
@@ -513,8 +494,6 @@ export type SeedItemAttempt = {
 	independent: boolean;
 	hinted: boolean;
 	wrong: boolean;
-	drops: number;
-	bonusTriggered: boolean;
 };
 
 /** Combine per-question results into one seed outcome for lesson/review. */
@@ -522,11 +501,9 @@ export function summarizeSeedOutcome(
 	items: SeedItemAttempt[],
 ): SeedSessionOutcome {
 	return {
-		dropsEarned: items.reduce((sum, item) => sum + item.drops, 0),
 		independent: items.length > 0 && items.every((item) => item.independent),
 		hadHint: items.some((item) => item.hinted),
 		hadWrong: items.some((item) => item.wrong),
-		bonusFound: items.some((item) => item.bonusTriggered),
 		itemsTotal: items.length,
 		itemsIndependent: items.filter((item) => item.independent).length,
 	};
@@ -551,15 +528,12 @@ function withSitting(
 				...seed,
 				hintedCount: seed.hintedCount + (outcome.hadHint ? 1 : 0),
 				wrongCount: seed.wrongCount + (outcome.hadWrong ? 1 : 0),
-				dropsEarned: seed.dropsEarned + outcome.dropsEarned,
 			},
 		},
-		drops: progress.drops + outcome.dropsEarned,
 		days:
 			day && !progress.days.includes(day)
 				? [...progress.days, day].sort()
 				: progress.days,
-		hiddenBonusFound: progress.hiddenBonusFound + (outcome.bonusFound ? 1 : 0),
 		pendingSync: true,
 	};
 }
@@ -590,7 +564,6 @@ export function applyLessonOutcome(
 			independentCount: 0,
 			hintedCount: 0,
 			wrongCount: 0,
-			dropsEarned: 0,
 		}),
 	};
 	let learned = !step;
@@ -961,7 +934,6 @@ export function mergeSeed(a: SeedProgress, b: SeedProgress): SeedProgress {
 		isLearned(seed) ? 1 : 0,
 		seed.lastReviewedAt ?? 0,
 		seed.independentCount,
-		seed.dropsEarned,
 	];
 	const [ra, rb] = [rank(a), rank(b)];
 	const differ = ra.findIndex((value, index) => value !== rb[index]);
@@ -999,10 +971,6 @@ export function mergeLearnPaliProgress(
 			: localSeed;
 	}
 	const days = [...new Set([...local.days, ...remote.days])].sort();
-	const seedDrops = Object.values(seeds).reduce(
-		(sum, seed) => sum + seed.dropsEarned,
-		0,
-	);
 
 	const grammarGuides: Record<string, GrammarGuideProgress> = {};
 	const guideIds = new Set([
@@ -1080,14 +1048,9 @@ export function mergeLearnPaliProgress(
 
 	const merged: LearnPaliProgress = {
 		version: PROGRESS_VERSION,
-		drops: Math.max(local.drops, remote.drops, seedDrops),
 		seeds,
 		days,
 		badges: [...new Set([...local.badges, ...remote.badges])],
-		hiddenBonusFound: Math.max(
-			local.hiddenBonusFound,
-			remote.hiddenBonusFound,
-		),
 		activeView: local.activeView,
 		activeThemeId: local.activeThemeId,
 		reviewThemeOnly: local.reviewThemeOnly,

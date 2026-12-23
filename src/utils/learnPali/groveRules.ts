@@ -8,6 +8,7 @@ import { isLearned, isSeedDue, type LearnPaliProgress, type SeedProgress } from 
 import {
 	CLEARINGS,
 	FIELD,
+	WILD_MOST,
 	emptyGrove,
 	isCleared,
 	keepOldGround,
@@ -39,6 +40,12 @@ export const GROVE_SETTINGS = {
 	/** Seconds until an elephant may steal a look while someone is there, first and later. It touches nothing. */
 	sneakAfter: [25, 70],
 	sneakAgainAfter: [100, 260],
+	/** Seconds until a butterfly or a bird comes to a wildflower while someone is there, first and later. */
+	visitorAfter: [15, 80],
+	visitorAgainAfter: [70, 200],
+	/** The chance that one comes at once to a flower that has only just opened, and how new that is, in minutes. */
+	freshVisitChance: 1 / 3,
+	freshFor: 20,
 	/** The most deer that come, and how many seconds they graze before there is water to stay for. */
 	deerMost: 7,
 	deerGraze: [35, 70],
@@ -110,6 +117,49 @@ export function blockedAt(
 		) ||
 		CLEARINGS.some((_, step) => near(gateAt(landAt(place, step)), 90));
 	return taken ? "taken" : null;
+}
+
+/** The lowest spot for a wildflower: below it the ground is shown twice on tall screens. */
+const WILD_LOWEST = 935;
+
+/** An open spot among the bushes round the clearing, or null when none is left. */
+export function wildSpot(
+	place: LearnPaliPlace,
+	grove: GroveState,
+	[cx, cy, rx, ry]: Land,
+	random: () => number = Math.random,
+): { x: number; y: number } | null {
+	const gate = gateAt([cx, cy, rx, ry]);
+	for (let i = 0; i < 80; i++) {
+		const turn = random() * Math.PI * 2;
+		const out = 1.08 + random() * 0.42;
+		const x = Math.round(cx + Math.cos(turn) * rx * out);
+		// The ground has a thick edge on the near side.
+		const y = Math.round(cy + Math.sin(turn) * ry * out + (Math.sin(turn) > 0 ? 34 : 0));
+		const onRoad = x > gate.x - 40 && Math.abs(y - gate.y - 4) < 48;
+		const close = (grove.wild[place.id] ?? []).some((flower) => Math.hypot(flower.x - x, flower.y - y) < 24);
+		if (y > 275 && y < WILD_LOWEST && !onRoad && !close && !blockedAt(place, grove, x, y)) return { x, y };
+	}
+	return null;
+}
+
+/** One more small flower in the wild ground. Where there is no room or there are enough, nothing changes. */
+export function growWildflower(
+	progress: LearnPaliProgress,
+	place: LearnPaliPlace,
+	land: Land,
+	now: number,
+	random?: () => number,
+): LearnPaliProgress {
+	const { grove } = progress;
+	const flowers = grove.wild[place.id] ?? [];
+	const spot = flowers.length < WILD_MOST ? wildSpot(place, grove, land, random) : null;
+	if (!spot) return progress;
+	return {
+		...progress,
+		grove: { ...grove, wild: { ...grove.wild, [place.id]: [...flowers, { ...spot, at: now }] } },
+		pendingSync: true,
+	};
 }
 
 const sizeOf = (growth: number): TreeState["size"] => (growth >= 3 ? 3 : growth === 2 ? 2 : 1);

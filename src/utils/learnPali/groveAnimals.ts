@@ -2,7 +2,9 @@
 import { drawElephant } from "./groveElephant";
 import { drawDeer, type Deer } from "./groveItems";
 import { GROVE_SETTINGS, streamX, type DeerVisit, type Land } from "./groveRules";
+import type { Placed } from "./groveState";
 import type { Ctx } from "./groveTrees";
+import { drawBird, drawButterfly } from "./groveWild";
 
 type Spot = { x: number; y: number };
 export type Actor = { y: number; draw: (g: Ctx) => void };
@@ -217,6 +219,99 @@ export class SneakingElephant {
 					step: walks ? now / (leaving ? (sneak.hurry ? 95 : 150) : 260) : 0,
 					reach: walks ? 0 : ease(looking) * (0.6 + Math.sin(now / 420) * 0.12),
 					right: inward === leaving,
+				}),
+		};
+	}
+}
+
+type Visit = {
+	kind: "butterfly" | "bird";
+	flower: Placed;
+	/** Which side it comes from: -1 left, 1 right. */
+	side: number;
+	at: number;
+	arrives: number;
+	leaves: number;
+	gone: number;
+};
+
+/** A butterfly or a bird that comes to a wildflower now and then. Nobody announces it. */
+export class FlowerVisitor {
+	private visit: Visit | null = null;
+	private nextAt = Infinity;
+	private newest = 0;
+
+	/** Call it with every new view. A flower that has only just opened may draw one at once. */
+	expect(flowers: Placed[], now: number): void {
+		const last = flowers.at(-1);
+		if (!last || last.at === this.newest) return;
+		this.newest = last.at;
+		const { freshFor, freshVisitChance, visitorAfter } = GROVE_SETTINGS;
+		const fresh = Date.now() - last.at < freshFor * 60_000 && Math.random() < freshVisitChance;
+		const next = now + (fresh ? 2500 : between(visitorAfter));
+		if (!this.visit) this.nextAt = Math.min(this.nextAt, next);
+	}
+
+	/** Sends one when it is time, to a flower that can be seen from here if there is one. */
+	move(flowers: Placed[], inSight: (flower: Placed) => boolean, now: number): void {
+		if (this.visit && now > this.visit.gone) {
+			this.visit = null;
+			this.nextAt = now + between(GROVE_SETTINGS.visitorAgainAfter);
+		}
+		if (this.visit || now < this.nextAt || !flowers.length) return;
+		const seen = flowers.filter(inSight);
+		const from = seen.length ? seen : flowers;
+		const flower =
+			Math.random() < 0.5 ? from[from.length - 1] : from[Math.floor(Math.random() * from.length)];
+		const kind = Math.random() < 0.65 ? "butterfly" : "bird";
+		const flight = kind === "butterfly" ? 6500 : 2300;
+		const arrives = now + flight;
+		const leaves = arrives + 7000 + Math.random() * 6000;
+		const side = Math.random() < 0.5 ? -1 : 1;
+		this.visit = { kind, flower, side, at: now, arrives, leaves, gone: leaves + flight };
+	}
+
+	get present(): boolean {
+		return this.visit !== null;
+	}
+
+	wait(now: number): number {
+		return this.visit ? 0 : this.nextAt - now;
+	}
+
+	actor(now: number, depth: Depth): Actor | null {
+		const visit = this.visit;
+		if (!visit) return null;
+		const { kind, flower, side, at, arrives, leaves, gone } = visit;
+		const away =
+			now < arrives ? 1 - (now - at) / (arrives - at) : Math.max(0, (now - leaves) / (gone - leaves));
+		const size = depth(flower.y);
+		const leaving = now > leaves;
+		// It goes on past the flower, not back the way it came.
+		const way = leaving ? -side : side;
+		if (kind === "butterfly") {
+			const flutter = Math.min(1, away * 5);
+			const x = flower.x + way * 380 * away + Math.sin(now / 420) * 26 * flutter;
+			const lift = 21 * size + 210 * away + Math.sin(now / 260) * 20 * flutter;
+			const open = away > 0 ? Math.abs(Math.sin(now / 75)) : 0.5 + 0.5 * Math.sin(now / 620);
+			return {
+				y: flower.y + 1,
+				draw: (g) => drawButterfly(g, x, flower.y - lift, open, 1.15 * size, flower.at),
+			};
+		}
+		const stand = flower.x + side * 24;
+		const x = stand + way * 520 * away;
+		const lift = 330 * away ** 1.4;
+		const beat = (now % 3200) / 3200;
+		const peck = away > 0 || beat < 0.55 ? 0 : Math.abs(Math.sin((beat - 0.55) * 14));
+		return {
+			y: flower.y + 4,
+			draw: (g) =>
+				drawBird(g, x, flower.y + 4 - lift, {
+					flap: away > 0 ? Math.sin(now / 45) : null,
+					peck,
+					right: side < 0,
+					size: 1.25 * size,
 				}),
 		};
 	}

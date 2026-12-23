@@ -1,7 +1,7 @@
 /** The grove as a wide field: drag to look around, tap to open a tree or to plant. */
 import type { LearnPaliPlace, PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
-import { DeerHerd, SneakingElephant } from "./groveAnimals";
+import { DeerHerd, FlowerVisitor, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawPrints } from "./groveElephant";
 import { ORB, drawClearing, hourOf, paintGround, paintSkyAbove } from "./groveGround";
 import { drawLotus, drawStone } from "./groveItems";
@@ -34,6 +34,7 @@ import {
 	isCleared,
 	thingOf,
 	type GroveState,
+	type Placed,
 	type SeatLook,
 	type ThingId,
 	type TreeKind,
@@ -214,6 +215,7 @@ export class GroveField {
 	private raid: { id: string; at: number } | null = null;
 	private readonly deer = new DeerHerd();
 	private readonly elephant = new SneakingElephant();
+	private readonly visitor = new FlowerVisitor();
 	private timer = 0;
 	private told: { message: string; until: number } | null = null;
 	private story: { index: number; at: number; reader?: HTMLElement } | null = null;
@@ -295,7 +297,10 @@ export class GroveField {
 			now,
 			this.still,
 		);
-		if (!this.still) this.elephant.expect(now);
+		if (!this.still) {
+			this.elephant.expect(now);
+			this.visitor.expect(this.wildflowers, now);
+		}
 		this.showLayer();
 		this.draw();
 	}
@@ -486,18 +491,32 @@ export class GroveField {
 			if (this.paint(now)) this.draw();
 			else {
 				// Nothing moves now, but something may later.
-				const wait = this.still ? Infinity : this.deer.present ? IDLE_MS : this.elephant.wait(now);
+				const wait = this.still
+					? Infinity
+					: this.deer.present
+						? IDLE_MS
+						: Math.min(this.elephant.wait(now), this.visitor.wait(now));
 				if (wait < Infinity) this.timer = window.setTimeout(() => this.draw(), Math.max(IDLE_MS, wait));
 			}
 		});
 	}
 
+	private get wildflowers(): Placed[] {
+		const { grove, place } = this.view as FieldView;
+		return grove.wild[place.id] ?? [];
+	}
+
+	private isInSight = ({ x, y }: Placed): boolean =>
+		Math.abs(x - this.camera.x) * this.scale < this.width / 2 - 30 &&
+		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
+
 	private groundImage(dark: boolean): HTMLCanvasElement {
 		const { land, stream, green } = this.view as FieldView;
 		const now = Date.now();
-		const key = [land, stream, green, dark, new Date(now).getHours()].join();
+		const wild = this.wildflowers;
+		const key = [land, stream, green, wild.length, wild.at(-1)?.at, dark, new Date(now).getHours()].join();
 		if (this.ground?.key !== key) {
-			this.ground = { key, image: paintGround(land, { stream, green, dark, now }) };
+			this.ground = { key, image: paintGround(land, { stream, green, wild, dark, now }) };
 		}
 		return this.ground.image;
 	}
@@ -589,10 +608,12 @@ export class GroveField {
 		const busy = this.raid || this.story || this.placing;
 		if (this.elephant.isDue(now) && !busy) this.sendElephant(now);
 		const sneaking = busy ? null : this.elephant.actor(now, depth);
-		for (const actor of [...actors, ...(sneaking ? [sneaking] : [])]) {
+		if (!this.still) this.visitor.move(this.wildflowers, this.isInSight, now);
+		const visitor = this.visitor.actor(now, depth);
+		for (const actor of [...actors, ...(sneaking ? [sneaking] : []), ...(visitor ? [visitor] : [])]) {
 			items.push({ y: actor.y, draw: () => actor.draw(g) });
 		}
-		if (walking || sneaking) moving = true;
+		if (walking || sneaking || visitor) moving = true;
 		const raid = this.raid;
 		const raided = raid && view.trees.find((tree) => tree.id === raid.id);
 		const part = raid ? (now - raid.at) / RAID_MS : 1;

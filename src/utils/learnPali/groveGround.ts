@@ -1,8 +1,9 @@
 /** The sky and the land of a grove, painted once and reused until something changes. */
-import { FIELD } from "./groveState";
+import { FIELD, type Placed } from "./groveState";
 import { drawScrub } from "./groveItems";
 import { gateAt, streamX, type Land } from "./groveRules";
 import { dot, oval, rng, type Ctx } from "./groveTrees";
+import { drawWildflower } from "./groveWild";
 
 const TAU = Math.PI * 2;
 const WIDTH = FIELD.right - FIELD.left;
@@ -90,6 +91,8 @@ export type GroundLook = {
 	stream: number;
 	/** 0 bare earth and little grass, 1 green all over. It grows with what is learned. */
 	green: number;
+	/** The small flowers in the wild ground. */
+	wild: Placed[];
 	dark: boolean;
 	now: number;
 };
@@ -163,7 +166,7 @@ function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
 }
 
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
-	const { stream, green, dark, now } = options;
+	const { stream, green, wild, dark, now } = options;
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
 	canvas.height = FIELD.height * SHARP;
@@ -294,6 +297,9 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	}
 	g.restore();
 	paintScrub(g, cleared, dark);
+	for (const { x, y, at } of [...wild].sort((a, b) => a.y - b.y)) {
+		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));
+	}
 	if (sky.tint) {
 		g.fillStyle = sky.tint;
 		g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);

@@ -70,9 +70,14 @@ export type GroveState = {
 	slipped: Record<string, number>;
 	/** By place id: when its quest was first done. */
 	quests: Record<string, number>;
+	/** By place id: small flowers that came up in the wild ground. They are only there to be seen. */
+	wild: Record<string, Placed[]>;
 	/** When the learner last looked in on the grove. */
 	seenAt: number;
 };
+
+/** The most small flowers kept for one place. */
+export const WILD_MOST = 400;
 
 /** The field is wider than any screen; positions are saved in its own units. */
 export const FIELD = { left: -400, right: 1800, height: 1250 };
@@ -84,6 +89,7 @@ export const emptyGrove = (): GroveState => ({
 	recited: {},
 	slipped: {},
 	quests: {},
+	wild: {},
 	seenAt: 0,
 });
 
@@ -179,6 +185,11 @@ export function sanitizeGrove(
 	for (const [placeId, at] of entriesOf(data.quests)) {
 		if (known.place(placeId) && isTime(at)) grove.quests[placeId] = at;
 	}
+	for (const [placeId, flowers] of entriesOf(data.wild)) {
+		if (!known.place(placeId) || !Array.isArray(flowers)) continue;
+		const kept = flowers.flatMap((flower) => sanitizePlaced(flower) ?? []);
+		if (kept.length) grove.wild[placeId] = mergeWild(kept);
+	}
 	if (!data.things) {
 		// Before groves had more in them, seats, images and wheels were kept apart.
 		for (const [placeId, seat] of entriesOf(data.seats)) {
@@ -198,6 +209,12 @@ function mergeEarliest<T extends Placed>(a: Record<string, T>, b: Record<string,
 		if (!out[id] || entry.at < out[id].at) out[id] = entry;
 	}
 	return out;
+}
+
+/** Every flower of both lists, oldest first. No two came up at the same moment. */
+function mergeWild(...lists: Placed[][]): Placed[] {
+	const byTime = new Map(lists.flat().map((flower) => [flower.at, flower]));
+	return [...byTime.values()].sort((a, b) => a.at - b.at).slice(0, WILD_MOST);
 }
 
 /** Joins two records, and picks one value where both have it. */
@@ -232,6 +249,12 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 		recited: mergeWith(a.recited, b.recited, Math.min),
 		slipped: mergeWith(a.slipped, b.slipped, Math.max),
 		quests: mergeWith(a.quests, b.quests, Math.min),
+		wild: Object.fromEntries(
+			[...new Set([...Object.keys(a.wild), ...Object.keys(b.wild)])].map((id) => [
+				id,
+				mergeWild(a.wild[id] ?? [], b.wild[id] ?? []),
+			]),
+		),
 		seenAt: Math.max(a.seenAt, b.seenAt),
 	};
 }

@@ -7,9 +7,8 @@ import {
 	normalizePaliAnswer,
 } from "./normalize";
 import {
-	DROPS_PER_ITEM,
-	chooseBonusIndex,
-	scoreAttempt,
+	isIndependent,
+	pickWildflower,
 } from "./scoring";
 import {
 	DAY_MS,
@@ -89,8 +88,8 @@ const single: LearnPaliItem = {
 	grammarRuleIds: [],
 };
 
-function independentAttempt(drops = 10): SeedItemAttempt {
-	return { independent: true, hinted: false, wrong: false, drops, bonusTriggered: false };
+function independentAttempt(): SeedItemAttempt {
+	return { independent: true, hinted: false, wrong: false };
 }
 
 function plant(
@@ -102,11 +101,9 @@ function plant(
 		progress,
 		seedId,
 		{
-			dropsEarned: 20,
 			independent: true,
 			hadHint: false,
 			hadWrong: false,
-			bonusFound: false,
 			itemsTotal: 4,
 			itemsIndependent: 4,
 		},
@@ -164,60 +161,28 @@ test("grading handles single, multi-select, and fill-in-the-blank items", () => 
 	);
 });
 
-test("scoring gives full drops only for independent first-try correct answers", () => {
-	assert.equal(
-		scoreAttempt({ correct: true, firstAttempt: true, hintsUsed: 0, hiddenBonus: false }).drops,
-		DROPS_PER_ITEM,
-	);
-	assert.deepEqual(
-		scoreAttempt({ correct: true, firstAttempt: true, hintsUsed: 0, hiddenBonus: true }),
-		{ drops: DROPS_PER_ITEM * 2, independent: true, bonusTriggered: true },
-	);
-	const oneHint = scoreAttempt({
-		correct: true,
-		firstAttempt: true,
-		hintsUsed: 1,
-		hiddenBonus: true,
-	});
-	assert.equal(oneHint.drops < DROPS_PER_ITEM, true);
-	assert.equal(oneHint.independent, false);
-	assert.equal(oneHint.bonusTriggered, false);
-
-	const twoHints = scoreAttempt({
-		correct: true,
-		firstAttempt: true,
-		hintsUsed: 2,
-		hiddenBonus: true,
-	});
-	assert.equal(twoHints.drops < oneHint.drops, true);
-	assert.equal(twoHints.bonusTriggered, false);
-
-	assert.equal(
-		scoreAttempt({ correct: false, firstAttempt: true, hintsUsed: 0, hiddenBonus: true }).drops,
-		0,
-	);
-	assert.equal(
-		scoreAttempt({ correct: true, firstAttempt: false, hintsUsed: 0, hiddenBonus: true }).drops,
-		0,
-	);
+test("only a right first answer without hints counts as remembering", () => {
+	const right = { correct: true, firstAttempt: true, hintsUsed: 0 };
+	assert.equal(isIndependent(right), true);
+	assert.equal(isIndependent({ ...right, hintsUsed: 1 }), false);
+	assert.equal(isIndependent({ ...right, firstAttempt: false }), false);
+	assert.equal(isIndependent({ ...right, correct: false }), false);
 });
 
-test("hidden rain tile chooses a valid item index", () => {
-	assert.equal(chooseBonusIndex(0, 4), 0);
-	assert.equal(chooseBonusIndex(0.5, 4), 2);
-	assert.equal(chooseBonusIndex(0.9999999, 4), 3);
-	assert.equal(chooseBonusIndex(1, 4), 3);
-	assert.equal(chooseBonusIndex(0.2, 0), -1);
+test("the wildflower is on one of the questions", () => {
+	assert.equal(pickWildflower(0, 4), 0);
+	assert.equal(pickWildflower(0.5, 4), 2);
+	assert.equal(pickWildflower(1, 4), 3);
+	assert.equal(pickWildflower(0.2, 0), -1);
 });
 
 test("seed outcome requires every item to be independent", () => {
 	const allIndependent = summarizeSeedOutcome([
-		independentAttempt(10),
-		{ independent: false, hinted: true, wrong: false, drops: 5, bonusTriggered: false },
+		independentAttempt(),
+		{ independent: false, hinted: true, wrong: false },
 	]);
 	assert.equal(allIndependent.independent, false);
 	assert.equal(allIndependent.hadHint, true);
-	assert.equal(allIndependent.dropsEarned, 15);
 	assert.equal(allIndependent.itemsTotal, 2);
 	assert.equal(allIndependent.itemsIndependent, 1);
 	assert.equal(summarizeSeedOutcome([]).independent, false);
@@ -230,7 +195,6 @@ test("lessons plant a seed due after one day and never reset an existing plant",
 	assert.equal(seed.recalls, 0);
 	assert.equal(seed.learnedAt, NOW);
 	assert.equal(seed.dueAt, NOW + DAY_MS);
-	assert.equal(progress.drops, 20);
 	assert.deepEqual(progress.days, [DAY]);
 	assert.ok(progress.badges.includes("first-seed"));
 	assert.equal(progress.pendingSync, true);
@@ -240,11 +204,9 @@ test("lessons plant a seed due after one day and never reset an existing plant",
 		progress,
 		"dukkha-in-brief",
 		{
-			dropsEarned: 10,
 			independent: true,
 			hadHint: false,
 			hadWrong: false,
-			bonusFound: false,
 			itemsTotal: 4,
 			itemsIndependent: 4,
 		},
@@ -257,11 +219,9 @@ test("lessons plant a seed due after one day and never reset an existing plant",
 			grown,
 			"dukkha-in-brief",
 			{
-				dropsEarned: 5,
 				independent: false,
 				hadHint: true,
 				hadWrong: false,
-				bonusFound: false,
 				itemsTotal: 4,
 				itemsIndependent: 3,
 			},
@@ -273,8 +233,8 @@ test("lessons plant a seed due after one day and never reset an existing plant",
 });
 
 const outcome = (over: Partial<SeedSessionOutcome> = {}): SeedSessionOutcome => ({
-	dropsEarned: 10, independent: true, hadHint: false, hadWrong: false,
-	bonusFound: false, itemsTotal: 4, itemsIndependent: 4, ...over,
+	independent: true, hadHint: false, hadWrong: false,
+	itemsTotal: 4, itemsIndependent: 4, ...over,
 });
 const ID = "dukkha-in-brief";
 /** Recall on a day counted from the lesson. */
@@ -359,11 +319,9 @@ test("badges attach to cultivation milestones without loss framing", () => {
 			advanced,
 			seedId,
 			{
-				dropsEarned: 10,
 				independent: true,
 				hadHint: false,
 				hadWrong: false,
-				bonusFound: false,
 				itemsTotal: 4,
 				itemsIndependent: 4,
 			},
@@ -373,11 +331,9 @@ test("badges attach to cultivation milestones without loss framing", () => {
 			advanced,
 			seedId,
 			{
-				dropsEarned: 10,
 				independent: true,
 				hadHint: false,
 				hadWrong: false,
-				bonusFound: false,
 				itemsTotal: 4,
 				itemsIndependent: 4,
 			},
@@ -385,51 +341,37 @@ test("badges attach to cultivation milestones without loss framing", () => {
 		);
 	}
 	assert.ok(advanced.badges.includes("steady-growth"));
-	assert.ok(advanced.drops >= 100);
-	assert.ok(advanced.badges.includes("drops-gatherer"));
-	const withBonus = applyReviewOutcome(
-		advanced,
-		"eightfold-path",
-		{
-			dropsEarned: 20,
-			independent: true,
-			hadHint: false,
-			hadWrong: false,
-			bonusFound: true,
-			itemsTotal: 4,
-			itemsIndependent: 4,
-		},
-		{ now: NOW + DAY_MS, dayKey: "2026-01-02" },
+	assert.deepEqual(
+		newBadges(progress, advanced).map((badge) => badge.id),
+		["first-sprout", "steady-growth"],
 	);
-	assert.ok(withBonus.badges.includes("rain-catcher"));
-	const newly = newBadges(progress, withBonus).map((badge) => badge.id);
-	assert.ok(newly.includes("rain-catcher"));
 });
 
 test("sanitize repairs bad or legacy progress and drops unknown seeds", () => {
 	const sanitized = sanitizeLearnPaliProgress({
-		drops: -5,
+		drops: 40,
+		hiddenBonusFound: 2,
 		seeds: {
 			"dukkha-in-brief": {
 				stage: 99,
 				plantedAt: NOW,
 				dueAt: NOW + DAY_MS,
-				dropsEarned: 20,
 			},
 			"not-a-seed": { stage: 2, plantedAt: NOW },
 		},
 		days: ["2026-01-01", "bad", "2026-01-01", "2026-02-30"],
-		badges: ["first-seed", "bogus"],
+		badges: ["first-seed", "rain-catcher", "bogus"],
 		activeView: "themes",
 		activeThemeId: "missing-theme",
 		reviewThemeOnly: "yes",
 	});
 	assert.equal(sanitized.seeds["not-a-seed"], undefined);
 	assert.equal(sanitized.seeds["dukkha-in-brief"].recalls, 6, "old stages were spaced recalls");
-	assert.equal(sanitized.drops, 20);
+	assert.ok(!("drops" in sanitized), "raindrops are no longer counted");
 	assert.deepEqual(sanitized.days, ["2026-01-01"]);
 	assert.ok(sanitized.badges.includes("first-seed"));
 	assert.ok(!sanitized.badges.includes("bogus"));
+	assert.ok(!sanitized.badges.includes("rain-catcher"));
 	assert.equal(sanitized.activeThemeId, null);
 	assert.equal(sanitized.reviewThemeOnly, false);
 	assert.equal(sanitized.pendingSync, false);
@@ -446,11 +388,9 @@ test("merge keeps the most advanced seed and unions days and badges", () => {
 		local,
 		"dukkha-in-brief",
 		{
-			dropsEarned: 10,
 			independent: true,
 			hadHint: false,
 			hadWrong: false,
-			bonusFound: false,
 			itemsTotal: 4,
 			itemsIndependent: 4,
 		},
@@ -460,8 +400,7 @@ test("merge keeps the most advanced seed and unions days and badges", () => {
 	remote = {
 		...remote,
 		days: ["2025-12-31"],
-		hiddenBonusFound: 2,
-		badges: [...remote.badges, "rain-catcher"],
+		badges: [...remote.badges, "steady-growth"],
 		pendingSync: false,
 	};
 	local = { ...local, pendingSync: true };
@@ -470,9 +409,8 @@ test("merge keeps the most advanced seed and unions days and badges", () => {
 	assert.equal(merged.seeds["dukkha-in-brief"].recalls, 1);
 	assert.equal(merged.seeds["craving-arising"].recalls, 0);
 	assert.deepEqual(merged.days, ["2025-12-31", "2026-01-01", "2026-01-02"]);
-	assert.equal(merged.hiddenBonusFound, 2);
 	assert.ok(merged.badges.includes("first-sprout"));
-	assert.ok(merged.badges.includes("rain-catcher"));
+	assert.ok(merged.badges.includes("steady-growth"));
 	assert.equal(merged.pendingSync, true);
 
 	// More recalls on either side always wins.
@@ -574,10 +512,9 @@ test("grammar views, misses, and independent correct answers drive suggestions",
 	assert.equal(grammarRefreshForSeed(progress, "dukkha-in-brief")?.rule.id, ruleId);
 	assert.equal(grammarRefreshForSeed(progress, "anapanassati"), null);
 
-	// Grammar tracking must not alter scoring, growth, drops, or badges.
+	// Grammar tracking must not alter scoring, growth or badges.
 	const planted = plant(emptyLearnPaliProgress(), "dukkha-in-brief");
 	const withGrammar = recordGrammarRuleMiss(planted, ruleId, { now: NOW + 10 });
-	assert.equal(withGrammar.drops, planted.drops);
 	assert.deepEqual(withGrammar.seeds, planted.seeds);
 	assert.deepEqual(withGrammar.badges, planted.badges);
 	assert.equal(withGrammar.lessonsCompleted, planted.lessonsCompleted);
@@ -769,7 +706,6 @@ test("text size defaults to the smallest step, clamps to 120%, and stays local o
 	// Changing text size alone must not alter learning progress or scoring.
 	const planted = plant(emptyLearnPaliProgress(), "dukkha-in-brief");
 	const larger = updatePreferences(planted, { fontSizeStep: 2 });
-	assert.equal(larger.drops, planted.drops);
 	assert.deepEqual(larger.seeds, planted.seeds);
 	assert.deepEqual(larger.badges, planted.badges);
 	assert.equal(larger.lessonsCompleted, planted.lessonsCompleted);

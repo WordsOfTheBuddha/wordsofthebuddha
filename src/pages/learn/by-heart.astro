@@ -114,8 +114,8 @@ import "../../styles/learn-pali.css";
 		syncLearnPaliProgress,
 	} from "../../utils/learnPali/progressClient";
 	import {
-		chooseBonusIndex,
-		scoreAttempt,
+		pickWildflower,
+		isIndependent,
 	} from "../../utils/learnPali/scoring";
 	import { choiceOrder } from "../../utils/learnPali/session";
 	import { plantStageSvg } from "../../utils/learnPali/stageArt";
@@ -124,6 +124,7 @@ import "../../styles/learn-pali.css";
 	import {
 		TRYOUT_GROVE_KEY,
 		deerVisit,
+		growWildflower,
 		importTryoutGrove,
 		lookIn,
 		placeThing,
@@ -169,7 +170,8 @@ import "../../styles/learn-pali.css";
 		seedId: string;
 		itemId: string;
 		retry: boolean;
-		hiddenBonus: boolean;
+		/** A right answer without hints opens a small flower in the grove. */
+		wildflower: boolean;
 		/** Shuffled option ids or word-bank words, fixed while on screen. */
 		order: string[];
 	};
@@ -179,8 +181,8 @@ import "../../styles/learn-pali.css";
 		independent: boolean;
 		firstAttempt: boolean;
 		hintsUsed: number;
-		drops: number;
-		bonusTriggered: boolean;
+		/** Its wildflower has opened. */
+		bloomed: boolean;
 		explanation: string;
 		retryQueued: boolean;
 		/** The learner asked to see the line instead of typing it. */
@@ -193,8 +195,6 @@ import "../../styles/learn-pali.css";
 		before: number;
 		after: number;
 		independent: boolean;
-		dropsEarned: number;
-		bonusFound: boolean;
 	};
 
 	type SessionState = {
@@ -218,11 +218,8 @@ import "../../styles/learn-pali.css";
 		/** The row or card that the next tap goes to. */
 		matchRow: number | null;
 		checked: CheckedState | null;
-		bonusFound: boolean;
 		summary: {
 			seeds: SeedSummary[];
-			dropsEarned: number;
-			bonusFound: boolean;
 		} | null;
 		/** The longer passage being read. */
 		reading?: LongReading;
@@ -1659,7 +1656,19 @@ import "../../styles/learn-pali.css";
 		return { pali: (part ?? seed).pali };
 	}
 
-	const hasDrops = ({ mode }: SessionState) => mode === "lesson" || mode === "review";
+	const isRecalling = ({ mode }: SessionState) => mode === "lesson" || mode === "review";
+
+	/** A closed bud on the question, open beside a right answer, where it is always in view. The flower in the grove is left to be found. */
+	const wildflowerTag = (isOpen: boolean): string => `
+		<p class="lp-wildflower ${isOpen ? "is-open" : ""}">
+			<svg viewBox="0 0 24 30" aria-hidden="true">
+				<path class="lp-wildflower-stem" d="M12 29 C12 23 12 19 12 14 M12 24 C8 24 6 22 5 19 C9 19 11 21 12 24" />
+				<g class="lp-wildflower-petals">${[-72, -36, 0, 36, 72].map((turn) => `<path style="--turn:${turn}deg" d="M12 14 C8.6 10.5 9 5 12 2.5 C15 5 15.4 10.5 12 14 Z" />`).join("")}</g>
+				<circle class="lp-wildflower-heart" cx="12" cy="13" r="2.4" />
+			</svg>
+			${isOpen ? `<span class="lp-sr-only">The wildflower has opened.</span>` : `<span>Wildflower<span class="lp-sr-only">, in bud. It opens with a right answer and no hints</span></span>`}
+		</p>
+	`;
 
 	const askOf = (state: SessionState): Ask => ({
 		order: state.queue[state.cursor]?.order ?? [],
@@ -1688,8 +1697,7 @@ import "../../styles/learn-pali.css";
 			: reading && line
 				? `/${reading.suttaId}#${line.paragraph}`
 				: seed ? discourseHref(seed.suttaId) : "";
-		/** These give no raindrops. */
-		const isDry = !hasDrops(state);
+		const recalling = isRecalling(state);
 		const shownHints = item.hints.slice(0, state.hintsUsed);
 		const hasMoreHints = !state.checked && state.hintsUsed < item.hints.length;
 		const canCheck = !state.checked && isAnswerReady(item, state.selection);
@@ -1713,15 +1721,10 @@ import "../../styles/learn-pali.css";
 								? "Not quite. This one comes back before you finish"
 								: "Not quite"
 						: c.independent
-							? isDry && item.kind !== "recall" ? "Right" : "Clear recall"
+							? !recalling && item.kind !== "recall" ? "Right" : "Clear recall"
 							: c.hintsUsed > 0
 								? "Correct with a hint"
 								: "Correct on retry";
-					const dropsText = isDry
-						? ""
-						: c.drops > 0
-							? `+${c.drops} raindrop${c.drops === 1 ? "" : "s"}${c.bonusTriggered ? " (rain tile doubled!)" : ""}`
-							: c.retryQueued ? "Nothing is lost" : "No raindrops this time";
 					const grammarFeedback = !c.correct
 						? (() => {
 								const guidance = grammarGuidanceForItem(item);
@@ -1743,8 +1746,8 @@ import "../../styles/learn-pali.css";
 						: "";
 					return `
 						<div class="lp-feedback ${cls}" role="status" aria-live="polite">
+							${c.bloomed ? wildflowerTag(true) : ""}
 							<p class="lp-feedback-title">${esc(title)}</p>
-							${c.bonusTriggered ? `<span class="lp-rain-note">Hidden rain tile found — raindrops doubled</span>` : ""}
 							${answerLine(item, state.selection, askedLine(seed, item))}
 							${item.kind === "own" ? ownWordsAnswer(item) : `<p>${esc(c.explanation)}</p>`}
 							${line && item === line.items.at(-1)
@@ -1753,61 +1756,21 @@ import "../../styles/learn-pali.css";
 							${grammarFeedback}
 							${state.mode === "recite"
 								? c.independent || state.practice || !earnsHut ? "" : `<p><strong>The leaf hut comes when all four are said in one sitting.</strong> You have now seen a line, so it can’t come today. Go on for practice, or stop here and recite them tomorrow.</p>`
-								: isDry ? "" : `<p class="lp-feedback-meta">${esc(dropsText)}${c.hintsUsed > 0 ? " · Hint used" : ""}</p>`}
+								: ""}
 						</div>
 					`;
 				})()
 			: "";
 
-		const hasActiveRainTile = entry.hiddenBonus && !state.checked;
-		const rainDiscovered = Boolean(state.checked?.bonusTriggered);
-		const showRain = hasActiveRainTile || rainDiscovered;
-		const rainOverlay = showRain
-			? `<div class="lp-rain-overlay ${rainDiscovered ? "is-pouring" : ""}" aria-hidden="true">
-					<span class="lp-raindrop"></span>
-					<span class="lp-raindrop"></span>
-					<span class="lp-raindrop"></span>
-					<span class="lp-raindrop"></span>
-					<span class="lp-raindrop"></span>
-					<span class="lp-raindrop"></span>
-					${
-						rainDiscovered
-							? `<span class="lp-raindrop"></span>
-								<span class="lp-raindrop"></span>
-								<span class="lp-raindrop"></span>
-								<span class="lp-raindrop"></span>
-								<span class="lp-raindrop"></span>
-								<span class="lp-raindrop"></span>
-								<span class="lp-raindrop"></span>
-								<span class="lp-raindrop"></span>`
-							: ""
-					}
-				</div>`
-			: "";
-		const rainHintChip = hasActiveRainTile
-			? `<div class="lp-rain-tile-chip" aria-label="Hidden rain tile on this question">
-					<span aria-hidden="true">🌧</span>
-					<span>Rain tile · <strong>×2 raindrops</strong> if recalled independently</span>
-				</div>`
-			: "";
-		const rainBurstBadge = rainDiscovered
-			? `<div class="lp-rain-burst-badge" role="status" aria-live="polite">
-					<span aria-hidden="true">☂</span>
-					<span>Rain tile discovered! <strong>+extra raindrops (×2)</strong></span>
-				</div>`
-			: "";
-
 		return `
 			<div class="lp-question-shell">
 				<div class="lp-session-body">
-					<div class="lp-question ${hasActiveRainTile ? "has-rain-tile" : ""} ${rainDiscovered ? "is-rain-discovered" : ""}">
-						${rainOverlay}
+					<div class="lp-question">
 						${!source && !entry.retry ? "" : `<div class="lp-source-row">
 							<span>${[entry.retry ? "Retry" : "", esc(source)].filter(Boolean).join(" · ")}</span>
 							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read full sutta →</a>` : ""}
 						</div>`}
-						${rainHintChip}
-						${rainBurstBadge}
+						${entry.wildflower && !state.checked?.bloomed ? wildflowerTag(false) : ""}
 						${(newLine ?? line) && !state.checked ? `<p class="lp-answer-line" lang="pi">${renderClickablePali((newLine ?? line)?.pali ?? "")}</p>` : ""}
 						${state.practice && !state.checked ? `<p class="lp-context">You have seen these lines today, so this is practice. From tomorrow, reciting all four can bring the leaf hut.</p>` : ""}
 						<h2 class="lp-question-prompt">${esc(item.prompt)}</h2>
@@ -1817,7 +1780,7 @@ import "../../styles/learn-pali.css";
 							${shownHints.map((hint, idx) => `<p class="lp-hint-box"><strong>Hint ${idx + 1}:</strong> ${esc(hint)}</p>`).join("")}
 							${
 								hasMoreHints
-									? `<div><button type="button" class="lp-btn lp-btn-small lp-btn-ghost" data-action="show-hint">${state.hintsUsed === 0 ? "Need a hint?" : "Show another hint"} <span style="font-weight:400;opacity:0.8;">${isDry && state.mode !== "recite" ? "" : `(${state.mode === "recite" ? "then recite it again later" : "reduces raindrops"})`}</span></button></div>`
+									? `<div><button type="button" class="lp-btn lp-btn-small lp-btn-ghost" data-action="show-hint">${state.hintsUsed === 0 ? "Need a hint?" : "Show another hint"}${state.mode === "recite" ? ` <span style="font-weight:400;opacity:0.8;">(then recite it again later)</span>` : ""}</button></div>`
 									: ""
 							}
 						</div>
@@ -1871,7 +1834,7 @@ import "../../styles/learn-pali.css";
 					: `Recall it from memory ${dayLabel(dueInDays(saved, now))}.`;
 
 		const cards = summary.seeds
-			.map(({ seedId, before, after, dropsEarned }) => {
+			.map(({ seedId, before, after }) => {
 				const seed = getSeed(seedId);
 				const sp = progress.seeds[seedId];
 				if (!seed || !sp) return "";
@@ -1892,7 +1855,7 @@ import "../../styles/learn-pali.css";
 						</div>
 						${stepSeed ? `<p class="lp-answer-line" lang="pi">${esc(shown.pali)}</p>` : ""}
 						<p>${esc(outcomeText)}</p>
-						<p class="lp-feedback-meta">${dropsEarned} raindrop${dropsEarned === 1 ? "" : "s"} · <a class="lp-link" href="${esc(discourseHref(seed.suttaId))}" target="_blank" rel="noopener noreferrer">Read in full</a></p>
+						<p class="lp-feedback-meta"><a class="lp-link" href="${esc(discourseHref(seed.suttaId))}" target="_blank" rel="noopener noreferrer">Read in full</a></p>
 					</div>
 				`;
 			})
@@ -1917,12 +1880,6 @@ import "../../styles/learn-pali.css";
 							<p>${esc(heroCopy)}</p>
 						</div>
 					</div>
-
-					<div class="lp-summary-stats">
-						<span class="lp-summary-stat">Raindrops earned: <strong>+${summary.dropsEarned}</strong></span>
-						${summary.bonusFound ? `<span class="lp-summary-stat">Hidden rain tile: <strong>Found</strong></span>` : ""}
-					</div>
-
 
 					${toPlant ? `
 						<section class="lp-choose-tree" aria-label="Choose a tree">
@@ -2038,13 +1995,13 @@ import "../../styles/learn-pali.css";
 		const stepId = step?.open ? step.id : null;
 		// With nothing open, the passage is there to read.
 		const items = step?.open ? learningItems(seed, stepId) : [];
-		// Own words are not marked, so they never hide a rain tile.
-		const bonusIndex = stepId === "own" ? -1 : chooseBonusIndex(Math.random(), items.length);
+		// Own words are not marked, so they never have a wildflower.
+		const flowerAt = stepId === "own" ? -1 : pickWildflower(Math.random(), items.length);
 		const queue: QueueEntry[] = items.map((item, idx) => ({
 			seedId: seed.id,
 			itemId: item.id,
 			retry: false,
-			hiddenBonus: idx === bonusIndex,
+			wildflower: idx === flowerAt,
 			order: choiceOrder(item),
 		}));
 		session = {
@@ -2062,7 +2019,6 @@ import "../../styles/learn-pali.css";
 			selection: "",
 			matchRow: null,
 			checked: null,
-			bonusFound: false,
 			summary: null,
 			treeKind: nextTreeKind(),
 		};
@@ -2093,12 +2049,12 @@ import "../../styles/learn-pali.css";
 				rawQueue.push({ seedId: id, item });
 			}
 		}
-		const bonusIndex = chooseBonusIndex(Math.random(), rawQueue.length);
+		const flowerAt = pickWildflower(Math.random(), rawQueue.length);
 		const queue: QueueEntry[] = rawQueue.map((entry, idx) => ({
 			seedId: entry.seedId,
 			itemId: entry.item.id,
 			retry: false,
-			hiddenBonus: idx === bonusIndex,
+			wildflower: idx === flowerAt,
 			order: choiceOrder(entry.item),
 		}));
 		session = {
@@ -2116,7 +2072,6 @@ import "../../styles/learn-pali.css";
 			selection: "",
 			matchRow: null,
 			checked: null,
-			bonusFound: false,
 			summary: null,
 			treeKind: nextTreeKind(),
 		};
@@ -2138,7 +2093,7 @@ import "../../styles/learn-pali.css";
 
 	/** Begins something that is not about one passage, with its questions in their own order. */
 	function startWalk(what: Pick<SessionState, "mode" | "title" | "seedIds" | "reading">, items: LearnPaliItem[]): void {
-		const queue = items.map((item): QueueEntry => ({ seedId: "", itemId: item.id, retry: false, hiddenBonus: false, order: choiceOrder(item) }));
+		const queue = items.map((item): QueueEntry => ({ seedId: "", itemId: item.id, retry: false, wildflower: false, order: choiceOrder(item) }));
 		session = {
 			...what,
 			step: null,
@@ -2152,7 +2107,6 @@ import "../../styles/learn-pali.css";
 			selection: "",
 			matchRow: null,
 			checked: null,
-			bonusFound: false,
 			summary: null,
 			treeKind: nextTreeKind(),
 		};
@@ -2184,7 +2138,7 @@ import "../../styles/learn-pali.css";
 		const now = Date.now();
 		state.earned = earnedBy(() => persistProgress(applyQuestOutcome(progress, place.id, { now, dayKey: localDayKey(new Date(now)) })));
 		state.phase = "summary";
-		state.summary = { seeds: [], dropsEarned: 0, bonusFound: false };
+		state.summary = { seeds: [] };
 		render();
 	}
 
@@ -2238,7 +2192,7 @@ import "../../styles/learn-pali.css";
 		const now = Date.now();
 		persistProgress(applyReading(progress, id, { now, dayKey: localDayKey(new Date(now)) }));
 		state.phase = "summary";
-		state.summary = { seeds: [], dropsEarned: 0, bonusFound: false };
+		state.summary = { seeds: [] };
 		render();
 	}
 
@@ -2317,7 +2271,7 @@ import "../../styles/learn-pali.css";
 			phase: "question",
 			queue: CORE_SEEDS.flatMap((id) => {
 				const seed = getSeed(id);
-				return seed ? [{ seedId: id, itemId: wholeRecall(seed).id, retry: false, hiddenBonus: false, order: [] }] : [];
+				return seed ? [{ seedId: id, itemId: wholeRecall(seed).id, retry: false, wildflower: false, order: [] }] : [];
 			}),
 			totalInitial: CORE_SEEDS.length,
 			completedInitial: 0,
@@ -2327,7 +2281,6 @@ import "../../styles/learn-pali.css";
 			selection: "",
 			matchRow: null,
 			checked: null,
-			bonusFound: false,
 			summary: null,
 			treeKind: nextTreeKind(),
 		};
@@ -2355,9 +2308,7 @@ import "../../styles/learn-pali.css";
 		});
 		state.phase = "summary";
 		state.summary = {
-			seeds: said.map((entry) => ({ ...entry, before: 0, after: 0, dropsEarned: 0, bonusFound: false })),
-			dropsEarned: 0,
-			bonusFound: false,
+			seeds: said.map((entry) => ({ ...entry, before: 0, after: 0 })),
 		};
 		render();
 	}
@@ -2446,11 +2397,10 @@ import "../../styles/learn-pali.css";
 
 		const correct = !gaveUp && isItemCorrect(item, session.selection);
 		const firstAttempt = !entry.retry;
-		const scored = scoreAttempt({
+		const independent = isIndependent({
 			correct,
 			firstAttempt,
 			hintsUsed: session.hintsUsed,
-			hiddenBonus: entry.hiddenBonus,
 		});
 
 		let retryQueued = false;
@@ -2460,7 +2410,7 @@ import "../../styles/learn-pali.css";
 				seedId: entry.seedId,
 				itemId: entry.itemId,
 				retry: true,
-				hiddenBonus: false,
+				wildflower: false,
 				order: choiceOrder(item),
 			});
 			retryQueued = true;
@@ -2469,23 +2419,21 @@ import "../../styles/learn-pali.css";
 		if (firstAttempt) {
 			const list = session.attemptsBySeed[entry.seedId] ?? [];
 			list.push({
-				independent: scored.independent,
+				independent,
 				hinted: session.hintsUsed > 0,
 				wrong: !correct,
-				drops: scored.drops,
-				bonusTriggered: scored.bonusTriggered,
 			});
 			session.attemptsBySeed[entry.seedId] = list;
 		}
 
-		// Track grammar misses and clears without touching drops, stages, or
+		// Track grammar misses and clears without touching stages, or
 		// due dates (those only change in finishSession).
 		let grammarNext = progress;
 		if (!correct && firstAttempt) {
 			for (const ruleId of item.grammarRuleIds) {
 				grammarNext = recordGrammarRuleMiss(grammarNext, ruleId);
 			}
-		} else if (correct && scored.independent) {
+		} else if (correct && independent) {
 			for (const ruleId of item.grammarRuleIds) {
 				grammarNext = recordGrammarRuleIndependentCorrect(
 					grammarNext,
@@ -2496,24 +2444,21 @@ import "../../styles/learn-pali.css";
 		if (item.kind === "own" && typeof session.selection === "string") {
 			grammarNext = keepWords(grammarNext, item.id, session.selection, Date.now());
 		}
+		const bloomed = entry.wildflower && independent;
+		if (bloomed) grammarNext = growWildflower(grammarNext, place, openGrove(Date.now()).land, Date.now());
 		if (grammarNext !== progress) persistProgress(grammarNext);
-
-		if (scored.bonusTriggered) {
-			session.bonusFound = true;
-		}
 
 		session.checked = {
 			correct,
-			independent: scored.independent,
+			independent,
 			firstAttempt,
 			hintsUsed: session.hintsUsed,
-			drops: hasDrops(session) ? scored.drops : 0,
-			bonusTriggered: scored.bonusTriggered,
+			bloomed,
 			explanation: item.explanation,
 			retryQueued,
 			gaveUp,
 		};
-		if (session.mode === "recite" && !scored.independent) noteSlip(session);
+		if (session.mode === "recite" && !independent) noteSlip(session);
 		render();
 		// On a phone the feedback would otherwise open below the fold.
 		root?.querySelector(".lp-feedback")?.scrollIntoView({ block: "nearest" });
@@ -2528,11 +2473,9 @@ import "../../styles/learn-pali.css";
 		const dayKey = localDayKey(new Date(now));
 		let next = progress;
 		const seedSummaries: SeedSummary[] = [];
-		let totalDropsEarned = 0;
 
 		for (const seedId of session.seedIds) {
 			const outcome = summarizeSeedOutcome(session.attemptsBySeed[seedId] ?? []);
-			totalDropsEarned += outcome.dropsEarned;
 			const seed = getSeed(seedId);
 			if (!seed) continue;
 			const growth = () => (next.seeds[seedId] ? growthOf(seed, next.seeds[seedId]) : 0);
@@ -2545,8 +2488,6 @@ import "../../styles/learn-pali.css";
 				before: grownBefore,
 				after: growth(),
 				independent: outcome.independent,
-				dropsEarned: outcome.dropsEarned,
-				bonusFound: outcome.bonusFound,
 			});
 		}
 
@@ -2554,8 +2495,6 @@ import "../../styles/learn-pali.css";
 		session.phase = "summary";
 		session.summary = {
 			seeds: seedSummaries,
-			dropsEarned: totalDropsEarned,
-			bonusFound: session.bonusFound,
 		};
 		render();
 	}

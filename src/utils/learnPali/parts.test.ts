@@ -28,11 +28,9 @@ const ID = "craving-arising";
 const seed = getSeed(ID)!;
 const NOW = new Date(2026, 0, 5, 20, 0).getTime();
 const clean: SeedSessionOutcome = {
-	dropsEarned: 40,
 	independent: true,
 	hadHint: false,
 	hadWrong: false,
-	bonusFound: false,
 	itemsTotal: 4,
 	itemsIndependent: 4,
 };

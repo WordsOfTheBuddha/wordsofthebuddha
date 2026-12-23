@@ -47,7 +47,6 @@ const learned = (extra: Partial<SeedProgress> = {}): SeedProgress => ({
 	independentCount: 0,
 	hintedCount: 0,
 	wrongCount: 0,
-	dropsEarned: 0,
 	...extra,
 });
 const knowing = (ids: string[], extra: Partial<SeedProgress> = {}): LearnPaliProgress => ({
