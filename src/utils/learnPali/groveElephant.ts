@@ -1,5 +1,5 @@
 /** The elephant that visits the grove. */
-import { dot, oval, type Ctx } from "./groveTrees";
+import { dot, oval, rng, type Ctx } from "./groveTrees";
 
 const HIDE = "#8b8a8c";
 const SHADE = "#75747a";
@@ -94,6 +94,25 @@ export function drawElephant(
 	g.restore();
 	dot(g, -106, -140, 4, "#2d2b2e");
 	dot(g, -107, -141.4, 1.3, "#fff");
+	g.restore();
+}
+
+/** Water thrown up from the lifted trunk of an elephant at (x, y), falling over its back. `part` runs from 0 to 1. */
+export function drawSpray(g: Ctx, x: number, y: number, size: number, right: boolean, part: number): void {
+	const random = rng(31);
+	const [tipX, tipY] = TRUNK[2][3];
+	g.save();
+	g.translate(x, y);
+	g.scale(right ? -size : size, size);
+	for (let i = 0; i < 90; i++) {
+		// Each drop has its own moment, and the last ones fall at the end.
+		const age = (part - random() * 0.6) / 0.4;
+		const [ahead, up, wide, tall] = [40 + random() * 170, 150 + random() * 90, 3 + random() * 3.4, 4 + random() * 4];
+		if (age <= 0 || age >= 1) continue;
+		g.globalAlpha = 0.9 * (1 - age * 0.55);
+		const color = ["#7cc3d6", "#b9e4ee", "#ffffff"][i % 3];
+		oval(g, tipX + ahead * age, tipY - up * age + 260 * age * age, wide, tall, color, -0.4);
+	}
 	g.restore();
 }
 

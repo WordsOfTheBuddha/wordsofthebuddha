@@ -41,6 +41,9 @@ export const GROVE_SETTINGS = {
 	/** Seconds until an elephant may steal a look while someone is there, first and later. It touches nothing. */
 	sneakAfter: [25, 70],
 	sneakAgainAfter: [100, 260],
+	/** The chance that the next one comes to drink, once there is water, and that it throws some up at a lift of its trunk. */
+	drinkChance: 0.7,
+	sprayChance: 0.45,
 	/** Seconds until a butterfly or a bird comes to a wildflower while someone is there, first and later. */
 	visitorAfter: [15, 80],
 	visitorAgainAfter: [70, 200],
@@ -76,17 +79,30 @@ export function landAt({ land: [x, y, rx, ry] }: LearnPaliPlace, step: number): 
 
 /** Where the gate stands on the edge of that ground, on the road east. */
 export function gateAt([x, y, rx, ry]: Land): { x: number; y: number } {
-	return { x: x + rx * 0.945, y: y + ry * 0.28 };
+	return { x: x + rx * 0.952, y: y + ry * 0.28 };
 }
 
-/** The middle of the road at a given `x` from the gate on: out through the gate towards us, then east. */
+/** Things farther up the field are farther away. */
+export const depth = (y: number) => 0.62 + 0.36 * Math.min(1.3, (y - 250) / 600);
+
+/** How big the gate is drawn there. */
+export const gateSize = (gate: { y: number }) => 0.78 * depth(gate.y);
+
+/** The middle of the road at a given `x` from the gate on: straight out of the turned gate, then level, east. */
 export function roadY(gate: { x: number; y: number }, x: number): number {
-	const turn = Math.min(1, Math.max(0, (x - gate.x) / 95));
-	return gate.y + 66 * Math.sqrt(1 - (1 - turn) ** 2) + Math.sin(Math.max(0, x - gate.x - 95) / 90) * 7;
+	const far = x - gate.x;
+	const turn = Math.min(1, far / 260);
+	return gate.y + 62 * (1 - (1 - turn) ** 2) + Math.sin(Math.max(0, far - 260) / 90) * 7;
 }
 
 /** The middle of the stream at a given height. Its course is there from the start. */
 export const streamX = (y: number) => 700 + Math.sin(y / 95) * 46;
+
+/** Once the wall is finished, the stream runs on this far under it, to a small pool where elephants drink. */
+export const poolAt = ([, cy, , ry]: Land): { x: number; y: number } => {
+	const y = cy + ry + 74;
+	return { x: streamX(y), y };
+};
 
 export type Blocked = "edge" | "water" | "taken" | "wild";
 
@@ -116,7 +132,7 @@ export function blockedAt(
 		return "edge";
 	}
 	const [, cy, , ry] = place.land;
-	if (Math.abs(x - streamX(y)) < 62 + room && y < cy + ry + 30) return "water";
+	if (Math.abs(x - streamX(y)) < 62 + room && y < poolAt(place.land).y + 40) return "water";
 	const near = (other: { x: number; y: number }, gap: number) =>
 		Math.hypot(other.x - x, (other.y - y) * 1.6) < gap + room;
 	const taken =

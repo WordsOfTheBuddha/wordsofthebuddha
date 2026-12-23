@@ -120,6 +120,7 @@ import "../../styles/learn-pali.css";
 	import { choiceOrder } from "../../utils/learnPali/session";
 	import { plantStageSvg } from "../../utils/learnPali/stageArt";
 	import { GroveField, type FieldTree, type FieldView } from "../../utils/learnPali/groveField";
+	import { bloomOf } from "../../utils/learnPali/groveWild";
 	import type { GroveMenus, ItemChoice, PassageChoice, Writing } from "../../utils/learnPali/groveMenus";
 	import {
 		TRYOUT_GROVE_KEY,
@@ -198,8 +199,8 @@ import "../../styles/learn-pali.css";
 		independent: boolean;
 		firstAttempt: boolean;
 		hintsUsed: number;
-		/** Its wildflower has opened. */
-		bloomed: boolean;
+		/** When its wildflower opened, or 0. */
+		bloomedAt: number;
 		explanation: string;
 		retryQueued: boolean;
 		/** The learner asked to see the line instead of typing it. */
@@ -1986,17 +1987,20 @@ import "../../styles/learn-pali.css";
 
 	const isRecalling = ({ mode }: SessionState) => mode === "lesson" || mode === "review" || mode === "practise";
 
-	/** A closed bud on the question, open beside a right answer, where it is always in view. The flower in the grove is left to be found. */
-	const wildflowerTag = (isOpen: boolean): string => `
-		<p class="lp-wildflower ${isOpen ? "is-open" : ""}">
-			<svg viewBox="0 0 24 30" aria-hidden="true">
-				<path class="lp-wildflower-stem" d="M12 29 C12 23 12 19 12 14 M12 24 C8 24 6 22 5 19 C9 19 11 21 12 24" />
-				<g class="lp-wildflower-petals">${[-72, -36, 0, 36, 72].map((turn) => `<path style="--turn:${turn}deg" d="M12 14 C8.6 10.5 9 5 12 2.5 C15 5 15.4 10.5 12 14 Z" />`).join("")}</g>
-				<circle class="lp-wildflower-heart" cx="12" cy="13" r="2.4" />
-			</svg>
-			${isOpen ? `<span class="lp-sr-only">The wildflower has opened.</span>` : `<span>Wildflower<span class="lp-sr-only">, in bud. It opens with a right answer and no hints</span></span>`}
-		</p>
-	`;
+	/** A surprise beside a right answer, in the colour it has in the grove. There it is left to be found. */
+	const wildflowerTag = (openedAt: number): string => {
+		const { petal, heart } = bloomOf(openedAt);
+		return `
+			<p class="lp-wildflower" style="--petal:${petal};--heart:${heart}">
+				<svg viewBox="0 0 24 30" aria-hidden="true">
+					<path class="lp-wildflower-stem" d="M12 29 C12 23 12 19 12 14 M12 24 C8 24 6 22 5 19 C9 19 11 21 12 24" />
+					<g class="lp-wildflower-petals">${[-72, -36, 0, 36, 72].map((turn) => `<path style="--turn:${turn}deg" d="M12 14 C8.6 10.5 9 5 12 2.5 C15 5 15.4 10.5 12 14 Z" />`).join("")}</g>
+					<circle class="lp-wildflower-heart" cx="12" cy="13" r="2.4" />
+				</svg>
+				<span>A wildflower</span>
+			</p>
+		`;
+	};
 
 	const askOf = (state: SessionState): Ask => ({
 		order: state.queue[state.cursor]?.order ?? [],
@@ -2074,7 +2078,6 @@ import "../../styles/learn-pali.css";
 						: "";
 					return `
 						<div class="lp-feedback ${cls}" role="status" aria-live="polite">
-							${c.bloomed ? wildflowerTag(true) : ""}
 							<p class="lp-feedback-title">${esc(title)}</p>
 							${answerLine(item, state.selection, askedLine(seed, item))}
 							${item.kind === "own" ? ownWordsAnswer(item) : `<p>${esc(c.explanation)}</p>`}
@@ -2085,6 +2088,7 @@ import "../../styles/learn-pali.css";
 							${state.mode === "recite"
 								? c.independent || state.practice || !earnsHut ? "" : `<p><strong>The leaf hut comes when all four are said in one sitting.</strong> You have now seen a line, so it can’t come today. Go on for practice, or stop here and recite them tomorrow.</p>`
 								: ""}
+							${c.bloomedAt ? wildflowerTag(c.bloomedAt) : ""}
 						</div>
 					`;
 				})()
@@ -2098,7 +2102,6 @@ import "../../styles/learn-pali.css";
 							<span>${[entry.retry ? "Retry" : "", esc(source)].filter(Boolean).join(" · ")}</span>
 							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read full sutta →</a>` : ""}
 						</div>`}
-						${entry.wildflower && !state.checked?.bloomed ? wildflowerTag(false) : ""}
 						${(newLine ?? line) && !state.checked ? `<p class="lp-answer-line" lang="pi">${renderClickablePali((newLine ?? line)?.pali ?? "")}</p>` : ""}
 						${state.practice && !state.checked ? `<p class="lp-context">You have seen these lines today, so this is practice. From tomorrow, reciting all four can bring the leaf hut.</p>` : ""}
 						<h2 class="lp-question-prompt">${esc(item.prompt)}</h2>
@@ -2236,18 +2239,21 @@ import "../../styles/learn-pali.css";
 	}
 
 	function renderSession(state: SessionState): string {
+		// A question counts once it is answered. A second try at one does not count again.
+		const counts = state.checked && !state.queue[state.cursor]?.retry;
+		const answered = Math.min(state.completedInitial + (counts ? 1 : 0), state.totalInitial);
 		const pct =
 			state.phase === "summary"
 				? 100
 				: state.totalInitial > 0
-					? Math.round((state.completedInitial / state.totalInitial) * 100)
+					? Math.round((answered / state.totalInitial) * 100)
 					: 0;
 		const stepSeed = state.mode === "lesson" ? getSeed(state.seedIds[0]) : undefined;
 		const kicker = !stepSeed
 			? { recite: "Recite", quest: "Quest", reading: "A longer reading", review: "Recall", practise: "Practice", lesson: "" }[state.mode]
 			: state.queue.length ? stepLabel(stepSeed, state.step) : "Passage";
 		const showProgress = state.phase === "question";
-		const progressText = `${Math.min(state.completedInitial + (state.checked ? 1 : 0), state.totalInitial)} / ${state.totalInitial}`;
+		const progressText = `${answered} / ${state.totalInitial}`;
 
 		return `
 			<section class="lp-session" aria-label="${esc(state.title)}">
@@ -2891,8 +2897,13 @@ import "../../styles/learn-pali.css";
 		if (item.kind === "own" && typeof session.selection === "string") {
 			grammarNext = keepWords(grammarNext, item.id, session.selection, Date.now());
 		}
-		const bloomed = entry.wildflower && independent;
-		if (bloomed) grammarNext = growWildflower(grammarNext, place, openGrove(Date.now()).land, Date.now());
+		let bloomedAt = 0;
+		if (entry.wildflower && independent && session.mode !== "practise") {
+			const now = Date.now();
+			const grown = growWildflower(grammarNext, place, openGrove(now).land, now);
+			if (grown !== grammarNext) bloomedAt = now;
+			grammarNext = grown;
+		}
 		if (grammarNext !== progress && session.mode !== "practise") persistProgress(grammarNext);
 
 		session.checked = {
@@ -2900,7 +2911,7 @@ import "../../styles/learn-pali.css";
 			independent,
 			firstAttempt,
 			hintsUsed: session.hintsUsed,
-			bloomed,
+			bloomedAt,
 			explanation: item.explanation,
 			retryQueued,
 			gaveUp,

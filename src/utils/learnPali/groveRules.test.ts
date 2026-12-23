@@ -6,6 +6,7 @@ import { hourOf, orbAt } from "./groveGround";
 import { rng } from "./groveTrees";
 import { newMemory } from "./memory";
 import { wallOf } from "./vocabulary";
+import { SneakingElephant } from "./groveAnimals";
 import {
 	blockedAt,
 	importTryoutGrove,
@@ -342,6 +343,31 @@ test("the try-out's tree comes over once", () => {
 	assert.equal(importTryoutGrove({ ...progress, grove }, raw), grove);
 	assert.equal(importTryoutGrove(progress, "{"), progress.grove);
 	assert.equal(importTryoutGrove(progress, null), progress.grove);
+});
+
+test("elephants drink at the stream, and only outside a finished wall", () => {
+	for (const step of CLEARINGS.keys()) {
+		const land = landAt(place, step);
+		const [cx, cy, rx, ry] = land;
+		const elephant = new SneakingElephant();
+		const see = { depth: () => 1, inSight: () => true };
+		let drinks = 0;
+		for (let i = 0; i < 60; i++) {
+			elephant.come(land, "inside", { ...see, open: () => true }, 0);
+			if (elephant.isDrinking) drinks += 1;
+		}
+		assert.ok(drinks > 20 && drinks < 60, `${drinks} of 60 came to drink`);
+		for (let i = 0; i < 20; i++) {
+			elephant.come(land, "outside", { ...see, open: () => true }, 0);
+			assert.ok(elephant.isDrinking);
+			const at = elephant.at(25_000) as { x: number; y: number };
+			assert.ok(((at.x - cx) / rx) ** 2 + ((at.y - cy) / ry) ** 2 > 1, "inside the wall");
+		}
+		elephant.come(land, "none", { ...see, open: () => true }, 0);
+		assert.ok(!elephant.isDrinking, "there is no water yet");
+		elephant.come(land, "inside", { ...see, open: () => false }, 0);
+		assert.ok(!elephant.isDrinking, "no room at the water");
+	}
 });
 
 test("wildflowers come up on wild ground, clear of everything, and are never lost", () => {

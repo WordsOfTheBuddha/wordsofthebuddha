@@ -370,66 +370,70 @@ export function drawStone(g: Ctx, x: number, y: number, n: number, size = 1): vo
 	oval(g, x - 4 * size, y - 2 * size, rx * 0.6, ry * 0.5, "#dcd3bd", turn);
 }
 
-/** An open gateway of two posts and curved bars, as on the old carvings. */
+/** How one step along the gate looks from here: right and up, as the edge of the clearing runs there. */
+export const GATE_SLANT = [0.56, -0.53] as const;
+
+/** A gateway of two posts and curved bars, as on the old carvings, with two leaves of bamboo. */
 export function drawGate(g: Ctx, x: number, y: number, open = true): void {
-	oval(g, x + 4, y + 3, 72, 13, SHADOW);
+	// It stands along the edge of the clearing, which slants here, so it is seen from the side:
+	// one post behind, one in front, and the way through leads right and a little down.
+	const slant = GATE_SLANT;
+	/** Draws in the plane of the gate, with -46 at the front post and 46 at the one behind. */
+	const inPlane = (draw: () => void, [ax, ay]: readonly [number, number] = slant, from = 0) => {
+		g.save();
+		g.translate(from * slant[0], from * slant[1]);
+		g.transform(ax, ay, 0, 1, 0, 0);
+		draw();
+		g.restore();
+	};
+	const post = (from: number) =>
+		at(g, from * slant[0], from * slant[1], 1, 1, () => {
+			g.fillStyle = "#b18a5c";
+			g.fillRect(-7, -118, 14, 120);
+			g.fillStyle = "#8c683f";
+			g.fillRect(1, -118, 6, 120);
+			g.fillStyle = "#c9a26c";
+			for (const by of [-10, -78]) g.fillRect(-9, by - 6, 18, 6);
+		});
+	/** A leaf of split bamboo, from its post to its edge. */
+	const leaf = (edge: number) => {
+		for (let i = 0; i < 7; i++) {
+			const sx = (edge * (i + 0.5)) / 7;
+			line(g, i % 2 ? "#c49c66" : "#b38a56", 5.4, `M${sx} -80 L${sx} -4`);
+		}
+		for (const by of [-70, -16]) line(g, "#8c683f", 5, `M0 ${by} L${edge} ${by}`);
+		line(g, "#8c683f", 4, `M0 -18 L${edge} -68`);
+	};
 	at(g, x, y, 1, 1, () => {
-		for (const px of [-46, 46]) {
-			panel(
-				g,
-				[
-					[px - 7, -118],
-					[px + 7, -118],
-					[px + 8, 2],
-					[px - 8, 2],
-				],
-				"#b18a5c",
-			);
-			panel(
-				g,
-				[
-					[px + 1, -118],
-					[px + 7, -118],
-					[px + 8, 2],
-					[px + 2, 2],
-				],
-				"#8c683f",
-			);
-			for (const by of [-10, -78])
-				panel(
-					g,
-					[
-						[px - 10, by - 6],
-						[px + 10, by - 6],
-						[px + 10, by],
-						[px - 10, by],
-					],
-					"#c9a26c",
-				);
-		}
-		for (const by of [-96, -120]) {
-			line(g, "#8c683f", 10, `M-74 ${by + 3} Q0 ${by - 14} 74 ${by + 3}`);
-			line(g, "#c29a64", 6, `M-74 ${by} Q0 ${by - 17} 74 ${by}`);
-			for (const e of [-76, 76]) {
-				dot(g, e, by + 1, 8, "#b18a5c");
-				dot(g, e, by + 1, 3.6, "#8c683f");
-			}
-		}
-		for (const px of [-22, 0, 22]) line(g, "#a57d4e", 5, `M${px} -124 L${px} -106`);
-		// Two leaves of split bamboo: tied shut in the middle, or folded back against the posts.
-		for (const side of [-1, 1]) {
-			const [post, edge] = [side * 38, side * (open ? 27 : 1.5)];
-			const slats = open ? 3 : 7;
-			for (let i = 0; i < slats; i++) {
-				const sx = post + ((edge - post) * (i + 0.5)) / slats;
-				line(g, i % 2 ? "#c49c66" : "#b38a56", open ? 3 : 4.6, `M${sx} -80 L${sx} -4`);
-			}
-			for (const by of [-70, -16]) line(g, "#8c683f", 5, `M${post} ${by} L${edge} ${by}`);
-			if (!open) line(g, "#8c683f", 4, `M${post} -18 L${edge} -68`);
-		}
+		g.save();
+		g.transform(slant[0], slant[1], 0, 1, 0, 0);
+		oval(g, 4, 3, 70, 13, SHADOW);
+		g.restore();
+		// Open, both leaves are folded back into the clearing, out of the way of the path.
+		const inward = [-0.8, -0.2] as const;
+		if (open) inPlane(() => leaf(36), inward, 40);
+		post(46);
 		if (!open) {
-			line(g, "#efe0bd", 4, "M-9 -45 L9 -41 M-9 -40 L9 -46");
-			dot(g, 0, -43, 4.4, "#dcc697");
+			inPlane(() => leaf(-37), slant, 38);
+			inPlane(() => leaf(37), slant, -38);
+			inPlane(() => {
+				line(g, "#efe0bd", 4, "M-11 -45 L11 -41 M-11 -40 L11 -46");
+				dot(g, 0, -43, 4.4, "#dcc697");
+			});
+		} else inPlane(() => leaf(36), inward, -40);
+		post(-46);
+		inPlane(() => {
+			for (const by of [-96, -120]) {
+				line(g, "#8c683f", 10, `M-74 ${by + 3} Q0 ${by - 14} 74 ${by + 3}`);
+				line(g, "#c29a64", 6, `M-74 ${by} Q0 ${by - 17} 74 ${by}`);
+			}
+			for (const px of [-22, 0, 22]) line(g, "#a57d4e", 6, `M${px} -124 L${px} -106`);
+		});
+		for (const by of [-96, -120]) {
+			for (const e of [76, -76]) {
+				dot(g, e * slant[0], e * slant[1] + by + 1, 8, "#b18a5c");
+				dot(g, e * slant[0], e * slant[1] + by + 1, 3.6, "#8c683f");
+			}
 		}
 	});
 }

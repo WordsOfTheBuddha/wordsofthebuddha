@@ -1364,35 +1364,16 @@ html.lp-focus-mode .learn-pali {
 }
 
 .lp-wildflower-petals path {
-	fill: #eb9db6;
-	stroke: #cf7592;
+	fill: var(--petal);
+	stroke: color-mix(in srgb, var(--petal) 72%, #5a3a2a);
 	stroke-width: 0.6;
 	transform-origin: 12px 14px;
-	transform: rotate(calc(var(--turn) * 0.12)) scaleX(0.7);
-}
-
-.lp-wildflower-heart {
-	fill: #f3c64a;
-	opacity: 0;
-}
-
-.lp-wildflower.is-open {
-	position: absolute;
-	top: 0.7rem;
-	right: 0.9rem;
-}
-
-.lp-wildflower.is-open ~ .lp-feedback-title {
-	padding-right: 2.2rem;
-}
-
-.lp-wildflower.is-open .lp-wildflower-petals path {
 	transform: rotate(var(--turn));
 	animation: lp-petal-open 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
-.lp-wildflower.is-open .lp-wildflower-heart {
-	opacity: 1;
+.lp-wildflower-heart {
+	fill: var(--heart);
 	animation: lp-heart-show 0.5s ease 0.6s backwards;
 }
 

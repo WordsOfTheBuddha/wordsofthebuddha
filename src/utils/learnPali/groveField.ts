@@ -24,7 +24,9 @@ import {
 } from "./groveMenus";
 import {
 	blockedAt,
+	depth,
 	gateAt,
+	gateSize,
 	streamX,
 	type Blocked,
 	type DeerVisit,
@@ -172,9 +174,6 @@ const FIVE = [
 	[150, 62],
 ] as const;
 
-/** Things farther up the field are farther away. */
-const depth = (y: number) => 0.62 + 0.36 * Math.min(1.3, (y - 250) / 600);
-
 function pali(text: string): HTMLParagraphElement {
 	const node = make("p", "lp-field-pali", text);
 	node.lang = "pi";
@@ -203,6 +202,16 @@ const CLOSEST = 1.6;
 const GLIDE_MS = 260;
 /** Room for the buttons under the land, in pixels, when all of it is in view. */
 const FOOT = 56;
+
+function drawPost(g: Ctx, x: number, y: number, dark: boolean): void {
+	const [body, shade, top] = dark ? ["#6f5a40", "#54432f", "#8a7252"] : ["#9a7850", "#7c5e3c", "#c09c6c"];
+	oval(g, x, y + 1, 10, 3.6, "rgba(255,255,255,.35)");
+	g.fillStyle = body;
+	g.fillRect(x - 5, y - 40, 10, 41);
+	g.fillStyle = shade;
+	g.fillRect(x + 1.5, y - 40, 3.5, 41);
+	oval(g, x, y - 40, 5, 2.4, top);
+}
 
 export class GroveField {
 	readonly el = make("div", "lp-field");
@@ -570,12 +579,13 @@ export class GroveField {
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
 
 	private groundImage(dark: boolean): HTMLCanvasElement {
-		const { land, stream, green } = this.view as FieldView;
+		const { land, stream, green, ringDone } = this.view as FieldView;
+		const pool = ringDone && stream >= 3;
 		const now = Date.now();
 		const wild = this.wildflowers;
-		const key = [land, stream, green, wild.length, wild.at(-1)?.at, dark, orbAt(now)[0]].join();
+		const key = [land, stream, pool, green, wild.length, wild.at(-1)?.at, dark, orbAt(now)[0]].join();
 		if (this.ground?.key !== key) {
-			this.ground = { key, image: paintGround(land, { stream, green, wild, dark, now }) };
+			this.ground = { key, image: paintGround(land, { stream, pool, green, wild, dark, now }) };
 		}
 		return this.ground.image;
 	}
@@ -652,9 +662,7 @@ export class GroveField {
 		items.push({
 			y: gate.y,
 			draw: () =>
-				this.scaled(g, gate.x, gate.y, 0.78 * depth(gate.y), () =>
-					drawTheGate(g, gate.x, gate.y, view.gateOpen),
-				),
+				this.scaled(g, gate.x, gate.y, gateSize(gate), () => drawTheGate(g, gate.x, gate.y, view.gateOpen)),
 		});
 		if (view.questReady) {
 			items.push({
@@ -663,6 +671,7 @@ export class GroveField {
 			});
 		}
 		items.push(...this.ringStones(g, view, dark, now));
+		if (view.ringDone) items.push(...this.posts(g, view.land, dark));
 		for (const [id, at] of this.laidAt) {
 			if (now - at > LAY_MS || this.still) this.laidAt.delete(id);
 			else moving = true;
@@ -758,6 +767,16 @@ export class GroveField {
 		});
 	}
 
+	/** Posts in the stream where it passes the finished wall. A deer slips between them, an elephant can't. */
+	private posts(g: Ctx, [, cy, , ry]: Land, dark: boolean): { y: number; draw: () => void }[] {
+		return [cy - ry + 6, cy + ry + 6].flatMap((y) =>
+			[-1.5, -0.5, 0.5, 1.5].map((k) => {
+				const x = streamX(y) + k * 22 * depth(y);
+				return { y, draw: () => this.scaled(g, x, y, depth(y), () => drawPost(g, x, y, dark)) };
+			}),
+		);
+	}
+
 	private spotOf(wordId: string): RingSpot | undefined {
 		const { view } = this;
 		return view ? this.ringOf(view)[view.ring.findIndex(({ id }) => id === wordId)] : undefined;
@@ -813,8 +832,15 @@ export class GroveField {
 	}
 
 	private sendElephant(now: number): void {
-		this.elephant.come((this.view as FieldView).land, this.isInSight, now);
-		this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
+		const { land, ringDone, stream, place, grove } = this.view as FieldView;
+		const water = stream < 3 ? "none" : ringDone ? "outside" : "inside";
+		// It keeps off whatever stands by the water.
+		const open = ({ x, y }: { x: number; y: number }) =>
+			water === "outside" || blockedAt(place, grove, x, y) !== "taken";
+		this.elephant.come(land, water, { depth, inSight: this.isInSight, open }, now);
+		// One that comes to drink is simply there to be noticed.
+		if (!this.elephant.isDrinking)
+			this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
 	}
 
 	/** It comes out of the nearer woods: -1 left, 1 right. */
@@ -1663,6 +1689,7 @@ export class GroveField {
 		const now = performance.now();
 		const elephant = this.placing || this.raid ? null : this.elephant.at(now);
 		if (elephant && Math.abs(x - elephant.x) < 110 && y < elephant.y + 20 && y > elephant.y - 160) {
+			if (this.elephant.isDrinking) return this.say("It has come to the stream to drink.");
 			this.elephant.startle(now);
 			this.say("Seen! It wasn’t doing anything. Really.");
 			return;

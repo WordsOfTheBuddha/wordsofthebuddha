@@ -14,7 +14,7 @@ for (const step of CLEARINGS.keys()) {
 		const spots = ringSpots(land, 144);
 		assert.equal(spots.length, 144);
 		for (const [i, { x, y }] of spots.entries()) {
-			assert.ok(Math.hypot(x - gate.x, (y - gate.y) * 1.5) > 70, `stone ${i} blocks the gate`);
+			assert.ok(Math.hypot(x - gate.x, (y - gate.y + 10) * 1.5) > 60, `stone ${i} blocks the gate`);
 			assert.ok(Math.abs(x - streamX(y)) > 45, `stone ${i} is in the stream`);
 			for (const other of spots.slice(0, i)) {
 				assert.ok(Math.hypot(other.x - x, other.y - y) > 9, `stone ${i} lies on another`);

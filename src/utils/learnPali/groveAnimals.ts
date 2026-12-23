@@ -1,7 +1,7 @@
 /** Animals that come and go while someone is in the grove. They change nothing. */
-import { drawElephant } from "./groveElephant";
+import { drawElephant, drawSpray } from "./groveElephant";
 import { drawDeer, type Deer } from "./groveItems";
-import { GROVE_SETTINGS, gateAt, streamX, type DeerVisit, type Land } from "./groveRules";
+import { GROVE_SETTINGS, gateAt, poolAt, streamX, type DeerVisit, type Land } from "./groveRules";
 import { FIELD, type Placed } from "./groveState";
 import type { Ctx } from "./groveTrees";
 import { drawBird, drawButterfly } from "./groveWild";
@@ -154,9 +154,22 @@ type Sneak = {
 	hides: number;
 	gone: number;
 	hurry: boolean;
+	/** For one that comes to drink: whether it throws up water, for each time it lifts its trunk. */
+	sprays: boolean[] | null;
+	right: boolean;
 };
 
-/** An elephant that steals up to a tree while someone is there, thinks better of it, and goes. */
+/** One drink: the trunk in the water, then lifted, and perhaps some of it thrown up. In milliseconds. */
+const DRINK = { low: 3200, lift: 900, high: 2600 };
+const DRINK_MS = DRINK.low + DRINK.lift * 2 + DRINK.high;
+/** Where elephants find water: in the clearing, or only outside its finished wall. */
+export type Water = "none" | "inside" | "outside";
+const sizeAt = (y: number, depth: Depth) => 0.62 * depth(y) + 0.12;
+
+/**
+ * An elephant that comes while someone is there. It steals up to the clearing,
+ * thinks better of it, and goes. Once there is water, it mostly comes to drink.
+ */
 export class SneakingElephant {
 	private sneak: Sneak | null = null;
 	private last: Spot | null = null;
@@ -167,32 +180,60 @@ export class SneakingElephant {
 		if (this.nextAt === Infinity) this.nextAt = now + between(GROVE_SETTINGS.sneakAfter);
 	}
 
-	/** Sends one now to the edge of the clearing, somewhere else than the last time and in sight if it can. */
-	come(land: Land, inSight: (spot: Spot) => boolean, now: number): void {
-		const [cx, cy, rx, ry] = land;
-		const gate = gateAt(land);
+	/** Sends one now, to drink or to the edge of the clearing, somewhere else than the last time and in sight if it can. */
+	come(
+		land: Land,
+		water: Water,
+		see: { depth: Depth; inSight: (spot: Spot) => boolean; open: (spot: Spot) => boolean },
+		now: number,
+	): void {
+		const drinks = water === "outside" || (water === "inside" && Math.random() < GROVE_SETTINGS.drinkChance);
+		const banks = drinks ? this.banks(land, water, see.depth).filter(see.open) : [];
+		const spots = banks.length ? banks : this.edges(land);
+		const near = spots.filter(see.inSight).slice(0, 4);
 		const last = this.last;
-		const spots = Array.from({ length: 24 }, () => {
-			const side = Math.random() < 0.5 ? -1 : 1;
-			// Up to 60 degrees above and below the middle of either side.
-			const turn = (Math.random() * 2 - 1) * (Math.PI / 3);
-			const x = cx + side * Math.cos(turn) * (rx + 60);
-			return { x, y: Math.max(330, cy + Math.sin(turn) * (ry + 45)), side };
-		}).filter(({ x, y }) => Math.hypot(x - gate.x, y - gate.y) > 230);
-		const near = spots.filter(inSight).slice(0, 4);
 		const far = (spot: Spot) => (last ? Math.hypot(spot.x - last.x, spot.y - last.y) : 0);
 		const to = (near.length ? near : spots.slice(0, 4)).reduce((a, b) => (far(b) > far(a) ? b : a));
 		this.last = to;
 		// Out of the woods, and never along the road.
 		const from = {
 			x: to.side > 0 ? FIELD.right + 170 : FIELD.left - 170,
-			y: to.y + (to.y < gate.y ? -60 : 60),
+			y: water === "outside" && banks.length ? to.y + 40 : to.y + (to.y < gateAt(land).y ? -60 : 60),
 		};
 		const walk = (Math.abs(from.x - to.x) / ELEPHANT_PACE) * 1000;
 		const arrives = now + walk;
-		const hides = arrives + 7000;
-		this.sneak = { from, to, at: now, arrives, hides, gone: hides + walk * 0.55, hurry: false };
-		this.nextAt = this.sneak.gone + between(GROVE_SETTINGS.sneakAgainAfter);
+		const sprays = banks.length
+			? Array.from({ length: 3 }, () => Math.random() < GROVE_SETTINGS.sprayChance)
+			: null;
+		const hides = arrives + (sprays ? sprays.length * DRINK_MS : 7000);
+		const gone = hides + walk * (sprays ? 1 : 0.55);
+		this.sneak = { from, to, at: now, arrives, hides, gone, hurry: false, sprays, right: to.side < 0 };
+		this.nextAt = gone + between(GROVE_SETTINGS.sneakAgainAfter);
+	}
+
+	/** Spots on the edge of the clearing, clear of the gate. */
+	private edges(land: Land): (Spot & { side: number })[] {
+		const [cx, cy, rx, ry] = land;
+		const gate = gateAt(land);
+		return Array.from({ length: 24 }, () => {
+			const side = Math.random() < 0.5 ? -1 : 1;
+			// Up to 60 degrees above and below the middle of either side.
+			const turn = (Math.random() * 2 - 1) * (Math.PI / 3);
+			const x = cx + side * Math.cos(turn) * (rx + 60);
+			return { x, y: Math.max(330, cy + Math.sin(turn) * (ry + 45)), side };
+		}).filter(({ x, y }) => Math.hypot(x - gate.x, y - gate.y) > 230);
+	}
+
+	/** Spots beside the water, just far enough from it for the trunk to hang in. */
+	private banks(land: Land, water: Water, depth: Depth): (Spot & { side: number })[] {
+		const [, cy, , ry] = land;
+		const pool = poolAt(land);
+		return Array.from({ length: 24 }, () => {
+			const side = Math.random() < 0.5 ? -1 : 1;
+			const y = water === "outside" ? pool.y + 12 : cy + (Math.random() * 1.3 - 0.6) * ry;
+			const reach = 118 * sizeAt(y, depth) + (water === "outside" ? 50 : 6);
+			return { x: (water === "outside" ? pool.x : streamX(y)) + side * reach, y, side };
+		});
 	}
 
 	get isDue(): (now: number) => boolean {
@@ -203,10 +244,15 @@ export class SneakingElephant {
 		return this.sneak ? 0 : this.nextAt - now;
 	}
 
+	/** Whether the one here has come to drink, and so has nothing to hide. */
+	get isDrinking(): boolean {
+		return Boolean(this.sneak?.sprays);
+	}
+
 	/** Seen! It turns at once. */
 	startle(now: number): void {
 		const sneak = this.sneak;
-		if (!sneak || now >= sneak.hides) return;
+		if (!sneak || sneak.sprays || now >= sneak.hides) return;
 		if (now < sneak.arrives)
 			sneak.to = along(sneak.from, sneak.to, (now - sneak.at) / (sneak.arrives - sneak.at));
 		const back = Math.abs(sneak.to.x - sneak.from.x);
@@ -238,18 +284,40 @@ export class SneakingElephant {
 		const looking = Math.min(1, Math.max(0, now - sneak.arrives) / 900, Math.max(0, sneak.hides - now) / 700);
 		const inward = sneak.to.x < sneak.from.x;
 		const leaving = now > sneak.hides;
+		const size = sizeAt(at.y, depth);
+		if (sneak.sprays && !walks) return this.drinker(at, size, sneak, now);
 		return {
 			y: at.y,
 			draw: (g) =>
 				drawElephant(g, at.x, at.y, {
-					size: 0.62 * depth(at.y) + 0.12,
+					size,
 					// On tiptoe while it comes, and quicker once it is seen.
-					step: walks ? now / (leaving ? (sneak.hurry ? 95 : 150) : 260) : 0,
+					step: walks ? now / (leaving && !sneak.sprays ? (sneak.hurry ? 95 : 150) : 260) : 0,
 					// It stretches its trunk towards the leaves, slowly, and smells the air.
 					reach: walks ? 0 : ease(looking) * 0.5,
 					curl: walks ? 0 : Math.sin(now / 800),
 					right: inward === leaving,
 				}),
+		};
+	}
+
+	private drinker(at: Spot, size: number, { arrives, right, sprays }: Sneak, now: number): Actor {
+		const since = now - arrives;
+		const time = since % DRINK_MS;
+		const up = time - DRINK.low;
+		const lifted = ease(
+			Math.min(1, Math.max(0, up / DRINK.lift), Math.max(0, (DRINK_MS - time) / DRINK.lift)),
+		);
+		const sprayed = sprays?.[Math.floor(since / DRINK_MS)];
+		const part = (up - DRINK.lift * 0.8) / DRINK.high;
+		return {
+			y: at.y,
+			draw: (g) => {
+				// Without a spray the trunk only goes halfway, to the mouth.
+				const reach = lifted * (sprayed ? 1 : 0.35);
+				drawElephant(g, at.x, at.y, { size, reach, curl: Math.sin(now / 700) * (1 - lifted), right });
+				if (sprayed && part > 0 && part < 1) drawSpray(g, at.x, at.y, size, right, part);
+			},
 		};
 	}
 }

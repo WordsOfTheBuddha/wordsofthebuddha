@@ -30,7 +30,7 @@ function edge([cx, cy, rx, ry]: Land, out: number): { x: number; y: number; at: 
 		const x = cx + Math.cos(turn) * (rx + out);
 		// Seen at a slant, a row lies closer to the next one at the front and the back.
 		const y = cy + 6 + Math.sin(turn) * (ry + out * 0.8);
-		const open = Math.hypot(x - gate.x, (y - gate.y) * 1.5) > 74 && Math.abs(x - streamX(y)) > 46;
+		const open = Math.hypot(x - gate.x, (y - gate.y + 10) * 1.5) > 62 && Math.abs(x - streamX(y)) > 46;
 		if (open) {
 			if (last) at += Math.hypot(x - last.x, y - last.y);
 			points.push({ x, y, at });

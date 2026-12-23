@@ -1,7 +1,7 @@
 /** The sky and the land of a grove, painted once and reused until something changes. */
 import { FIELD, type Placed } from "./groveState";
-import { drawScrub } from "./groveItems";
-import { gateAt, roadY, streamX, type Land } from "./groveRules";
+import { GATE_SLANT, drawScrub } from "./groveItems";
+import { gateAt, gateSize, poolAt, roadY, streamX, type Land } from "./groveRules";
 import { dot, oval, rng, type Ctx } from "./groveTrees";
 import { drawWildflower } from "./groveWild";
 
@@ -101,6 +101,8 @@ function drawMoon(g: Ctx, now: number, x: number, y: number, r: number, lit: str
 export type GroundLook = {
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
 	stream: number;
+	/** Whether the stream runs on to a pool outside the clearing. */
+	pool: boolean;
 	/** 0 bare earth and little grass, 1 green all over. It grows with what is learned. */
 	green: number;
 	/** The small flowers in the wild ground. */
@@ -137,27 +139,52 @@ export function paintSkyAbove(g: Ctx, height: number, dark: boolean, now: number
 	}
 }
 
-/** The road to the next grove, out through the gate. Seen at a slant, it is narrower where it runs across. */
+/** The last of the stream, out under the wall to a small pool. */
+function paintPool(
+	g: Ctx,
+	cleared: Land,
+	{ bank, water, shine }: Record<"bank" | "water" | "shine", string>,
+): void {
+	const { x, y } = poolAt(cleared);
+	const from = cleared[1] + cleared[3] - 8;
+	const course = (width: number, color: string) => {
+		g.strokeStyle = color;
+		g.lineWidth = width;
+		g.lineCap = "butt";
+		g.beginPath();
+		for (let at = from; at <= y; at += 4) g.lineTo(streamX(at), at);
+		g.stroke();
+	};
+	course(52, bank);
+	oval(g, x, y, 84, 30, bank);
+	course(36, water);
+	oval(g, x, y, 74, 23, water);
+	course(8, shine);
+	oval(g, x, y + 1, 40, 5, shine);
+}
+
+/** The road to the next grove. It begins between the posts of the gate, and both its edges run the same way. */
 function paintRoad(g: Ctx, cleared: Land, color: string): void {
 	const gate = gateAt(cleared);
-	const slant = 0.62;
-	g.save();
-	g.scale(1, slant);
-	g.strokeStyle = color;
-	g.lineWidth = 54;
-	g.lineCap = "round";
-	g.lineJoin = "round";
+	const size = gateSize(gate);
+	const [acrossX, acrossY] = [42 * GATE_SLANT[0] * size, 42 * GATE_SLANT[1] * size];
+	const edge = (side: number) => {
+		const points: [number, number][] = [];
+		for (let x = gate.x; x <= FIELD.right + 60; x += x < gate.x + 260 ? 6 : 20) {
+			// A little wider once it is out of the gate.
+			const wide = side * (1 + 0.2 * Math.min(1, (x - gate.x) / 200));
+			points.push([x + acrossX * wide, roadY(gate, x) + acrossY * wide]);
+		}
+		return points;
+	};
+	g.fillStyle = color;
 	g.beginPath();
-	g.moveTo(gate.x, (gate.y - 12) / slant);
-	for (let x = gate.x; x <= FIELD.right + 40; x += x < gate.x + 100 ? 3 : 20) {
-		g.lineTo(x, roadY(gate, x) / slant);
-	}
-	g.stroke();
-	g.restore();
+	for (const [x, y] of [...edge(1), ...edge(-1).reverse()]) g.lineTo(x, y);
+	g.fill();
 }
 
 /** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
-function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
+function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean, pool: boolean): void {
 	const random = rng(4);
 	const gate = gateAt([cx, cy, rx, ry]);
 	const bushes: { x: number; y: number; kind: number; size: number }[] = [];
@@ -171,6 +198,8 @@ function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
 		const below = y > cy ? 44 : 6;
 		if (Math.hypot((x - cx) / (rx + 24), (y - cy) / (ry + below)) < 1) continue;
 		if (y < 262 || y > FIELD.height - 20 || x < FIELD.left || x > FIELD.right) continue;
+		// Room to stand and drink.
+		if (pool && Math.abs(x - 700) < 210 && y > cy && y < poolAt([cx, cy, rx, ry]).y + 66) continue;
 		// The road leaves through the gate.
 		if (
 			Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100 ||
@@ -200,7 +229,7 @@ function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
 }
 
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
-	const { stream, green, wild, dark, now } = options;
+	const { stream, pool, green, wild, dark, now } = options;
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
 	canvas.height = FIELD.height * SHARP;
@@ -321,8 +350,9 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		g.stroke();
 	}
 	g.restore();
+	if (pool) paintPool(g, cleared, land);
 	paintRoad(g, cleared, land.bank);
-	paintScrub(g, cleared, dark);
+	paintScrub(g, cleared, dark, pool);
 	for (const { x, y, at } of [...wild].sort((a, b) => a.y - b.y)) {
 		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));
 	}

@@ -103,7 +103,7 @@ export function drawThing(g: Ctx, id: ThingId, x: number, y: number, look: Look 
 }
 
 export function drawTheGate(g: Ctx, x: number, y: number, open: boolean): void {
-	still(g, `gate ${open}`, [x, y], [95, 150, 25], (painter) => drawGate(painter, 0, 0, open));
+	still(g, `gate ${open}`, [x, y], [95, 175, 50], (painter) => drawGate(painter, 0, 0, open));
 }
 
 /* ---------- pictures for the menus ---------- */
@@ -168,7 +168,7 @@ const OTHERS: Record<string, (g: Ctx) => void> = {
 	},
 	gate: (g) => {
 		g.scale(0.66, 0.66);
-		drawGate(g, 100, 132, true);
+		drawGate(g, 108, 122, true);
 	},
 };
 

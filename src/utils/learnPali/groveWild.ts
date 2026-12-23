@@ -10,11 +10,22 @@ const BLOOMS: readonly Bloom[] = [
 	{ petal: "#f28d64", heart: "#7c3d24", petals: 6, long: 3.8 },
 ];
 
+const flowerRandom = (seed: number) => rng((seed % 1_000_003) + 1);
+
+/** The kind and colours of the flower that opened at this time. */
+export function bloomOf(seed: number): Bloom {
+	const random = flowerRandom(seed);
+	random();
+	return BLOOMS[Math.floor(random() * BLOOMS.length)];
+}
+
 /** One flower on its stem, rooted at (x, y). The same seed always gives the same flower. */
 export function drawWildflower(g: Ctx, x: number, y: number, seed: number, size: number): void {
-	const random = rng((seed % 1_000_003) + 1);
+	const random = flowerRandom(seed);
+	// The first two numbers choose the kind.
 	random();
-	const { petal, heart, petals, long } = BLOOMS[Math.floor(random() * BLOOMS.length)];
+	random();
+	const { petal, heart, petals, long } = bloomOf(seed);
 	const tall = 14 + random() * 6;
 	const lean = (random() - 0.5) * 7;
 	const turned = random() * Math.PI;
