@@ -5,6 +5,7 @@ import { DeerHerd, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawPrints } from "./groveElephant";
 import { drawClearing, hourOf, paintGround } from "./groveGround";
 import { drawLotus, drawStone } from "./groveItems";
+import { readerPanel } from "./groveReader";
 import {
 	addPanel,
 	button,
@@ -15,6 +16,7 @@ import {
 	plantPanel,
 	recallPanel,
 	useRelief,
+	writingsPanel,
 	type GroveMenus,
 	type MenuName,
 } from "./groveMenus";
@@ -80,6 +82,8 @@ export type FieldView = {
 	lotus: boolean;
 	garland: boolean;
 	gateOpen: boolean;
+	/** The quest of this grove is open, and the gate is where it begins. */
+	questReady: boolean;
 	/** Stones laid between the clearing and the gate. */
 	stones: number;
 	/** From 0, bare, to 1, green all over. */
@@ -159,6 +163,21 @@ function pali(text: string): HTMLParagraphElement {
 	return node;
 }
 
+/** A pair of leaves: something here has a next step today. */
+function drawLeaves(g: Ctx, x: number, y: number): void {
+	dot(g, x, y, 21, "#fffdf7");
+	for (const side of [-1, 1]) oval(g, x + side * 6.5, y - 2, 8.5, 4.6, "#5d9a55", side * -0.6);
+	g.strokeStyle = "#5d9a55";
+	g.lineWidth = 3;
+	g.beginPath();
+	g.moveTo(x, y + 12);
+	g.lineTo(x, y);
+	g.stroke();
+}
+
+/** Around the foot of the gate, for tapping it. */
+const GATE = { wide: 70, tall: 110 };
+
 export class GroveField {
 	readonly el = make("div", "lp-field");
 	private readonly canvas = make("canvas", "lp-field-scene");
@@ -183,7 +202,7 @@ export class GroveField {
 	private readonly elephant = new SneakingElephant();
 	private timer = 0;
 	private told: { message: string; until: number } | null = null;
-	private story: { index: number; at: number } | null = null;
+	private story: { index: number; at: number; reader?: HTMLElement } | null = null;
 	private readonly tools = make("div", "lp-field-tools");
 	private readonly storyTool: HTMLButtonElement;
 	private readonly fullTool: HTMLButtonElement;
@@ -228,10 +247,13 @@ export class GroveField {
 			`${view.place.name} grove, ${view.trees.length} trees. Arrow keys look around. The Lessons tab lists the same passages.`,
 		);
 		const told = view.told.filter(Boolean).length;
-		this.storyTool.style.setProperty("--lp-told", String(told / view.told.length));
+		this.storyTool.style.setProperty(
+			"--lp-told",
+			String(told / (view.told.length + (view.menus.coming ? 1 : 0))),
+		);
 		this.storyTool.setAttribute(
 			"aria-label",
-			`What happened here, ${told} of ${view.told.length} parts discovered`,
+			`What happened here, ${told} of ${view.told.length} parts discovered${view.menus.coming ? ", with more to come" : ""}`,
 		);
 		if (first) this.lookAt(this.firstLook());
 		const hurt = view.trees.find((tree) => tree.before);
@@ -448,6 +470,12 @@ export class GroveField {
 					drawTheGate(g, gate.x, gate.y, view.gateOpen),
 				),
 		});
+		if (view.questReady) {
+			items.push({
+				y: gate.y + 1,
+				draw: () => drawLeaves(g, gate.x, gate.y - GATE.tall * depth(gate.y) - 26),
+			});
+		}
 		if (view.lotus) items.push(...this.lotuses(g, view.land, now));
 		const { actors, walking } = this.deer.actors(now, depth);
 		const busy = this.raid || this.story || this.placing;
@@ -530,11 +558,11 @@ export class GroveField {
 	}
 
 	/** Stones from the stream to the gate, one for each new line read. */
-	private drawStones(g: Ctx, { land, stones }: FieldView): void {
+	private drawStones(g: Ctx, { place, land, stones }: FieldView): void {
 		const gate = gateAt(land);
 		const start = streamX(gate.y) + 95;
 		for (let i = 0; i < stones; i++) {
-			const part = i / 11;
+			const part = i / (place.planned - 1);
 			const y = gate.y + 8 - Math.sin(part * Math.PI) * 30 + (i % 2 ? 8 : -6);
 			drawStone(g, start + (gate.x - 60 - start) * part, y, i, 0.86 * depth(y));
 		}
@@ -656,18 +684,8 @@ export class GroveField {
 		);
 		if (!state.due && !tree.ready) return;
 		const top = y - this.treeHeight(tree) - 26;
+		if (!state.due) return drawLeaves(g, x, top);
 		dot(g, x, top, 21, "#fffdf7");
-		if (!state.due) {
-			// A pair of leaves: its passage has a next step today.
-			for (const side of [-1, 1]) oval(g, x + side * 6.5, top - 2, 8.5, 4.6, "#5d9a55", side * -0.6);
-			g.strokeStyle = "#5d9a55";
-			g.lineWidth = 3;
-			g.beginPath();
-			g.moveTo(x, top + 12);
-			g.lineTo(x, top);
-			g.stroke();
-			return;
-		}
 		// A drop of water: this one is ready for review.
 		g.fillStyle = "#4f93ad";
 		g.beginPath();
@@ -772,7 +790,7 @@ export class GroveField {
 		layer.replaceChildren();
 		this.el.classList.toggle("is-telling", Boolean(this.story));
 		if (this.story) {
-			layer.append(this.storyPanel(this.story.index));
+			layer.append(this.story.reader ?? this.storyPanel(this.story.index));
 			return;
 		}
 		const raided = this.raid && view.trees.find((tree) => tree.id === this.raid?.id);
@@ -806,7 +824,9 @@ export class GroveField {
 					? recallPanel(view.menus, events)
 					: menu === "plant"
 						? plantPanel(view.menus, events)
-						: addPanel(view.menus, item ?? null, events),
+						: menu === "writings"
+							? writingsPanel(view.menus, events)
+							: addPanel(view.menus, item ?? null, events),
 			);
 			return;
 		}
@@ -891,7 +911,13 @@ export class GroveField {
 		const story = (index: number) =>
 			button("What happened here", "lp-btn lp-btn-small lp-btn-primary", () => this.tell(index));
 		const open = this.open as { tree: string } | { thing: string };
-		const thing = "thing" in open ? (this.view as FieldView).grove.things[place.id]?.[open.thing] : undefined;
+		const { grove, land } = this.view as FieldView;
+		const thing =
+			"thing" in open
+				? open.thing === "gate"
+					? gateAt(land)
+					: grove.things[place.id]?.[open.thing]
+				: undefined;
 		const id = "thing" in open ? thingOf(open.thing) : "";
 		if ("thing" in open && !thing) {
 			this.open = null;
@@ -936,7 +962,7 @@ export class GroveField {
 			if (action) row.append(button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id)));
 			card = make("section", "lp-field-card", make("h3", "", title), make("p", "", text), row);
 			x = thing.x;
-			y = thing.y - THING_ART[id as ThingId].tall - 8;
+			y = thing.y - (id === "gate" ? GATE.tall : THING_ART[id as ThingId].tall) - 8;
 		} else {
 			const id = (open as { tree: string }).tree;
 			const tree = trees.find((entry) => entry.id === id);
@@ -994,6 +1020,18 @@ export class GroveField {
 		this.layer.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
 	}
 
+	/** Opens the discourse that tells an event, over the event's own card. */
+	private read(index: number, event: PlaceEvent): void {
+		if (!this.story) return;
+		this.story.reader = readerPanel(event, {
+			back: () => this.tell(index),
+			close: () => this.endStory(),
+			suttaHref: this.events.suttaHref,
+		});
+		this.showLayer();
+		this.layer.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+	}
+
 	private endStory(): void {
 		this.story = null;
 		this.showLayer();
@@ -1019,27 +1057,39 @@ export class GroveField {
 	}
 
 	private discovered(): HTMLElement {
-		const { told } = this.view as FieldView;
+		const { told, menus } = this.view as FieldView;
+		const open = told.filter(Boolean).length;
 		const bar = make("progress", "");
-		bar.max = told.length;
-		bar.value = told.filter(Boolean).length;
+		bar.max = told.length + (menus.coming ? 1 : 0);
+		bar.value = open;
 		bar.setAttribute("aria-hidden", "true");
 		return make(
 			"div",
 			"lp-story-told",
-			make("span", "", `${bar.value} of ${told.length} parts of the story discovered`),
+			make(
+				"span",
+				"",
+				open === told.length
+					? `You have discovered all ${open} parts there are so far`
+					: `${open} of the ${told.length} parts there are so far`,
+			),
 			bar,
 		);
 	}
 
-	/** Says whether a part of the story is also in the lessons. */
-	private fromLessons({ seedIds = [] }: PlaceEvent): HTMLElement {
+	/** Says which lessons a part of the story is also in. */
+	private fromLessons({ seedIds = [], lessonComing }: PlaceEvent): HTMLElement[] {
 		const taught = (this.view as FieldView).lessons.filter(({ id }) => seedIds.includes(id));
-		if (!taught.length) return make("small", "", "To read");
+		const coming = lessonComing ? [make("small", "", this.lessonComing(taught.length))] : [];
+		if (!taught.length) return coming;
 		const learned = taught.filter((lesson) => lesson.learned).length;
 		const count = taught.length === 1 ? "1 passage" : `${taught.length} passages`;
 		const text = learned === taught.length ? `${count}, learned` : `${count}, ${learned} learned`;
-		return make("small", "lp-story-lesson", icon("leaf"), text);
+		return [make("small", "lp-story-lesson", icon("leaf"), text), ...coming];
+	}
+
+	private lessonComing(already: number): string {
+		return already ? "Another passage is being written" : "A passage from it is being written";
 	}
 
 	private goPlant(): void {
@@ -1075,12 +1125,22 @@ export class GroveField {
 						"",
 						make("b", "", entry.title),
 						make("small", "", `${entry.label}, with ${entry.who}`),
-						this.fromLessons(entry),
+						...this.fromLessons(entry),
 					);
 					node.type = "button";
 					node.addEventListener("click", () => this.tell(i));
 					return [make("li", "", node)];
 				});
+				if (also && menus.coming) {
+					rows.push(
+						make(
+							"li",
+							"lp-menu-later",
+							make("b", "", "More to come"),
+							make("small", "", "New parts open here as more passages are written."),
+						),
+					);
+				}
 				return make(also ? "ul" : "ol", "", ...rows);
 			};
 			panel.append(
@@ -1102,7 +1162,7 @@ export class GroveField {
 					make(
 						"p",
 						"",
-						`${lessons.filter(({ learned }) => learned).length} of ${lessons.length} passages learned.${menus.coming ? ` ${menus.coming} more are still being written.` : ""} The story opens as you learn them. A leaf marks the parts your passages come from. The others are only here to read.`,
+						`${lessons.filter(({ learned }) => learned).length} of ${lessons.length} passages learned.${menus.coming ? ` ${menus.coming} more are still being written.` : ""} The story opens as you learn them. A leaf marks the parts your passages come from. You can read any part you have discovered.`,
 					),
 				),
 				make(
@@ -1141,11 +1201,13 @@ export class GroveField {
 		if (event.pali) {
 			body.append(make("div", "lp-story-said", pali(event.pali), make("p", "", event.english ?? "")));
 		}
-		const link = make("a", "lp-link", `Read ${event.label}`);
-		link.href = this.events.suttaHref(event.suttaId);
-		link.target = "_blank";
-		link.rel = "noopener noreferrer";
-		body.append(make("p", "", link));
+		body.append(
+			make(
+				"div",
+				"lp-field-row",
+				button(`Read ${event.label}`, "lp-btn lp-btn-small lp-btn-primary", () => this.read(index, event)),
+			),
+		);
 		const taught = lessons.filter(({ id }) => event.seedIds?.includes(id));
 		if (taught.length) {
 			const planted = new Set((this.view as FieldView).trees.map(({ id }) => id));
@@ -1167,7 +1229,10 @@ export class GroveField {
 					}),
 				),
 			);
-		} else body.append(make("p", "lp-story-when", "Only to read. No lesson is taken from it."));
+		}
+		if (event.lessonComing) {
+			body.append(make("p", "lp-story-when", `${this.lessonComing(taught.length)} for you to learn.`));
+		}
 		/** The nearest open part before or after this one. */
 		const step = (label: string, name: string, by: 1 | -1) => {
 			let to = index + by;
@@ -1308,7 +1373,9 @@ export class GroveField {
 					const { wide, tall } = THING_ART[thingOf(key) as ThingId];
 					return Math.abs(x - at.x) < wide && y < at.y + 16 && y > at.y - tall;
 				});
-			this.open = hit ? { tree: hit.id } : thing ? { thing: thing[0] } : null;
+			const gate = gateAt(view.land);
+			const atGate = Math.abs(x - gate.x) < GATE.wide && y < gate.y + 16 && y > gate.y - GATE.tall - 40;
+			this.open = hit ? { tree: hit.id } : thing || atGate ? { thing: thing ? thing[0] : "gate" } : null;
 		}
 		this.showLayer();
 		this.draw();

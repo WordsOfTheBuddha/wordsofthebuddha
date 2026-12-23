@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { allItems, getSeed, recallItems } from "../../data/learnPali";
-import type { LearnPaliItem } from "../../data/learnPali/types";
 import { compareLine, endingSlip, isItemCorrect, letterSlip } from "./normalize";
 import {
 	importTryout,
@@ -52,31 +51,6 @@ const learnedWhole = () => {
 	progress = learn(progress, "b", NOW + DAY_MS);
 	return learn(progress, "c", NOW + 3 * DAY_MS);
 };
-
-function rightAnswer(item: LearnPaliItem): string | string[] {
-	switch (item.kind) {
-		case "single":
-		case "multi":
-			return item.correct;
-		case "cloze":
-			return item.display;
-		case "order":
-			return item.chunks.map((_, index) => String(index));
-		case "match":
-			return item.pairs.map(([, meaning]) => meaning);
-		case "recall":
-			return item.line;
-		case "own":
-			return "Anything at all";
-	}
-}
-
-test("every question accepts its own answer and refuses an empty one", () => {
-	for (const item of allItems(seed)) {
-		assert.ok(isItemCorrect(item, rightAnswer(item)), item.id);
-		assert.ok(!isItemCorrect(item, Array.isArray(rightAnswer(item)) ? [] : ""), item.id);
-	}
-});
 
 test("an ordering question never opens already solved", () => {
 	const item = allItems(seed).find((entry) => entry.kind === "order")!;

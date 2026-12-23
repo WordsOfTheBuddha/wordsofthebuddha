@@ -591,7 +591,7 @@
 				}
 			],
 			"how": "Read a new line to lay the first stone.",
-			"note": "Each new line lays one of twelve stones. The gaps show which lines are still to be read."
+			"note": "Each new line lays a stone, one for each passage of the grove. The gaps show which lines are still to be read."
 		},
 		{
 			"id": "gate",
@@ -1281,6 +1281,36 @@
 			],
 			"source": {
 				"label": "SN 12.52"
+			}
+		},
+		{
+			"id": "deeper-maras-snare",
+			"title": "Māra’s snare",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"deer-park"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-gaya"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"turning-away"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Turning away, set free” from memory.",
+			"passages": [
+				"maras-snare"
+			],
+			"source": {
+				"label": "SN 4.4"
 			}
 		},
 		{

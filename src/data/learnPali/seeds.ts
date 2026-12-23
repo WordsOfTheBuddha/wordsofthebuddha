@@ -1,4 +1,5 @@
 import { CRAVING_OWN_WORDS, CRAVING_PARTS } from "./cravingParts";
+import { DEER_PARK_SEEDS } from "./deerParkSeeds";
 import type { LearnPaliSeed } from "./types";
 
 /**
@@ -1113,4 +1114,5 @@ export const SEEDS: LearnPaliSeed[] = [
 			},
 		],
 	},
+	...DEER_PARK_SEEDS,
 ];

@@ -30,6 +30,15 @@
 			]
 		},
 		{
+			"source": "/learn/text/(.*)",
+			"headers": [
+				{
+					"key": "X-Robots-Tag",
+					"value": "noindex"
+				}
+			]
+		},
+		{
 			"source": "/api/ai/ask",
 			"headers": [
 				{

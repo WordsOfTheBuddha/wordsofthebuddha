@@ -46,26 +46,55 @@ export type ClozeItem = BaseItem & {
 	wordBank?: string[];
 };
 
-/** Put the pieces of a line back in order. */
-export type OrderItem = BaseItem & { kind: "order"; chunks: string[] };
+/** Put the pieces of a line back in order, in Pāli or in English. */
+export type OrderItem = BaseItem & {
+	kind: "order";
+	chunks: string[];
+	/** The language of the pieces. Left out, it is Pāli. */
+	lang?: "pi" | "en";
+	/** Pieces that do not belong in the line. */
+	extra?: string[];
+};
+
+/** Tap the word or words in a line that the question asks for. */
+export type TapItem = BaseItem & {
+	kind: "tap";
+	words: string[];
+	/** Positions in `words`, from 0. */
+	correct: number[];
+	/** The language of the words. Left out, it is Pāli. */
+	lang?: "pi" | "en";
+};
+
+/** Put each card in its group. */
+export type SortItem = BaseItem & {
+	kind: "sort";
+	groups: string[];
+	cards: Array<[text: string, group: number]>;
+};
 
 export type MatchItem = BaseItem & {
 	kind: "match";
 	pairs: Array<[pali: string, meaning: string]>;
 };
 
-/** Type a whole line from memory. */
 /** Typed from memory. `passage` is the whole text that the line belongs to. */
 export type RecallItem = BaseItem & { kind: "recall"; line: string; passage: string };
 
 /** Answered freely and never marked. The explanation is one way to say it. */
-export type OwnWordsItem = BaseItem & { kind: "own" };
+export type OwnWordsItem = BaseItem & {
+	kind: "own";
+	/** What the learner can look for in their own answer, before seeing the example. */
+	points?: string[];
+};
 
 export type LearnPaliItem =
 	| SingleChoiceItem
 	| MultiSelectItem
 	| ClozeItem
 	| OrderItem
+	| TapItem
+	| SortItem
 	| MatchItem
 	| RecallItem
 	| OwnWordsItem;
@@ -88,6 +117,8 @@ export type NewLine = {
 	passageLabel: string;
 	/** Paragraph on the sutta's page. */
 	paragraph: number;
+	/** The guide that prepares for this line. It is shown first until it is finished. */
+	guide?: string;
 	items: LearnPaliItem[];
 };
 
@@ -97,6 +128,43 @@ export type NextSteps = {
 	ownWords?: OwnWordsItem;
 	/** The teaching in an ordinary situation. */
 	dailyLife?: LearnPaliItem[];
+};
+
+/** One line of a longer reading. */
+export type ReadingLine = {
+	pali: string;
+	english: string;
+	/** Paragraph on the sutta's page. */
+	paragraph: number;
+	/** Shown once the line's questions are answered. */
+	note: string;
+	items: LearnPaliItem[];
+};
+
+/** A longer passage to read line by line, with what several guides have taught. */
+export type LongReading = {
+	id: string;
+	/** The grove it belongs to. */
+	place: string;
+	title: string;
+	suttaId: string;
+	passageLabel: string;
+	intro: string;
+	/** The guides to finish first. */
+	needs: string[];
+	/** Questions to ask of any line. */
+	method: Array<{ step: string; how: string }>;
+	lines: ReadingLine[];
+};
+
+/** What connects a grove's core passages, once each is in the learner's own words. */
+export type Quest = {
+	title: string;
+	/** The passages it connects. */
+	needs: string[];
+	items: LearnPaliItem[];
+	/** A line to read at the end. Its questions come after `items`. */
+	newLine?: NewLine;
 };
 
 export type PaliKey = {
@@ -182,14 +250,18 @@ export type GrammarRule = {
 	phrase: GrammarPhrase;
 };
 
-export type GuideQuestion = {
-	/** Unique within its guide. */
-	id: string;
-	prompt: string;
-	options: ChoiceOption[];
-	correct: string;
-	explanation: string;
-};
+type InGuide<T extends BaseItem> = Omit<T, "skill" | "hints" | "grammarRuleIds"> &
+	Partial<Pick<T, "skill" | "hints" | "grammarRuleIds">>;
+
+/** A question in a guide. Its id is unique within the guide. Without a kind, it is a choice of one. */
+export type GuideQuestion =
+	| (Omit<InGuide<SingleChoiceItem>, "kind"> & { kind?: "single" })
+	| InGuide<MultiSelectItem>
+	| InGuide<ClozeItem>
+	| InGuide<OrderItem>
+	| InGuide<MatchItem>
+	| InGuide<TapItem>
+	| InGuide<SortItem>;
 
 export type LearnPaliGrammarGuide = {
 	id: string;

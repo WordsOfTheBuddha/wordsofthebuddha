@@ -3,7 +3,9 @@ import { GRAMMAR_GUIDES, getGrammarGuide, getSeed, grammarGuidesForSeed } from "
 import { PLACES, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import type { LearnPaliGrammarGuide, LearnPaliSeed } from "../../data/learnPali/types";
 import { GROUNDWORK } from "../../data/learnPali/groundwork";
+import { QUESTS } from "../../data/learnPali/quests";
 import rules from "../../data/learnPali/unlocks.json";
+import { localDayKey } from "../learningActivity";
 import { landAt, type Land } from "./groveRules";
 import { CLEARINGS, TREE_KINDS, thingOf } from "./groveState";
 import { EVERGREEN, growthOf } from "./growth";
@@ -51,6 +53,13 @@ export const isGuideDone = (progress: LearnPaliProgress, id: string): boolean =>
 export const guidesDone = (progress: LearnPaliProgress): number =>
 	GRAMMAR_GUIDES.filter(({ id }) => isGuideDone(progress, id)).length;
 
+/** After a miss, a guide's questions rest until the next day. */
+export function isGuideResting(progress: LearnPaliProgress, id: string, now: number): boolean {
+	const guide = progress.grammarGuides[id];
+	if (!guide?.missedAt || guide.finishedAt) return false;
+	return localDayKey(new Date(guide.missedAt)) === localDayKey(new Date(now));
+}
+
 /** The guide that opens a lesson: the first one its passage uses that is not finished. */
 export function guideFor(progress: LearnPaliProgress, seedId: string): LearnPaliGrammarGuide | undefined {
 	const guides = GROUNDWORK[seedId]?.guides ?? grammarGuidesForSeed(seedId).map(({ id }) => id);
@@ -68,8 +77,17 @@ function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
 		const ready = places.every((id) => CORE[id]);
 		return { done: places.filter((id) => grove.recited[id] !== undefined).length, of: places.length, ready };
 	}
+	if (count === "quest") {
+		const places = Array.isArray(of) ? of : [at];
+		const written = places.filter((id) => QUESTS[id]).length;
+		return {
+			done: places.filter((id) => grove.quests[id] !== undefined).length,
+			of: places.length,
+			ready: written >= (need.atLeast === "all" ? places.length : need.atLeast),
+		};
+	}
 	const test = SEED_TESTS[count];
-	// Quests and visitors' questions are not written yet.
+	// Visitors' questions are not written yet.
 	if (!test) return { done: 0, of: 1, ready: false };
 	const inPlace = PLACES.find(({ id }) => id === at)?.seedIds ?? [];
 	const ids = Array.isArray(of)
@@ -85,6 +103,31 @@ function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
 		done: found.filter((seed) => seeds[seed.id] && test.done(seed, seeds[seed.id], times)).length,
 		of: ids.length,
 		ready: found.filter(test.written ?? (() => true)).length >= wanted,
+	};
+}
+
+export type QuestState = {
+	/** The passages it connects that are in the learner's own words, and all of them. */
+	own: number;
+	of: number;
+	/** Days until it opens, or null while a passage is still missing. */
+	inDays: number | null;
+	done: boolean;
+};
+
+/** A quest opens the day after the last of its passages is in the learner's own words. */
+export function questState(progress: LearnPaliProgress, placeId: string, now: number): QuestState | null {
+	const quest = QUESTS[placeId];
+	if (!quest) return null;
+	const times = quest.needs.flatMap((id) => progress.seeds[id]?.steps?.own ?? []);
+	return {
+		own: times.length,
+		of: quest.needs.length,
+		inDays:
+			times.length < quest.needs.length
+				? null
+				: Math.max(0, dayNumber(Math.max(...times)) + 1 - dayNumber(now)),
+		done: progress.grove.quests[placeId] !== undefined,
 	};
 }
 

@@ -1,6 +1,6 @@
 {
- "status": "proposal, not reviewed by Siddharth",
- "version": 2,
+ "status": "plan reviewed by Siddharth on 23 December 2026; Dhp 216, 273 and 190–191 were added after that, and the count may still change",
+ "version": 4,
  "kinds": {
   "trust": "saddhā: confidence, stories of the Buddha, why to go on",
   "conduct": "sīla: what I do and say",
@@ -20,16 +20,16 @@
    "question": "What did he find?",
    "opensAfter": [],
    "quest": "Match each truth to its task (understand, let go, realise, develop), then find all four in one moment from your own week.",
-   "passages": 12,
+   "passages": 20,
    "kinds": {
-    "wisdom": 9,
-    "mind": 2,
-    "trust": 1
+    "trust": 4,
+    "wisdom": 13,
+    "mind": 3
    },
    "depths": {
-    "1": 4,
-    "2": 6,
-    "3": 2
+    "1": 8,
+    "2": 9,
+    "3": 3
    }
   },
   {
@@ -47,9 +47,7 @@
     "trust": 1
    },
    "depths": {
-    "1": 4,
-    "2": 0,
-    "3": 0
+    "1": 4
    }
   },
   {
@@ -60,16 +58,16 @@
     "deer-park"
    ],
    "quest": "Follow one sight or sound from today: contact, feeling, burning, turning away.",
-   "passages": 10,
+   "passages": 9,
    "kinds": {
-    "wisdom": 6,
+    "wisdom": 5,
     "conduct": 1,
     "trust": 1,
     "mind": 2
    },
    "depths": {
     "1": 3,
-    "2": 4,
+    "2": 3,
     "3": 3
    }
   },
@@ -111,8 +109,7 @@
    },
    "depths": {
     "1": 6,
-    "2": 6,
-    "3": 0
+    "2": 6
    }
   },
   {
@@ -144,14 +141,14 @@
     "jetas-grove"
    ],
    "quest": "Sit for ten breaths with the passage, then put in order what grew out of what.",
-   "passages": 9,
+   "passages": 8,
    "kinds": {
     "mind": 6,
-    "wisdom": 2,
+    "wisdom": 1,
     "conduct": 1
    },
    "depths": {
-    "1": 4,
+    "1": 3,
     "2": 4,
     "3": 1
    }
@@ -212,16 +209,16 @@
     "kosambi"
    ],
    "quest": "Choose the four passages from the whole course you would lean on if you had no book, and say why.",
-   "passages": 10,
+   "passages": 8,
    "kinds": {
     "wisdom": 3,
     "trust": 3,
-    "mind": 3,
+    "mind": 1,
     "conduct": 1
    },
    "depths": {
-    "1": 3,
-    "2": 6,
+    "1": 2,
+    "2": 5,
     "3": 1
    }
   },
@@ -233,21 +230,58 @@
     "vesali"
    ],
    "quest": "Recite the last words, then say what you will keep practising.",
-   "passages": 8,
+   "passages": 7,
    "kinds": {
     "trust": 3,
     "conduct": 1,
-    "wisdom": 3,
+    "wisdom": 2,
     "mind": 1
    },
    "depths": {
-    "1": 5,
+    "1": 4,
     "2": 2,
     "3": 1
    }
   }
  ],
  "passages": [
+  {
+   "id": "noble-search",
+   "title": "The noble search",
+   "source": "MN 26",
+   "place": "deer-park",
+   "taughtAt": "Rammaka's hermitage, near Sāvatthī",
+   "commentaryPlace": false,
+   "line": "attanā jātidhammo samāno jātidhamme ādīnavaṁ viditvā ajātaṁ anuttaraṁ yogakkhemaṁ nibbānaṁ pariyesati",
+   "words": 11,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "compounds",
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "the-deathless",
+   "title": "The deathless has been attained",
+   "source": "MN 26",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "Odahatha, bhikkhave, sotaṁ, amatamadhigataṁ, ahamanusāsāmi, ahaṁ dhammaṁ desemi",
+   "words": 8,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future"
+   ],
+   "wordsFrom": []
+  },
   {
    "id": "dukkha-in-brief",
    "title": "The first truth, in full",
@@ -273,8 +307,8 @@
    "place": "deer-park",
    "taughtAt": "Deer Park",
    "commentaryPlace": false,
-   "line": "netaṁ mama, nesohamasmi, na meso attā",
-   "words": 6,
+   "line": "Rūpaṁ, bhikkhave, anattā. Vedanā anattā. Saññā anattā. Saṅkhārā anattā. Viññāṇaṁ anattā",
+   "words": 11,
    "kind": "wisdom",
    "depth": 3,
    "core": false,
@@ -287,6 +321,27 @@
     "indeclinables-frames"
    ],
    "wordsFrom": []
+  },
+  {
+   "id": "not-mine",
+   "title": "Not mine, not I, not my self",
+   "source": "SN 22.59",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "netaṁ mama, nesohamasmi, na meso attā",
+   "words": 6,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": [
+    "aggregates-not-self"
+   ]
   },
   {
    "id": "second-dart",
@@ -393,6 +448,49 @@
    ]
   },
   {
+   "id": "what-kondanna-saw",
+   "title": "What Koṇḍañña saw",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "yaṁ kiñci samudayadhammaṁ sabbaṁ taṁ nirodhadhammaṁ",
+   "words": 6,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "compounds",
+    "who-that"
+   ],
+   "wordsFrom": [
+    "craving-arising",
+    "cessation-truth"
+   ]
+  },
+  {
+   "id": "craving-and-sorrow",
+   "title": "From craving comes sorrow",
+   "source": "Dhp 216",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Taṇhāya jāyatī soko, taṇhāya jāyatī bhayaṁ; Taṇhāya vippamuttassa, natthi soko kuto bhayaṁ",
+   "words": 12,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "craving-arising"
+   ]
+  },
+  {
    "id": "nibbana-you-can-see",
    "title": "Nibbāna you can see",
    "source": "AN 3.55",
@@ -406,6 +504,7 @@
    "core": false,
    "buildsOn": [],
    "guides": [
+    "gender-nominative",
     "agreement-plurals",
     "case-endings"
    ],
@@ -454,6 +553,51 @@
    "wordsFrom": []
   },
   {
+   "id": "foremost-path",
+   "title": "The foremost path",
+   "source": "Dhp 273",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Maggānaṭṭhaṅgiko seṭṭho, saccānaṁ caturo padā; Virāgo seṭṭho dhammānaṁ, dvipadānañca cakkhumā",
+   "words": 10,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "cessation-truth",
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "safe-refuge",
+   "title": "The safe refuge",
+   "source": "Dhp 190–191",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Yo ca buddhañca dhammañca, saṅghañca saraṇaṁ gato; Cattāri ariyasaccāni, sammappaññāya passati. Dukkhaṁ dukkhasamuppādaṁ, dukkhassa ca atikkamaṁ; Ariyaṁ caṭṭhaṅgikaṁ maggaṁ, dukkhūpasamagāminaṁ",
+   "words": 20,
+   "kind": "trust",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "craving-arising",
+    "cessation-truth",
+    "eightfold-path"
+   ]
+  },
+  {
    "id": "good-friends",
    "title": "Good friends",
    "source": "SN 45.2",
@@ -490,6 +634,27 @@
    "guides": [
     "verbs-moods",
     "indeclinables-frames"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "maras-snare",
+   "title": "Māra's snare",
+   "source": "SN 4.4",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "Mayhaṁ kho, bhikkhave, yoniso manasikārā yoniso sammappadhānā anuttarā vimutti anuppattā, anuttarā vimutti sacchikatā",
+   "words": 13,
+   "kind": "mind",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "turning-away"
+   ],
+   "guides": [
+    "from-because",
+    "done-to"
    ],
    "wordsFrom": []
   },
@@ -662,25 +827,6 @@
    "guides": [
     "verbs-moods",
     "indeclinables-frames"
-   ],
-   "wordsFrom": []
-  },
-  {
-   "id": "this-burning-world",
-   "title": "This burning world",
-   "source": "Ud 3.10",
-   "place": "gaya",
-   "taughtAt": "Uruvelā",
-   "commentaryPlace": false,
-   "line": "Ayaṁ loko santāpajāto, Phassapareto rogaṁ vadati attato",
-   "words": 7,
-   "kind": "wisdom",
-   "depth": 2,
-   "core": false,
-   "buildsOn": [],
-   "guides": [
-    "gender-nominative",
-    "done-to"
    ],
    "wordsFrom": []
   },
@@ -1559,24 +1705,6 @@
    "wordsFrom": []
   },
   {
-   "id": "under-anothers-power",
-   "title": "Under another's power",
-   "source": "Ud 2.9",
-   "place": "eastern-park",
-   "taughtAt": "Eastern Park",
-   "commentaryPlace": false,
-   "line": "Sabbaṁ paravasaṁ dukkhaṁ, sabbaṁ issariyaṁ sukhaṁ; Sādhāraṇe vihaññanti, yogā hi duratikkamā",
-   "words": 11,
-   "kind": "wisdom",
-   "depth": 1,
-   "core": false,
-   "buildsOn": [],
-   "guides": [
-    "gender-nominative"
-   ],
-   "wordsFrom": []
-  },
-  {
    "id": "what-is-not-there",
    "title": "Seeing what is not there",
    "source": "MN 121",
@@ -2116,43 +2244,6 @@
    "wordsFrom": []
   },
   {
-   "id": "rain-on-dust",
-   "title": "Rain that settles the dust",
-   "source": "SN 54.9",
-   "place": "vesali",
-   "taughtAt": "Vesālī",
-   "commentaryPlace": false,
-   "line": "Seyyathāpi, bhikkhave, gimhānaṁ pacchime māse ūhataṁ rajojallaṁ, tamenaṁ mahāakālamegho ṭhānaso antaradhāpeti vūpasameti",
-   "words": 12,
-   "kind": "mind",
-   "depth": 2,
-   "core": false,
-   "buildsOn": [],
-   "guides": [
-    "indeclinables-frames",
-    "done-to"
-   ],
-   "wordsFrom": []
-  },
-  {
-   "id": "log-for-a-pillow",
-   "title": "A log for a pillow",
-   "source": "SN 20.8",
-   "place": "vesali",
-   "taughtAt": "Vesālī",
-   "commentaryPlace": false,
-   "line": "kaliṅgarūpadhānā viharissāma appamattā ātāpino padhānasmin",
-   "words": 5,
-   "kind": "mind",
-   "depth": 1,
-   "core": false,
-   "buildsOn": [],
-   "guides": [
-    "i-we-future"
-   ],
-   "wordsFrom": []
-  },
-  {
    "id": "virtue-stillness-wisdom",
    "title": "Virtue, stillness, wisdom",
    "source": "DN 16",
@@ -2287,26 +2378,6 @@
    "wordsFrom": []
   },
   {
-   "id": "part-from-all-we-love",
-   "title": "We must part from all we love",
-   "source": "DN 16",
-   "place": "kusinara",
-   "taughtAt": "Kusinārā",
-   "commentaryPlace": false,
-   "line": "sabbeheva piyehi manāpehi nānābhāvo vinābhāvo aññathābhāvo",
-   "words": 6,
-   "kind": "wisdom",
-   "depth": 1,
-   "core": false,
-   "buildsOn": [],
-   "guides": [
-    "case-endings"
-   ],
-   "wordsFrom": [
-    "five-reflections"
-   ]
-  },
-  {
    "id": "where-the-path-is",
    "title": "Where the eightfold path is found",
    "source": "DN 16",
@@ -2429,50 +2500,151 @@
    "onSite": true
   },
   {
-   "id": "speaking-to",
-   "title": "Speaking to someone: you, do, do not",
-   "onSite": false
-  },
-  {
-   "id": "small-words",
-   "title": "The commonest small words, and how words run together",
-   "onSite": false
-  },
-  {
-   "id": "done-to",
-   "title": "What has been done to something",
-   "onSite": false
+   "id": "i-we-future",
+   "title": "I, we, and what will be",
+   "onSite": true
   },
   {
    "id": "who-that",
    "title": "Who, that, whoever",
-   "onSite": false
+   "onSite": true
   },
   {
    "id": "having-done",
    "title": "Having done, and what is to be done",
-   "onSite": false
+   "onSite": true
   },
   {
-   "id": "the-past",
-   "title": "The past, and how a discourse opens",
-   "onSite": false
+   "id": "speaking-to",
+   "title": "Speaking to someone: you, do, do not",
+   "onSite": true
   },
   {
-   "id": "i-we-future",
-   "title": "I, we, and what will be",
-   "onSite": false
+   "id": "done-to",
+   "title": "What has been done to something",
+   "onSite": true
   },
   {
    "id": "from-because",
    "title": "From, because of, and when this is so",
-   "onSite": false
+   "onSite": true
+  },
+  {
+   "id": "small-words",
+   "title": "The commonest small words, and how words run together",
+   "onSite": true
   },
   {
    "id": "while-doing",
    "title": "While doing, and numbers",
-   "onSite": false
+   "onSite": true
+  },
+  {
+   "id": "the-past",
+   "title": "The past, and how a discourse opens",
+   "onSite": true
   }
  ],
- "pickRule": "A passage can be picked when its place is open, every wordsFrom passage is learned, every buildsOn passage is recalled once, and at most one of its guides is still unread. That one guide opens the lesson."
+ "pickRule": "A passage can be picked when its place is open, every wordsFrom passage is learned, every buildsOn passage is recalled once, and at most one of its guides is still unread. That one guide opens the lesson.",
+ "setAside": [
+  {
+   "id": "part-from-all-we-love",
+   "title": "We must part from all we love",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā",
+   "commentaryPlace": false,
+   "line": "sabbeheva piyehi manāpehi nānābhāvo vinābhāvo aññathābhāvo",
+   "words": 6,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "five-reflections"
+   ],
+   "why": "Says again what the last lines of “Five things to remember often” say."
+  },
+  {
+   "id": "this-burning-world",
+   "title": "This burning world",
+   "source": "Ud 3.10",
+   "place": "gaya",
+   "taughtAt": "Uruvelā",
+   "commentaryPlace": false,
+   "line": "Ayaṁ loko santāpajāto, Phassapareto rogaṁ vadati attato",
+   "words": 7,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "done-to"
+   ],
+   "wordsFrom": [],
+   "why": "Close to “All is ablaze”, in the same grove."
+  },
+  {
+   "id": "under-anothers-power",
+   "title": "Under another's power",
+   "source": "Ud 2.9",
+   "place": "eastern-park",
+   "taughtAt": "Eastern Park",
+   "commentaryPlace": false,
+   "line": "Sabbaṁ paravasaṁ dukkhaṁ, sabbaṁ issariyaṁ sukhaṁ; Sādhāraṇe vihaññanti, yogā hi duratikkamā",
+   "words": 11,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative"
+   ],
+   "wordsFrom": [],
+   "why": "Nothing later rests on it."
+  },
+  {
+   "id": "log-for-a-pillow",
+   "title": "A log for a pillow",
+   "source": "SN 20.8",
+   "place": "vesali",
+   "taughtAt": "Vesālī",
+   "commentaryPlace": false,
+   "line": "kaliṅgarūpadhānā viharissāma appamattā ātāpino padhānasmin",
+   "words": 5,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future"
+   ],
+   "wordsFrom": [],
+   "why": "Nothing later rests on it."
+  },
+  {
+   "id": "rain-on-dust",
+   "title": "Rain that settles the dust",
+   "source": "SN 54.9",
+   "place": "vesali",
+   "taughtAt": "Vesālī",
+   "commentaryPlace": false,
+   "line": "Seyyathāpi, bhikkhave, gimhānaṁ pacchime māse ūhataṁ rajojallaṁ, tamenaṁ mahāakālamegho ṭhānaso antaradhāpeti vūpasameti",
+   "words": 12,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "indeclinables-frames",
+    "done-to"
+   ],
+   "wordsFrom": [],
+   "why": "Breathing already has four passages in the Eastern Park."
+  }
+ ]
 }

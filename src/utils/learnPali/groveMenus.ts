@@ -29,6 +29,9 @@ export type ItemChoice = {
 	action?: string;
 };
 
+/** What the learner once wrote about a passage. */
+export type Writing = { title: string; prompt: string; text: string };
+
 export type GroveMenus = {
 	/** Passages waiting to be recalled. */
 	due: { id: string; title: string; note: string }[];
@@ -41,6 +44,7 @@ export type GroveMenus = {
 	coming: number;
 	kinds: KindChoice[];
 	items: ItemChoice[];
+	writings: Writing[];
 };
 
 export type MenuEvents = {
@@ -124,14 +128,15 @@ export const useRelief = (image: HTMLImageElement): void => {
 
 /* ---------- the bar ---------- */
 
-export type MenuName = "recall" | "plant" | "add";
+/** The writings open from the seat, the others from the bar. */
+export type MenuName = "recall" | "plant" | "add" | "writings";
 
 /** Three things a learner can always do here. The one that matters most now stands out. */
 export function menuBar(menus: GroveMenus, open: (menu: MenuName) => void): HTMLElement {
 	const ready = menus.items.filter(({ state }) => state === "ready").length;
 	const going = menus.passages.filter(({ group }) => group === "growing" || group === "waiting").length;
 	const first = menus.due.length ? "recall" : going ? "plant" : ready ? "add" : "plant";
-	const entry = (name: MenuName, label: string, count: number, about: string) => {
+	const entry = (name: Exclude<MenuName, "writings">, label: string, count: number, about: string) => {
 		const node = button(
 			[icon(name), make("span", "", label)],
 			`lp-bar-button ${first === name ? "is-first" : ""}`,
@@ -198,6 +203,19 @@ export function recallPanel({ due }: GroveMenus, events: MenuEvents): HTMLElemen
 			),
 		),
 	);
+	return node;
+}
+
+/** What the learner wrote, to read again at the seat. */
+export function writingsPanel({ writings }: GroveMenus, events: MenuEvents): HTMLElement {
+	const { node, body } = panel(
+		"In your own words",
+		"What you wrote about the passages of this grove.",
+		events,
+	);
+	for (const { title, prompt, text } of writings) {
+		body.append(make("h3", "", title), make("p", "lp-menu-how", prompt), make("p", "lp-said", text));
+	}
 	return node;
 }
 

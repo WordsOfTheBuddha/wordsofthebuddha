@@ -17,7 +17,8 @@ import type {
 } from "../../data/learnPali/types";
 import { PLACES } from "../../data/learnPali/places";
 import { sanitizeDayKey } from "../learningActivity";
-import { emptyGrove, mergeGroves, sanitizeGrove, type GroveState } from "./groveState";
+import { READINGS } from "../../data/learnPali/readings";
+import { emptyGrove, mergeGroves, mergeWith, sanitizeGrove, type GroveState } from "./groveState";
 import {
 	DAY_MS,
 	afterRecall,
@@ -91,6 +92,8 @@ export type GrammarGuideProgress = {
 	lastPracticedAt: number | null;
 	/** When all its questions were first answered right in one round. */
 	finishedAt: number | null;
+	/** When a question was last missed before that. The questions rest until the next day. */
+	missedAt: number | null;
 };
 
 export type GrammarRuleProgress = {
@@ -101,6 +104,12 @@ export type GrammarRuleProgress = {
 	/** Used to merge a cleared suggestion against an older miss from another device. */
 	lastClearedAt: number | null;
 };
+
+/** One answer in the learner's own words. */
+export type OwnWords = { text: string; at: number };
+/** The most letters kept of one answer, and the most answers kept. */
+export const MAX_WORDS = 1200;
+const MAX_ANSWERS = 300;
 
 export type LearnPaliProgress = {
 	version: typeof PROGRESS_VERSION;
@@ -118,6 +127,10 @@ export type LearnPaliProgress = {
 	reviewsCompleted: number;
 	grammarGuides: Record<string, GrammarGuideProgress>;
 	grammarRules: Record<string, GrammarRuleProgress>;
+	/** By id: when each longer reading was first read to its end. */
+	readings: Record<string, number>;
+	/** What the learner wrote, by question id. The newest answer to each is kept. */
+	words: Record<string, OwnWords>;
 	/** Trees and seats the learner has placed. */
 	grove: GroveState;
 	/** Local changes waiting for an optional signed-in sync. */
@@ -153,6 +166,8 @@ export function emptyLearnPaliProgress(): LearnPaliProgress {
 		reviewsCompleted: 0,
 		grammarGuides: {},
 		grammarRules: {},
+		readings: {},
+		words: {},
 		grove: emptyGrove(),
 		pendingSync: false,
 		lastSyncedAt: null,
@@ -278,6 +293,7 @@ function sanitizeGrammarGuideProgress(
 		lastViewedAt,
 		lastPracticedAt: safeTimestamp(record.lastPracticedAt),
 		finishedAt: safeTimestamp(record.finishedAt),
+		missedAt: safeTimestamp(record.missedAt),
 	};
 }
 
@@ -300,6 +316,69 @@ function sanitizeGrammarRuleProgress(raw: unknown): GrammarRuleProgress | null {
 		needsReview,
 		lastMissedAt,
 		lastClearedAt,
+	};
+}
+
+/** Newest first, so that the oldest answers go when there are too many. */
+function newestWords(entries: [string, OwnWords][]): Record<string, OwnWords> {
+	return Object.fromEntries(entries.sort(([, a], [, b]) => b.at - a.at).slice(0, MAX_ANSWERS));
+}
+
+/** Answers stay even if their question is gone from the course: they are the learner's. */
+function sanitizeWords(raw: unknown): Record<string, OwnWords> {
+	if (!raw || typeof raw !== "object") return {};
+	return newestWords(
+		Object.entries(raw).flatMap(([id, value]): [string, OwnWords][] => {
+			const { text, at } = (value ?? {}) as Record<string, unknown>;
+			const time = safeTimestamp(at);
+			return /^[a-z][a-z0-9-]{0,99}$/.test(id) && typeof text === "string" && text.trim() && time !== null
+				? [[id, { text: text.slice(0, MAX_WORDS), at: time }]]
+				: [];
+		}),
+	);
+}
+
+function mergeWords(a: Record<string, OwnWords>, b: Record<string, OwnWords>): Record<string, OwnWords> {
+	const out = { ...a };
+	for (const [id, words] of Object.entries(b)) {
+		if (!out[id] || words.at > out[id].at) out[id] = words;
+	}
+	return newestWords(Object.entries(out));
+}
+
+export function keepWords(
+	progress: LearnPaliProgress,
+	itemId: string,
+	text: string,
+	now: number,
+): LearnPaliProgress {
+	if (!text.trim()) return progress;
+	const words = { ...progress.words, [itemId]: { text: text.trim().slice(0, MAX_WORDS), at: now } };
+	return { ...progress, words, pendingSync: true };
+}
+
+export function applyReading(progress: LearnPaliProgress, id: string, { now, dayKey }: StudyOptions): LearnPaliProgress {
+	const { days, readings } = progress;
+	return {
+		...progress,
+		days: days.includes(dayKey) ? days : [...days, dayKey].sort(),
+		readings: { ...readings, [id]: readings[id] ?? now },
+		pendingSync: true,
+	};
+}
+
+/** A quest counts from the first time it is done. */
+export function applyQuestOutcome(
+	progress: LearnPaliProgress,
+	placeId: string,
+	{ now, dayKey }: StudyOptions,
+): LearnPaliProgress {
+	const { grove, days } = progress;
+	return {
+		...progress,
+		days: days.includes(dayKey) ? days : [...days, dayKey].sort(),
+		grove: { ...grove, quests: { ...grove.quests, [placeId]: grove.quests[placeId] ?? now } },
+		pendingSync: true,
 	};
 }
 
@@ -417,6 +496,8 @@ export function sanitizeLearnPaliProgress(
 		reviewsCompleted: safeNonNegativeInt(record.reviewsCompleted),
 		grammarGuides,
 		grammarRules,
+		readings: sanitizeTimes(record.readings, READINGS.map(({ id }) => id)) as Record<string, number>,
+		words: sanitizeWords(record.words),
 		grove: sanitizeGrove(record.grove, {
 			seed: (id) => Boolean(getSeed(id)),
 			place: (id) => PLACES.some((place) => place.id === id),
@@ -644,6 +725,7 @@ function defaultGrammarGuideProgress(): GrammarGuideProgress {
 		lastViewedAt: null,
 		lastPracticedAt: null,
 		finishedAt: null,
+		missedAt: null,
 	};
 }
 
@@ -735,6 +817,25 @@ export type GrammarGuideCheckResult = {
 	progress: LearnPaliProgress;
 	clearedRuleIds: string[];
 };
+
+/** Notes a missed question at once, so that leaving halfway does not start the round again. */
+export function recordGrammarGuideMiss(
+	progress: LearnPaliProgress,
+	guideId: string,
+	now = Date.now(),
+): LearnPaliProgress {
+	const existing =
+		progress.grammarGuides[guideId] ?? defaultGrammarGuideProgress();
+	if (!getGrammarGuide(guideId) || existing.finishedAt !== null) return progress;
+	return {
+		...progress,
+		grammarGuides: {
+			...progress.grammarGuides,
+			[guideId]: { ...existing, missedAt: now },
+		},
+		pendingSync: true,
+	};
+}
 
 /** One round of a guide's questions. Only a round without a mistake finishes the guide. */
 export function recordGrammarGuideRound(
@@ -932,6 +1033,7 @@ export function mergeLearnPaliProgress(
 				l?.finishedAt && r?.finishedAt
 					? Math.min(l.finishedAt, r.finishedAt)
 					: (l?.finishedAt ?? r?.finishedAt ?? null),
+			missedAt: maxTimestamp(l?.missedAt ?? null, r?.missedAt ?? null),
 		};
 	}
 
@@ -1001,6 +1103,8 @@ export function mergeLearnPaliProgress(
 		),
 		grammarGuides,
 		grammarRules,
+		readings: mergeWith(local.readings, remote.readings, Math.min),
+		words: mergeWords(local.words, remote.words),
 		grove: mergeGroves(local.grove, remote.grove),
 		pendingSync: local.pendingSync,
 		lastSyncedAt: Math.max(

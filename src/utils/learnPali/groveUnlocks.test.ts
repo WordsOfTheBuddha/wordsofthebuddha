@@ -7,9 +7,29 @@ import { COMING_PLACES, PLACES } from "../../data/learnPali/places";
 import { onMap } from "./groveMap";
 import { placeThing, plant } from "./groveRules";
 import { CLEARINGS, THINGS, TREE_KINDS, emptyGrove } from "./groveState";
-import { CORE_SEEDS, UNLOCKS, groveItems, guideFor, isTold, passageWaits, unlocked } from "./groveUnlocks";
+import {
+	CORE_SEEDS,
+	UNLOCKS,
+	groveItems,
+	guideFor,
+	isGuideResting,
+	isTold,
+	passageWaits,
+	questState,
+	unlocked,
+} from "./groveUnlocks";
 import { DAY_MS, newMemory } from "./memory";
-import { emptyLearnPaliProgress, type LearnPaliProgress, type SeedProgress } from "./progress";
+import {
+	applyQuestOutcome,
+	emptyLearnPaliProgress,
+	keepWords,
+	mergeLearnPaliProgress,
+	sanitizeLearnPaliProgress,
+	recordGrammarGuideMiss,
+	type LearnPaliProgress,
+	type SeedProgress,
+} from "./progress";
+import { isItem } from "./unlocks";
 
 const place = PLACES[0];
 const NOW = new Date(2026, 11, 22, 12).getTime();
@@ -46,6 +66,7 @@ const reading = (progress: LearnPaliProgress, ...ids: string[]): LearnPaliProgre
 				lastViewedAt: 1,
 				lastPracticedAt: 1,
 				finishedAt: 1,
+				missedAt: null,
 			},
 		]),
 	),
@@ -92,6 +113,74 @@ test("the hut comes from reciting, and shows once it stands", () => {
 	assert.deepEqual([hut(built).state, hut(built).placed], ["open", 1]);
 });
 
+test("the quest opens the day after the last truth is in the learner's own words", () => {
+	const saying = (ids: string[], own: number) =>
+		knowing(ids, { recalls: 1, steps: { read: own - DAY_MS, own } });
+	const state = (progress: LearnPaliProgress) => questState(progress, place.id, NOW)!;
+	assert.deepEqual([state(base).own, state(base).of, state(base).inDays], [0, 4, null]);
+	assert.equal(state(saying(CORE_SEEDS.slice(1), NOW - DAY_MS)).inDays, null);
+	assert.equal(state(saying(CORE_SEEDS, NOW)).inDays, 1);
+	assert.equal(state(saying(CORE_SEEDS, NOW - DAY_MS)).inDays, 0);
+});
+
+test("reading, own words and the quest bring what was waiting for them", () => {
+	const stateOf = (progress: LearnPaliProgress, id: string) =>
+		items(progress).find(({ item }) => item.id === id)!.state;
+	const start = knowing(CORE_SEEDS, { recalls: 1 });
+	for (const id of ["path", "seat"]) assert.equal(stateOf(start, id), "near", id);
+	const read = knowing(CORE_SEEDS, { recalls: 1, steps: { read: 1 } });
+	assert.deepEqual([stateOf(read, "path"), stateOf(read, "seat")], ["open", "near"]);
+	const said = knowing(CORE_SEEDS, { recalls: 1, steps: { read: 1, own: 2 } });
+	assert.equal(stateOf(said, "seat"), "open");
+
+	const gifts = ["buddha", "gate", "tree-flame"];
+	for (const id of gifts) assert.equal(stateOf(said, id), "near", id);
+	const done = applyQuestOutcome(said, place.id, { now: NOW - DAY_MS, dayKey: "2026-12-21" });
+	for (const id of gifts) assert.equal(stateOf(done, id), "open", id);
+	assert.ok(unlocked(done, place, items(done)).kinds.some(({ id }) => id === "flame"));
+
+	// The wheel waits for a later day than the image, and a second recall of each truth.
+	assert.notEqual(stateOf(done, "wheel"), "open");
+	const twice = {
+		...done,
+		seeds: knowing(CORE_SEEDS, { recalls: 2, steps: { read: 1, own: 2 } }).seeds,
+		grove: placeThing(done.grove, place.id, "buddha", { x: 500, y: 600 }, NOW - DAY_MS),
+	};
+	assert.equal(stateOf(twice, "wheel"), "open");
+});
+
+test("quests and own words survive saving and syncing", () => {
+	const here = keepWords(
+		applyQuestOutcome(base, place.id, { now: 5, dayKey: "2026-12-21" }),
+		"a-own",
+		" First ",
+		5,
+	);
+	const there = keepWords(
+		applyQuestOutcome(base, place.id, { now: 9, dayKey: "2026-12-22" }),
+		"a-own",
+		"Second",
+		9,
+	);
+	const merged = mergeLearnPaliProgress(here, JSON.parse(JSON.stringify(there)), NOW);
+	assert.equal(merged.grove.quests[place.id], 5);
+	assert.deepEqual(merged.words, { "a-own": { text: "Second", at: 9 } });
+	const damaged = sanitizeLearnPaliProgress(
+		{
+			words: {
+				ok: { text: "x", at: 1 },
+				bad: 3,
+				__proto__x: { text: "x", at: 1 },
+				empty: { text: " ", at: 1 },
+				long: { text: "y".repeat(9999), at: 2 },
+			},
+		},
+		NOW,
+	);
+	assert.deepEqual(Object.keys(damaged.words).sort(), ["long", "ok"]);
+	assert.equal(damaged.words.long.text.length, 1200);
+});
+
 test("groundwork is the same as in the course", () => {
 	for (const id of PLACES.flatMap(({ seedIds }) => seedIds)) {
 		const planned = course.passages.find((passage) => passage.id === id);
@@ -131,9 +220,11 @@ test("a passage can be planted once its groundwork is learned", () => {
 	assert.equal(waits(planted, "cessation-truth"), null);
 });
 
-test("someone can always go on, and every passage opens in the end", () => {
+test("someone can always go on, and every passage opens but those that wait for another grove", () => {
+	const elsewhere = UNLOCKS.items.flatMap(({ passages = [], needs }) => (needs.some(isItem) ? passages : []));
 	let progress = base;
-	const left = new Set(place.seedIds);
+	const left = new Set(place.seedIds.filter((id) => !elsewhere.includes(id)));
+	assert.ok(left.size >= place.seedIds.length - 2);
 	while (left.size) {
 		const next = [...left].find((id) => !passageWaits(progress, id, NOW));
 		assert.ok(next, `stuck before ${[...left].join(", ")}`);
@@ -176,6 +267,15 @@ test("a lesson opens with one guide, the first that is not finished", () => {
 		"gender-nominative",
 		"reading alone does not finish it",
 	);
+});
+
+test("a missed guide rests until the next day, unless it is already finished", () => {
+	const missed = recordGrammarGuideMiss(base, "verbs-moods", NOW);
+	assert.equal(isGuideResting(missed, "verbs-moods", NOW + 1), true);
+	assert.equal(isGuideResting(missed, "gender-nominative", NOW), false);
+	assert.equal(isGuideResting(missed, "verbs-moods", NOW + DAY_MS), false);
+	const finished = reading(base, "verbs-moods");
+	assert.equal(recordGrammarGuideMiss(finished, "verbs-moods", NOW), finished);
 });
 
 test("each place says how many passages the course plans for it", () => {

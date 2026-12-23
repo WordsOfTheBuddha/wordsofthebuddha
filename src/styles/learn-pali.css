@@ -2225,9 +2225,227 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	background: var(--lp-accent-soft);
 }
 
+.lp-match-row > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+	/* A long Pāli word needs the whole row, so its meaning goes below it. */
+	.lp-match-row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.1rem;
+	}
+}
+
 .lp-match-slot {
 	min-height: 1.5rem;
 	border-bottom: 1px dashed color-mix(in srgb, var(--lp-muted) 55%, transparent);
+}
+
+/* Once checked, a tick or a cross says it as well as the colour. */
+.lp-verdict {
+	margin-left: 0.4em;
+	font-weight: 700;
+}
+
+:is(.lp-word-chip, .lp-tap-word, .lp-match-row).is-right {
+	border-color: var(--lp-accent);
+	background: var(--lp-accent-soft);
+}
+
+:is(.lp-word-chip, .lp-tap-word, .lp-match-row).is-wrong {
+	border-color: var(--lp-rust);
+	background: color-mix(in srgb, var(--lp-rust) 14%, var(--lp-paper));
+}
+
+.is-right .lp-verdict {
+	color: var(--lp-accent);
+}
+
+.is-wrong .lp-verdict {
+	color: var(--lp-rust);
+}
+
+.lp-tap {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.lp-tap-word {
+	min-height: 2.75rem;
+	padding: 0.4rem 0.8rem;
+	border: 1px solid var(--lp-border);
+	border-radius: 12px;
+	background: var(--lp-paper);
+	color: var(--lp-ink);
+	font-size: calc(1.1rem * var(--lp-font-scale, 1));
+	cursor: pointer;
+}
+
+.lp-tap-word[aria-pressed="true"]:not(:disabled),
+.lp-sort-cards .lp-word-chip[aria-pressed="true"] {
+	border: 1px solid var(--lp-accent);
+	background: var(--lp-accent-soft);
+}
+
+.lp-tap-word.is-missed {
+	border: 1px dashed var(--lp-rust);
+}
+
+:is(.lp-tap-word, .lp-sort-group .lp-word-chip):disabled {
+	color: var(--lp-ink);
+	opacity: 1;
+	cursor: default;
+}
+
+.lp-sort {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+	gap: 0.6rem;
+}
+
+/* Four groups sit two by two, not three and one. */
+.lp-sort:has(> :nth-child(4):last-child) {
+	grid-template-columns: repeat(auto-fit, minmax(max(10rem, 34%), 1fr));
+}
+
+.lp-sort-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-height: 6rem;
+	padding: 0.5rem;
+	border: 1px solid var(--lp-border);
+	border-radius: 14px;
+	background: var(--lp-paper);
+}
+
+.lp-sort-name {
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0.4rem 0.8rem;
+	border: 0;
+	border-radius: 9px;
+	background: var(--lp-accent-soft);
+	color: var(--lp-ink);
+	font-weight: 600;
+	font-size: calc(1rem * var(--lp-font-scale, 1));
+	cursor: pointer;
+}
+
+.lp-sort-name:disabled {
+	cursor: default;
+}
+
+:is(.lp-sort, .lp-sort-cards) .lp-word-chip {
+	min-height: 2.75rem;
+	padding: 0.4rem 0.9rem;
+	border-radius: 12px;
+	font-size: calc(1rem * var(--lp-font-scale, 1));
+	text-align: left;
+}
+
+.lp-points {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.lp-points legend {
+	margin-bottom: 0.35rem;
+	padding: 0;
+}
+
+.lp-points label {
+	display: flex;
+	align-items: baseline;
+	gap: 0.6rem;
+	padding: 0.3rem 0;
+	cursor: pointer;
+}
+
+.lp-points input {
+	width: 1.1rem;
+	height: 1.1rem;
+	flex: none;
+	accent-color: var(--lp-accent);
+}
+
+.lp-example summary {
+	padding: 0.35rem 0;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.lp-said {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.lp-quest-passages {
+	display: grid;
+	gap: 1.25rem;
+	margin: 0;
+	padding-left: 1.4rem;
+}
+
+.lp-quest-passages :is(h3, p) {
+	margin: 0;
+	font-size: calc(1rem * var(--lp-font-scale, 1));
+	line-height: 1.6;
+}
+
+.lp-quest-passages [lang="pi"] {
+	font-size: calc(1.1rem * var(--lp-font-scale, 1));
+}
+
+.lp-quest-passages .lp-said {
+	margin-top: 0.3rem;
+	color: var(--lp-muted);
+}
+
+.lp-method {
+	display: grid;
+	gap: 0.6rem;
+	margin: 0;
+	padding-left: 1.4rem;
+	font-size: calc(1rem * var(--lp-font-scale, 1));
+	line-height: 1.6;
+}
+
+.lp-whole details {
+	padding: 0.35rem 0;
+	line-height: 1.7;
+}
+
+.lp-whole summary {
+	font-size: calc(1.15rem * var(--lp-font-scale, 1));
+	list-style: none;
+	cursor: pointer;
+}
+
+.lp-whole summary::-webkit-details-marker {
+	display: none;
+}
+
+.lp-whole p {
+	margin: 0.1rem 0 0.4rem;
+	color: var(--lp-muted);
+}
+
+.lp-guide-card.is-waiting {
+	border-style: dashed;
+}
+
+.lp-earned {
+	margin: 0;
+	padding-left: 1.2rem;
+	line-height: 1.8;
 }
 
 .lp-long-input {
@@ -4375,6 +4593,112 @@ html.dark .lp-grove-lantern-glow {
 	background: var(--lp-accent-soft);
 }
 
+/* A discourse, read inside the grove */
+.lp-reader {
+	width: min(560px, calc(100% - 28px));
+}
+
+.lp-reader header {
+	align-items: center;
+}
+
+.lp-reader header .lp-field-row {
+	align-items: center;
+}
+
+.lp-reader [aria-pressed="true"] {
+	border-color: var(--lp-accent);
+	background: var(--lp-accent-soft);
+}
+
+.lp-reader-paragraphs,
+.lp-reader-paragraphs > div {
+	display: grid;
+	gap: 0.55rem;
+}
+
+.lp-reader-paragraphs {
+	gap: 1.1rem;
+	font-size: 1.04em;
+	line-height: 1.65;
+}
+
+.lp-reader-paragraphs > div:focus {
+	outline: none;
+}
+
+/* Verses keep their lines. */
+.lp-reader-text,
+.lp-reader-pali {
+	white-space: pre-line;
+	overflow-wrap: break-word;
+}
+
+.lp-reader-pali {
+	color: var(--lp-accent);
+}
+
+.lp-reader:not(.has-pali) .lp-reader-pali {
+	display: none;
+}
+
+.lp-reader-word {
+	display: inline;
+	padding: 0;
+	border: 0;
+	border-bottom: 1px dotted currentColor;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	cursor: pointer;
+}
+
+.lp-reader-word:is(:hover, [aria-expanded="true"]) {
+	color: var(--lp-accent);
+}
+
+.lp-reader-note {
+	padding: 0.6rem 0.8rem;
+	border-radius: 12px;
+	background: var(--lp-accent-soft);
+	font-size: 0.92em;
+	line-height: 1.45;
+}
+
+.lp-reader-note:empty {
+	display: none;
+}
+
+.lp-reader .lp-story-body > .lp-btn {
+	align-self: flex-start;
+}
+
+.lp-guide-missed {
+	display: grid;
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lp-guide-missed li {
+	display: grid;
+	gap: 0.35rem;
+	padding: 0.9rem 1rem;
+	border: 1px solid var(--lp-border);
+	border-radius: 14px;
+}
+
+.lp-guide-missed p {
+	margin: 0;
+}
+
+.lp-guide-missed .lp-guide-missed-answer {
+	color: var(--lp-accent);
+	font-weight: 700;
+}
+
 .lp-story-round {
 	flex: none;
 	width: 44px;
@@ -4435,6 +4759,11 @@ html.dark .lp-grove-lantern-glow {
 
 	.lp-story.lp-menu {
 		height: 76%;
+	}
+
+	.lp-story.lp-reader {
+		top: 8px;
+		height: auto;
 	}
 
 	.lp-story figure img {

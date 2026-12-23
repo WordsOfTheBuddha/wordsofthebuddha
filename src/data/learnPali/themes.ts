@@ -17,6 +17,12 @@ export const THEMES: LearnPaliTheme[] = [
 			"craving-arising",
 			"cessation-truth",
 			"eightfold-path",
+			"desire-the-root",
+			"feeding-the-fire",
+			"what-kondanna-saw",
+			"craving-and-sorrow",
+			"foremost-path",
+			"safe-refuge",
 		],
 	},
 	{
@@ -26,7 +32,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "list",
 		description:
 			"The middle way the Buddha awakened to: eight factors from right view to right collectedness.",
-		seedIds: ["eightfold-path"],
+		seedIds: ["eightfold-path", "good-friends", "foremost-path"],
 	},
 	{
 		id: "five-aggregates",
@@ -35,7 +41,13 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "list",
 		description:
 			"Form, feeling, perception, intentional constructs, and consciousness—gathered up as the first noble truth in brief.",
-		seedIds: ["dukkha-in-brief", "aggregates-not-self"],
+		seedIds: [
+			"dukkha-in-brief",
+			"aggregates-not-self",
+			"not-mine",
+			"second-dart",
+			"putting-down-the-burden",
+		],
 	},
 	{
 		id: "not-self",
@@ -43,8 +55,8 @@ export const THEMES: LearnPaliTheme[] = [
 		paliTitle: "Anattā",
 		kind: "quality",
 		description:
-			"Each aggregate is not-self; all things are not-self. Two passages turn that seeing into the path to purification.",
-		seedIds: ["aggregates-not-self", "three-characteristics"],
+			"Each aggregate is not-self; all things are not-self. Three passages turn that seeing into the path to purification.",
+		seedIds: ["aggregates-not-self", "three-characteristics", "not-mine"],
 	},
 	{
 		id: "three-characteristics",
@@ -81,5 +93,28 @@ export const THEMES: LearnPaliTheme[] = [
 		description:
 			"Diligence as the path to the deathless, and the steady meditators who attain Nibbāna.",
 		seedIds: ["appamada-deathless", "appamada-nibbana"],
+	},
+	{
+		id: "nibbana",
+		title: "Nibbāna",
+		paliTitle: "Nibbāna",
+		kind: "quality",
+		description:
+			"The end of craving, called the deathless: what the Buddha looked for, found, and said can be seen in this life.",
+		seedIds: [
+			"the-deathless",
+			"noble-search",
+			"nibbana-you-can-see",
+			"maras-snare",
+		],
+	},
+	{
+		id: "mind",
+		title: "The mind",
+		paliTitle: "Citta",
+		kind: "quality",
+		description:
+			"How the mind meets pain, and how it leans toward what one often thinks about.",
+		seedIds: ["second-dart", "what-you-often-think"],
 	},
 ];

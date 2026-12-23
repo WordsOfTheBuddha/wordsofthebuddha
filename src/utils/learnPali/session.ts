@@ -1,4 +1,5 @@
 import type { LearnPaliItem } from "../../data/learnPali/types";
+import { orderPieces } from "./normalize";
 
 /** Fisher–Yates on a copy. */
 export function shuffled<T>(
@@ -27,13 +28,15 @@ export function choiceOrder(
 		case "match":
 			return shuffled(item.pairs.map(([, meaning]) => meaning), random);
 		case "order": {
-			const pieces = item.chunks.map((_, index) => String(index));
+			const pieces = orderPieces(item).map((_, index) => String(index));
 			const mixed = shuffled(pieces, random);
 			// Never show the line already solved.
 			return mixed.every((piece, index) => piece === pieces[index])
 				? mixed.reverse()
 				: mixed;
 		}
+		case "sort":
+			return shuffled(item.cards.map((_, index) => String(index)), random);
 		default:
 			return [];
 	}

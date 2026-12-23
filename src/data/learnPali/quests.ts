@@ -1,0 +1,83 @@
+import type { Quest } from "./types";
+
+/**
+ * What brings a grove's core passages together, by place id. It opens once the
+ * passages it needs are in the learner's own words.
+ */
+export const QUESTS: Record<string, Quest> = {
+	"deer-park": {
+		title: "The four truths as one",
+		needs: ["dukkha-in-brief", "craving-arising", "cessation-truth", "eightfold-path"],
+		items: [
+			{
+				id: "deer-park-quest-tasks",
+				kind: "match",
+				skill: "context",
+				prompt: "The Buddha gave each truth its own task. Match them.",
+				pairs: [
+					["dukkhaṁ", "pariññeyyaṁ, to be fully comprehended"],
+					["dukkhasamudayaṁ", "pahātabbaṁ, to be abandoned"],
+					["dukkhanirodhaṁ", "sacchikātabbaṁ, to be realized"],
+					["dukkhanirodhagāminī paṭipadā", "bhāvetabbaṁ, to be developed"],
+				],
+				hints: ["Which one would you want to let go of? Which one can you practise?"],
+				explanation:
+					"All four tasks are from SN 56.11. Suffering is understood, craving is let go, the end of it is seen for oneself, and the path is developed.",
+				grammarRuleIds: [],
+			},
+			{
+				id: "deer-park-quest-sort",
+				kind: "sort",
+				skill: "context",
+				prompt: "A friend has not replied to you all day. Sort the moments under the four truths.",
+				groups: ["Suffering", "Its arising", "Its cessation", "The path"],
+				cards: [
+					["You are uneasy, and keep looking at the screen", 0],
+					["You want to be sure that they still like you", 1],
+					["While you cook, the wanting eases, and so does the unease", 2],
+					["You notice the wish, and don’t send a second message", 3],
+				],
+				hints: ["What hurts, what is wanted, what it is like without the wanting, and what helped."],
+				explanation: "All four can be found in one ordinary evening. The easing is only a glimpse of the third truth, but it points the right way.",
+				grammarRuleIds: [],
+			},
+			{
+				id: "deer-park-quest-week",
+				kind: "own",
+				skill: "context",
+				prompt:
+					"Now find all four in one moment from your own week. What was the suffering? What did you want? What was it like if the wanting eased, even briefly? What helped, or could have?",
+				points: ["What hurt", "What you wanted", "What it was like when the wanting eased", "What helped, or could have"],
+				hints: ["Choose something small."],
+				explanation:
+					"For example: I was cross that my plan for Sunday fell through. I wanted the day to be mine. On the bus I stopped wanting it, and looked out of the window. Seeing that I was only holding on to a plan helped.",
+				grammarRuleIds: [],
+			},
+		],
+		newLine: {
+			pali: "yaṁ kiñci samudayadhammaṁ sabbaṁ taṁ nirodhadhamman",
+			english: "Whatever is subject to arising is all subject to cessation",
+			suttaId: "sn56.11",
+			passageLabel: "SN 56.11",
+			paragraph: 16,
+			items: [
+				{
+					id: "deer-park-quest-kondanna",
+					kind: "multi",
+					skill: "context",
+					prompt: "This is what Koṇḍañña understood. Which two truths lend their words to it?",
+					options: [
+						{ id: "a", text: "The second, samudaya" },
+						{ id: "b", text: "The third, nirodha" },
+						{ id: "c", text: "The first, dukkha" },
+						{ id: "d", text: "The fourth, magga" },
+					],
+					correct: ["a", "b"],
+					hints: ["Look inside the two long words."],
+					explanation: "Samudaya, “arising”, and nirodha, “cessation”. Then the Buddha said: “Truly, Koṇḍañña has realized!”",
+					grammarRuleIds: [],
+				},
+			],
+		},
+	},
+};

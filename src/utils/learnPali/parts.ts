@@ -1,6 +1,6 @@
 /** The questions for each sitting with a passage. */
 import { getSeed, recallItems } from "../../data/learnPali";
-import type { LearnPaliItem, LearnPaliSeed, RecallItem } from "../../data/learnPali/types";
+import type { LearnPaliItem, LearnPaliSeed, Quest, RecallItem } from "../../data/learnPali/types";
 import { DAY_MS, memoryForGap, newMemory } from "./memory";
 import {
 	mergeSeed,
@@ -21,10 +21,14 @@ export function learningItems(seed: LearnPaliSeed, stepId: string | null): Learn
 	return [...warmUp, ...(seed.parts ?? [])[index].items];
 }
 
+/** Every question of a quest, in the order it asks them. */
+export const questItems = ({ items, newLine }: Quest): LearnPaliItem[] => [...items, ...(newLine?.items ?? [])];
+
 /** The whole passage from memory, for reciting several in a row. */
 export function wholeRecall(seed: LearnPaliSeed): RecallItem {
 	return {
-		id: `${seed.id}-whole`,
+		// A colon, so that no question of the course has the same id.
+		id: `${seed.id}:whole`,
 		kind: "recall",
 		skill: "production",
 		prompt: `Say it aloud, then type it whole: “${seed.title}”`,
@@ -57,7 +61,7 @@ export function reviewItemsFor(
 		(item) => item.kind === "cloze" && !recall.line.includes(item.display),
 	);
 	const meaning = [...seed.items, ...partItems].filter(
-		(item) => item.kind === "single" || item.kind === "multi" || item.kind === "match",
+		({ kind }) => kind !== "cloze" && kind !== "order" && kind !== "recall" && kind !== "own",
 	);
 	const other = meaning[n % meaning.length];
 	return mixed ? [recall, other] : [recall, typed[n % typed.length], other];

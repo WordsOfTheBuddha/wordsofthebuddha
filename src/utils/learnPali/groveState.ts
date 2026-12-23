@@ -68,6 +68,8 @@ export type GroveState = {
 	recited: Record<string, number>;
 	/** By place id: when a recital last went wrong. The lines were shown, so that day no recital counts. */
 	slipped: Record<string, number>;
+	/** By place id: when its quest was first done. */
+	quests: Record<string, number>;
 	/** When the learner last looked in on the grove. */
 	seenAt: number;
 };
@@ -81,6 +83,7 @@ export const emptyGrove = (): GroveState => ({
 	ground: {},
 	recited: {},
 	slipped: {},
+	quests: {},
 	seenAt: 0,
 });
 
@@ -173,6 +176,9 @@ export function sanitizeGrove(
 	for (const [placeId, at] of entriesOf(data.slipped)) {
 		if (known.place(placeId) && isTime(at)) grove.slipped[placeId] = at;
 	}
+	for (const [placeId, at] of entriesOf(data.quests)) {
+		if (known.place(placeId) && isTime(at)) grove.quests[placeId] = at;
+	}
 	if (!data.things) {
 		// Before groves had more in them, seats, images and wheels were kept apart.
 		for (const [placeId, seat] of entriesOf(data.seats)) {
@@ -194,7 +200,8 @@ function mergeEarliest<T extends Placed>(a: Record<string, T>, b: Record<string,
 	return out;
 }
 
-function mergeWith(
+/** Joins two records, and picks one value where both have it. */
+export function mergeWith(
 	a: Record<string, number>,
 	b: Record<string, number>,
 	pick: (one: number, two: number) => number,
@@ -224,6 +231,7 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 		ground: mergeWith(a.ground, b.ground, Math.max),
 		recited: mergeWith(a.recited, b.recited, Math.min),
 		slipped: mergeWith(a.slipped, b.slipped, Math.max),
+		quests: mergeWith(a.quests, b.quests, Math.min),
 		seenAt: Math.max(a.seenAt, b.seenAt),
 	};
 }

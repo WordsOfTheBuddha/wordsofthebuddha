@@ -1,4 +1,4 @@
-import type { LearnPaliItem } from "../../data/learnPali/types";
+import type { LearnPaliItem, OrderItem } from "../../data/learnPali/types";
 
 const QUOTE_MAP: Record<string, string> = {
 	"\u2018": "'",
@@ -57,6 +57,9 @@ export function canonicalAnswer(item: LearnPaliItem): string | null {
 	return null;
 }
 
+/** Every piece on offer: those of the line, then those that do not belong. */
+export const orderPieces = ({ chunks, extra = [] }: OrderItem): string[] => [...chunks, ...extra];
+
 export function isItemCorrect(
 	item: LearnPaliItem,
 	response: string | string[] | null | undefined,
@@ -75,8 +78,21 @@ export function isItemCorrect(
 	if (item.kind === "order") {
 		return (
 			Array.isArray(response) &&
-			response.map((index) => item.chunks[Number(index)]).join(" ") ===
+			response.map((index) => orderPieces(item)[Number(index)]).join(" ") ===
 				item.chunks.join(" ")
+		);
+	}
+	if (item.kind === "tap") {
+		return (
+			Array.isArray(response) &&
+			new Set(response).size === item.correct.length &&
+			item.correct.every((index) => response.includes(String(index)))
+		);
+	}
+	if (item.kind === "sort") {
+		return (
+			Array.isArray(response) &&
+			item.cards.every(([, group], index) => response[index] === String(group))
 		);
 	}
 	if (item.kind === "match") {
