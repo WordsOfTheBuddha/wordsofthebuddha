@@ -766,7 +766,13 @@ export class GroveField {
 		}
 		this.clampCamera();
 		this.zoomChanged();
+		// The same things are drawn again, so the keyboard stays where it was.
+		const inLayer = () => [
+			...this.layer.querySelectorAll<HTMLElement>("a, button, input, select, [tabindex]"),
+		];
+		const held = inLayer().findIndex((node) => node === document.activeElement);
 		this.showLayer();
+		if (held >= 0) inLayer()[held]?.focus({ preventScroll: true });
 		this.draw();
 	}
 

@@ -179,6 +179,7 @@ import "../../styles/learn-pali.css";
 		type WordQuestion,
 	} from "../../utils/learnPali/vocabulary";
 	import { greeting } from "../../utils/learnPali/greeting";
+	import { keepPlace, keptPlace } from "../../utils/learnPali/keptPlace";
 	import { readNavAuthCache } from "../../utils/navAuthClient";
 	import {
 		TREE_KINDS,
@@ -359,8 +360,9 @@ import "../../styles/learn-pali.css";
 		} else {
 			syncState = result.error ? "error" : "local";
 		}
-		if (!session) render();
-		else updateSyncPill();
+		// Drawing again would take the keyboard away from what the learner is doing.
+		if (session || activeGuideId || field?.menu === "words") updateSyncPill();
+		else render();
 	}
 
 	function syncPillMarkup(): string {
@@ -1317,6 +1319,7 @@ import "../../styles/learn-pali.css";
 	function drawPractice(focus: string): void {
 		field?.openMenu("words");
 		root?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+		rememberPlace();
 	}
 
 	function answerPractice(round: WordRound): void {
@@ -1649,6 +1652,8 @@ import "../../styles/learn-pali.css";
 		round.cursor += 1;
 		round.ask = newAsk(items[round.cursor]);
 		if (round.cursor === items.length) {
+			// A finished guide does not open again with a reload.
+			setGuideQuery(null);
 			round.earned = earnedBy(() => persistProgress(recordGrammarGuideRound(progress, guide.id, { asked: items.length, right: items.length - missed.length }).progress));
 		}
 		render();
@@ -2497,7 +2502,110 @@ import "../../styles/learn-pali.css";
 			const input = root.querySelector<HTMLInputElement>("[data-role$='-input']");
 			if (input) input.focus({ preventScroll: true });
 		}
+		rememberPlace();
 	}
+
+	/* ---------- the place to come back to after a reload ---------- */
+
+	type KeptPlace = {
+		session: SessionState | null;
+		guideId: string | null;
+		guideStep: typeof guideStep;
+		guideFrom: typeof guideFrom;
+		guideRound: GuideRound | null;
+		wordRound: WordRound | null;
+		inWords: boolean;
+		scrolled: number;
+	};
+
+	const tabStore = () => window.sessionStorage;
+
+	/** What is finished or closed is not kept, so the grove opens. */
+	function rememberPlace(): void {
+		const now = Date.now();
+		const inSession = session?.phase === "summary" ? null : session;
+		const isRead = guideRound !== null && guideRound.guideId === activeGuideId && guideRound.cursor >= guideRound.items.length;
+		const guideId = session || isRead ? null : activeGuideId;
+		const words = openRound(now);
+		const kept: KeptPlace = {
+			session: inSession,
+			guideId,
+			guideStep,
+			guideFrom,
+			guideRound: inSession || guideId ? guideRound : null,
+			wordRound: words,
+			inWords: Boolean(words && !session && !activeGuideId && field?.isShowingWords),
+			scrolled: root?.querySelector(".lp-session-body")?.scrollTop ?? 0,
+		};
+		keepPlace(tabStore, inSession || guideId || words ? kept : null, now);
+	}
+
+	/** It may have been finished in another tab or on another device, and then it is not begun again. */
+	function canGoOn(state: SessionState): boolean {
+		const now = Date.now();
+		if (!state.queue.every((entry) => itemOf(entry))) return false;
+		switch (state.mode) {
+			case "lesson": {
+				const seed = getSeed(state.seedIds[0]);
+				const step = seed && nextStep(seed, progress.seeds[seed.id], now);
+				return Boolean(seed) && (step?.open ? step.id === state.step && state.queue.length > 0 : !state.queue.length);
+			}
+			case "review":
+				return state.seedIds.every((id) => progress.seeds[id] && canRecall(progress.seeds[id], now));
+			case "practise":
+				return state.seedIds.every((id) => progress.seeds[id] && isLearned(progress.seeds[id]));
+			case "recite":
+				return canRecite();
+			case "tasks":
+				return tasksOpen();
+			case "quest": {
+				const quest = questState(progress, place.id, now);
+				return Boolean(quest?.tasksDone && quest.inDays === 0);
+			}
+			case "reading":
+				return Boolean(state.reading && !guidesLeft(state.reading).length);
+		}
+	}
+
+	/** Opens what was open before a reload. A link to a guide goes first. */
+	function returnToPlace(linkedGuideId: string | null): boolean {
+		const kept = keptPlace<KeptPlace>(tabStore, Date.now());
+		if (!kept) return false;
+		wordRound = kept.wordRound;
+		wordRound = openRound(Date.now());
+		if (linkedGuideId && linkedGuideId !== kept.guideId) return false;
+		if (kept.session) {
+			session = kept.session;
+			if (!canGoOn(session)) {
+				session = null;
+				return false;
+			}
+		}
+		activeGuideId = kept.guideId;
+		({ guideStep, guideFrom, guideRound } = kept);
+		if (!session && !activeGuideId && !(kept.inWords && wordRound)) return false;
+		render();
+		if (kept.inWords && wordRound) openField().openMenu("words");
+		const body = root?.querySelector(".lp-session-body");
+		if (body) body.scrollTop = kept.scrolled;
+		// The grove draws its menu once it knows its size, which is a frame away.
+		const next = '[data-action="next-question"], [data-action="next-guide-question"]';
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				if (document.activeElement !== document.body) return;
+				const target = root?.querySelector<HTMLElement>(next) ?? root?.querySelector<HTMLElement>(".lp-practice h2");
+				target?.focus({ preventScroll: true });
+			}),
+		);
+		rememberPlace();
+		return true;
+	}
+
+	// What was typed or scrolled since the last drawing.
+	window.addEventListener("pagehide", rememberPlace);
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) rememberPlace();
+	});
 
 	/** A daily-life question needs no passage in front of it. */
 	const firstPhase = (step: string | null) => (step === "life" ? "question" : "intro");
@@ -3489,8 +3597,20 @@ import "../../styles/learn-pali.css";
 		progress = saveLocalLearnPaliProgress(next);
 	}
 
-	render();
-	if (!initialGuideId && !isGreeted) {
+	let isBack = false;
+	try {
+		isBack = returnToPlace(initialGuideId);
+	} catch (error) {
+		// Kept by an earlier version of the course, perhaps. The page has to open all the same.
+		console.warn("[learn] Could not go back to the last place:", error);
+		session = null;
+		wordRound = null;
+		guideRound = null;
+		guideStep = "patterns";
+		activeGuideId = initialGuideId;
+	}
+	if (!isBack) render();
+	if (!isBack && !initialGuideId && !isGreeted) {
 		const account = readNavAuthCache();
 		const due = dueSeedIds(progress, Date.now()).length;
 		const hello = greeting(Date.now(), account?.signedIn ? account.displayName : undefined);
