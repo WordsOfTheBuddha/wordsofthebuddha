@@ -70,8 +70,8 @@ for (const film of document.querySelectorAll<HTMLElement>("[data-bh-film]")) {
 	video.addEventListener("seeked", show);
 	video.addEventListener("timeupdate", run);
 	const shape = innerWidth < 700 ? "tall" : "wide";
-	video.poster = `/images/learn-pali/home/film-${shape}.webp?v=8`;
-	const load = () => { if (!video.src) video.src = `/images/learn-pali/home/film-${shape}.mp4?v=8`; };
+	video.poster = `/images/learn-pali/home/film-${shape}.webp?v=9`;
+	const load = () => { if (!video.src) video.src = `/images/learn-pali/home/film-${shape}.mp4?v=9`; };
 	const start = () => { load(); video.play().catch(label); };
 	let chosen = false;
 	play.addEventListener("click", () => { chosen = true; if (video.paused) start(); else video.pause(); });
