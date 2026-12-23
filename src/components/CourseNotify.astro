@@ -3,8 +3,10 @@
 interface Props {
 	id: string;
 	label: string;
+	/** Shows what the address is used for, with a link to the privacy page. */
+	privacy?: boolean;
 }
-const { id, label } = Astro.props;
+const { id, label, privacy = false } = Astro.props;
 ---
 
 <form id={id} class="bh-notify" action="/api/learning/notify" method="post" data-bh-notify>
@@ -15,5 +17,5 @@ const { id, label } = Astro.props;
 	</div>
 	<input class="bh-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
 	<p role="status"></p>
-	<p class="bh-src">We’ll use it only for this. <a href="/privacy">Privacy</a></p>
+	{privacy && <p class="bh-src">We’ll use it only for this. <a href="/privacy">Privacy</a></p>}
 </form>

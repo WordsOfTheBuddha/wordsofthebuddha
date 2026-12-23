@@ -210,6 +210,18 @@ html.dark .bh .bh-flow .bh-clear { color: #1f1c17; }
 /* the title: two rows at every width, with "by heart" in the theme's colours */
 .bh .bh-row { display: block; white-space: nowrap; }
 .bh h1 em { padding-bottom: 0.1em; background: linear-gradient(95deg, var(--bh-blue), var(--bh-mid) 55%, var(--bh-fire)); background-clip: text; -webkit-background-clip: text; color: transparent; font-style: normal; }
+/* dawn: a hand-drawn horizon under the last words, with the sun coming up at its end */
+.bh .bh-dawn { position: relative; display: inline-block; }
+.bh .bh-dawn svg { position: absolute; fill: #f0a029; overflow: visible; }
+html.dark .bh .bh-dawn svg { fill: #eda24c; }
+.bh .bh-horizon { left: 0; bottom: -0.1em; width: 114%; height: 0.2em; }
+.bh .bh-sun { left: calc(100% + 0.06em); bottom: 0.02em; width: 1em; height: 0.64em; }
+@media (prefers-reduced-motion: no-preference) {
+	.bh .bh-horizon { animation: bh-horizon 0.9s 0.3s ease-out backwards; }
+	.bh .bh-sun { animation: bh-sun 0.9s 1s ease-out backwards; }
+}
+@keyframes bh-horizon { from { clip-path: inset(-50% 100% -50% 0); } to { clip-path: inset(-50% 0 -50% 0); } }
+@keyframes bh-sun { from { opacity: 0; clip-path: inset(0 0 60% 0); transform: translateY(60%); } to { opacity: 1; clip-path: inset(0); transform: none; } }
 
 /* days without practice */
 .bh .bh-fade span { transition: opacity 0.8s; }
@@ -228,8 +240,8 @@ html.dark .bh .bh-flow .bh-clear { color: #1f1c17; }
 .bh .bh-notify p:empty { display: none; }
 .bh .bh-notify .bh-src { font-size: 1rem; }
 .bh .bh-notify.is-sent label, .bh .bh-notify.is-sent div { display: none; }
+.bh .bh-top .bh-notify { max-width: 38rem; }
 .bh .bh-top .bh-notify p { margin: 0.7rem auto 0; font-size: 1.05rem; }
-.bh .bh-top .bh-notify .bh-src { font-size: 1rem; }
 @media (max-width: 760px) {
 	.bh .bh-end { grid-template-columns: 1fr; }
 	.bh .bh-end img { height: auto; min-height: 0; aspect-ratio: 1; object-position: 50% 30%; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
