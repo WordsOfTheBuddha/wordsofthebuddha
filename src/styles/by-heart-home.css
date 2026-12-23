@@ -1,6 +1,6 @@
 /* The homepage of The Buddha’s Words, by Heart. */
-.bh { --bh-paper: #faf8f3; --bh-ink: #2c2c2c; --bh-card: #fdfaf2; --bh-line: rgba(44, 44, 44, 0.14); --bh-muted: #5f6169; --bh-btn: #1a73e8; --bh-on: #fff; --bh-blue: #1a73e8; --bh-mid: #a06a9c; --bh-fire: #e8562a; --bh-when: #b8421c; --bh-soft: #e8f0fb; --bh-head: #111827; }
-html.dark .bh { --bh-paper: #1f1c17; --bh-ink: #e7dcc4; --bh-card: #262018; --bh-line: rgba(231, 220, 196, 0.2); --bh-muted: #aba898; --bh-btn: #d47445; --bh-on: #1f1c17; --bh-blue: #87cefa; --bh-mid: #b9a08f; --bh-fire: #d47445; --bh-when: #e59468; --bh-soft: #3a2c20; --bh-head: #f3f4f6; }
+.bh { --bh-paper: #faf8f3; --bh-ink: #2c2c2c; --bh-card: #fdfaf2; --bh-line: rgba(44, 44, 44, 0.14); --bh-muted: #5f6169; --bh-btn: #1a73e8; --bh-on: #fff; --bh-blue: #1a73e8; --bh-mid: #a06a9c; --bh-fire: #e8562a; --bh-when: #b8421c; --bh-soft: #e8f0fb; --bh-head: #111827; --bh-good: #2f6b46; }
+html.dark .bh { --bh-paper: #1f1c17; --bh-ink: #e7dcc4; --bh-card: #262018; --bh-line: rgba(231, 220, 196, 0.2); --bh-muted: #aba898; --bh-btn: #d47445; --bh-on: #1f1c17; --bh-blue: #87cefa; --bh-mid: #b9a08f; --bh-fire: #d47445; --bh-when: #e59468; --bh-soft: #3a2c20; --bh-head: #f3f4f6; --bh-good: #7fbf93; }
 .bh { margin: 0 -1rem; padding: 0 1rem 3rem; overflow-x: clip; overflow-wrap: break-word; color: var(--bh-ink); font-size: 1.125rem; line-height: 1.6; }
 .bh h1, .bh h2, .bh h3, .bh p, .bh ol, .bh dl, .bh dd, .bh figure, .bh blockquote { margin: 0; padding: 0; list-style: none; }
 .bh h1, .bh h2, .bh h3 { color: var(--bh-head); font-weight: 700; line-height: 1.15; text-wrap: balance; }
@@ -114,9 +114,22 @@ html.dark .bh { --bh-paper: #1f1c17; --bh-ink: #e7dcc4; --bh-card: #262018; --bh
 .bh .bh-tabs button:hover { border-color: var(--bh-btn); }
 .bh .bh-tabs [aria-selected=true] { border-color: var(--bh-btn); border-style: solid; background: var(--bh-soft); }
 .bh .bh-panels { display: grid; margin-top: 0.7rem; }
-.bh .bh-panels>div { grid-area: 1/1; display: grid; align-items: center; gap: 1rem clamp(1.2rem, 3vw, 2.4rem); padding: clamp(1rem, 3vw, 2rem); border-radius: 16px; background: var(--bh-soft); }
-.bh .bh-panels>div:has(.bh-demo) { grid-template-columns: 5fr 7fr; text-align: left; }
-.bh .bh-panels>[inert] { display: none; }
+.bh .bh-panels>div { grid-area: 1/1; display: grid; align-items: center; gap: 1.1rem clamp(1.2rem, 3vw, 2.4rem); padding: clamp(1rem, 2.4vw, 1.6rem); border-radius: 16px; background: var(--bh-soft); }
+.bh .bh-panels>div:has(.bh-demo) { grid-template: 1fr auto auto 1fr/5fr 7fr; text-align: left; }
+.bh .bh-panels .bh-demo { grid-area: 1/2/-1/3; align-self: stretch; grid-template-rows: auto auto 1fr; }
+.bh .bh-panels .bh-told { grid-area: 3/1; }
+.bh .bh-panels>div:has(.bh-demo) .bh-how { grid-area: 2/1; }
+/* all five lie one over another, so the tallest sets the height and nothing below moves */
+.bh .bh-panels>[inert] { visibility: hidden; }
+.bh .bh-short { display: none; }
+.bh .bh-how .bh-quote { margin-top: 2.6rem; font-size: 1.3em; }
+.bh .bh-quote .bh-src { display: block; margin-top: 0.7rem; }
+/* what a step tells the visitor: every message holds its place, and one shows */
+.bh .bh-told { display: grid; font-size: 1.05rem; line-height: 1.42; }
+.bh .bh-told>div { grid-area: 1/1; align-self: start; display: grid; gap: 0.4em; padding: 0.8em 1em; border: 1px solid var(--bh-line); border-left: 4px solid var(--bh-good); border-radius: 14px; background: var(--bh-card); visibility: hidden; opacity: 0; }
+.bh .bh-told>.is-now { visibility: inherit; opacity: 1; transition: opacity 0.3s; }
+.bh .bh-told>.is-off { border-left-color: var(--bh-when); }
+.bh .bh-told>.is-idle { border: 1px dashed var(--bh-muted); background: none; color: var(--bh-muted); }
 .bh .bh-how { font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.4; }
 .bh .bh-how p { max-width: 46rem; margin: auto; text-wrap: balance; }
 .bh .bh-flow .bh-turns { justify-items: stretch; margin-top: 1.1rem; counter-reset: turn; font-size: 1.08rem; }
@@ -132,21 +145,23 @@ html.dark .bh .bh-demo { --card: #2f281d; --paper: #252017; --ink: #eee4cf; --so
 .bh .bh-demo .bh-kick:has(.bh-try) { display: flex; align-items: center; justify-content: space-between; gap: 1em; max-width: none; }
 .bh .bh-demo .bh-try { flex: none; padding: 0.15em 0.75em; border: 1px solid; border-radius: 99px; letter-spacing: 0.04em; text-transform: none; }
 .bh .bh-demo .bh-from { color: var(--soft); font-size: 0.9em; }
-.bh .bh-demo .bh-ask { font-size: 1.15em; font-weight: 600; line-height: 1.35; }
-.bh .bh-demo .bh-pali { display: flex; flex-wrap: wrap; gap: 0.35em; padding: 0.6em 0.7em; border-left: 3px solid var(--leaf); border-radius: 0 14px 14px 0; background: var(--paper); font-size: 1.2em; }
-.bh .bh-demo .bh-pali button { padding: 0.25em 0.5em; border: 1px solid var(--leaf); border-radius: 10px; background: var(--card); color: inherit; font: inherit; line-height: 1.4; cursor: pointer; }
-.bh .bh-demo .bh-pali button:hover, .bh .bh-demo .bh-pali [aria-pressed=true] { background: color-mix(in srgb, var(--leaf) 16%, var(--paper)); }
-.bh .bh-demo .bh-pali .is-seen { border-color: var(--edge); }
-.bh .bh-demo .bh-pali [aria-pressed=true] { border-color: var(--leaf); }
+.bh .bh-demo .bh-ask { text-wrap: pretty; font-size: 1.15em; font-weight: 600; line-height: 1.35; }
+.bh .bh-demo .bh-pali { display: grid; gap: 0.55em; }
+.bh .bh-demo .bh-pali button { position: relative; display: grid; align-content: start; gap: 0.15em; padding: 0.55em 2.6em 0.55em 0.9em; border: 1px solid var(--leaf); border-radius: 14px; background: var(--paper); color: inherit; font: inherit; line-height: 1.35; text-align: left; cursor: pointer; }
+.bh .bh-demo .bh-pali button::after { content: "+"; position: absolute; top: 50%; right: 0.7em; color: var(--leaf); font-size: 1.4em; line-height: 1; transform: translateY(-50%); }
+.bh .bh-demo .bh-pali button:hover:not([aria-expanded=true]) { background: color-mix(in srgb, var(--leaf) 12%, var(--paper)); }
+.bh .bh-demo .bh-pali b { font-size: 1.2em; }
+.bh .bh-demo .bh-pali em { font-style: normal; visibility: hidden; }
+.bh .bh-demo .bh-pali small { display: block; color: var(--soft); font-size: 0.88em; }
+.bh .bh-demo .bh-pali [aria-expanded=true] { border-color: var(--edge); cursor: default; }
+.bh .bh-demo .bh-pali [aria-expanded=true] em { visibility: inherit; }
+.bh .bh-demo .bh-pali [aria-expanded=true]::after { content: none; }
 .bh .bh-demo :is(button, input):focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
-.bh .bh-demo [hidden], .bh .bh-demo .bh-answer:empty { display: none !important; }
-.bh .bh-demo legend { float: left; padding: 0; font-weight: 700; }
-.bh .bh-demo fieldset { min-width: 0; margin: 0; }
-.bh [data-bh-hear] .bh-answer { white-space: pre-line; }
-.bh .bh-demo .bh-reply { display: grid; gap: 0.45em; padding: 0.8em 1em; border: 1px solid var(--edge); border-left: 4px solid var(--leaf); border-radius: 16px; background: color-mix(in srgb, var(--leaf) 8%, var(--paper)); font-size: 0.95em; }
-.bh .bh-demo .bh-point { display: grid; grid-template-columns: 1.2em 1fr; gap: 0.6em; clear: both; padding: 0.2em 0; cursor: pointer; }
+.bh .bh-demo legend { padding: 0 0 0.5em; }
+.bh .bh-demo fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.bh .bh-demo .bh-point { display: grid; grid-template-columns: 1.2em 1fr; gap: 0.7em; margin-top: 0.5em; padding: 0.6em 0.85em; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); line-height: 1.35; cursor: pointer; }
+.bh .bh-demo .bh-point:has(:checked) { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 14%, var(--paper)); }
 .bh .bh-demo .bh-point input { width: 1.2em; height: 1.2em; margin: 0.13em 0 0; accent-color: var(--leaf); }
-.bh .bh-demo .bh-reply.is-off { border-left-color: var(--rust); background: color-mix(in srgb, var(--rust) 7%, var(--paper)); }
 .bh .bh-demo .bh-choices { display: grid; gap: 0.5em; }
 .bh .bh-demo .bh-choice { display: grid; grid-template-columns: 1.25em 1fr; gap: 0.7em; align-items: center; padding: 0.55em 0.85em; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; line-height: 1.35; text-align: left; cursor: pointer; }
 .bh .bh-demo .bh-choice:hover { border-color: var(--soft); }
@@ -165,7 +180,7 @@ html.dark .bh .bh-demo { --card: #2f281d; --paper: #252017; --ink: #eee4cf; --so
 .bh .bh-sound i { flex: 1; height: calc(8% + 92% * var(--loud)); border-radius: 2px; background: color-mix(in srgb, var(--leaf) 45%, var(--edge)); }
 .bh .bh-sound span { color: var(--soft); font-size: 0.88em; font-variant-numeric: tabular-nums; }
 .bh .bh-turn { grid-area: 2/1; display: grid; align-content: start; gap: 0.7em; opacity: 0; visibility: hidden; transition: opacity 0.35s; }
-.bh [data-turn="0"] .bh-turn:nth-of-type(2), .bh [data-turn="1"] .bh-turn:nth-of-type(3), .bh [data-turn="2"] .bh-turn:nth-of-type(4) { opacity: 1; visibility: visible; }
+.bh [data-turn="0"] .bh-turn:nth-of-type(2), .bh [data-turn="1"] .bh-turn:nth-of-type(3), .bh [data-turn="2"] .bh-turn:nth-of-type(4) { opacity: 1; visibility: inherit; }
 .bh .bh-demo .bh-said { font-size: 1.12em; }
 .bh .bh-picks { display: flex; flex-wrap: wrap; gap: 0.5em; }
 .bh .bh-picks b { padding: 0.45em 0.95em; border: 1px solid var(--edge); border-radius: 99px; font-size: 0.92em; font-weight: 600; }
@@ -238,20 +253,42 @@ html.dark .bh .bh-flow .bh-clear { color: #1f1c17; }
 	.bh .bh-slide::before { background: linear-gradient(rgba(12, 32, 28, 0) 30%, rgba(12, 32, 28, 0.8) 56%, rgb(12, 32, 28) 88%); }
 	.bh .bh-slide>div { padding: 1.2rem; }
 	.bh .bh-slide blockquote { font-size: 1.5rem; }
-	.bh .bh-panels>div { padding: 1rem 0.8rem 0.8rem; }
-	.bh .bh-panels>div:has(.bh-demo) { grid-template-columns: minmax(0, 1fr); }
-	.bh .bh-how { padding: 0 0.3rem; }
-	.bh .bh-flow .bh-turns { margin-top: 0.7rem; font-size: 1.02rem; }
-	.bh .bh-demo { padding: 1em; }
-	.bh .bh-flow li>span { min-width: 15.5rem; font-size: 1.08rem; }
-	.bh .bh-drop { height: 24px; }
-	.bh .bh-free strong { width: 10.5rem; height: 10.5rem; font-size: 1.55rem; }
+	/* the five causes and where they lead: less to read, and small enough to take in at once */
+	.bh .bh-panels { margin-top: 0.5rem; }
+	.bh .bh-panels>div { padding: 0.7rem; }
+	.bh .bh-panels>div:has(.bh-demo) { grid-template: auto 1fr auto/minmax(0, 1fr); gap: 0.55rem; }
+	.bh .bh-panels>div:has(.bh-demo) .bh-how { grid-area: 1/1; padding: 0 0.3rem; font-size: min(1.05rem, 4.3vw); font-weight: 700; line-height: 1.3; }
+	.bh .bh-panels .bh-demo { grid-area: 2/1; grid-template-rows: auto 1fr; }
+	.bh .bh-panels>div { position: relative; }
+	.bh .bh-demo .bh-kick:has(.bh-try) { position: absolute; top: 0.65rem; right: 0.9rem; font-size: 0; }
+	.bh .bh-demo .bh-try { font-size: 0.75rem; }
+	.bh .bh-sound div { height: 4em; }
+	.bh .bh-long, .bh .bh-turns, .bh .bh-pali small, .bh .bh-choice:nth-child(2) { display: none !important; }
+	.bh .bh-short { display: block; }
+	.bh .bh-demo { gap: 0.5rem; padding: 0.75rem; border-radius: 14px; font-size: 0.95rem; line-height: 1.35; box-shadow: none; }
+	.bh .bh-demo .bh-ask { font-size: 1.05em; line-height: 1.3; }
+	.bh .bh-demo .bh-choice, .bh .bh-demo .bh-point { padding: 0.45em 0.7em; }
+	.bh .bh-demo .bh-pali button { align-content: center; padding-block: 0.35em; }
+	.bh .bh-voice { padding: 0.7em; }
+	.bh .bh-picks { gap: 0.35em; }
+	.bh .bh-picks b { padding: 0.35em 0.6em; font-size: 0.82em; white-space: nowrap; }
+	.bh .bh-told { font-size: 0.95rem; line-height: 1.35; }
+	.bh .bh-told>div { gap: 0.2em; padding: 0.55em 0.8em; }
+	.bh .bh-join { height: 40px; }
+	.bh .bh-flow ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem 0; }
+	.bh .bh-flow ol:not(.bh-turns)>li { display: flex; align-items: center; }
+	.bh .bh-flow li>span { min-width: 0; padding: 0.25rem 0.7rem; font-size: 0.95rem; }
+	.bh .bh-flow li>span i, .bh .bh-flow .bh-drop { display: none; }
+	.bh .bh-flow ol:not(.bh-turns)>li:nth-child(n+3):not(:nth-child(5), .bh-free)::before { content: ""; width: 12px; border-top: 2.5px dashed var(--bh-c); }
+	.bh .bh-flow .bh-clear { flex-basis: 100%; justify-content: center; margin: 0 14%; padding: 0.25rem 0; font-size: 1.05rem; }
+	.bh .bh-flow .bh-free { flex-basis: 100%; justify-content: center; }
+	.bh .bh-free strong { display: flex; align-items: baseline; gap: 0.5rem; width: auto; height: auto; margin-top: 0.3rem; padding: 0.55rem 1.7rem; border-width: 3px; border-radius: 99px; box-shadow: 0 0 34px color-mix(in oklab, var(--bh-fire) 38%, transparent); font-size: 1.4rem; }
 	.bh .bh-tabs button { border-radius: 13px; letter-spacing: -0.01em; }
 	.bh .bh-three { grid-template-columns: 1fr; gap: 0.8rem; }
 	.bh .bh-three article { display: grid; grid-template-columns: 42% 1fr; align-items: center; }
 	.bh .bh-three img { height: 100%; min-height: 8.5rem; object-fit: cover; }
 	.bh .bh-three article>div { padding: 0.8rem 1rem; }
-	.bh .bh-three h3 { font-size: 1.2rem; }
+	.bh .bh-three h3 { font-size: 1.15rem; }
 }
 @media (max-width: 360px) {
 	.bh .bh-lesson { font-size: 0.92rem; }
@@ -310,6 +347,11 @@ html.dark .bh .bh-dawn svg { fill: #eda24c; }
 	.bh .bh-end img { height: auto; min-height: 0; aspect-ratio: 1; object-position: 50% 30%; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
 	.bh .bh-close { padding-top: 0.6rem; }
 }
+/* beside the picture: the title takes two rows, and the line above the email takes one */
+@media (min-width: 761px) {
+	.bh .bh-end h2 { font-size: min(3vw, 2.4rem); }
+	.bh .bh-end label { margin-inline: -2rem; font-size: min(1.6vw, 1.2rem); white-space: nowrap; }
+}
 @media (max-width: 480px) {
 	.bh .bh-notify div { flex-direction: column; }
 	.bh .bh-notify .bh-btn { justify-content: center; }
@@ -329,4 +371,7 @@ html.dark .bh .bh-dawn svg { fill: #eda24c; }
 	.bh .bh-facts { gap: 0.3rem; }
 	.bh .bh-facts dd { font-size: 0.95rem; }
 }
-.bh .bh-credit { margin: 0.9rem auto 0; max-width: 60rem; color: var(--bh-muted); font-size: 0.88rem; line-height: 1.5; text-align: center; text-wrap: balance; }
+.bh .bh-credit { margin: 0.9rem auto 0; font-size: 0.88rem; line-height: 1.5; text-align: center; text-wrap: balance; }
+@media (max-width: 699px) {
+	.bh .bh-credit { margin-inline: -0.5rem; font-size: 0.74rem; }
+}

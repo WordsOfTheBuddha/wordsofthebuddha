@@ -46,26 +46,31 @@ const causes = [
 	{
 		name: "Hearing",
 		text: "Read each passage in the Buddha’s words, with complete attention.",
+		short: "Read the Buddha’s words closely.",
 		icon: "M17 40c6 2 9-1 10-6 1-6 8-7 8-16a12 12 0 0 0-24 0M17 19a6 6 0 0 1 12 0c0 4-5 4-5 9",
 	},
 	{
 		name: "Teaching",
 		text: "Explain what a passage means in your own words, then see which points you covered.",
+		short: "Explain it in your own words.",
 		icon: "M6 10h24v16H18l-7 6v-6H6zM34 18h8v14h-4v6l-7-6H22v-3",
 	},
 	{
 		name: "Reciting",
 		text: "Say each passage aloud from memory. The course recognizes what you say, and shows you any word it didn’t hear.",
+		short: "Say it aloud from memory.",
 		icon: "M4 20h40v10H4zM10 25h18M32 25h6M8 14h32M8 36h32M15 20v10M33 20v10",
 	},
 	{
 		name: "Reflecting",
 		text: "Look into each word, and see where the teaching applies in your life.",
+		short: "Find the teaching in your own life.",
 		icon: "M24 42V20M24 30c-9 0-13-5-13-12 8 0 13 4 13 12ZM24 24c0-8 4-14 13-14 0 9-5 14-13 14ZM14 42h20",
 	},
 	{
 		name: "Stillness",
-		text: "This one is yours to practice, away from the screen. “Here are the roots of trees; here are the empty huts.”",
+		text: "This one is yours to practice, away from the screen.",
+		quote: "“Here are the roots of trees; here are the empty huts.”",
 		icon: "M33 32A16 16 0 1 1 22 8a13 13 0 0 0 11 24Z",
 		href: "/an5.73",
 		ref: "AN 5.73",
@@ -81,7 +86,7 @@ const meaning = "In summary, the five aggregates subject to clinging are sufferi
 const reciting = ["Say it from memory", "See the word it didn’t hear", "Say it again, until every word is there"];
 const words = [
 	["saṅkhittena", "in brief, in summary"],
-	["pañcupādānakkhandhā", "the five aggregates subject to clinging\npañca (five) + upādāna (clinging) + khandha (aggregate)"],
+	["pañcupādānakkhandhā", "the five aggregates subject to clinging", "pañca (five) + upādāna (clinging) + khandha (aggregate)"],
 	["dukkhā.", "suffering"],
 ];
 const points = [
@@ -93,8 +98,14 @@ const points = [
 const choices: { text: string; reply: string; fits?: boolean }[] = [
 	{ text: "It is a weak feeling, and I should push it away", reply: "This truth asks to be understood, not pushed away." },
 	{ text: "I love her too much, and that is the mistake", reply: "This truth does not ask you to stop caring." },
-	{ text: "Her aging hurts, and so does needing her to stay as she was", reply: "The Buddha names aging as suffering, and also what we cling to. This truth asks to be understood. It does not ask you to stop caring, so you can still take her arm.", fits: true },
+	{ text: "Her aging hurts, and so does needing her to stay as she was", reply: "Aging is suffering, and so is holding on to how she was. You can see that, and still take her arm.", fits: true },
 	{ text: "This is not suffering yet. It will be if she falls", reply: "Think of what the Buddha lists first: birth, aging, illness, death." },
+];
+/** What the visitor is told after ticking none, one, two or all three points. */
+const counts = [
+	`The line to explain: “${meaning}”`,
+	...[1, 2].map((n) => `${n} of ${points.length}. The rest is what to look for next time.`),
+	"That’s all three. You could explain this line to a friend.",
 ];
 /** How loud each moment of the recording is, from 0 to 1. */
 const sound = Array.from({ length: 40 }, (_, i) => (0.3 + 0.6 * Math.abs(Math.sin(i * 0.42) * Math.cos(i * 0.13 + 0.4))) * (i % 13 === 12 ? 0.2 : 1));
@@ -198,37 +209,47 @@ const outcomes = [
 					))}
 				</div>
 				<div class="bh-panels">
-					{causes.map(({ name, text, href, ref }, i) => (
+					{causes.map(({ name, text, short, quote, href, ref }, i) => (
 						<div role="tabpanel" id={`p${i}`} aria-labelledby={`t${i}`} inert={i !== FIRST}>
 							<div class="bh-how">
-								<p>{text}{href && <span class="bh-src">{" "}<a href={href} {...newTab(ref)}>{ref}</a></span>}</p>
+								<p class:list={[{ "bh-long": short }]}>{text}</p>
+								{short && <p class="bh-short">{short}</p>}
+								{quote && <p class="bh-quote">{quote}<span class="bh-src"><a href={href} {...newTab(ref)}>{ref}</a></span></p>}
 								{name === "Reciting" && <ol class="bh-turns">{reciting.map((turn) => <li>{turn}</li>)}</ol>}
 							</div>
 							{name === "Hearing" && (
-								<div class="bh-demo" data-bh-hear>
+								<Fragment><div class="bh-demo" data-bh-hear>
 									<p class="bh-kick">Read the line<span class="bh-try">Try it</span></p>
-									<p class="bh-from">SN 56.11 · Dhammacakkappavattana sutta</p>
 									<p class="bh-ask">Tap each word to see what it means.</p>
-									<div class="bh-pali" lang="pi">
-										{words.map(([word, sense]) => <button type="button" aria-pressed="false" data-sense={sense}>{word}</button>)}
-									</div>
-									<div class="bh-answer" role="status"></div>
-									<div class="bh-reply" data-bh-whole hidden>
-										<p><b>{meaning}</b></p>
-										<p>The Buddha closes his description of the first noble truth with this short summary.</p>
+									<div class="bh-pali">
+										{words.map(([word, sense, parts]) => (
+											<button type="button" aria-expanded="false">
+												<b lang="pi">{word}</b>
+												<em>{sense}{parts && <small>{parts}</small>}</em>
+											</button>
+										))}
 									</div>
 								</div>
+								<div class="bh-told" role="status">
+									<div class="is-now is-idle"><p>Open all three words, and the whole line comes together here.</p></div>
+									<div>
+										<p><b>{meaning}</b></p>
+										<p class="bh-long">The Buddha closes his description of the first noble truth with this short summary.</p>
+									</div>
+								</div></Fragment>
 							)}
 							{name === "Teaching" && (
-								<div class="bh-demo" data-bh-teach>
+								<Fragment><div class="bh-demo" data-bh-teach>
 									<p class="bh-kick">Say it in your own words<span class="bh-try">Try it</span></p>
-									<p class="bh-ask">The Buddha sums up suffering as five things we cling to. What does that say about where suffering is found?</p>
-									<fieldset class="bh-reply">
+									<p class="bh-ask"><span class="bh-long">The Buddha sums up suffering as five things we cling to. </span>What does this line say about where suffering is found?</p>
+									<fieldset>
 										<legend>Which of these would you have said?</legend>
 										{points.map((point) => <label class="bh-point"><input type="checkbox" autocomplete="off" />{point}</label>)}
-										<p class="bh-answer" role="status"></p>
 									</fieldset>
 								</div>
+								<div class="bh-told" role="status">
+									{counts.map((text, n) => <div class:list={[{ "is-now is-idle": n === 0 }]}><p>{text}</p></div>)}
+								</div></Fragment>
 							)}
 							{name === "Reciting" && (
 								<div class="bh-demo" data-bh-recite data-turn="1" aria-hidden="true">
@@ -257,14 +278,21 @@ const outcomes = [
 								</div>
 							)}
 							{name === "Reflecting" && (
-								<div class="bh-demo" data-bh-reflect>
+								<Fragment><div class="bh-demo" data-bh-reflect>
 									<p class="bh-kick">Use it in daily life<span class="bh-try">Try it</span></p>
-									<p class="bh-ask" id="bh-life">You visit your mother and see that she now holds the rail on every stair. Something in you tightens. How does this truth help you see what is happening?</p>
+									<p class="bh-ask" id="bh-life">Your mother now holds the rail on every stair, and something in you tightens. How does this truth help you see it?</p>
 									<div class="bh-choices" role="group" aria-labelledby="bh-life">
-										{choices.map(({ text, reply, fits }, n) => <button type="button" class:list={["bh-choice", { "is-tried": n === 0 }]} aria-pressed={n === 0 ? "true" : "false"} data-reply={reply} data-fits={fits}>{text}</button>)}
+										{choices.map(({ text, fits }, n) => <button type="button" class:list={["bh-choice", { "is-tried": n === 0 }]} aria-pressed={n === 0 ? "true" : "false"} data-fits={fits}>{text}</button>)}
 									</div>
-									<div class="bh-answer bh-reply is-off" role="status"><p><b>Not quite.</b> {choices[0].reply}</p><p><b>Try another answer.</b></p></div>
 								</div>
+								<div class="bh-told" role="status">
+									{choices.map(({ reply, fits }, n) => (
+										<div class:list={[{ "is-now": n === 0, "is-off": !fits }]}>
+											<p><b>{fits ? "Yes, that fits." : "Not quite."}</b> {reply}</p>
+											{!fits && <p><b>Try another answer.</b></p>}
+										</div>
+									))}
+								</div></Fragment>
 							)}
 						</div>
 					))}
@@ -311,7 +339,7 @@ const outcomes = [
 			</div>
 		</section>
 		{/* The photo's license asks for all of this: who took it, both links, the changes, and the same license for the result. */}
-		<p class="bh-src bh-credit">Buddha image: Sarnath, about 475. Photo by <a href="https://commons.wikimedia.org/wiki/File:Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg" {...newTab("The photo, by Tevaprapas")}>Tevaprapas</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" {...newTab("The license, CC BY-SA 3.0")}>CC BY-SA 3.0</a>, cut out and recolored. This picture and the film above are shared under the same license.</p>
+		<p class="bh-src bh-credit">Buddha image: Sarnath, about 475. Photo by <a href="https://commons.wikimedia.org/wiki/File:Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg" {...newTab("The photo, by Tevaprapas")}>Tevaprapas</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" {...newTab("The license, CC BY-SA 3.0")}>CC BY-SA 3.0</a>, cut out and recolored. Picture and film: same license.</p>
 	</div>
 </Layout>
 

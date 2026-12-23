@@ -69,9 +69,21 @@ for (const film of document.querySelectorAll<HTMLElement>("[data-bh-film]")) {
 	video.addEventListener("ended", () => { show(); label(); });
 	video.addEventListener("seeked", show);
 	video.addEventListener("timeupdate", run);
-	const shape = innerWidth < 700 ? "tall" : "wide";
-	video.poster = `/images/learn-pali/home/film-${shape}.webp?v=10`;
-	const load = () => { if (!video.src) video.src = `/images/learn-pali/home/film-${shape}.mp4?v=10`; };
+	/** Phones have a film of their own. Each has its own version number. */
+	const phone = matchMedia("(max-width: 699px)");
+	const file = () => `/images/learn-pali/home/film-${phone.matches ? "tall" : "wide"}`, version = () => (phone.matches ? 11 : 10);
+	const poster = () => { video.poster = `${file()}.webp?v=${version()}`; };
+	const load = () => { if (!video.src) video.src = `${file()}.mp4?v=${version()}`; };
+	poster();
+	// A window that crosses that width changes film, and carries on from the same moment.
+	phone.addEventListener("change", () => {
+		poster();
+		if (!video.src) return;
+		const { currentTime, paused, ended } = video;
+		video.src = `${file()}.mp4?v=${version()}`;
+		video.currentTime = currentTime;
+		if (!paused && !ended) video.play().catch(label);
+	});
 	const start = () => { load(); video.play().catch(label); };
 	let chosen = false;
 	play.addEventListener("click", () => { chosen = true; if (video.paused) start(); else video.pause(); });
@@ -117,39 +129,32 @@ tabs.forEach((tab, i) => {
 	});
 });
 
+/** Every message a step can give is on the page already, one over another, so the panel keeps its height. This shows the nth. */
+const tell = (step: Element, n: number) => [...step.parentElement!.querySelectorAll(".bh-told>div")].forEach((el, i) => el.classList.toggle("is-now", i === n));
+
 /** Hearing: each word opens its meaning, and the whole line follows once all have been opened. */
-const hearing = document.querySelector<HTMLElement>("[data-bh-hear]");
+const hearing = document.querySelector("[data-bh-hear]");
 if (hearing) {
-	const words = [...hearing.querySelectorAll<HTMLButtonElement>("[data-sense]")], sense = hearing.querySelector(".bh-answer")!;
+	const words = [...hearing.querySelectorAll("button")];
 	for (const word of words) word.addEventListener("click", () => {
-		for (const other of words) other.setAttribute("aria-pressed", String(other === word));
-		word.classList.add("is-seen");
-		sense.textContent = word.dataset.sense ?? "";
-		if (words.every((each) => each.classList.contains("is-seen"))) hearing.querySelector<HTMLElement>("[data-bh-whole]")!.hidden = false;
+		word.setAttribute("aria-expanded", "true");
+		if (words.every((each) => each.ariaExpanded === "true")) tell(hearing, 1);
 	});
 }
 
 /** Teaching: the visitor ticks the points they would have said. */
-const teaching = document.querySelector<HTMLElement>("[data-bh-teach]");
-if (teaching) {
-	const ticks = [...teaching.querySelectorAll("input")], told = teaching.querySelector(".bh-answer")!;
-	teaching.addEventListener("change", () => {
-		const count = ticks.filter((tick) => tick.checked).length;
-		told.textContent = count === ticks.length ? "That’s all three. You could explain this line to a friend." : count ? `${count} of ${ticks.length}. The rest is what to look for next time.` : "";
-	});
-}
+const teaching = document.querySelector("[data-bh-teach]");
+teaching?.addEventListener("change", () => tell(teaching, teaching.querySelectorAll(":checked").length));
 
 /** Reflecting: it opens on a wrong answer. A wrong one gets a hint and another try, and the right one says why it fits. */
-const reflecting = document.querySelector<HTMLElement>("[data-bh-reflect]");
+const reflecting = document.querySelector("[data-bh-reflect]");
 if (reflecting) {
-	const picks = [...reflecting.querySelectorAll<HTMLButtonElement>("[data-reply]")], reply = reflecting.querySelector(".bh-answer")!;
-	for (const pick of picks) pick.addEventListener("click", () => {
+	const picks = [...reflecting.querySelectorAll<HTMLButtonElement>(".bh-choice")];
+	picks.forEach((pick, n) => pick.addEventListener("click", () => {
 		for (const other of picks) other.setAttribute("aria-pressed", String(other === pick));
-		const fits = "fits" in pick.dataset;
-		pick.classList.toggle("is-tried", !fits);
-		reply.classList.toggle("is-off", !fits);
-		reply.innerHTML = `<p><b>${fits ? "Yes, that fits." : "Not quite."}</b> ${pick.dataset.reply}</p>${fits ? "" : "<p><b>Try another answer.</b></p>"}`;
-	});
+		pick.classList.toggle("is-tried", !("fits" in pick.dataset));
+		tell(reflecting, n);
+	}));
 }
 
 /** The recitation goes round by itself while it is on screen: said with a word missing, then said again in full. */
@@ -166,8 +171,12 @@ if (recital) {
 	else {
 		let timer = 0;
 		const run = (n: number) => { turn(n); timer = window.setTimeout(run, TURNS[n][2], (n + 1) % TURNS.length); };
-		// Opening the tab brings it on screen too, so it starts from the beginning each time.
-		new IntersectionObserver(([entry]) => { clearTimeout(timer); if (entry.isIntersecting) run(0); }, { threshold: 0.3 }).observe(recital);
+		const panel = recital.closest<HTMLElement>("[role=tabpanel]")!;
+		let seen = false;
+		const start = () => { clearTimeout(timer); if (seen && !panel.inert) run(0); };
+		new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; start(); }, { threshold: 0.3 }).observe(recital);
+		// Opening the tab starts it from the beginning.
+		new MutationObserver(start).observe(panel, { attributeFilter: ["inert"] });
 	}
 }
 
