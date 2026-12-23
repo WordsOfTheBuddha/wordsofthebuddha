@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SEEDS, recallItems } from "../../data/learnPali";
+import { SEEDS, getSeed, recallItems } from "../../data/learnPali";
 import { hear, soundsOf, toRoman } from "./recite";
 import { ALL_DAILY_CHECKS, DAILY_CHECKS, mayCheck } from "./reciteLimit";
 
@@ -41,6 +41,25 @@ test("starting again is not a fault", () => {
 test("noise says nothing about single words", () => {
 	assert.equal(hear(PATH, "hello hello is this thing on").verdict, "unclear");
 	assert.equal(hear(PATH, "").verdict, "unclear");
+});
+
+test("stopping early is told apart from a recording that can't be followed", () => {
+	const early = hear(PATH, "ayameva ariyo aṭṭhaṅgiko maggo");
+	assert.equal(early.verdict, "gaps");
+	assert.deepEqual(early.words.map(({ status }) => status === "heard"), [...Array(4).fill(true), ...Array(9).fill(false)]);
+	assert.deepEqual(missing("saṅkhittena dukkhā", "saṅkhittena pañcupādānakkhandhā dukkhā."), ["pañcupādānakkhandhā"]);
+	assert.equal(hear("saṅkhittena pañcupādānakkhandhā dukkhā.", "saṅkhittena dukkhā").verdict, "gaps");
+	assert.equal(hear(PATH, "appamādo amatapadaṁ pamādo maccuno padaṁ").verdict, "unclear");
+});
+
+test("another passage of the course is never taken for this one", () => {
+	for (const seed of SEEDS) {
+		for (const other of SEEDS) {
+			if (seed === other) continue;
+			assert.notEqual(hear(seed.pali, other.pali).verdict, "whole", `${other.id} said for ${seed.id}`);
+		}
+	}
+	assert.equal(hear(getSeed("desire-the-root")!.pali, PATH).verdict, "unclear");
 });
 
 test("another word in its place is named, with what was heard", () => {

@@ -10,8 +10,8 @@ const MAX_BYTES = 4_000_000;
 
 /**
  * Off on the live site until RECITE_CHECK=1 is set there. Set it only once the
- * Gemini key has billing turned on (see reciteServer.ts) and the privacy page
- * says where recordings go.
+ * Gemini key has billing turned on: Google allows only paid use for people in
+ * Europe, and its free limits are too low for several learners.
  */
 const isOpen = () => import.meta.env.DEV || (process.env.RECITE_CHECK ?? import.meta.env.RECITE_CHECK) === "1";
 

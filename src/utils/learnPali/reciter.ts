@@ -50,6 +50,10 @@ export function barsOf(levels: number[], count = BARS): number[] {
 	});
 }
 
+/** Google allows the check only for adults, so it is asked once in each browser. */
+const ADULT_KEY = "learn-pali-check-adult";
+const saysAdult = () => localStorage.getItem(ADULT_KEY) === "1";
+
 export function createReciter({
 	seedId,
 	line,
@@ -256,8 +260,13 @@ export function createReciter({
 			words.textContent = "That’s all the checks for today. You can still compare it yourself.";
 			return [compare, words];
 		}
-		words.textContent = `The check sends this recording to Google’s Gemini. Google may use it to improve its products, and people there may listen to it. We don’t keep it.${open.left <= 5 ? ` ${open.left} left today.` : ""}`;
-		return [button("Check it for me", () => void check(), "lp-btn-primary"), compare, words];
+		const adult = saysAdult();
+		words.textContent = `The check sends this recording to Google’s Gemini. Google may use it to improve its products, and people there may listen to it. We don’t keep it.${adult ? "" : " By Google’s rules, it is only for people aged 18 or over."}${open.left <= 5 ? ` ${open.left} left today.` : ""}`;
+		const send = () => {
+			localStorage.setItem(ADULT_KEY, "1");
+			void check();
+		};
+		return [button(adult ? "Check it for me" : "I’m 18 or over, check it", send, "lp-btn-primary"), compare, words];
 	}
 
 	function draw(): void {

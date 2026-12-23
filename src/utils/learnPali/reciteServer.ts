@@ -7,9 +7,11 @@ import { getGeminiApiKey } from "../gemini";
  * to write the passage rather than what was said. So it only writes down what
  * it hears, and recite.ts does the comparing.
  *
- * In a trial of 28 computer-voiced clips, Gemini 3.8 Flash told the passage
- * noticed every word that was skipped or changed. Gemini 3.5 Flash-Lite filled
- * in half of the skipped words.
+ * In two trials of 28 computer-voiced clips (December 2026), Gemini 3.8 Flash
+ * told the passage caught every skipped word and 11 of 12 changed words, with
+ * no false marks. Gemini Helium caught as many only with full thinking, which
+ * took longer and cost about five times as much. With less thinking, Helium and
+ * 3.5 Flash-Lite filled in words that were not said.
  *
  * On Google's free tier, recordings may be heard by people and used to improve
  * Google's products, so reciter.ts says so before a recording is sent.

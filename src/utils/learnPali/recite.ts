@@ -126,16 +126,26 @@ export type Hearing = {
 	share: number;
 	/**
 	 * - whole: every word was heard, or as good as
-	 * - gaps: most of it was heard, and some words were missing or different
-	 * - unclear: too little matched to say anything about single words
+	 * - gaps: some words were missing or different, or only a part was said
+	 * - unclear: too few words were clear to say anything about the others
 	 */
 	verdict: "whole" | "gaps" | "unclear";
 };
 
 const HEARD = 0.65;
 const UNHEARD = 0.3;
-/** Below this the recording or the recogniser is more likely at fault than the learner. */
-const TOO_LITTLE = 0.45;
+/** A word this close was clearly said. */
+const CLEAR = 0.75;
+/** What a sound in the middle of a word that does not belong there takes from its match. */
+const STRAY = 0.6;
+/**
+ * Any two lines of Pāli share many sounds, so a recording is only judged when
+ * clearly said words make up this much of the passage, or this much of what was
+ * heard (someone who said only a part). In the trial clips, the right passage
+ * came to 0.52 or more, and 99 in 100 other passages of the course to 0.34 or less.
+ */
+const ENOUGH = 0.5;
+const ENOUGH_HEARD = 0.7;
 /** Joined words count as the same when less than this share of the sounds differs. */
 const ALMOST = 0.2;
 /** Another word differs by at least this many sounds, and this share. Less is taken for rough spelling. */
@@ -255,6 +265,7 @@ export function hear(passage: string, heard: string): Hearing {
 
 	const found = words.map(() => 0);
 	const total = words.map(() => 0);
+	const stray = words.map(() => 0);
 	for (let i = 0, j = 0, inGap = 0; i < n; ) {
 		const { sound, word } = want[i];
 		const here = cost[inGap][i][j];
@@ -267,6 +278,7 @@ export function hear(passage: string, heard: string): Hearing {
 			j++;
 			inGap = 0;
 		} else if (j < m && near(extra(i, j) + ends)) {
+			if (!want[i].starts) stray[word]++;
 			j++;
 			inGap = 0;
 		} else {
@@ -277,8 +289,10 @@ export function hear(passage: string, heard: string): Hearing {
 	}
 
 	const share = n ? found.reduce((sum, value) => sum + value, 0) / n : 0;
-	const match = words.map((_, index) => (total[index] ? found[index] / total[index] : 1));
-	const instead = share < TOO_LITTLE ? new Map<number, string>() : swapped(words, heard);
+	const match = words.map((_, index) => (total[index] ? Math.max(0, found[index] - stray[index] * STRAY) / total[index] : 1));
+	const clear = total.reduce((sum, sounds, index) => (match[index] >= CLEAR && sounds > SHORT ? sum + sounds : sum), 0);
+	const unclear = clear < n * ENOUGH && !(clear > 0 && clear >= m * ENOUGH_HEARD);
+	const instead = unclear ? new Map<number, string>() : swapped(words, heard);
 	const marked = words.map((word, index): HeardWord => {
 		const other = instead.get(index);
 		if (other) return { word, match: match[index], status: "other", instead: other };
@@ -290,6 +304,6 @@ export function hear(passage: string, heard: string): Hearing {
 		}
 		return { word, match: value, status };
 	});
-	const verdict = share < TOO_LITTLE ? "unclear" : marked.some(({ status }) => status === "unheard" || status === "other") ? "gaps" : "whole";
+	const verdict = unclear ? "unclear" : marked.some(({ status }) => status === "unheard" || status === "other") ? "gaps" : "whole";
 	return { words: marked, share, verdict };
 }
