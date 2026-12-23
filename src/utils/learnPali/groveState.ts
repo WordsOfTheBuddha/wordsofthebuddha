@@ -70,6 +70,8 @@ export type GroveState = {
 	recited: Record<string, number>;
 	/** By place id: when a recital last went wrong. The lines were shown, so that day no recital counts. */
 	slipped: Record<string, number>;
+	/** By place id: when its truths were first matched with their tasks. */
+	tasks: Record<string, number>;
 	/** By place id: when its quest was first done. */
 	quests: Record<string, number>;
 	/** By place id: small flowers that came up in the wild ground. They are only there to be seen. */
@@ -91,6 +93,7 @@ export const emptyGrove = (): GroveState => ({
 	groundChosen: true,
 	recited: {},
 	slipped: {},
+	tasks: {},
 	quests: {},
 	wild: {},
 	seenAt: 0,
@@ -202,6 +205,9 @@ export function sanitizeGrove(
 	for (const [placeId, at] of entriesOf(data.slipped)) {
 		if (known.place(placeId) && isTime(at)) grove.slipped[placeId] = at;
 	}
+	for (const [placeId, at] of entriesOf(data.tasks)) {
+		if (known.place(placeId) && isTime(at)) grove.tasks[placeId] = at;
+	}
 	for (const [placeId, at] of entriesOf(data.quests)) {
 		if (known.place(placeId) && isTime(at)) grove.quests[placeId] = at;
 	}
@@ -270,6 +276,7 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 		groundChosen: true,
 		recited: mergeWith(a.recited, b.recited, Math.min),
 		slipped: mergeWith(a.slipped, b.slipped, Math.max),
+		tasks: mergeWith(a.tasks, b.tasks, Math.min),
 		quests: mergeWith(a.quests, b.quests, Math.min),
 		wild: Object.fromEntries(
 			[...new Set([...Object.keys(a.wild), ...Object.keys(b.wild)])].map((id) => [

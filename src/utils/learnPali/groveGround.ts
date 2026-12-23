@@ -99,6 +99,11 @@ function drawMoon(g: Ctx, now: number, x: number, y: number, r: number, lit: str
 }
 
 export type GroundLook = {
+	/** Some ground is cleared. Before that, all of it is wild. */
+	begun: boolean;
+	/** The gate stands, and the road beyond it is clear. */
+	gate: boolean;
+	road: boolean;
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
 	stream: number;
 	/** Whether the stream runs on to a pool outside the clearing. */
@@ -183,11 +188,13 @@ function paintRoad(g: Ctx, cleared: Land, color: string): void {
 	g.fill();
 }
 
+type Bush = { x: number; y: number; kind: number; size: number };
+
 /** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
-function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean, pool: boolean): void {
+export function bushesAround([cx, cy, rx, ry]: Land, pool: boolean, stands: boolean, road: boolean): Bush[] {
 	const random = rng(4);
 	const gate = gateAt([cx, cy, rx, ry]);
-	const bushes: { x: number; y: number; kind: number; size: number }[] = [];
+	const bushes: Bush[] = [];
 	for (let i = 0; i < 620; i++) {
 		const turn = random() * TAU;
 		const out = 1.02 + random() ** 1.7 * 1.5;
@@ -202,13 +209,34 @@ function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean, pool: boolean
 		if (pool && Math.abs(x - 700) < 210 && y > cy && y < poolAt([cx, cy, rx, ry]).y + 66) continue;
 		// The road leaves through the gate.
 		if (
-			Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100 ||
-			(x > gate.x - 45 && Math.abs(y - roadY(gate, x) - 14) < 46)
+			(stands && Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100) ||
+			(road && x > gate.x - 45 && Math.abs(y - roadY(gate, x) - 14) < 46)
 		)
 			continue;
 		bushes.push({ x, y, kind, size });
 	}
-	bushes.sort((a, b) => a.y - b.y);
+	return bushes.sort((a, b) => a.y - b.y);
+}
+
+/** Before anything is cleared, it grows everywhere. */
+function wildBushes(): Bush[] {
+	const random = rng(12);
+	return Array.from({ length: 760 }, () => ({
+		x: FIELD.left + random() * WIDTH,
+		y: 262 + random() ** 0.8 * (FIELD.height - 282),
+		kind: Math.floor(random() * 9),
+		size: 0.75 + random() * 0.6,
+	})).sort((a, b) => a.y - b.y);
+}
+
+/** The light of the hour over everything. */
+function tintAll(g: Ctx, tint?: string): void {
+	if (!tint) return;
+	g.fillStyle = tint;
+	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
+}
+
+function paintBushes(g: Ctx, bushes: Bush[], dark: boolean): void {
 	// Painted apart, so that the dark only falls on the bushes.
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
@@ -229,7 +257,7 @@ function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean, pool: boolean
 }
 
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
-	const { stream, pool, green, wild, dark, now } = options;
+	const { begun, gate, road, stream, pool, green, wild, dark, now } = options;
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
 	canvas.height = FIELD.height * SHARP;
@@ -278,6 +306,11 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	};
 	roll(192, 26, 190, 1, land.far);
 	roll(270, 24, 230, 2.6, land.near);
+	if (!begun) {
+		paintBushes(g, wildBushes(), dark);
+		tintAll(g, sky.tint);
+		return canvas;
+	}
 	oval(g, cx, cy + 26, rx, ry, land.edge);
 	oval(g, cx, cy + 12, rx, ry, land.soil);
 
@@ -291,20 +324,6 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	roll(665, 20, 240, 2, land.grass[2]);
 
 	const random = rng(9);
-	// Bare earth, until enough grows here to cover it.
-	for (let i = 0; i < 26 * (1 - green); i++) {
-		const turn = random() * TAU;
-		const out = Math.sqrt(random()) * 0.94;
-		const x = cx + Math.cos(turn) * rx * out;
-		const y = cy + Math.sin(turn) * ry * out;
-		const wide = 34 + random() * 62;
-		g.globalAlpha = 0.26;
-		oval(g, x, y, wide, wide * 0.3, land.soil);
-		g.globalAlpha = 0.24;
-		oval(g, x + wide * 0.2, y + 3, wide * 0.6, wide * 0.17, land.soil);
-	}
-	g.globalAlpha = 1;
-
 	const course = (width: number, color: string) => {
 		g.strokeStyle = color;
 		g.lineWidth = width;
@@ -313,16 +332,13 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		for (let y = 230; y <= FIELD.height; y += 10) g.lineTo(streamX(y), y);
 		g.stroke();
 	};
-	// The bed is always there, so nobody plants where the stream will run.
-	g.globalAlpha = stream ? 1 : 0.55;
-	course(stream ? 52 : 40, land.bank);
-	g.globalAlpha = 1;
+	if (stream) course(52, land.bank);
 	if (stream === 2) course(13, land.water);
 	if (stream >= 3) {
 		course(36, land.water);
 		course(8, land.shine);
 	}
-	for (let i = 0; i < (stream >= 3 ? 0 : 70); i++) {
+	for (let i = 0; i < (stream === 1 || stream === 2 ? 70 : 0); i++) {
 		const y = 250 + random() * 900;
 		oval(
 			g,
@@ -339,7 +355,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		const x = FIELD.left + 60 + random() * (WIDTH - 120);
 		const y = 250 + random() * 900;
 		const tone = random() > 0.5 ? 0 : 1;
-		if (!inside(x, y) || Math.abs(x - streamX(y)) < 34) continue;
+		if (!inside(x, y) || (stream && Math.abs(x - streamX(y)) < 34)) continue;
 		g.strokeStyle = land.blade[tone];
 		g.beginPath();
 		g.moveTo(x - 5, y - 8);
@@ -351,14 +367,11 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	}
 	g.restore();
 	if (pool) paintPool(g, cleared, land);
-	paintRoad(g, cleared, land.bank);
-	paintScrub(g, cleared, dark, pool);
+	if (road) paintRoad(g, cleared, land.bank);
+	paintBushes(g, bushesAround(cleared, pool, gate, road), dark);
 	for (const { x, y, at } of [...wild].sort((a, b) => a.y - b.y)) {
 		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));
 	}
-	if (sky.tint) {
-		g.fillStyle = sky.tint;
-		g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
-	}
+	tintAll(g, sky.tint);
 	return canvas;
 }

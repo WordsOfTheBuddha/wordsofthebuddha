@@ -834,7 +834,7 @@ export function drawHall(g: Ctx, x: number, y: number): void {
 }
 
 /** The first sermon carved in stone, from Bihar, 11th century (The Met, public domain). */
-export const RELIEF_SRC = "/images/learn-pali/buddha-relief.webp";
+export const RELIEF_SRC = "/images/learn-pali/buddha-teaching.webp";
 export const RELIEF_SIZE = { width: 158, height: 214 };
 
 /** The Buddha on a stone base. The lamps at his feet are lit after dark. */
@@ -878,8 +878,8 @@ export function drawBuddha(
 		g.closePath();
 		g.fill();
 	};
-	slab(8, "#97744e");
-	slab(4, "#a98459");
+	slab(8, "#a98459");
+	slab(4, "#c39d6d");
 	if (image.complete && image.naturalWidth) g.drawImage(image, x - width / 2, foot - height, width, height);
 	/* moss along the foot of the slab */
 	const random = rng(77);

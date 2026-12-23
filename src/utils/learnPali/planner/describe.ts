@@ -1,5 +1,5 @@
 /** The rules in plain words, for the planner. */
-import { DEPTHS, isAny, isCount, isItem, itemsById, type CountId, type CountNeed, type Need, type UnlockRules } from "../unlocks";
+import { DEPTHS, countsPlaces, isAny, isCount, isItem, itemsById, type CountId, type CountNeed, type Need, type UnlockRules } from "../unlocks";
 
 export type Passage = {
 	id: string;
@@ -26,6 +26,7 @@ export const ACTIONS: Record<CountId, string> = {
 	evergreen: "Make trees evergreen",
 	guides: "Finish grammar guides",
 	days: "Practise on days in all",
+	tasks: "Match a grove’s teachings with their tasks",
 	quest: "Finish a grove’s quest",
 	recited: "Recite a grove in one sitting",
 	answered: "Answer visitors",
@@ -34,7 +35,6 @@ export const ACTIONS: Record<CountId, string> = {
 /** What a count can be narrowed by. The rest are the same wherever the learner is. */
 export const countsPassages = (count: CountId) =>
 	["learned", "recalled", "read", "own", "life", "fruit", "evergreen"].includes(count);
-export const countsPlaces = (count: CountId) => count === "quest" || count === "recited";
 
 function listed(names: string[], all: boolean): string {
 	const word = all ? " and " : " or ";
@@ -52,6 +52,7 @@ function describeCount(need: CountNeed, { rules, passages }: Names): string {
 	const one = atLeast === 1;
 	if (countsPlaces(count)) {
 		const places = Array.isArray(of) ? (of.length > 3 ? `${of.length} groves` : listed(of.map(placeName), all)) : of === "any" ? "any grove" : need.at ? placeName(need.at) : "this grove";
+		if (count === "tasks") return `Match the tasks of ${places}`;
 		return count === "quest" ? `Finish the quest of ${places}` : `Recite ${places} in one sitting`;
 	}
 	if (count === "days") return `Practise on ${one ? "1 day" : `${atLeast} days`}`;

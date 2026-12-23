@@ -523,7 +523,8 @@
 					"atLeast": 3
 				}
 			],
-			"how": "Learn three passages of this grove."
+			"how": "Learn three passages of this grove.",
+			"note": "The learner chooses when: once earned, “Clear more ground” is ready under Add. From Siddharth on 23 December."
 		},
 		{
 			"id": "ground-3",
@@ -540,7 +541,8 @@
 					"atLeast": 6
 				}
 			],
-			"how": "Learn six passages of this grove."
+			"how": "Learn six passages of this grove.",
+			"note": "The learner chooses when: once earned, “Clear more ground” is ready under Add. From Siddharth on 23 December."
 		},
 		{
 			"id": "ground-4",
@@ -557,7 +559,8 @@
 					"atLeast": 9
 				}
 			],
-			"how": "Learn nine passages of this grove."
+			"how": "Learn nine passages of this grove.",
+			"note": "The learner chooses when: once earned, “Clear more ground” is ready under Add. From Siddharth on 23 December."
 		},
 		{
 			"id": "ground-great",
@@ -602,12 +605,12 @@
 			"gives": "itself",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "tasks",
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of this grove.",
-			"note": "It stands closed from the first day, so there is always somewhere to walk to."
+			"how": "Match the four truths with their tasks.",
+			"note": "It stands closed from the first day, so there is always somewhere to walk to. From Siddharth on 23 December: it is a simpler quest than the one for the image. A later grove needs a task of its own here, and its own words for the learner."
 		},
 		{
 			"id": "stream-path",

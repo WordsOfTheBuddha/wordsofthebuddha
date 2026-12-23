@@ -3,7 +3,7 @@
  * guides come from course.json. The place, and the passages to recall first,
  * come from the unlock rules.
  */
-import { isAny, isCount, isItem, type UnlockItem, type UnlockRules, type UnlockState } from "../unlocks";
+import { countsPlaces, isAny, isCount, isItem, type UnlockItem, type UnlockRules, type UnlockState } from "../unlocks";
 import type { Passage } from "./describe";
 
 export type Guide = { id: string; title: string; onSite: boolean };
@@ -21,7 +21,7 @@ export function buildsOn(rules: UnlockRules, id: string): string[] {
 	return [
 		...new Set(
 			needs.flatMap((need) =>
-				isCount(need) && need.count !== "quest" && need.count !== "recited" && Array.isArray(need.of) ? need.of : [],
+				isCount(need) && !countsPlaces(need.count) && Array.isArray(need.of) ? need.of : [],
 			),
 		),
 	];

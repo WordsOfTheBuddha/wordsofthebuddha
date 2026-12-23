@@ -38,6 +38,8 @@ export type WordProgress = {
 	/** How often it was asked. */
 	asked: number;
 	stones: number;
+	/** When its first stone was laid. Stones lie in this order, from the gate on. */
+	laidAt?: number;
 	/** When elephants last knocked a stone loose. Left out once the word is answered again. */
 	knockedAt?: number;
 	/** Its wall was finished, so its stones stay. */
@@ -79,6 +81,16 @@ export function wallOf(placeId: string): WallPlace[] {
 		if (place.id === placeId) return wall;
 	}
 	return [];
+}
+
+/** The places of the wall as they lie: words with a stone in the order those came, then the rest as they are met. */
+export function wallInOrder(placeId: string, saved: VocabularyProgress, met: Map<string, number>): WallPlace[] {
+	const rank = ({ wordId }: WallPlace) =>
+		saved[wordId]?.laidAt ?? (met.has(wordId) ? Number.MAX_SAFE_INTEGER : Infinity);
+	return wallOf(placeId)
+		.map((place, index) => ({ place, index, at: rank(place) }))
+		.sort((a, b) => (a.at === b.at ? a.index - b.index : a.at - b.at))
+		.map(({ place }) => place);
 }
 
 /** Word id to when the learner first met it. */
@@ -475,6 +487,7 @@ export function answerWord(
 	);
 	const stones = before?.stones ?? 0;
 	const firm = before?.firm;
+	const laidAt = before?.laidAt ?? (right ? now : undefined);
 	return withFirmWalls({
 		...saved,
 		[wordId]: {
@@ -485,6 +498,7 @@ export function answerWord(
 			stones: right
 				? Math.min(STONE_RULES.high, stones + 1)
 				: Math.max(0, stones - (firm ? 0 : STONE_RULES.lostOnMiss)),
+			...(laidAt === undefined ? {} : { laidAt }),
 			...(firm ? { firm } : {}),
 		},
 	});
@@ -501,7 +515,7 @@ export function sanitizeVocabulary(raw: unknown): VocabularyProgress {
 	if (!raw || typeof raw !== "object") return out;
 	for (const [id, value] of Object.entries(raw)) {
 		if (!byId.has(id) || !value || typeof value !== "object") continue;
-		const { memory, dueAt, lastAt, asked, stones, knockedAt, firm } = value as Partial<WordProgress>;
+		const { memory, dueAt, lastAt, asked, stones, laidAt, knockedAt, firm } = value as Partial<WordProgress>;
 		if (!isTime(lastAt)) continue;
 		const sound = isIn(memory?.stability, 0.001, 36500) && isIn(memory?.difficulty, 1, 10);
 		out[id] = {
@@ -511,6 +525,12 @@ export function sanitizeVocabulary(raw: unknown): VocabularyProgress {
 			asked: isTime(asked) ? Math.floor(asked) : 1,
 			stones: firm === true ? STONE_RULES.high : isTime(stones) ? Math.min(STONE_RULES.high, Math.floor(stones)) : 0,
 			// Absent rather than undefined: Firestore refuses undefined values.
+			// Before the order was saved, the last answer is the nearest there is.
+			...(isTime(laidAt)
+				? { laidAt: Math.floor(laidAt) }
+				: (isTime(stones) && stones > 0) || isTime(knockedAt) || firm === true
+					? { laidAt: Math.floor(lastAt) }
+					: {}),
 			...(isTime(knockedAt) ? { knockedAt: Math.floor(knockedAt) } : {}),
 			...(firm === true ? { firm } : {}),
 		};
@@ -535,7 +555,12 @@ export function mergeVocabulary(a: VocabularyProgress, b: VocabularyProgress): V
 		const [rm, rt] = [rank(mine), rank(theirs)];
 		const differ = rm.findIndex((value, index) => value !== rt[index]);
 		const last = differ >= 0 && rt[differ] > rm[differ] ? theirs : mine;
-		out[id] = mine.firm || theirs.firm ? { ...last, stones: STONE_RULES.high, firm: true } : last;
+		const laidAt = Math.min(mine.laidAt ?? Infinity, theirs.laidAt ?? Infinity);
+		out[id] = {
+			...last,
+			...(laidAt < Infinity ? { laidAt } : {}),
+			...(mine.firm || theirs.firm ? { stones: STONE_RULES.high, firm: true } : {}),
+		};
 	}
 	return withFirmWalls(out);
 }

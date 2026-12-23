@@ -6,7 +6,7 @@ import { READINGS } from "../../data/learnPali/readings";
 import type { LearnPaliItem, OrderItem, SortItem, TapItem } from "../../data/learnPali/types";
 import { isItemCorrect, orderPieces } from "./normalize";
 import { emptySelection, isAnswerReady, questionBody, tapAnswer, type Ask } from "./question";
-import { questItems } from "./parts";
+import { allQuestItems } from "./parts";
 import { choiceOrder } from "./session";
 
 const base = {
@@ -88,7 +88,7 @@ test("what a learner writes is shown as text, never as part of the page", () => 
 test("every question can be answered", () => {
 	const all = [
 		...SEEDS.flatMap(allItems),
-		...Object.values(QUESTS).flatMap(questItems),
+		...Object.values(QUESTS).flatMap(allQuestItems),
 		...READINGS.flatMap(({ lines }) => lines.flatMap(({ items }) => items)),
 		...GRAMMAR_GUIDES.flatMap(({ checks }) =>
 			checks.map((check) => ({ ...base, kind: "single", ...check }) as LearnPaliItem),

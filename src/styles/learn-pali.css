@@ -229,12 +229,6 @@ html.dark .learn-pali {
 	font-weight: 600;
 }
 
-.lp-sync-pill.is-synced {
-	border-style: solid;
-	border-color: color-mix(in srgb, var(--lp-accent) 45%, transparent);
-	color: var(--lp-ink);
-}
-
 /* ---------- Text size ---------- */
 
 .lp-font-controls {
@@ -3714,7 +3708,18 @@ html.dark .lp-grove-lantern-glow {
 	.lp-bar-button {
 		flex: 1 1 0;
 		min-width: 0;
-		padding-inline: 0.2rem;
+		padding-inline: 0;
+	}
+}
+
+/* The words stay whole. On the narrowest phones the bar takes the full width, below the zoom buttons. */
+.lp-bar-button span {
+	white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+	.lp-bar {
+		left: 10px;
 	}
 }
 
@@ -3760,6 +3765,24 @@ html.dark .lp-grove-lantern-glow {
 	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 	text-align: center;
 	line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+	/* Beside the zoom buttons, like the bar. */
+	.lp-field-told {
+		left: 62px;
+		right: 10px;
+		width: fit-content;
+		max-width: none;
+		margin-inline: auto;
+		transform: none;
+	}
+}
+
+@media (max-width: 380px) {
+	.lp-field-zoom {
+		bottom: 104px;
+	}
 }
 
 /* The menus share the panel of the story */
@@ -3889,7 +3912,7 @@ html.dark .lp-grove-lantern-glow {
 	grid-column: 1 / -1;
 }
 
-:is(.lp-menu-need, .lp-story-told) progress {
+:is(.lp-menu-need, .lp-story-told, .lp-sum) progress {
 	width: 100%;
 	height: 6px;
 	border: 0;
@@ -3899,7 +3922,7 @@ html.dark .lp-grove-lantern-glow {
 	background: var(--lp-border);
 }
 
-:is(.lp-menu-need, .lp-story-told) progress::-webkit-progress-bar {
+:is(.lp-menu-need, .lp-story-told, .lp-sum) progress::-webkit-progress-bar {
 	background: var(--lp-border);
 }
 
@@ -4244,6 +4267,59 @@ html.dark .lp-grove-lantern-glow {
 	align-items: center;
 }
 
+/* The name of the course and its close button, with the tabs below. */
+.lp-course header {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: start;
+	gap: 8px 12px;
+}
+
+.lp-course header h2 {
+	margin: 0;
+	font-size: 1.45em;
+	line-height: 1.15;
+}
+
+.lp-course .lp-seg {
+	grid-area: 2 / 1 / auto / -1;
+	justify-self: start;
+}
+
+.lp-sum {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px 18px;
+	margin: 0 0 6px;
+}
+
+.lp-sum dt {
+	color: var(--lp-muted);
+	font-size: 0.9em;
+}
+
+.lp-sum dd {
+	margin: 0;
+}
+
+.lp-sum progress {
+	display: block;
+	margin-top: 3px;
+}
+
+.lp-sum progress::-webkit-progress-value {
+	background: var(--lp-accent);
+	border-radius: 9px;
+}
+
+.lp-sum progress::-moz-progress-bar {
+	background: var(--lp-accent);
+}
+
+.lp-sum b {
+	font-size: 1.25em;
+}
+
 .lp-seg {
 	display: flex;
 	gap: 4px;
@@ -4255,6 +4331,24 @@ html.dark .lp-grove-lantern-glow {
 @media (max-width: 700px) {
 	.lp-sheet header {
 		padding-left: 14px;
+	}
+
+	/* The navbar right above has the name. */
+	.lp-course header h2 {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.lp-course .lp-course-head p {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--lp-ink);
+		font-size: 1.1em;
+		font-weight: 600;
 	}
 
 	.learn-pali .lp-seg button {
@@ -4269,6 +4363,15 @@ html.dark .lp-grove-lantern-glow {
 
 	.learn-pali .lp-seg button {
 		padding-inline: 0.5rem;
+	}
+
+	.lp-course .lp-seg {
+		justify-self: stretch;
+	}
+
+	.learn-pali .lp-course .lp-seg button {
+		flex: 1 0 auto;
+		padding-inline: 0.2rem;
 	}
 }
 
@@ -4309,6 +4412,18 @@ html.dark .lp-grove-lantern-glow {
 	align-items: center;
 	gap: 0 1rem;
 	font-size: 0.88em;
+}
+
+.lp-link-out svg {
+	width: 0.9em;
+	height: 0.9em;
+	margin-left: 0.1em;
+	vertical-align: -0.08em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 .lp-sheet .lp-sync-pill {
@@ -4384,6 +4499,34 @@ html.dark .lp-grove-lantern-glow {
 
 .lp-word-dots .is-missed {
 	border-color: var(--lp-rust);
+}
+
+/* The new stones, laid one after another. */
+.lp-laid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.lp-laid span {
+	width: 26px;
+	height: 19px;
+	border-radius: 50% 45% 40% 45%;
+	background: linear-gradient(#cdbfa6, #9c8b70);
+	animation: lp-lay 0.45s calc(var(--i) * 90ms) cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+
+@keyframes lp-lay {
+	from {
+		opacity: 0;
+		transform: translateY(-22px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lp-laid span {
+		animation: none;
+	}
 }
 
 .lp-word-big {
@@ -4565,4 +4708,11 @@ html.dark .lp-grove-lantern-glow {
 	background: var(--lp-card);
 	color: var(--lp-ink);
 	font: inherit;
+}
+
+/* The first clearing is asked for where a phone has its zoom buttons. */
+@media (max-width: 700px) {
+	.lp-field.is-wild .lp-field-zoom {
+		display: none;
+	}
 }

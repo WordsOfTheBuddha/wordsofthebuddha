@@ -19,6 +19,7 @@ import {
 	metWords,
 	sanitizeVocabulary,
 	todaysRound,
+	wallInOrder,
 	wallOf,
 	wordsOfForm,
 	wordsOfPassage,
@@ -31,7 +32,7 @@ const START = new Date(2026, 0, 5, 9).getTime();
 const day = (count: number) => START + count * DAY_MS;
 const ALL: LearnedPassages = Object.fromEntries(SEEDS.map(({ id }) => [id, START]));
 const word = (extra: Partial<WordProgress> = {}): WordProgress => ({
-	memory: { stability: 5, difficulty: 5 }, dueAt: day(9), lastAt: day(3), asked: 3, stones: 2, ...extra,
+	memory: { stability: 5, difficulty: 5 }, dueAt: day(9), lastAt: day(3), asked: 3, stones: 2, laidAt: day(3), ...extra,
 });
 const pieces = new Set(WORDS.flatMap((entry) => [entry.id, ...(entry.pieces ?? []).map(([pali]) => pali)]));
 
@@ -211,4 +212,23 @@ test("saved words are cleaned, and the device that asked last is kept", () => {
 	assert.deepEqual(mergeVocabulary({ taṇhā: later }, { taṇhā: knocked }), { taṇhā: later }, "an answer elsewhere counts more");
 	const more = word({ stones: 3 });
 	assert.deepEqual(mergeVocabulary({ taṇhā: good }, { taṇhā: more }), mergeVocabulary({ taṇhā: more }, { taṇhā: good }));
+});
+
+test("stones lie in the order they were first laid, from the gate on", () => {
+	const ids = wallOf(DEER).map(({ wordId }) => wordId);
+	const met = new Map([[ids[2], day(1)], [ids[3], day(1)], [ids[5], day(1)]]);
+	let saved = answerWord({}, ALL, ids[5], true, day(5));
+	saved = answerWord(saved, ALL, ids[2], true, day(6));
+	const order = () => wallInOrder(DEER, saved, met).map(({ wordId }) => wordId);
+	assert.deepEqual(order().slice(0, 4), [ids[5], ids[2], ids[3], ids[0]]);
+	assert.equal(order().length, ids.length);
+	// Neither a second stone, nor a miss, nor an elephant moves a word.
+	saved = answerWord(saved, ALL, ids[5], true, day(40));
+	saved = answerWord(saved, ALL, ids[5], false, day(200));
+	saved = { ...saved, [ids[2]]: { ...saved[ids[2]], stones: 0, knockedAt: day(201) } };
+	assert.deepEqual(order().slice(0, 2), [ids[5], ids[2]]);
+	// Groves from before the order was saved take the last answer, once and for all.
+	const { laidAt: _, ...old } = saved[ids[5]];
+	assert.equal(sanitizeVocabulary({ [ids[5]]: old })[ids[5]].laidAt, old.lastAt);
+	assert.ok(!("laidAt" in answerWord({}, ALL, ids[3], false, day(5))[ids[3]]));
 });

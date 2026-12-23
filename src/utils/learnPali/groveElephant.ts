@@ -116,6 +116,14 @@ export function drawSpray(g: Ctx, x: number, y: number, size: number, right: boo
 	g.restore();
 }
 
+/** One footprint, with the toes in front. It walks on to the left, or to the right. */
+export function drawFootprint(g: Ctx, x: number, y: number, size: number, right: boolean, dark: boolean): void {
+	const color = dark ? "rgba(255,218,146,.45)" : "rgba(112,70,36,.42)";
+	oval(g, x, y, 13 * size, 8 * size, color);
+	for (const toe of [-6, 0, 6])
+		dot(g, x + (right ? 1 : -1) * (15 - Math.abs(toe) * 0.45) * size, y + toe * 0.85 * size, 2.7 * size, color);
+}
+
 /** Round tracks leading up to a tree that elephants may visit. */
 export function drawPrints(g: Ctx, x: number, y: number, dark: boolean): void {
 	const color = dark ? "rgba(255,218,146,.45)" : "rgba(112,70,36,.42)";

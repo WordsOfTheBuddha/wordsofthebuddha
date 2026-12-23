@@ -6,7 +6,7 @@ import { GROUNDWORK } from "../../data/learnPali/groundwork";
 import { OPENINGS } from "../../data/learnPali/openings";
 import { COMING_PLACES, PLACES } from "../../data/learnPali/places";
 import { onMap } from "./groveMap";
-import { placeThing, plant } from "./groveRules";
+import { beginGrove, beginning, placeThing, plant } from "./groveRules";
 import { THINGS, TREE_KINDS, emptyGrove } from "./groveState";
 import {
 	CORE_SEEDS,
@@ -19,11 +19,13 @@ import {
 	litWords,
 	passageWaits,
 	questState,
+	tasksState,
 	unlocked,
 } from "./groveUnlocks";
 import { DAY_MS, newMemory } from "./memory";
 import {
 	applyQuestOutcome,
+	applyTasksOutcome,
 	emptyLearnPaliProgress,
 	keepWords,
 	mergeLearnPaliProgress,
@@ -119,6 +121,20 @@ test("learning earns more ground, and the learner clears it", () => {
 	assert.deepEqual(at(0, 2), [2, false], "cleared ground stays");
 });
 
+test("a new grove begins wild, and those from before keep what they had", () => {
+	const wild = emptyGrove();
+	assert.deepEqual(beginning(wild, place), { begun: false, before: false });
+	const cleared = beginGrove(wild, place.id);
+	assert.deepEqual(beginning(cleared, place), { begun: true, before: false });
+	assert.equal(beginGrove({ ...wild, ground: { [place.id]: 2 } }, place.id).ground[place.id], 2);
+	const saved = sanitizeLearnPaliProgress(JSON.parse(JSON.stringify({ ...base, grove: cleared })));
+	assert.deepEqual(beginning(saved.grove, place), { begun: true, before: false });
+	const tree = { kind: "mango" as const, x: 500, y: 560 };
+	const planted = (at: number) => beginning(plant(wild, CORE_SEEDS[0], tree, at), place);
+	assert.deepEqual(planted(Date.UTC(2026, 11, 20)), { begun: true, before: true });
+	assert.deepEqual(planted(Date.UTC(2027, 0, 5)), { begun: true, before: false });
+});
+
 test("the hut comes from reciting, and shows once it stands", () => {
 	const hut = (progress: LearnPaliProgress) => items(progress).find(({ item }) => item.id === "hut")!;
 	assert.notEqual(hut(base).state, "open");
@@ -148,10 +164,10 @@ test("reading, own words and the quest bring what was waiting for them", () => {
 	const said = knowing(CORE_SEEDS, { recalls: 1, steps: { read: 1, own: 2 } });
 	assert.equal(stateOf(said, "seat"), "open");
 
-	const gifts = ["buddha", "gate", "tree-flame"];
+	const gifts = ["buddha", "tree-flame"];
 	for (const id of gifts) assert.equal(stateOf(said, id), "near", id);
 	const done = applyQuestOutcome(said, place.id, { now: NOW - DAY_MS, dayKey: "2026-12-21" });
-	for (const id of gifts) assert.equal(stateOf(done, id), "open", id);
+	for (const id of [...gifts, "gate"]) assert.equal(stateOf(done, id), "open", id);
 	assert.ok(unlocked(done, place, items(done)).kinds.some(({ id }) => id === "flame"));
 
 	// The wheel waits for a later day than the image, and a second recall of each truth.
@@ -162,6 +178,26 @@ test("reading, own words and the quest bring what was waiting for them", () => {
 		grove: placeThing(done.grove, place.id, "buddha", { x: 500, y: 600 }, NOW - DAY_MS),
 	};
 	assert.equal(stateOf(twice, "wheel"), "open");
+});
+
+test("the gate opens with the tasks, before the quest and its gifts", () => {
+	const gate = (progress: LearnPaliProgress) => items(progress).find(({ item }) => item.id === "gate")!.state;
+	assert.equal(tasksState(base, place.id)!.open, false);
+	const start = knowing(CORE_SEEDS, { recalls: 1 });
+	assert.equal(tasksState(start, place.id)!.open, true);
+	assert.notEqual(gate(start), "open");
+	const matched = applyTasksOutcome(start, place.id, { now: NOW, dayKey: "2026-12-22" });
+	assert.equal(gate(matched), "open");
+	assert.deepEqual([tasksState(matched, place.id)!.open, matched.grove.quests], [false, {}]);
+	assert.equal(questState(start, place.id, NOW)!.tasksDone, false);
+	assert.equal(questState(matched, place.id, NOW)!.tasksDone, true);
+	const saved = sanitizeLearnPaliProgress(JSON.parse(JSON.stringify(matched)));
+	assert.equal(saved.grove.tasks[place.id], NOW);
+	assert.equal(mergeLearnPaliProgress(saved, base, NOW).grove.tasks[place.id], NOW);
+	// Whoever finished the quest when it was one piece keeps the gate.
+	const before = applyQuestOutcome(start, place.id, { now: NOW, dayKey: "2026-12-22" });
+	assert.equal(gate(before), "open");
+	assert.equal(tasksState(before, place.id)!.open, false);
 });
 
 test("quests and own words survive saving and syncing", () => {

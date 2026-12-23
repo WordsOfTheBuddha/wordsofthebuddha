@@ -12,6 +12,7 @@ import "../../styles/learn-pali.css";
 	robots="noindex, nofollow"
 	fullWidthSlot={true}
 	showAuth={true}
+	navbarSection="Learn by Heart"
 >
 	<div class="learn-pali" id="learn-pali-app">
 		<div class="lp-stack">
@@ -67,6 +68,7 @@ import "../../styles/learn-pali.css";
 		MAX_FONT_SIZE_STEP,
 		applyLessonOutcome,
 		applyQuestOutcome,
+		applyTasksOutcome,
 		applyReading,
 		applyReviewOutcome,
 		clampFontSizeStep,
@@ -94,6 +96,7 @@ import "../../styles/learn-pali.css";
 		TRYOUT_KEY,
 		importTryout,
 		learningItems,
+		allQuestItems,
 		questItems,
 		reviewItemsFor,
 		wholeRecall,
@@ -129,6 +132,8 @@ import "../../styles/learn-pali.css";
 		growWildflower,
 		importTryoutGrove,
 		lookIn,
+		beginGrove,
+		beginning,
 		clearGround,
 		hasRoom,
 		placeThing,
@@ -148,6 +153,7 @@ import "../../styles/learn-pali.css";
 		isTold,
 		passageWaits,
 		questState,
+		tasksState,
 		unlocked,
 		type GroveItem,
 		type Unlocked,
@@ -163,6 +169,7 @@ import "../../styles/learn-pali.css";
 		isWallFinished,
 		metWords,
 		todaysRound,
+		wallInOrder,
 		wallOf,
 		wordsOfPassage,
 		type LearnedPassages,
@@ -179,13 +186,13 @@ import "../../styles/learn-pali.css";
 		type TreeKind,
 	} from "../../utils/learnPali/groveState";
 	import { mountMap } from "../../utils/learnPali/groveMap";
-	import { PLACES, placeOfSeed } from "../../data/learnPali/places";
+	import { COMING_PLACES, PLACES, placeOfSeed } from "../../data/learnPali/places";
 
 	/**
 	 * A recitation says the core passages of a grove in order, and a quest connects
 	 * them. A reading walks through a longer passage. None of them changes a recall date.
 	 */
-	type SessionMode = "lesson" | "review" | "practise" | "recite" | "quest" | "reading";
+	type SessionMode = "lesson" | "review" | "practise" | "recite" | "tasks" | "quest" | "reading";
 
 	type QueueEntry = {
 		/** Empty for a question of a quest or a longer reading. */
@@ -319,7 +326,7 @@ import "../../styles/learn-pali.css";
 
 	function itemOf({ seedId, itemId }: QueueEntry): LearnPaliItem | undefined {
 		if (!seedId) {
-			const items = session?.reading?.lines.flatMap((line) => line.items) ?? (quest ? questItems(quest) : []);
+			const items = session?.reading?.lines.flatMap((line) => line.items) ?? (quest ? allQuestItems(quest) : []);
 			return items.find((item) => item.id === itemId);
 		}
 		const seed = getSeed(seedId);
@@ -352,12 +359,8 @@ import "../../styles/learn-pali.css";
 	}
 
 	function syncPillMarkup(): string {
-		if (syncState === "checking") {
-			return `<span class="lp-sync-pill" data-lp-sync>Checking sync…</span>`;
-		}
-		if (syncState === "synced") {
-			return `<span class="lp-sync-pill is-synced" data-lp-sync>Synced to your account</span>`;
-		}
+		// The navbar shows who is signed in, so only what isn't synced needs saying.
+		if (syncState === "checking" || syncState === "synced") return `<span data-lp-sync hidden></span>`;
 		if (syncState === "error") {
 			return `<span class="lp-sync-pill" data-lp-sync>Saved on this device · <button type="button" class="lp-link" data-action="sync-now" style="background:none;border-top:0;border-left:0;border-right:0;padding:0;cursor:pointer;">Retry sync</button></span>`;
 		}
@@ -771,6 +774,8 @@ import "../../styles/learn-pali.css";
 		const trees = place.seedIds.flatMap((id) => groveTree(id, open, now));
 		const learned = placeSeeds.filter(({ id }) => seeds[id] && isLearned(seeds[id])).length;
 		const water = open.has("stream-water");
+		const wall = wallView();
+		const { begun, before } = beginning(grove, place);
 		return {
 			place,
 			land: open.land,
@@ -780,10 +785,13 @@ import "../../styles/learn-pali.css";
 			stream: open.stream,
 			lotus: open.has("lotus"),
 			garland: open.has("garland"),
+			begun,
+			gate: before || open.has("gate") || tasksOpen() || wall.ring.some(({ stones, loose }) => stones > 0 || loose),
+			road: before || open.has("gate"),
 			gateOpen: open.has("gate"),
-			questReady: questOpen(now),
+			questReady: tasksOpen() || questOpen(now),
 			stones: stonesLaid(),
-			...wallView(),
+			...wall,
 			knocked,
 			green: Math.min(1, learned / 8),
 			deer: deerVisit(progress, open.has("deer"), water, now),
@@ -794,9 +802,11 @@ import "../../styles/learn-pali.css";
 		};
 	}
 
+	const tasksOpen = () => Boolean(tasksState(progress, place.id)?.open);
+
 	const questOpen = (now: number) => {
 		const state = questState(progress, place.id, now);
-		return Boolean(state && !state.done && state.inDays === 0);
+		return Boolean(state && !state.done && state.tasksDone && state.inDays === 0);
 	};
 
 	/** When the quest opens, for whatever waits for it. */
@@ -804,6 +814,7 @@ import "../../styles/learn-pali.css";
 		const state = questState(progress, place.id, now);
 		if (!state || state.done || !quest) return "";
 		if (state.inDays === null) return `The quest is “${quest.title}”. It opens the day after its ${state.of} passages are in your own words.`;
+		if (!state.tasksDone) return `The quest is “${quest.title}”. Open the gate first.`;
 		return `The quest is “${quest.title}”. It ${state.inDays ? `opens ${dayLabel(state.inDays)}` : "is open"}.`;
 	}
 
@@ -962,6 +973,9 @@ import "../../styles/learn-pali.css";
 	function needBar(entry: NeedProgress): ItemChoice["needs"][number] {
 		const { need, done, of, met } = entry;
 		const wait = isCount(need) && need.count === "quest" && !need.of && !met ? questState(progress, place.id, Date.now()) : null;
+		const tasks = isCount(need) && need.count === "tasks" && !need.of && !met ? tasksState(progress, place.id) : null;
+		if (tasks?.open) return { label: "The four truths matched with their tasks", done, of };
+		if (tasks) return { label: "Passages of the four truths learned", done: tasks.learned, of: tasks.of };
 		return wait && wait.inDays === null
 			? { label: "Passages said in your own words", done: wait.own, of: wait.of }
 			: { label: needLabel(entry), done, of };
@@ -993,6 +1007,7 @@ import "../../styles/learn-pali.css";
 		if (count === "read" || count === "own" || count === "life") {
 			return stepAction(count);
 		}
+		if (count === "tasks" && tasksOpen()) return { label: "Match them", run: startTasks };
 		if (count === "quest" && questOpen(Date.now())) return { label: "Begin the quest", run: startQuest };
 		if (count === "recited" && canRecite()) return { label: slippedToday() ? "Practise them" : "Recite them now", run: startRecital };
 		return null;
@@ -1002,20 +1017,21 @@ import "../../styles/learn-pali.css";
 	function aboutThing(items: GroveItem[], id: string): { title: string; text: string; action?: string } {
 		const item = items.find((entry) => entry.item.id === id)?.item;
 		const { label, line } = item?.source ?? {};
+		const isGateOpen = Boolean(tasksState(progress, place.id)?.done);
 		const texts: Record<string, string> = {
 			seat: "A place to sit down, and to read again what you wrote.",
-			gate: progress.grove.quests[place.id] ? "Open, for whoever comes along the road." : `It opens when the quest of this grove is done. ${questWait(Date.now())}`,
+			gate: isGateOpen ? "Open, for whoever comes along the road." : tasksOpen() ? "Match the four truths with their tasks to open it." : "It opens when you have learned the four truths and matched each one with its task.",
 			hall: "Open on all sides, and empty for now.",
 			hut: "An empty hut, for saying the teachings by heart.",
 		};
 		const teaching = getSeed((id === "buddha" && buddhaTeaches(progress, place, Date.now())) || "");
 		return {
-			title: id === "gate" && !progress.grove.quests[place.id] ? "The closed gate" : (item?.title ?? ""),
+			title: id === "gate" && !isGateOpen ? "The closed gate" : (item?.title ?? ""),
 			text: line ? `“${line}” ${label}` : (texts[id] ?? (label ? `It is named in ${label}.` : "")),
 			action: {
 				hut: "Recite the four truths",
 				seat: writings().length ? "Read what you wrote" : undefined,
-				gate: questOpen(Date.now()) ? "Begin the quest" : undefined,
+				gate: tasksOpen() ? "Match them" : questOpen(Date.now()) ? "Begin the quest" : undefined,
 				buddha: teaching && `Learn “${teaching.title}”`,
 			}[id],
 		};
@@ -1033,6 +1049,11 @@ import "../../styles/learn-pali.css";
 			place: (id, x, y, look) => {
 				saveGrove(placeThing(progress.grove, place.id, id, { x, y, look }, Date.now()));
 				field?.update(groveView(Date.now()));
+			},
+			clear: () => {
+				saveGrove(beginGrove(progress.grove, place.id));
+				field?.update(groveView(Date.now()));
+				field?.openMenu("plant");
 			},
 			map: () => {
 				groveShows = "map";
@@ -1055,7 +1076,7 @@ import "../../styles/learn-pali.css";
 			go: (id) => {
 				if (id === "hut" && progress.grove.recited[place.id]) startRecital();
 				else if (id === "seat" && progress.grove.things[place.id]?.seat) field?.openMenu("writings");
-				else if (id === "gate") startQuest();
+				else if (id === "gate") (tasksOpen() ? startTasks : startQuest)();
 				else if (id === "buddha" && progress.grove.things[place.id]?.buddha) field?.openMenu("plant", buddhaTeaches(progress, place, Date.now()));
 				else if (id === "path") stepAction("read")?.run();
 				else if (STEPS[0].includes(id) && openGrove(Date.now()).canClear) {
@@ -1165,7 +1186,7 @@ import "../../styles/learn-pali.css";
 		const met = metWords(learnedPassages());
 		const { vocabulary } = progress;
 		return {
-			ring: wallOf(place.id).map(({ wordId, passageId }) => ({
+			ring: wallInOrder(place.id, vocabulary, met).map(({ wordId, passageId }) => ({
 				id: wordId,
 				from: getSeed(passageId)?.title ?? "",
 				met: met.has(wordId),
@@ -1253,12 +1274,15 @@ import "../../styles/learn-pali.css";
 	}
 
 	function renderWordsDone({ questions, right, laid }: WordRound): string {
-		const missed = questions.filter((_, i) => !right[i]).map(({ wordId }) => wordId);
+		const known = right.filter(Boolean).length;
+		const total = questions.length;
+		const stones = laid.length === 1 ? "one new stone" : `${laid.length} new stones`;
 		return `
-			<h3 class="lp-word-ask">${missed.length ? `${questions.length - missed.length} of ${questions.length} words came back to you` : `All ${questions.length} words came back to you`}</h3>
-			<p>${missed.length ? "These come again tomorrow:" : "They come again after a rest, each a little later than the last time."}</p>
-			${missed.length ? wordChips(missed) : ""}
-			${laid.length ? `<p>${isWallFinished(progress.vocabulary, place.id) ? "The wall round your grove is finished. Elephants stay outside now." : `Your wall has ${laid.length === 1 ? "one new stone" : `${laid.length} new stones`}.`}</p>` : ""}`;
+			${laid.length ? `<div class="lp-laid" aria-hidden="true">${laid.map((_, i) => `<span style="--i:${i}"></span>`).join("")}</div>` : ""}
+			<h3 class="lp-word-ask">${known === total ? `${total === 1 ? "The word" : `All ${total} words`} came back to you` : known ? `${known} of ${total} words came back to you` : "These words need a little more time"}</h3>
+			${laid.length
+				? `<p>${isWallFinished(progress.vocabulary, place.id) ? "The wall round your grove is finished. Elephants stay outside now." : `Your wall has ${stones}.`}</p>`
+				: known < total ? "<p>They come again tomorrow.</p>" : ""}`;
 	}
 
 	/** Draws the practice again, with the same thing in focus. */
@@ -1421,7 +1445,15 @@ import "../../styles/learn-pali.css";
 		const early = recallable(progress, now).length > 0;
 		// One thing to do: what is due, then what is open, then something new.
 		const connects = questOpen(now) && quest;
-		const main = connects && !due
+		const matches = tasksOpen() && quest;
+		const main = matches && !due
+			? {
+					eyebrow: "Quest",
+					heading: matches.tasks.title,
+					text: "Match each of the four truths with what the Buddha asks you to do about it. When it is done, the gate of your grove opens.",
+					button: { action: "start-tasks", seed: "", label: "Begin" },
+				}
+			: connects && !due
 			? {
 					eyebrow: "Quest",
 					heading: quest.title,
@@ -1729,24 +1761,46 @@ import "../../styles/learn-pali.css";
 		root?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
 	}
 
+	/** Where this grove is in the course, such as “Deer Park, the first of 8 groves”. */
+	function placeLine(): string {
+		const nth = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+		return `${place.name}, the ${nth[PLACES.indexOf(place)]} of ${PLACES.length + COMING_PLACES.length} groves`;
+	}
+
+	function progressSummary(): string {
+		const learned = placeSeeds.filter(({ id }) => progress.seeds[id] && isLearned(progress.seeds[id])).length;
+		const wall = wallOf(place.id);
+		const laid = wall.filter(({ wordId }) => progress.vocabulary[wordId]?.stones).length;
+		const count = (label: string, done: number, of: number) => `
+			<div><dt>${label}</dt><dd><b>${done}</b> of ${of}<progress max="${of}" value="${done}" aria-hidden="true"></progress></dd></div>`;
+		return `<dl class="lp-sum">${count("Passages learned", learned, placeSeeds.length)}${count("Words with a stone", laid, wall.length)}</dl>`;
+	}
+
 	function courseSheet(): HTMLElement {
 		const tabs: Record<CourseTab, string> = { passages: "Passages", words: "Words", grammar: "Grammar" };
 		const sheet = document.createElement("section");
-		sheet.className = "lp-story lp-menu lp-sheet";
-		sheet.setAttribute("aria-label", `The course: ${tabs[courseTab]}`);
+		sheet.className = "lp-story lp-menu lp-sheet lp-course";
+		sheet.setAttribute("aria-label", `Learn by Heart: ${tabs[courseTab]}`);
 		sheet.innerHTML = `
 			<header>
-				<h2 class="lp-sr-only" tabindex="-1">The course</h2>
+				<div class="lp-course-head">
+					<h2 tabindex="-1">Learn by Heart</h2>
+					<p>${esc(placeLine())}</p>
+				</div>
 				<div class="lp-seg" role="group" aria-label="The course">
 					${Object.entries(tabs).map(([tab, name]) => `<button type="button" data-action="course-tab" data-tab="${tab}" aria-pressed="${tab === courseTab}">${name}</button>`).join("")}
 				</div>
 			</header>
 			<div class="lp-story-body">
+				${progressSummary()}
 				<p class="lp-notice" role="status" aria-live="polite" data-lp-notice>${esc(notice)}</p>
 				${courseTab === "grammar" ? renderGrammarSuggestions({ context: "field", limit: 2 }) + renderGrammarPage() : courseTab === "words" ? renderWordsPage() : renderPassages(Date.now())}
 			</div>
 			<footer>
-				<div>${syncPillMarkup()}<a class="lp-link" href="/learn">About the course</a></div>
+				<div>
+					<a class="lp-link lp-link-out" href="/learn" target="_blank" rel="noopener">About the course <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg><span class="lp-sr-only">, opens in a new tab</span></a>
+					${syncPillMarkup()}
+				</div>
 				${renderFontSizeControls()}
 			</footer>`;
 		return sheet;
@@ -2172,7 +2226,7 @@ import "../../styles/learn-pali.css";
 		const summary = state.summary;
 		if (!summary) return "";
 		if (state.mode === "recite") return renderRecitalSummary(summary);
-		if (state.mode === "quest") return renderQuestSummary(state);
+		if (state.mode === "quest" || state.mode === "tasks") return renderQuestSummary(state);
 		if (state.mode === "practise") return renderPracticeSummary(state);
 		if (state.reading) return renderReadingSummary(state.reading);
 		const stepSeed = state.mode === "lesson" ? getSeed(state.seedIds[0]) : undefined;
@@ -2284,7 +2338,7 @@ import "../../styles/learn-pali.css";
 					: 0;
 		const stepSeed = state.mode === "lesson" ? getSeed(state.seedIds[0]) : undefined;
 		const kicker = !stepSeed
-			? { recite: "Recite", quest: "Quest", reading: "A longer reading", review: "Recall", practise: "Practice", lesson: "" }[state.mode]
+			? { recite: "Recite", tasks: "Quest", quest: "Quest", reading: "A longer reading", review: "Recall", practise: "Practice", lesson: "" }[state.mode]
 			: state.queue.length ? stepLabel(stepSeed, state.step) : "Passage";
 		const showProgress = state.phase === "question";
 		const progressText = `${answered} / ${state.totalInitial}`;
@@ -2318,7 +2372,7 @@ import "../../styles/learn-pali.css";
 					state.phase === "preview"
 						? renderPreview(state)
 						: state.phase === "intro"
-						? state.mode === "quest" ? renderQuestIntro(state) : state.reading ? renderReadingIntro(state, state.reading) : renderSessionIntro(state)
+						? state.mode === "tasks" ? renderTasksIntro(state) : state.mode === "quest" ? renderQuestIntro(state) : state.reading ? renderReadingIntro(state, state.reading) : renderSessionIntro(state)
 						: state.phase === "opening" || state.phase === "opening-ask"
 							? renderOpening(state)
 						: state.phase === "grammar" || state.phase === "grammar-check"
@@ -2532,8 +2586,16 @@ import "../../styles/learn-pali.css";
 
 	const quest = QUESTS[place.id];
 
+	function startTasks(): void {
+		if (!quest || !tasksOpen()) return;
+		activeGuideId = null;
+		setGuideQuery(null);
+		startWalk({ mode: "tasks", title: quest.tasks.title, seedIds: quest.needs }, quest.tasks.items);
+	}
+
 	function startQuest(): void {
-		if (!quest || questState(progress, place.id, Date.now())?.inDays !== 0) return;
+		const state = questState(progress, place.id, Date.now());
+		if (!quest || !state?.tasksDone || state.inDays !== 0) return;
 		activeGuideId = null;
 		setGuideQuery(null);
 		startWalk({ mode: "quest", title: quest.title, seedIds: quest.needs }, questItems(quest));
@@ -2564,6 +2626,24 @@ import "../../styles/learn-pali.css";
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	}
 
+	/** Opens with the four lines that the learner knows by now. */
+	function renderTasksIntro(state: SessionState): string {
+		const rows = state.seedIds.flatMap((id) => {
+			const seed = getSeed(id);
+			return seed ? [`<li><h3>${esc(seed.title)}</h3><p lang="pi">${esc(seed.pali)}</p></li>`] : [];
+		});
+		return `
+			<div class="lp-intro">
+				<div class="lp-session-body">
+					<p class="lp-step-kicker">What to do about each</p>
+					<p class="lp-context">You have learned the four truths. The Buddha also said what to do about each of them. Read the four once more, then match each one with its task.</p>
+					<ol class="lp-quest-passages">${rows.join("")}</ol>
+				</div>
+				<div class="lp-session-footer">${beginButton(state)}</div>
+			</div>
+		`;
+	}
+
 	/** Opens with what the learner wrote about each passage, since the quest connects them. */
 	function renderQuestIntro(state: SessionState): string {
 		const rows = state.seedIds.flatMap((id) => {
@@ -2586,15 +2666,16 @@ import "../../styles/learn-pali.css";
 
 	function finishQuest(state: SessionState): void {
 		const now = Date.now();
-		state.earned = earnedBy(() => persistProgress(applyQuestOutcome(progress, place.id, { now, dayKey: localDayKey(new Date(now)) })));
+		const outcome = state.mode === "tasks" ? applyTasksOutcome : applyQuestOutcome;
+		state.earned = earnedBy(() => persistProgress(outcome(progress, place.id, { now, dayKey: localDayKey(new Date(now)) })));
 		state.phase = "summary";
 		state.summary = { seeds: [] };
 		render();
 	}
 
-	function renderQuestSummary({ title, earned = [] }: SessionState): string {
+	function renderQuestSummary({ mode, title, earned = [] }: SessionState): string {
 		const { things } = progress.grove;
-		const toPlace = !things[place.id]?.buddha && earned.length > 0;
+		const toPlace = mode === "quest" && !things[place.id]?.buddha && earned.length > 0;
 		return `
 			<div class="lp-summary">
 				<div class="lp-session-body">
@@ -2959,7 +3040,7 @@ import "../../styles/learn-pali.css";
 	function finishSession(): void {
 		if (!session) return;
 		if (session.mode === "recite") return finishRecital(session);
-		if (session.mode === "quest") return finishQuest(session);
+		if (session.mode === "quest" || session.mode === "tasks") return finishQuest(session);
 		if (session.mode === "practise") {
 			session.phase = "summary";
 			session.summary = { seeds: [] };
@@ -3165,13 +3246,19 @@ import "../../styles/learn-pali.css";
 			showGrove();
 			if (mode === "quest") {
 				if (!progress.grove.things[place.id]?.buddha) field?.openMenu("add", "buddha");
-			} else if (mode !== "recite" && mode !== "practise") field?.rain(ids);
+			} else if (mode === "tasks") field?.say("The gate is open.");
+			else if (mode !== "recite" && mode !== "practise") field?.rain(ids);
 			else if (progress.grove.recited[place.id] && !progress.grove.things[place.id]?.hut) field?.openMenu("add", "hut");
 			return;
 		}
 
 		if (action === "start-reading") {
 			startReading(target.dataset.readingId ?? "");
+			return;
+		}
+
+		if (action === "start-tasks") {
+			startTasks();
 			return;
 		}
 
@@ -3334,7 +3421,7 @@ import "../../styles/learn-pali.css";
 		const hello = greeting(Date.now(), account?.signedIn ? account.displayName : undefined);
 		const next = due
 			? `${due === 1 ? "One passage is" : `${due} passages are`} ready to recall.`
-			: Object.keys(progress.seeds).length ? "" : "Plant a seed to begin.";
+			: Object.keys(progress.seeds).length ? "" : "";
 		openField().say(`${hello}. ${next}`.trim());
 	}
 	void runSync(true);

@@ -41,6 +41,13 @@ export const GROVE_SETTINGS = {
 	/** Seconds until an elephant may steal a look while someone is there, first and later. It touches nothing. */
 	sneakAfter: [25, 70],
 	sneakAgainAfter: [100, 260],
+	/** How fast it walks, as a share of its usual pace: ambling, or in a hurry. */
+	elephantPace: [0.55, 1.35],
+	/** Seconds that it looks before it moves on, and how often it may try another spot. */
+	sneakLook: [4, 9],
+	sneakSpots: 3,
+	/** Seconds until its footprints are gone. */
+	printsLast: 150,
 	/** The chance that the next one comes to drink, once there is water, and that it throws some up at a lift of its trunk. */
 	drinkChance: 0.7,
 	sprayChance: 0.45,
@@ -392,6 +399,27 @@ export function plant(
 }
 
 /** Clears the next stretch of ground, when the learner chooses to. */
+/** From here on a new grove starts wild. Those with trees from before keep the gate and the road they had. */
+const WILD_SINCE = Date.UTC(2026, 11, 23, 13);
+
+/** Whether any ground is cleared here, and whether the grove is from before groves began wild. */
+export function beginning(
+	{ trees, ground }: GroveState,
+	{ id, seedIds }: LearnPaliPlace,
+): { begun: boolean; before: boolean } {
+	const planted = seedIds.flatMap((seedId) => trees[seedId]?.at ?? []);
+	return {
+		begun: planted.length > 0 || ground[id] !== undefined,
+		before: planted.some((at) => at < WILD_SINCE),
+	};
+}
+
+/** The first clearing, before there is anything else to do. */
+export const beginGrove = (grove: GroveState, placeId: string): GroveState => ({
+	...grove,
+	ground: { ...grove.ground, [placeId]: grove.ground[placeId] ?? 0 },
+});
+
 export function clearGround(grove: GroveState, placeId: string): GroveState {
 	const step = (grove.ground[placeId] ?? 0) + 1;
 	return CLEARINGS[step] ? { ...grove, ground: { ...grove.ground, [placeId]: step } } : grove;

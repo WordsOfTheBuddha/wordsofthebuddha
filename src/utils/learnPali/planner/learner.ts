@@ -1,5 +1,6 @@
 /** An imagined learner, to see what the rules would open for them. */
 import {
+	countsPlaces,
 	itemsById,
 	itemsNeeded,
 	unlockState,
@@ -9,10 +10,11 @@ import {
 	type UnlockRules,
 	type UnlockState,
 } from "../unlocks";
-import { countsPassages, countsPlaces, type Passage } from "./describe";
+import { countsPassages, type Passage } from "./describe";
 import { learnOrder, passageStates, type Guide, type PassageState } from "./passages";
 
-export type Learner = Record<Exclude<CountId, "quest" | "recited">, number> & {
+export type Learner = Record<Exclude<CountId, "tasks" | "quest" | "recited">, number> & {
+	tasks: boolean;
 	quest: boolean;
 	recited: boolean;
 	/** How often each recalled passage was recalled. */
@@ -22,7 +24,7 @@ export type Learner = Record<Exclude<CountId, "quest" | "recited">, number> & {
 
 export const NEW_LEARNER: Learner = {
 	days: 0, learned: 0, recalled: 0, times: 1, read: 0, own: 0, life: 0, fruit: 0, evergreen: 0,
-	guides: 0, answered: 0, quest: false, recited: false, clear: false,
+	guides: 0, answered: 0, tasks: false, quest: false, recited: false, clear: false,
 };
 
 /** About where a learner is after so many days, at 10 minutes on five days a week. */
@@ -38,11 +40,11 @@ export const MOMENTS: { name: string; learner: Learner }[] = [
 	},
 	{
 		name: "Day 16",
-		learner: { ...NEW_LEARNER, days: 12, learned: 6, recalled: 5, read: 5, own: 4, life: 4, fruit: 4, guides: 6, answered: 2, quest: true, clear: true },
+		learner: { ...NEW_LEARNER, days: 12, learned: 6, recalled: 5, read: 5, own: 4, life: 4, fruit: 4, guides: 6, answered: 2, tasks: true, quest: true, clear: true },
 	},
 	{
 		name: "Day 46",
-		learner: { ...NEW_LEARNER, days: 33, learned: 12, recalled: 12, times: 3, read: 12, own: 12, life: 12, fruit: 12, evergreen: 12, guides: 6, answered: 5, quest: true, recited: true, clear: true },
+		learner: { ...NEW_LEARNER, days: 33, learned: 12, recalled: 12, times: 3, read: 12, own: 12, life: 12, fruit: 12, evergreen: 12, guides: 6, answered: 5, tasks: true, quest: true, recited: true, clear: true },
 	},
 ];
 
@@ -88,7 +90,8 @@ export function tryLearner(
 		const { count: id, of = "here", at = placeId } = need;
 		if (countsPlaces(id)) {
 			const places = Array.isArray(of) ? of : of === "any" ? rules.places.map((place) => place.id) : [at];
-			const done = places.filter((place) => before.has(place) || (place === here && learner[id as "quest" | "recited"]));
+			const did = id === "tasks" ? learner.tasks || learner.quest : learner[id as "quest" | "recited"];
+			const done = places.filter((place) => before.has(place) || (place === here && did));
 			return { done: done.length, of: places.length };
 		}
 		if (id === "answered" && Array.isArray(of)) {

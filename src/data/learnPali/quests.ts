@@ -8,23 +8,28 @@ export const QUESTS: Record<string, Quest> = {
 	"deer-park": {
 		title: "The four truths as one",
 		needs: ["dukkha-in-brief", "craving-arising", "cessation-truth", "eightfold-path"],
+		tasks: {
+			title: "A task for each truth",
+			items: [
+				{
+					id: "deer-park-quest-tasks",
+					kind: "match",
+					skill: "context",
+					prompt: "The Buddha gave each truth its own task. Match them.",
+					pairs: [
+						["dukkhaṁ", "pariññeyyaṁ, to be fully comprehended"],
+						["dukkhasamudayaṁ", "pahātabbaṁ, to be abandoned"],
+						["dukkhanirodhaṁ", "sacchikātabbaṁ, to be realized"],
+						["dukkhanirodhagāminī paṭipadā", "bhāvetabbaṁ, to be developed"],
+					],
+					hints: ["Which one would you want to let go of? Which one can you practise?"],
+					explanation:
+						"All four tasks are from SN 56.11. Suffering is understood, craving is let go, the end of it is seen for oneself, and the path is developed.",
+					grammarRuleIds: [],
+				},
+			],
+		},
 		items: [
-			{
-				id: "deer-park-quest-tasks",
-				kind: "match",
-				skill: "context",
-				prompt: "The Buddha gave each truth its own task. Match them.",
-				pairs: [
-					["dukkhaṁ", "pariññeyyaṁ, to be fully comprehended"],
-					["dukkhasamudayaṁ", "pahātabbaṁ, to be abandoned"],
-					["dukkhanirodhaṁ", "sacchikātabbaṁ, to be realized"],
-					["dukkhanirodhagāminī paṭipadā", "bhāvetabbaṁ, to be developed"],
-				],
-				hints: ["Which one would you want to let go of? Which one can you practise?"],
-				explanation:
-					"All four tasks are from SN 56.11. Suffering is understood, craving is let go, the end of it is seen for oneself, and the path is developed.",
-				grammarRuleIds: [],
-			},
 			{
 				id: "deer-park-quest-sort",
 				kind: "sort",

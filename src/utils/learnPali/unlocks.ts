@@ -42,12 +42,16 @@ export const COUNTS = {
 	evergreen: "evergreen trees",
 	guides: "grammar guides finished",
 	days: "days of practice in all",
+	/** The core passages matched with their tasks. A finished quest counts as this too. */
+	tasks: "groves whose tasks are matched",
 	/** A grove offers its quest once its core passages are learned. */
 	quest: "grove quests done",
 	recited: "groves recited in one sitting",
 	answered: "visitors answered",
 } as const;
 export type CountId = keyof typeof COUNTS;
+/** Counted once for each grove. */
+export const countsPlaces = (count: CountId) => count === "tasks" || count === "quest" || count === "recited";
 
 export const DHAMMA_KINDS = ["trust", "conduct", "kindness", "mind", "wisdom"] as const;
 export type DhammaKind = (typeof DHAMMA_KINDS)[number];
@@ -58,7 +62,7 @@ export type CountNeed = {
 	count: CountId;
 	/**
 	 * Which passages: those of this grove, its core ones, or any. A list names
-	 * passages, or for "quest" and "recited", places, or for "answered", the
+	 * passages, or for "tasks", "quest" and "recited", places, or for "answered", the
 	 * items that are visitors. Left out, it means "here".
 	 */
 	of?: "here" | "core" | "any" | string[];
@@ -258,7 +262,7 @@ export function findProblems(rules: UnlockRules): Problem[] {
 							add(`It asks for ${one.atLeast} from a list of ${one.of.length}.`);
 						if (one.count === "answered")
 							for (const id of one.of) if (!byId.has(id)) add(`It needs “${id}”, which doesn’t exist.`);
-						if (one.count === "quest" || one.count === "recited")
+						if (countsPlaces(one.count))
 							for (const id of one.of) if (!places.has(id)) add(`There is no place “${id}”.`);
 					}
 				} else if (isItem(one)) {

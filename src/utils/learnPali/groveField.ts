@@ -2,8 +2,8 @@
 import type { LearnPaliPlace, PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
 import { DeerHerd, FlowerVisitor, SneakingElephant } from "./groveAnimals";
-import { drawElephant, drawPrints } from "./groveElephant";
-import { drawClearing, hourOf, orbAt, paintGround, paintSkyAbove } from "./groveGround";
+import { drawElephant, drawFootprint, drawPrints } from "./groveElephant";
+import { bushesAround, drawClearing, hourOf, orbAt, paintGround, paintSkyAbove } from "./groveGround";
 import { drawLotus, drawStone } from "./groveItems";
 import { drawRingWord, ringSpots, type RingSpot, type RingWord } from "./groveRing";
 import { readerPanel } from "./groveReader";
@@ -89,6 +89,12 @@ export type FieldView = {
 	stream: number;
 	lotus: boolean;
 	garland: boolean;
+	/** Some ground is cleared. Before that, there is nothing else to do. */
+	begun: boolean;
+	/** The gate comes with the wall, or when its quest is ready. */
+	gate: boolean;
+	/** The road beyond it is clear once it opens. */
+	road: boolean;
 	gateOpen: boolean;
 	/** The quest of this grove is open, and the gate is where it begins. */
 	questReady: boolean;
@@ -125,6 +131,8 @@ export type FieldEvents = {
 	guide: (guideId: string) => void;
 	/** Do what an item in the menu asks for. */
 	go: (itemId: string) => void;
+	/** Clear the first ground. */
+	clear: () => void;
 	/** Back to the map. */
 	map: () => void;
 	/** The passages, words and grammar of the course, to open beside the grove. */
@@ -147,7 +155,7 @@ type Message = { title: string; text: string };
 
 const BLOCKED: Record<Blocked, string> = {
 	edge: "That is too near the edge.",
-	water: "This is the bed of the stream.",
+	water: "A stream will run here one day.",
 	taken: "Something already stands here.",
 	wild: "This is wild ground.",
 };
@@ -164,6 +172,8 @@ const SCENE_MS = 1800;
 const TOLD_MS = 7000;
 /** Resting animals move a little, a few times a second. */
 const IDLE_MS = 140;
+/** Footprints fade slowly: often enough to look smooth. */
+const FADE_MS = 2500;
 const ELEPHANT_LINES = [
 	"Leaves rustle. An elephant is trying to steal a look.",
 	"Someone large is tiptoeing at the edge of the grove.",
@@ -244,6 +254,7 @@ export class GroveField {
 	private raid: { id: string; at: number } | null = null;
 	private readonly deer = new DeerHerd();
 	private readonly elephant = new SneakingElephant();
+	private bushes: { key: string; all: ReturnType<typeof bushesAround> } = { key: "", all: [] };
 	private readonly visitor = new FlowerVisitor();
 	private timer = 0;
 	private told: { message: string; until: number } | null = null;
@@ -369,7 +380,7 @@ export class GroveField {
 			this.still,
 		);
 		if (!this.still) {
-			this.elephant.expect(now);
+			if (view.begun) this.elephant.expect(now);
 			this.visitor.expect(this.wildflowers, now);
 		}
 		this.showLayer();
@@ -566,10 +577,22 @@ export class GroveField {
 					? Infinity
 					: this.deer.present
 						? IDLE_MS
-						: Math.min(this.elephant.wait(now), this.visitor.wait(now));
+						: this.elephant.tracks(now).length
+							? FADE_MS
+							: Math.min(this.elephant.wait(now), this.visitor.wait(now));
 				if (wait < Infinity) this.timer = window.setTimeout(() => this.draw(), Math.max(IDLE_MS, wait));
 			}
 		});
+	}
+
+	/** Footprints show on the grass, not on the bushes. */
+	private isInBush({ land, gate, road, ringDone, stream }: FieldView, x: number, y: number): boolean {
+		const pool = ringDone && stream === 3;
+		const key = `${land} ${pool} ${gate} ${road}`;
+		if (this.bushes.key !== key) this.bushes = { key, all: bushesAround(land, pool, gate, road) };
+		return this.bushes.all.some(
+			(bush) => Math.abs(bush.x - x) < 34 * bush.size && y < bush.y + 4 && y > bush.y - 30 * bush.size,
+		);
 	}
 
 	private get wildflowers(): Placed[] {
@@ -582,13 +605,27 @@ export class GroveField {
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
 
 	private groundImage(dark: boolean): HTMLCanvasElement {
-		const { land, stream, green, ringDone } = this.view as FieldView;
+		const { land, begun, gate, road, stream, green, ringDone } = this.view as FieldView;
 		const pool = ringDone && stream >= 3;
 		const now = Date.now();
 		const wild = this.wildflowers;
-		const key = [land, stream, pool, green, wild.length, wild.at(-1)?.at, dark, orbAt(now)[0]].join();
+		const key = [
+			land,
+			begun,
+			gate,
+			stream,
+			pool,
+			green,
+			wild.length,
+			wild.at(-1)?.at,
+			dark,
+			orbAt(now)[0],
+		].join();
 		if (this.ground?.key !== key) {
-			this.ground = { key, image: paintGround(land, { stream, pool, green, wild, dark, now }) };
+			this.ground = {
+				key,
+				image: paintGround(land, { begun, gate, road, stream, pool, green, wild, dark, now }),
+			};
 		}
 		return this.ground.image;
 	}
@@ -662,11 +699,13 @@ export class GroveField {
 			});
 		}
 		const gate = gateAt(view.land);
-		items.push({
-			y: gate.y,
-			draw: () =>
-				this.scaled(g, gate.x, gate.y, gateSize(gate), () => drawTheGate(g, gate.x, gate.y, view.gateOpen)),
-		});
+		if (view.gate) {
+			items.push({
+				y: gate.y,
+				draw: () =>
+					this.scaled(g, gate.x, gate.y, gateSize(gate), () => drawTheGate(g, gate.x, gate.y, view.gateOpen)),
+			});
+		}
 		if (view.questReady) {
 			items.push({
 				y: gate.y + 1,
@@ -690,6 +729,17 @@ export class GroveField {
 			items.push({ y: actor.y, draw: () => actor.draw(g) });
 		}
 		if (walking || sneaking || visitor) moving = true;
+		for (const { x, y, size, right, left } of this.still ? [] : this.elephant.tracks(now)) {
+			if (this.isInBush(view, x, y)) continue;
+			items.push({
+				y: 0,
+				draw: () => {
+					g.globalAlpha = left;
+					drawFootprint(g, x, y, size, right, dark);
+					g.globalAlpha = 1;
+				},
+			});
+		}
 		const raid = this.raid;
 		const raided = raid && view.trees.find((tree) => tree.id === raid.id);
 		const part = raid ? (now - raid.at) / RAID_MS : 1;
@@ -714,6 +764,7 @@ export class GroveField {
 			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, dark) });
 		}
 		const placing = this.placing;
+		if (placing && !view.stream) items.push({ y: 0, draw: () => this.drawCourse(g, view.land) });
 		if (placing && placing.stage !== "none") {
 			items.push({ y: placing.y, draw: () => this.drawPlacing(g, placing, dark) });
 		}
@@ -980,6 +1031,20 @@ export class GroveField {
 		);
 	}
 
+	/** Where the stream will run one day, shown only while the learner looks for a spot. */
+	private drawCourse(g: Ctx, [cx, cy, rx, ry]: Land): void {
+		g.save();
+		g.beginPath();
+		g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+		g.clip();
+		g.lineWidth = 60;
+		g.strokeStyle = "rgba(110,170,200,.28)";
+		g.beginPath();
+		for (let y = cy - ry - 20; y <= cy + ry + 20; y += 10) g.lineTo(streamX(y), y);
+		g.stroke();
+		g.restore();
+	}
+
 	private drawPlacing(g: Ctx, { what, x, y }: Placing, dark: boolean): void {
 		const open = !this.blocked(x, y);
 		g.lineWidth = 5;
@@ -1062,6 +1127,7 @@ export class GroveField {
 		const { view, placing, layer } = this;
 		if (!view || !this.width) return;
 		this.el.classList.toggle("is-placing", Boolean(placing));
+		this.el.classList.toggle("is-wild", !view.begun);
 		layer.replaceChildren();
 		this.el.classList.toggle("is-telling", Boolean(this.story));
 		if (this.story) {
@@ -1079,6 +1145,13 @@ export class GroveField {
 			return;
 		}
 		const { open, menu } = this;
+		if (!view.begun && !menu) {
+			const clear = button("Clear the ground", "lp-btn lp-field-gold", () => this.events.clear());
+			const text =
+				"This is the Deer Park, and all of it is still wild. Clear a little ground, and plant your first passage there.";
+			layer.append(this.message({ title: "A grove begins here", text }, clear));
+			return;
+		}
 		this.el.classList.toggle("has-menu", Boolean(menu));
 		layer.append(menuBar(view.menus, (name) => this.openMenu(name)));
 		if (menu) {
@@ -1239,7 +1312,7 @@ export class GroveField {
 				: [];
 			const picture = make("img", "lp-field-relief");
 			picture.src = RELIEF_SRC;
-			picture.alt = "Stone relief of the Buddha seated cross-legged, hands raised in the teaching gesture";
+			picture.alt = "The Buddha seated cross-legged on a lotus, hands raised in the teaching gesture";
 			card = make(
 				"section",
 				"lp-field-card is-wide",
@@ -1253,7 +1326,7 @@ export class GroveField {
 						"",
 						"The Buddha’s hands turn the wheel of Dhamma, as he taught the four noble truths to the group of five.",
 					),
-					make("p", "lp-field-credit", "Carved in Bihar, 11th century. The Met, public domain."),
+					make("p", "lp-field-credit", "After a carving from Bihar, 11th century. The Met, public domain."),
 					make("div", "lp-field-row", ...teaches, story(place.events.findIndex((event) => event.relief))),
 				),
 			);
@@ -1490,13 +1563,17 @@ export class GroveField {
 		if (event.relief) {
 			const picture = make("img", "");
 			picture.src = RELIEF_SRC;
-			picture.alt = "Stone relief of the Buddha seated cross-legged, hands raised in the teaching gesture";
+			picture.alt = "The Buddha seated cross-legged on a lotus, hands raised in the teaching gesture";
 			body.append(
 				make(
 					"figure",
 					"",
 					picture,
-					make("figcaption", "", "The first sermon, carved in Bihar, 11th century. The Met, public domain."),
+					make(
+						"figcaption",
+						"",
+						"The first sermon, after a carving from Bihar, 11th century. The Met, public domain.",
+					),
 				),
 			);
 		}
@@ -1721,7 +1798,10 @@ export class GroveField {
 				});
 			const gate = gateAt(view.land);
 			const atGate =
-				Math.abs(x - gate.x) < GATE.wide + slack && y < gate.y + 16 && y > gate.y - GATE.tall - 40;
+				view.gate &&
+				Math.abs(x - gate.x) < GATE.wide + slack &&
+				y < gate.y + 16 &&
+				y > gate.y - GATE.tall - 40;
 			this.open = hit ? { tree: hit.id } : thing || atGate ? { thing: thing ? thing[0] : "gate" } : null;
 			if (!this.open) this.tapRing(view, x, y, slack);
 		}

@@ -26,7 +26,7 @@ import {
 import { PLACES } from "../../data/learnPali/places";
 import { QUESTS } from "../../data/learnPali/quests";
 import { READINGS } from "../../data/learnPali/readings";
-import { questItems } from "./parts";
+import { allQuestItems } from "./parts";
 
 const repoRoot = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -471,11 +471,11 @@ test("new lines are verbatim, on the paragraph they link to, and not from the pa
 	const plain = (text: string) => normalizePaliText(text.replace(/::[^|]*|[|*_]/g, ""));
 	const lines = [
 		...SEEDS.map(({ id, pali, newLine, dailyLife = [] }) => ({ id, pali: [pali], newLine, items: dailyLife })),
-		...Object.entries(QUESTS).map(([id, { needs, newLine, items }]) => ({
+		...Object.entries(QUESTS).map(([id, { needs, tasks, newLine, items }]) => ({
 			id,
 			pali: needs.map((seedId) => getSeed(seedId)?.pali ?? ""),
 			newLine,
-			items: items.filter(({ kind }) => kind !== "own"),
+			items: [...tasks.items, ...items].filter(({ kind }) => kind !== "own"),
 		})),
 	];
 	for (const { id, pali, newLine, items } of lines) {
@@ -491,7 +491,7 @@ test("new lines are verbatim, on the paragraph they link to, and not from the pa
 			assert.ok(item.hints.length && item.explanation, item.id);
 		}
 	}
-	const ids = [...SEEDS.flatMap(allItems), ...Object.values(QUESTS).flatMap(questItems), ...READINGS.flatMap(({ lines }) => lines.flatMap(({ items }) => items))].map(({ id }) => id);
+	const ids = [...SEEDS.flatMap(allItems), ...Object.values(QUESTS).flatMap(allQuestItems), ...READINGS.flatMap(({ lines }) => lines.flatMap(({ items }) => items))].map(({ id }) => id);
 	assert.equal(new Set(ids).size, ids.length, "question ids are unique");
 });
 

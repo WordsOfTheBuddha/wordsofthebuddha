@@ -377,6 +377,21 @@ export function applyQuestOutcome(
 	};
 }
 
+/** The same for matching the truths with their tasks. */
+export function applyTasksOutcome(
+	progress: LearnPaliProgress,
+	placeId: string,
+	{ now, dayKey }: StudyOptions,
+): LearnPaliProgress {
+	const { grove, days } = progress;
+	return {
+		...progress,
+		days: days.includes(dayKey) ? days : [...days, dayKey].sort(),
+		grove: { ...grove, tasks: { ...grove.tasks, [placeId]: grove.tasks[placeId] ?? now } },
+		pendingSync: true,
+	};
+}
+
 export function computeEarnedBadges(progress: LearnPaliProgress): string[] {
 	const planted = Object.values(progress.seeds);
 	const plantedIds = Object.keys(progress.seeds);

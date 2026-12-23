@@ -110,6 +110,27 @@ export function litWords({
 		.filter(({ text }) => text);
 }
 
+/** The quest used to begin with the tasks, so whoever finished it has done them. */
+export const areTasksDone = ({ grove }: LearnPaliProgress, placeId: string): boolean =>
+	grove.tasks[placeId] !== undefined || grove.quests[placeId] !== undefined;
+
+export type TasksState = {
+	/** The passages it asks about that are learned, and all of them. */
+	learned: number;
+	of: number;
+	open: boolean;
+	done: boolean;
+};
+
+/** Matching the truths with their tasks opens as soon as they are learned. */
+export function tasksState(progress: LearnPaliProgress, placeId: string): TasksState | null {
+	const quest = QUESTS[placeId];
+	if (!quest) return null;
+	const learned = quest.needs.filter((id) => progress.seeds[id] && isLearned(progress.seeds[id])).length;
+	const done = areTasksDone(progress, placeId);
+	return { learned, of: quest.needs.length, open: !done && learned === quest.needs.length, done };
+}
+
 function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
 	const { grove, seeds } = progress;
 	const { count, of = "here", at = here, times = 1 } = need;
@@ -119,6 +140,14 @@ function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
 		const places = Array.isArray(of) ? of : [at];
 		const ready = places.every((id) => CORE[id]);
 		return { done: places.filter((id) => grove.recited[id] !== undefined).length, of: places.length, ready };
+	}
+	if (count === "tasks") {
+		const places = Array.isArray(of) ? of : [at];
+		return {
+			done: places.filter((id) => areTasksDone(progress, id)).length,
+			of: places.length,
+			ready: places.every((id) => QUESTS[id]),
+		};
 	}
 	if (count === "quest") {
 		const places = Array.isArray(of) ? of : [at];
@@ -156,6 +185,8 @@ export type QuestState = {
 	/** Days until it opens, or null while a passage is still missing. */
 	inDays: number | null;
 	done: boolean;
+	/** The tasks come first. */
+	tasksDone: boolean;
 };
 
 /** A quest opens the day after the last of its passages is in the learner's own words. */
@@ -170,6 +201,7 @@ export function questState(progress: LearnPaliProgress, placeId: string, now: nu
 			times.length < quest.needs.length
 				? null
 				: Math.max(0, dayNumber(Math.max(...times)) + 1 - dayNumber(now)),
+		tasksDone: areTasksDone(progress, placeId),
 		done: progress.grove.quests[placeId] !== undefined,
 	};
 }

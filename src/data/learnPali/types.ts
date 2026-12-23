@@ -177,6 +177,8 @@ export type Quest = {
 	title: string;
 	/** The passages it connects. */
 	needs: string[];
+	/** A shorter quest before it, for the gate: what to do about each truth. It opens once `needs` are learned. */
+	tasks: { title: string; items: LearnPaliItem[] };
 	items: LearnPaliItem[];
 	/** A line to read at the end. Its questions come after `items`. */
 	newLine?: NewLine;

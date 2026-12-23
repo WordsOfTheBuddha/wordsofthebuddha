@@ -8,9 +8,11 @@ interface Props {
 	showAuth?: boolean | "signed-in";
 	showSearch?: boolean;
 	showBrand?: boolean;
+	/** The name of a part of the site with pages of its own. It follows the brand, or goes under it on a phone. */
+	sectionName?: string | null;
 }
 
-const { showAuth = false, showSearch = true, showBrand = true } = Astro.props;
+const { showAuth = false, showSearch = true, showBrand = true, sectionName = null } = Astro.props;
 const authEnabled = Boolean(showAuth);
 const hideGuestAuth = showAuth === "signed-in";
 const pathOnly = Astro.url.pathname;
@@ -26,15 +28,17 @@ const isInReviewSection =
 	class:list={[
 		"flex items-center py-3 text-[var(--surface-ink)] min-h-[4rem]",
 		showBrand && "border-b border-[color:var(--surface-border)]",
+		sectionName && "has-section",
 		showBrand ? "justify-between" : "justify-end nav-minimal",
 	]}
 >
 	{
 		showBrand && (
-			<div class="text-lg md:text-xl font-bold flex items-center min-h-[2.25rem] shrink-0">
+			<div class="nav-brand text-lg md:text-xl font-bold flex items-center min-h-[2.25rem] shrink-0">
 				<a href="/" class="brand-link" aria-label="Words of the Buddha home">
 					<span class="brand-text text-gradient-accent">Words of the Buddha</span>
 				</a>
+				{sectionName && <span class="section-name">{sectionName}</span>}
 			</div>
 		)
 	}
@@ -93,6 +97,49 @@ const isInReviewSection =
 
 	.brand-link :global(.logo-mark) {
 		transform: translateY(0.02em);
+	}
+
+	.section-name {
+		margin-left: 0.7rem;
+		padding-left: 0.75rem;
+		border-left: 1px solid var(--surface-border);
+		color: var(--text-color);
+		font-weight: 600;
+		line-height: 1.1;
+		white-space: nowrap;
+	}
+
+	/* A long name of the reader must not push the row off the screen. */
+	.has-section :global(#user-menu-button > span) {
+		max-width: min(8rem, calc(100vw - 256px));
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 767px) {
+		.has-section .nav-brand {
+			flex-direction: column;
+			align-items: flex-start;
+			justify-content: center;
+			gap: 3px;
+			font-size: 0.86rem;
+		}
+
+		.has-section .brand-text {
+			background: none;
+			color: var(--text-muted);
+			-webkit-text-fill-color: currentColor;
+			font-weight: 600;
+		}
+
+		.section-name {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			font-size: 1.12rem;
+			font-weight: 700;
+		}
 	}
 
 	nav.nav-minimal :global(.nav-search-link--subtle) {

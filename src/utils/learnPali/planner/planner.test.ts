@@ -87,6 +87,13 @@ test("a passage can wait for something in the grove", () => {
 	assert.equal(later.order.at(-1), "maras-snare");
 });
 
+test("the gate opens with the tasks, before the quest brings the image", () => {
+	const tasks = opened({ learned: 4, tasks: true });
+	assert.ok(tasks.has("gate") && !tasks.has("buddha"));
+	const quest = opened({ learned: 4, quest: true });
+	assert.ok(quest.has("gate") && quest.has("buddha"));
+});
+
 test("every core passage can be learned in its own grove", () => {
 	const before = (id: string) => grovesBefore(rules, id);
 	assert.deepEqual(findStuckPassages(rules, passages, before), []);

@@ -146,18 +146,46 @@ export class DeerHerd {
 	}
 }
 
-type Sneak = {
+/** A walk in one go. It may stop on the way, and it never goes quite straight. */
+type Leg = {
 	from: Spot;
 	to: Spot;
 	at: number;
-	arrives: number;
-	hides: number;
-	gone: number;
+	until: number;
+	/** How far it strays to either side, and where on the way it stands still for a while. */
+	sway: number;
+	rest: { part: number; ms: number };
+};
+
+type Sneak = {
+	/** To the first spot, perhaps to others near it, and away. */
+	legs: Leg[];
 	hurry: boolean;
 	/** For one that comes to drink: whether it throws up water, for each time it lifts its trunk. */
 	sprays: boolean[] | null;
+	/** Whether the clearing, or the water, is to its right. */
 	right: boolean;
 };
+
+type Print = Spot & { at: number; size: number; right: boolean };
+
+function legOf(from: Spot, to: Spot, at: number, pace: number, plain = false): Leg {
+	const far = Math.hypot(to.x - from.x, to.y - from.y);
+	const rests = !plain && far > 250 && Math.random() < 0.6;
+	const rest = { part: 0.3 + Math.random() * 0.45, ms: rests ? between([1.2, 3.5]) : 0 };
+	const sway = plain ? 0 : Math.min(26, far * 0.05) * (Math.random() < 0.5 ? -1 : 1);
+	return { from, to, at, until: at + (far / (ELEPHANT_PACE * pace)) * 1000 + rest.ms, sway, rest };
+}
+
+/** Where it is on the way, and whether it walks just then. */
+function onLeg({ from, to, at, until, sway, rest }: Leg, now: number): Spot & { walks: boolean } {
+	const walk = until - at - rest.ms;
+	const stops = at + walk * rest.part;
+	const walks = now < stops || now > stops + rest.ms;
+	const part = walk ? (now < stops ? now - at : Math.max(walk * rest.part, now - at - rest.ms)) / walk : 1;
+	const spot = along(from, to, Math.min(1, Math.max(0, part)));
+	return { x: spot.x, y: spot.y + Math.sin(part * Math.PI * 2) * sway, walks };
+}
 
 /** One drink: the trunk in the water, then lifted, and perhaps some of it thrown up. In milliseconds. */
 const DRINK = { low: 3200, lift: 900, high: 2600 };
@@ -173,6 +201,7 @@ const sizeAt = (y: number, depth: Depth) => 0.62 * depth(y) + 0.12;
 export class SneakingElephant {
 	private sneak: Sneak | null = null;
 	private last: Spot | null = null;
+	private prints: Print[] = [];
 	private nextAt = Infinity;
 
 	/** Starts the wait for the first one. */
@@ -200,15 +229,25 @@ export class SneakingElephant {
 			x: to.side > 0 ? FIELD.right + 170 : FIELD.left - 170,
 			y: water === "outside" && banks.length ? to.y + 40 : to.y + (to.y < gateAt(land).y ? -60 : 60),
 		};
-		const walk = (Math.abs(from.x - to.x) / ELEPHANT_PACE) * 1000;
-		const arrives = now + walk;
-		const sprays = banks.length
-			? Array.from({ length: 3 }, () => Math.random() < GROVE_SETTINGS.sprayChance)
-			: null;
-		const hides = arrives + (sprays ? sprays.length * DRINK_MS : 7000);
-		const gone = hides + walk * (sprays ? 1 : 0.55);
-		this.sneak = { from, to, at: now, arrives, hides, gone, hurry: false, sprays, right: to.side < 0 };
-		this.nextAt = gone + between(GROVE_SETTINGS.sneakAgainAfter);
+		const { elephantPace, sneakLook, sneakSpots, sprayChance, sneakAgainAfter } = GROVE_SETTINGS;
+		const pace = () => elephantPace[0] + Math.random() * (elephantPace[1] - elephantPace[0]);
+		const legs = [legOf(from, to, now, pace())];
+		const sprays = banks.length ? Array.from({ length: 3 }, () => Math.random() < sprayChance) : null;
+		let leaves = legs[0].until + (sprays ? sprays.length * DRINK_MS : between(sneakLook));
+		// One that only looks may try again a little farther along the edge.
+		for (let tries = Math.floor(Math.random() * sneakSpots); !sprays && tries > 0; tries--) {
+			const here = legs[legs.length - 1].to;
+			const next = this.edges(land).find((spot) => {
+				const far = Math.hypot(spot.x - here.x, spot.y - here.y);
+				return spot.side === to.side && far > 60 && far < 210;
+			});
+			if (!next) break;
+			legs.push(legOf(here, next, leaves, pace() * 0.8, true));
+			leaves = legs[legs.length - 1].until + between(sneakLook);
+		}
+		legs.push(legOf(legs[legs.length - 1].to, from, leaves, pace()));
+		this.sneak = { legs, hurry: false, sprays, right: to.side < 0 };
+		this.nextAt = legs[legs.length - 1].until + between(sneakAgainAfter);
 	}
 
 	/** Spots on the edge of the clearing, clear of the gate. */
@@ -252,57 +291,79 @@ export class SneakingElephant {
 	/** Seen! It turns at once. */
 	startle(now: number): void {
 		const sneak = this.sneak;
-		if (!sneak || sneak.sprays || now >= sneak.hides) return;
-		if (now < sneak.arrives)
-			sneak.to = along(sneak.from, sneak.to, (now - sneak.at) / (sneak.arrives - sneak.at));
-		const back = Math.abs(sneak.to.x - sneak.from.x);
-		sneak.arrives = Math.min(sneak.arrives, now);
-		sneak.hides = now;
-		sneak.gone = now + (back / ELEPHANT_PACE) * 420;
+		const home = sneak?.legs[0].from;
+		const at = this.at(now);
+		if (!sneak || !home || !at || sneak.sprays || now >= sneak.legs[sneak.legs.length - 1].at) return;
+		sneak.legs = [legOf(at, home, now, 2.4, true)];
 		sneak.hurry = true;
+		this.nextAt = sneak.legs[0].until + between(GROVE_SETTINGS.sneakAgainAfter);
 	}
 
 	/** Where it is now, or null. */
-	at(now: number): Spot | null {
-		const sneak = this.sneak;
-		if (!sneak) return null;
-		if (now > sneak.gone) {
+	at(now: number): (Spot & { walks: boolean; goesTo: Spot | null }) | null {
+		const { legs } = this.sneak ?? {};
+		if (!legs) return null;
+		if (now > legs[legs.length - 1].until) {
 			this.sneak = null;
 			return null;
 		}
-		if (now < sneak.arrives)
-			return along(sneak.from, sneak.to, (now - sneak.at) / (sneak.arrives - sneak.at));
-		if (now < sneak.hides) return sneak.to;
-		return along(sneak.to, sneak.from, ((now - sneak.hides) / (sneak.gone - sneak.hides)) ** 1.3);
+		const begun = legs.filter(({ at }) => at <= now);
+		const leg = begun[begun.length - 1] ?? legs[0];
+		if (now >= leg.until) return { ...leg.to, walks: false, goesTo: null };
+		return { ...onLeg(leg, now), goesTo: leg.to };
 	}
 
 	actor(now: number, depth: Depth): Actor | null {
 		const at = this.at(now);
 		const sneak = this.sneak;
 		if (!at || !sneak) return null;
-		const walks = now < sneak.arrives || now > sneak.hides;
-		const looking = Math.min(1, Math.max(0, now - sneak.arrives) / 900, Math.max(0, sneak.hides - now) / 700);
-		const inward = sneak.to.x < sneak.from.x;
-		const leaving = now > sneak.hides;
+		const { legs, sprays, hurry } = sneak;
 		const size = sizeAt(at.y, depth);
-		if (sneak.sprays && !walks) return this.drinker(at, size, sneak, now);
+		const stands = !at.goesTo;
+		if (sprays && stands) return this.drinker(at, size, sneak, now);
+		// A few steps to the side are taken with the eyes on the clearing.
+		const ahead = at.goesTo ? at.goesTo.x - at.x : 0;
+		const last = legs[legs.length - 1];
+		const aside = at.goesTo && at.goesTo !== last.to && legs[0].to !== at.goesTo;
+		const right = stands || aside ? sneak.right : Math.abs(ahead) > 1 ? ahead > 0 : at.x > legs[0].from.x;
+		if (at.walks) this.leavePrint(at, size, right, now);
+		const since = legs.filter(({ until }) => until <= now).at(-1)?.until ?? now;
+		const until = legs.find(({ at: begins }) => begins > now)?.at ?? now;
+		const looking = stands ? Math.min(1, (now - since) / 900, Math.max(0, until - now) / 700) : 0;
 		return {
 			y: at.y,
 			draw: (g) =>
 				drawElephant(g, at.x, at.y, {
 					size,
-					// On tiptoe while it comes, and quicker once it is seen.
-					step: walks ? now / (leaving && !sneak.sprays ? (sneak.hurry ? 95 : 150) : 260) : 0,
+					step: at.walks ? now / (hurry ? 95 : 240) : 0,
 					// It stretches its trunk towards the leaves, slowly, and smells the air.
-					reach: walks ? 0 : ease(looking) * 0.5,
-					curl: walks ? 0 : Math.sin(now / 800),
-					right: inward === leaving,
+					reach: ease(looking) * 0.5,
+					curl: at.walks ? 0 : Math.sin(now / 800),
+					right,
 				}),
 		};
 	}
 
-	private drinker(at: Spot, size: number, { arrives, right, sprays }: Sneak, now: number): Actor {
-		const since = now - arrives;
+	/** One foot after the other, to either side of its way. */
+	private leavePrint({ x, y }: Spot, size: number, right: boolean, now: number): void {
+		const last = this.prints[this.prints.length - 1];
+		if (last && now - last.at < 4000 && Math.hypot(x - last.x, (y - last.y) * 1.6) < 38 * size) return;
+		const foot = this.prints.length % 2 ? 7 : -5;
+		this.prints.push({ x, y: y + foot * size, at: now, size, right });
+	}
+
+	/** Its footprints, each with how much of it is still to be seen: from 1 down to 0. */
+	tracks(now: number): (Print & { left: number })[] {
+		const lasts = GROVE_SETTINGS.printsLast * 1000;
+		this.prints = this.prints.filter(({ at }) => now - at < lasts);
+		return this.prints.map((print) => ({
+			...print,
+			left: Math.min(1, (1 - (now - print.at) / lasts) * 1.6),
+		}));
+	}
+
+	private drinker(at: Spot, size: number, { legs, right, sprays }: Sneak, now: number): Actor {
+		const since = now - legs[0].until;
 		const time = since % DRINK_MS;
 		const up = time - DRINK.low;
 		const lifted = ease(

@@ -5,6 +5,7 @@ import {
 	DHAMMA_KINDS,
 	ITEM_KINDS,
 	belongsTo,
+	countsPlaces,
 	findProblems,
 	isAny,
 	isCount,
@@ -20,7 +21,7 @@ import {
 	type UnlockItem,
 	type UnlockRules,
 } from "../unlocks";
-import { ACTIONS, countsPassages, countsPlaces, describeNeed, type Names, type Passage } from "./describe";
+import { ACTIONS, countsPassages, describeNeed, type Names, type Passage } from "./describe";
 import { MOMENTS, grovesBefore, tryLearner, type Learner, type Tried } from "./learner";
 import { buildsOn, findStuckPassages, openersOf, passagesAfter, passagesBefore, thingsBefore, type Guide, type PassageState } from "./passages";
 
@@ -458,7 +459,7 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 		const [pickable, waiting] = [inState("open"), inState("near")];
 		const slide = (key: keyof Learner, label: string, max: number) =>
 			`<label class="up-slide"><span>${label}</span><output>${Math.min(max, Number(learner[key]))}</output><input type="range" min="${key === "times" ? 1 : 0}" max="${max}" value="${Number(learner[key])}" data-learner="${key}"></label>`;
-		const tick = (key: "quest" | "recited" | "clear", label: string) =>
+		const tick = (key: "tasks" | "quest" | "recited" | "clear", label: string) =>
 			`<label class="up-check"><input type="checkbox" data-learner="${key}"${learner[key] ? " checked" : ""}> ${label}</label>`;
 		return `<div class="up-learner">
 			<h2>A learner in ${esc(placeName(here()))}</h2>
@@ -477,6 +478,7 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 			${slide("evergreen", "Evergreen trees", mine)}
 			${slide("guides", "Grammar guides finished", 15)}
 			${slide("answered", "Visitors answered", 12)}
+			${tick("tasks", "This grove’s tasks are matched")}
 			${tick("quest", "This grove’s quest is done")}
 			${tick("recited", "This grove was recited in one sitting")}
 			${tick("clear", "Nothing is left to recall today")}

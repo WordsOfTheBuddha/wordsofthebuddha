@@ -24,6 +24,9 @@ export function learningItems(seed: LearnPaliSeed, stepId: string | null): Learn
 /** Every question of a quest, in the order it asks them. */
 export const questItems = ({ items, newLine }: Quest): LearnPaliItem[] => [...items, ...(newLine?.items ?? [])];
 
+/** The same, after the questions about the tasks. */
+export const allQuestItems = (quest: Quest): LearnPaliItem[] => [...quest.tasks.items, ...questItems(quest)];
+
 /** The whole passage from memory, for reciting several in a row. */
 export function wholeRecall(seed: LearnPaliSeed): RecallItem {
 	return {
