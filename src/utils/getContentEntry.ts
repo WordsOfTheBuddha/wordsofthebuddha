@@ -26,19 +26,29 @@ export type ContentEntryLike = {
 	filePath?: string;
 };
 
-const EN_ROOT = path.join(process.cwd(), "src/content/en");
-const PLI_ROOT = path.join(process.cwd(), "src/content/pli");
-const SUJATO_ROOT = path.join(
-	process.cwd(),
-	"src/content/references/sujato",
-);
-const PLI_MS_ROOT = path.join(
-	process.cwd(),
-	"src/content/references/pli-ms",
-);
-const GU_ROOT = path.join(process.cwd(), "src/content/gu");
+/**
+ * Where the raw discourse files are, for dev only: they are read from disk so
+ * edits show at once. In production every entry comes from the content store,
+ * which holds all of these files already.
+ *
+ * Keep the paths inside this DEV check. Vercel's tracer copies any
+ * `src/content` folder that the built code names into `_render.func`
+ * (~48 MB), which pushed it over the 250 MB function limit.
+ */
+type ContentRoots = Record<"en" | "pli" | "sujato" | "pliMs" | "gu", string>;
+
+const ROOTS: ContentRoots | null = import.meta.env.DEV
+	? {
+			en: path.join(process.cwd(), "src/content/en"),
+			pli: path.join(process.cwd(), "src/content/pli"),
+			sujato: path.join(process.cwd(), "src/content/references/sujato"),
+			pliMs: path.join(process.cwd(), "src/content/references/pli-ms"),
+			gu: path.join(process.cwd(), "src/content/gu"),
+		}
+	: null;
 
 function resolveEnglishPath(slug: string, hintPath?: string): string | null {
+	if (!ROOTS) return null;
 	const cwd = process.cwd();
 	if (hintPath) {
 		const abs = path.join(cwd, hintPath);
@@ -47,32 +57,33 @@ function resolveEnglishPath(slug: string, hintPath?: string): string | null {
 
 	const prefix = slug.match(/^([a-z]+)/i)?.[1]?.toLowerCase();
 	if (prefix) {
-		const direct = path.join(EN_ROOT, prefix, `${slug}.mdx`);
+		const direct = path.join(ROOTS.en, prefix, `${slug}.mdx`);
 		if (fs.existsSync(direct)) return direct;
 	}
 
-	// Root-level files (e.g. index.mdx) live directly under EN_ROOT.
-	const rootFile = path.join(EN_ROOT, `${slug}.mdx`);
+	// Root-level files (e.g. index.mdx) live directly under ROOTS.en.
+	const rootFile = path.join(ROOTS.en, `${slug}.mdx`);
 	if (fs.existsSync(rootFile)) return rootFile;
 
 	try {
-		for (const entry of fs.readdirSync(EN_ROOT, { withFileTypes: true })) {
+		for (const entry of fs.readdirSync(ROOTS.en, { withFileTypes: true })) {
 			if (!entry.isDirectory()) continue;
-			const candidate = path.join(EN_ROOT, entry.name, `${slug}.mdx`);
+			const candidate = path.join(ROOTS.en, entry.name, `${slug}.mdx`);
 			if (fs.existsSync(candidate)) return candidate;
 		}
 	} catch {
-		// EN_ROOT missing in tests or unusual cwd
+		// The folder is missing in tests or unusual cwd
 	}
 
 	return null;
 }
 
 function resolveReferencePath(
-	root: string,
+	root: Exclude<keyof ContentRoots, "en" | "pli">,
 	slug: string,
 	hintPath?: string,
 ): string | null {
+	if (!ROOTS) return null;
 	const cwd = process.cwd();
 	if (hintPath) {
 		const abs = path.join(cwd, hintPath);
@@ -81,7 +92,7 @@ function resolveReferencePath(
 
 	const prefix = slug.match(/^([a-z]+)/i)?.[1]?.toLowerCase();
 	if (prefix) {
-		const direct = path.join(root, prefix, `${slug}.md`);
+		const direct = path.join(ROOTS[root], prefix, `${slug}.md`);
 		if (fs.existsSync(direct)) return direct;
 	}
 
@@ -89,6 +100,7 @@ function resolveReferencePath(
 }
 
 function resolvePaliPath(slug: string, hintPath?: string): string | null {
+	if (!ROOTS) return null;
 	const cwd = process.cwd();
 	if (hintPath) {
 		const abs = path.join(cwd, hintPath);
@@ -97,15 +109,15 @@ function resolvePaliPath(slug: string, hintPath?: string): string | null {
 
 	const prefix = slug.match(/^([a-z]+)/i)?.[1]?.toLowerCase();
 	if (prefix) {
-		const direct = path.join(PLI_ROOT, prefix, `${slug}.md`);
+		const direct = path.join(ROOTS.pli, prefix, `${slug}.md`);
 		if (fs.existsSync(direct)) return direct;
 	}
 
 	const enPath = resolveEnglishPath(slug);
 	if (enPath) {
-		const rel = path.relative(EN_ROOT, enPath);
+		const rel = path.relative(ROOTS.en, enPath);
 		const paliPath = path.join(
-			PLI_ROOT,
+			ROOTS.pli,
 			path.dirname(rel),
 			`${path.basename(rel, path.extname(rel))}.md`,
 		);
@@ -238,24 +250,6 @@ function storedToLike(entry: {
 	};
 }
 
-// TEMP-PROD-PROBE — remove after measurement (Vercel function-size work).
-// Counts production disk-fallback reads to decide whether the src/content fs
-// fallback (~46 MB traced into _render.func) can be DEV-gated. Intentionally
-// log-only: adds no new static src/content path strings, so bundle tracing
-// is unchanged by this probe.
-function probeContentFallback(
-	kind: "en" | "pli" | "sujato" | "plims" | "gu",
-	slug: string,
-	stored: unknown,
-	diskPath: string | null,
-): void {
-	if (import.meta.env.DEV) return;
-	if (!diskPath) return;
-	console.warn(
-		`[content-fallback] HIT kind=${kind} slug=${slug} stored=${stored ? "hit" : "miss"}`,
-	);
-}
-
 /**
  * Resolve an English discourse entry. In dev, always reads the MDX file from
  * disk when present so edits show immediately without restarting Astro's
@@ -271,7 +265,7 @@ export async function getEnglishEntry(
 	// the store forces evaluation of the whole data-store module (~100 MB inline
 	// JSON), which Astro re-invalidates after every content edit — the main
 	// source of multi-second page loads in dev.
-	if (import.meta.env.DEV && diskPath) {
+	if (diskPath) {
 		return readMarkdownEntry(diskPath, slug);
 	}
 
@@ -279,8 +273,6 @@ export async function getEnglishEntry(
 
 	if (stored) return storedToLike(stored);
 
-	probeContentFallback("en", slug, stored, diskPath);
-	if (diskPath) return readMarkdownEntry(diskPath, slug);
 	return null;
 }
 
@@ -292,7 +284,7 @@ export async function getPaliEntry(
 ): Promise<ContentEntryLike | null> {
 	// Dev: disk-first, same rationale as getEnglishEntry — avoid the content
 	// store (and its full re-evaluation after each edit) when the file exists.
-	const devDiskPath = import.meta.env.DEV ? resolvePaliPath(slug) : null;
+	const devDiskPath = resolvePaliPath(slug);
 	if (devDiskPath) {
 		return readMarkdownEntry(devDiskPath, slug);
 	}
@@ -300,14 +292,12 @@ export async function getPaliEntry(
 	const stored = await findStoredPaliEntry(slug);
 	const diskPath = resolvePaliPath(slug, stored?.filePath);
 
-	if (import.meta.env.DEV && diskPath) {
+	if (diskPath) {
 		return readMarkdownEntry(diskPath, stored?.id ?? slug);
 	}
 
 	if (stored) return storedToLike(stored);
 
-	probeContentFallback("pli", slug, stored, diskPath);
-	if (diskPath) return readMarkdownEntry(diskPath, slug);
 	return null;
 }
 
@@ -318,24 +308,20 @@ export async function getReferenceSujatoEntry(
 	slug: string,
 ): Promise<ContentEntryLike | null> {
 	// Dev: disk-first, same rationale as getEnglishEntry.
-	const devDiskPath = import.meta.env.DEV
-		? resolveReferencePath(SUJATO_ROOT, slug)
-		: null;
+	const devDiskPath = resolveReferencePath("sujato", slug);
 	if (devDiskPath) {
 		return readMarkdownEntry(devDiskPath, slug);
 	}
 
 	const stored = await findStoredReferenceEntry("referenceSujato", slug);
-	const diskPath = resolveReferencePath(SUJATO_ROOT, slug, stored?.filePath);
+	const diskPath = resolveReferencePath("sujato", slug, stored?.filePath);
 
-	if (import.meta.env.DEV && diskPath) {
+	if (diskPath) {
 		return readMarkdownEntry(diskPath, stored?.id ?? slug);
 	}
 
 	if (stored) return storedToLike(stored);
 
-	probeContentFallback("sujato", slug, stored, diskPath);
-	if (diskPath) return readMarkdownEntry(diskPath, slug);
 	return null;
 }
 
@@ -346,24 +332,20 @@ export async function getReferencePliMsEntry(
 	slug: string,
 ): Promise<ContentEntryLike | null> {
 	// Dev: disk-first, same rationale as getEnglishEntry.
-	const devDiskPath = import.meta.env.DEV
-		? resolveReferencePath(PLI_MS_ROOT, slug)
-		: null;
+	const devDiskPath = resolveReferencePath("pliMs", slug);
 	if (devDiskPath) {
 		return readMarkdownEntry(devDiskPath, slug);
 	}
 
 	const stored = await findStoredReferenceEntry("referencePliMs", slug);
-	const diskPath = resolveReferencePath(PLI_MS_ROOT, slug, stored?.filePath);
+	const diskPath = resolveReferencePath("pliMs", slug, stored?.filePath);
 
-	if (import.meta.env.DEV && diskPath) {
+	if (diskPath) {
 		return readMarkdownEntry(diskPath, stored?.id ?? slug);
 	}
 
 	if (stored) return storedToLike(stored);
 
-	probeContentFallback("plims", slug, stored, diskPath);
-	if (diskPath) return readMarkdownEntry(diskPath, slug);
 	return null;
 }
 
@@ -375,24 +357,20 @@ export async function getGuEntry(
 	slug: string,
 ): Promise<ContentEntryLike | null> {
 	// Dev: disk-first, same rationale as getEnglishEntry.
-	const devDiskPath = import.meta.env.DEV
-		? resolveReferencePath(GU_ROOT, slug)
-		: null;
+	const devDiskPath = resolveReferencePath("gu", slug);
 	if (devDiskPath) {
 		return readMarkdownEntry(devDiskPath, slug);
 	}
 
 	const stored = await findStoredReferenceEntry("gu", slug);
-	const diskPath = resolveReferencePath(GU_ROOT, slug, stored?.filePath);
+	const diskPath = resolveReferencePath("gu", slug, stored?.filePath);
 
-	if (import.meta.env.DEV && diskPath) {
+	if (diskPath) {
 		return readMarkdownEntry(diskPath, stored?.id ?? slug);
 	}
 
 	if (stored) return storedToLike(stored);
 
-	probeContentFallback("gu", slug, stored, diskPath);
-	if (diskPath) return readMarkdownEntry(diskPath, slug);
 	return null;
 }
 
