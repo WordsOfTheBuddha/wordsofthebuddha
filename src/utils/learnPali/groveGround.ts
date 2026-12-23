@@ -82,9 +82,59 @@ export function drawClearing(g: Ctx, x: number, y: number, grow: number, dark: b
 }
 
 /** Tonight's moon, counted from a known new moon. Good to about a day. */
-function drawMoon(g: Ctx, now: number, x: number, y: number, r: number, lit: string): void {
+/** From 0 at a new moon, over 0.5 when it is full, to the next. */
+function moonPhase(now: number): number {
 	const months = (now - Date.UTC(2000, 0, 6, 18, 14)) / 86_400_000 / 29.530589;
-	const phase = ((months % 1) + 1) % 1;
+	return ((months % 1) + 1) % 1;
+}
+
+/** How much of the moon is lit, from 0 to 1. */
+export const moonlight = (now: number): number => (1 - Math.cos(moonPhase(now) * TAU)) / 2;
+
+/** Stars in a stretch of sky. The faintest are lost in the light of a full moon. */
+function drawStars(
+	g: Ctx,
+	{ from, height, count, seed, size }: Record<"from" | "height" | "count" | "seed" | "size", number>,
+	dark: boolean,
+	now: number,
+): void {
+	const random = rng(seed);
+	const light = moonlight(now);
+	for (let i = 0; i < count; i++) {
+		const [x, y, bright] = [FIELD.left + random() * WIDTH, from + random() * height, random()];
+		if (bright < light * 0.6) continue;
+		g.globalAlpha = 0.55 + bright * 0.45;
+		dot(g, x, y, size * (0.7 + bright), dark ? "#f7f3df" : "#fdfbf0");
+	}
+	g.globalAlpha = 1;
+}
+
+/** Brighter under a full moon, darker without one. It stays slight, so that all is easy to see. */
+function paintMoonlight(g: Ctx, dark: boolean, now: number, top = 0, height = FIELD.height): void {
+	const light = moonlight(now);
+	const [glow, shade] = dark ? [0.09, 0.2] : [0.1, 0.1];
+	g.fillStyle = `rgba(205,222,240,${(glow * light).toFixed(3)})`;
+	g.fillRect(FIELD.left, top, WIDTH, height);
+	g.fillStyle = `rgba(10,20,44,${(shade * (1 - light)).toFixed(3)})`;
+	g.fillRect(FIELD.left, top, WIDTH, height);
+}
+
+/** The glow round the moon. It reaches above the land's own sky, so each stretch of sky paints its part. */
+function paintHalo(g: Ctx, now: number): void {
+	const [x, y] = orbAt(now);
+	const r = MOON;
+	const wide = r * 4;
+	const halo = g.createRadialGradient(x, y, r, x, y, wide);
+	halo.addColorStop(0, `rgba(240,244,250,${(0.3 * moonlight(now)).toFixed(3)})`);
+	halo.addColorStop(1, "rgba(240,244,250,0)");
+	g.fillStyle = halo;
+	g.fillRect(x - wide, y - wide, wide * 2, wide * 2);
+}
+
+const MOON = 40;
+
+function drawMoon(g: Ctx, now: number, x: number, y: number, r: number, lit: string): void {
+	const phase = moonPhase(now);
 	const bulge = Math.cos(phase * TAU);
 	dot(g, x, y, r, "rgba(40,56,84,.55)");
 	g.save();
@@ -119,19 +169,21 @@ export type GroundLook = {
 /** The sky above the painted land, for when the whole grove is seen on a tall screen. */
 export function paintSkyAbove(g: Ctx, height: number, dark: boolean, now: number): void {
 	const hour = hourOf(now);
-	g.fillStyle = SKIES[dark ? "dark" : "light"][hour].top;
+	const { top, tint } = SKIES[dark ? "dark" : "light"][hour];
+	g.save();
+	g.beginPath();
 	// It laps over the land's own sky, so that no seam shows between them.
+	g.rect(FIELD.left, -height, WIDTH, height + 1);
+	g.clip();
+	g.fillStyle = top;
 	g.fillRect(FIELD.left, -height, WIDTH, height + 2);
 	const random = rng(31);
 	if (hour === "night") {
-		for (let i = 0; i < height / 16; i++) {
-			const star = dark ? "#f7f3df" : "#fdfbf0";
-			dot(g, FIELD.left + random() * WIDTH, -random() * height, 1.6 + random() * 2.6, star);
-		}
-		return;
+		drawStars(g, { from: -height, height, count: height / 11, seed: 31, size: 1.9 }, dark, now);
+		paintHalo(g, now);
 	}
 	const cloud = dark ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.42)";
-	for (let y = -170; y > 160 - height; y -= 430) {
+	for (let y = -170; hour !== "night" && y > 160 - height; y -= 430) {
 		const x = FIELD.left + 260 + random() * (WIDTH - 520);
 		const size = 0.8 + random() * 0.6;
 		for (const [dx, dy, rx] of [
@@ -142,6 +194,9 @@ export function paintSkyAbove(g: Ctx, height: number, dark: boolean, now: number
 			oval(g, x + dx * size, y + dy * size, rx * size, 26 * size, cloud);
 		}
 	}
+	tintAll(g, tint, -height, height + 2);
+	if (hour === "night") paintMoonlight(g, dark, now, -height, height + 2);
+	g.restore();
 }
 
 /** The last of the stream, out under the wall to a small pool. */
@@ -230,10 +285,10 @@ function wildBushes(): Bush[] {
 }
 
 /** The light of the hour over everything. */
-function tintAll(g: Ctx, tint?: string): void {
+function tintAll(g: Ctx, tint?: string, top = 0, height = FIELD.height): void {
 	if (!tint) return;
 	g.fillStyle = tint;
-	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
+	g.fillRect(FIELD.left, top, WIDTH, height);
 }
 
 function paintBushes(g: Ctx, bushes: Bush[], dark: boolean): void {
@@ -279,17 +334,9 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	g.fillStyle = air;
 	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
 	if (hour === "night") {
-		const random = rng(77);
-		for (let i = 0; i < 95; i++) {
-			dot(
-				g,
-				FIELD.left + random() * WIDTH,
-				20 + random() * 170,
-				1 + random() * 1.5,
-				dark ? "#f7f3df" : "#fdfbf0",
-			);
-		}
-		drawMoon(g, now, ...orbAt(now), 40, sky.orb);
+		drawStars(g, { from: 20, height: 170, count: 150, seed: 77, size: 1.2 }, dark, now);
+		paintHalo(g, now);
+		drawMoon(g, now, ...orbAt(now), MOON, sky.orb);
 	} else {
 		dot(g, ...orbAt(now), 44, sky.orb);
 	}
@@ -309,6 +356,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	if (!begun) {
 		paintBushes(g, wildBushes(), dark);
 		tintAll(g, sky.tint);
+		if (hour === "night") paintMoonlight(g, dark, now);
 		return canvas;
 	}
 	oval(g, cx, cy + 26, rx, ry, land.edge);
@@ -373,5 +421,6 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));
 	}
 	tintAll(g, sky.tint);
+	if (hour === "night") paintMoonlight(g, dark, now);
 	return canvas;
 }

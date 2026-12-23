@@ -901,7 +901,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 						{ text: "desemi", focus: true },
 					],
 					gloss:
-						"I shall instruct you. I shall teach you the Dhamma",
+						"I instruct, I teach the Dhamma",
 					suttaId: "mn26",
 					passageLabel: "MN 26",
 					paragraph: 89,
@@ -1001,10 +1001,15 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 					{ id: "a", text: "“We will dwell”" },
 					{ id: "b", text: "“We were dwelling”" },
 					{ id: "c", text: "“You will dwell”" },
+					{
+						id: "d",
+						text: "“I will dwell”",
+						why: "The future is right: -iss- says “will”. But the last letter is -a, not -i. “I will dwell” is viharissāmi, and viharissāma is “we”.",
+					},
 				],
 				correct: "a",
 				explanation:
-					"Both words have -iss-, the sign of the future. The ending -ma is “we”, where -mi is “I”.",
+					"Both words have -iss-, the sign of the future. Only the last letter tells you who: -mi is “I” and -ma is “we”.",
 			},
 			{
 				id: "mine",
@@ -1213,7 +1218,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 						{ text: "anupagamma", focus: true },
 					],
 					gloss:
-						"avoiding these two extremes",
+						"without going to these two extremes",
 					suttaId: "sn12.15",
 					passageLabel: "SN 12.15",
 					paragraph: 11,
@@ -1245,7 +1250,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 						{ text: "karaṇīyaṁ", focus: true },
 					],
 					gloss:
-						"there is no need for a deliberate intention",
+						"no deliberate intention needs to be made",
 					suttaId: "an11.2",
 					passageLabel: "AN 11.2",
 					paragraph: 2,
@@ -1422,6 +1427,11 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 					{ id: "a", text: "The words tell several people what to do" },
 					{ id: "b", text: "The words describe one person" },
 					{ id: "c", text: "The words ask a question" },
+					{
+						id: "d",
+						text: "The words tell one person what to do",
+						why: "They do tell someone what to do, and only Ānanda is named. But -tha is “you” for several people. To one person it would be vihara.",
+					},
 				],
 				correct: "a",
 				explanation:
@@ -1518,7 +1528,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 						{ text: " dhammo ca vinayo ca desito paññatto" },
 					],
 					gloss:
-						"the Dhamma and Vinaya that I have taught and laid down",
+						"the Dhamma and Vinaya, taught and laid down by me",
 					suttaId: "dn16",
 					passageLabel: "DN 16",
 					paragraph: 471,

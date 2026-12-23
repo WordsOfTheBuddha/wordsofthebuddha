@@ -8,6 +8,8 @@ export type LearnPaliSkill =
 export type ChoiceOption = {
 	id: string;
 	text: string;
+	/** Why it is not the answer. Only someone who picked it sees this. */
+	why?: string;
 };
 
 type BaseItem = {

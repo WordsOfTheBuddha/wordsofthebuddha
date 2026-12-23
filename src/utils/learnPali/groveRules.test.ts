@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getSeed } from "../../data/learnPali";
 import { PLACES, placeOfSeed } from "../../data/learnPali/places";
-import { hourOf, orbAt } from "./groveGround";
+import { hourOf, moonlight, orbAt } from "./groveGround";
 import { rng } from "./groveTrees";
 import { newMemory } from "./memory";
 import { wallOf } from "./vocabulary";
@@ -421,6 +421,13 @@ test("wildflowers come up on wild ground, clear of everything, and are never los
 	assert.deepEqual(mergeGroves(one, two).wild[place.id], flowers);
 	assert.deepEqual(mergeGroves(two, one).wild[place.id], flowers);
 	assert.deepEqual(sanitizeGrove({ wild: { [place.id]: [{ x: 1e9, y: 3, at: 1 }, null] } }, known).wild, {});
+});
+
+test("the moon gives the light of its phase", () => {
+	// A full moon on 24 December 2026, and a new one on 9 December.
+	assert.ok(moonlight(Date.UTC(2026, 11, 24, 2)) > 0.97);
+	assert.ok(moonlight(Date.UTC(2026, 11, 9, 1)) < 0.03);
+	assert.ok(Math.abs(moonlight(Date.UTC(2026, 11, 17)) - 0.5) < 0.15);
 });
 
 test("the sun climbs from the east, is highest near midday, and the moon follows it", () => {

@@ -1498,6 +1498,16 @@ html.lp-focus-mode .learn-pali {
 	color: var(--lp-rust);
 }
 
+/* Why the answer above it was not the one. */
+.lp-option-why {
+	margin: -0.1rem 0 0.35rem;
+	padding-left: 0.9rem;
+	border-left: 3px solid var(--lp-rust);
+	color: var(--lp-ink);
+	font-size: calc(0.9rem * var(--lp-font-scale, 1));
+	line-height: 1.5;
+}
+
 .lp-option.is-missed {
 	border: 1px dashed var(--lp-rust);
 }

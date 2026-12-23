@@ -823,7 +823,11 @@ export const SEEDS: LearnPaliSeed[] = [
 					{ id: "a", text: "One who develops loving-kindness" },
 					{ id: "b", text: "One who speaks harshly" },
 					{ id: "c", text: "One who is bound by fetters" },
-					{ id: "d", text: "One who sees the stars" },
+					{
+						id: "d",
+						text: "One who should develop loving-kindness",
+						why: "That would be bhāvaye, as in the verse about the mother and her child. Bhāvayati ends in -ti, so it says what someone does, not what they should do.",
+					},
 				],
 				correct: "a",
 				hints: [
@@ -1062,7 +1066,11 @@ export const SEEDS: LearnPaliSeed[] = [
 					{ id: "a", text: "The steadfast ones attain Nibbāna" },
 					{ id: "b", text: "The negligent fall away from Nibbāna" },
 					{ id: "c", text: "The wise ones desire sensual pleasure" },
-					{ id: "d", text: "The meditators fear Nibbāna" },
+					{
+						id: "d",
+						text: "The steadfast one attains Nibbāna",
+						why: "The meaning is right, but the number is not. Phusanti has -nti and dhīrā has -ā, so there are several. One would be phusati dhīro.",
+					},
 				],
 				correct: "a",
 				hints: [

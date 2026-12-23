@@ -119,7 +119,7 @@ export function tapAnswer(
 
 /** One answer to choose. Once checked, it says which was right and which was picked by mistake. */
 function optionButton(
-	{ id, text }: ChoiceOption,
+	{ id, text, why }: ChoiceOption,
 	{
 		action,
 		picked,
@@ -158,6 +158,7 @@ function optionButton(
 			<span class="lp-option-text">${esc(text)}</span>
 			${tag ? `<span class="lp-option-tag">${tag}</span>` : ""}
 		</button>
+		${wrong && why ? `<p class="lp-option-why" role="status">${esc(why)}</p>` : ""}
 	`;
 }
 

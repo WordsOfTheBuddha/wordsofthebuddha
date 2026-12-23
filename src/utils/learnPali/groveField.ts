@@ -210,6 +210,26 @@ const GATE = { wide: 70, tall: 110 };
 
 /** Where the learner looks, and from how near. */
 type Look = { x: number; y: number; zoom: number };
+
+/** The learner's own zoom, kept on this device for the next visit. */
+const ZOOM_KEY = "learn-pali-grove-zoom";
+
+function savedZoom(): number {
+	try {
+		const zoom = Number(localStorage.getItem(ZOOM_KEY));
+		return zoom > 0 ? Math.min(CLOSEST, zoom) : 1;
+	} catch {
+		return 1;
+	}
+}
+
+function saveZoom(zoom: number): void {
+	try {
+		localStorage.setItem(ZOOM_KEY, zoom.toFixed(3));
+	} catch {
+		// Without storage, the zoom lasts for this visit.
+	}
+}
 const ZOOM_STEP = 1.6;
 const CLOSEST = 1.6;
 const GLIDE_MS = 260;
@@ -241,7 +261,7 @@ export class GroveField {
 	private height = 0;
 	/** How large the field is drawn, before the learner zooms, and how far they have zoomed. */
 	private base = 1;
-	private zoom = 1;
+	private zoom = savedZoom();
 	private glide: { at: number; from: Look; to: Look } | null = null;
 	private readonly fingers = new Map<number, { x: number; y: number }>();
 	/** Two fingers on the field: how far apart they began, and the spot between them. */
@@ -480,6 +500,7 @@ export class GroveField {
 		let to = Math.min(CLOSEST, Math.max(this.farthest, zoom * by));
 		// A last small step would hardly show.
 		if (to < this.farthest * 1.15) to = this.farthest;
+		saveZoom(to);
 		// Seen whole on a tall screen, the middle is sky. Go back in to the clearing instead.
 		const look = {
 			x: to === this.farthest ? land[0] : camera.x,
@@ -495,6 +516,7 @@ export class GroveField {
 	private zoomAt(zoom: number, [x, y]: [number, number], sx: number, sy: number): void {
 		this.glide = null;
 		const next = Math.min(CLOSEST, Math.max(this.farthest, zoom));
+		saveZoom(next);
 		const scale = this.base * next;
 		this.show({ zoom: next, x: x - (sx - this.width / 2) / scale, y: y - (sy - this.height / 2) / scale });
 		this.draw();
@@ -764,7 +786,7 @@ export class GroveField {
 			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, dark) });
 		}
 		const placing = this.placing;
-		if (placing && !view.stream) items.push({ y: 0, draw: () => this.drawCourse(g, view.land) });
+		if (placing && !view.stream) items.push({ y: 0, draw: () => this.drawCourse(g, view.land, dark) });
 		if (placing && placing.stage !== "none") {
 			items.push({ y: placing.y, draw: () => this.drawPlacing(g, placing, dark) });
 		}
@@ -1032,7 +1054,7 @@ export class GroveField {
 	}
 
 	/** Where the stream will run one day, shown only while the learner looks for a spot. */
-	private drawCourse(g: Ctx, [cx, cy, rx, ry]: Land): void {
+	private drawCourse(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
 		g.save();
 		g.beginPath();
 		g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
@@ -1043,6 +1065,20 @@ export class GroveField {
 		for (let y = cy - ry - 20; y <= cy + ry + 20; y += 10) g.lineTo(streamX(y), y);
 		g.stroke();
 		g.restore();
+		// The label stays readable however far the learner has zoomed out.
+		const text = "A stream will run here";
+		const size = 15 / this.scale;
+		const y = cy + ry * 0.5;
+		g.font = `600 ${size}px ${getComputedStyle(this.el).fontFamily}`;
+		g.textAlign = "center";
+		g.textBaseline = "middle";
+		const wide = g.measureText(text).width + size * 1.6;
+		g.fillStyle = dark ? "rgba(20,44,52,.9)" : "rgba(255,255,255,.88)";
+		g.beginPath();
+		g.roundRect(streamX(y) - wide / 2, y - size, wide, size * 2, size);
+		g.fill();
+		g.fillStyle = dark ? "#cfe6ee" : "#2c5a6b";
+		g.fillText(text, streamX(y), y);
 	}
 
 	private drawPlacing(g: Ctx, { what, x, y }: Placing, dark: boolean): void {

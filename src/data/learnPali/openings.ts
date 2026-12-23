@@ -594,9 +594,14 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				skill: "form",
 				prompt: "What does the ending of viññūhī add?",
 				options: [
-					{ id: "a", text: "“by” the wise" },
+					{ id: "a", text: "“by” the wise, more than one" },
 					{ id: "b", text: "“of” the wise" },
 					{ id: "c", text: "“in” the wise" },
+					{
+						id: "d",
+						text: "“by” one wise person",
+						why: "“By” is right, but -hi is for more than one. For one wise person it would be viññunā. Each knows it alone, paccattaṁ, yet it is open to many.",
+					},
 				],
 				correct: "a",
 				hints: ["Who does the knowing?"],
@@ -1000,11 +1005,16 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				id: "three-characteristics:opening:case-endings",
 				kind: "single",
 				skill: "form",
-				prompt: "What does visuddhiyā tell you about the path?",
+				prompt: "The verse goes from seeing to turning away, and then says esa maggo visuddhiyā. What does visuddhiyā tell you about the path here?",
 				options: [
 					{ id: "a", text: "Where it leads" },
 					{ id: "b", text: "Who made it" },
 					{ id: "c", text: "How long it is" },
+					{
+						id: "d",
+						text: "Where it comes from",
+						why: "The word alone allows this: visuddhiyā can also be “from purification”. The verse decides. One sees with wisdom, then turns away from suffering, and purification still lies ahead.",
+					},
 				],
 				correct: "a",
 				hints: ["The path goes … ?"],
