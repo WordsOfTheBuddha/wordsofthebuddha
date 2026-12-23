@@ -219,8 +219,12 @@ export function createReciter({
 		if (!hearing) return "Listen back and follow along. Did you say all of it?";
 		const others = hearing.words.filter(({ status }) => status === "other");
 		const missed = hearing.words.filter(({ status }) => status === "unheard").length;
-		if (!others.length && !missed) return hearing.words.some(({ status }) => status === "unsure") ? "I heard all of it, as far as I can tell." : "I heard every word.";
-		const notes = others.map(({ word, instead }) => `Where the line has “${bare(word)}”, I heard “${instead}”.`);
+		// Changed endings slip through in about half of the trials, and vowel length can't be judged at all.
+		if (!others.length && !missed) return "I heard every word, as far as I can tell. I can miss a changed ending or a short vowel, so listen back for those.";
+		const caught = hearing.words.filter(({ status }) => status === "heard").map(({ word }) => `“${bare(word)}”`);
+		const notes = caught.length <= 2 && caught.length < others.length + missed ? [`I only heard ${caught.join(" and ")} as the line has it.`] : [];
+		if (others.length <= 3) notes.push(...others.map(({ word, instead }) => `Where the line has “${bare(word)}”, I heard “${instead}”.`));
+		else notes.push(`I heard something else in place of ${others.length} words.`);
 		if (missed) notes.push(`I didn’t catch ${missed === 1 ? "one word" : `${missed} words`}.`);
 		return `${notes.join(" ")} I can mishear, so listen back: did you say ${others.length + missed === 1 ? "it" : "them"}?`;
 	}
@@ -261,7 +265,7 @@ export function createReciter({
 			return [compare, words];
 		}
 		const adult = saysAdult();
-		words.textContent = `The check sends this recording to Google’s Gemini. Google may use it to improve its products, and people there may listen to it. We don’t keep it.${adult ? "" : " By Google’s rules, it is only for people aged 18 or over."}${open.left <= 5 ? ` ${open.left} left today.` : ""}`;
+		words.textContent = `The check sends this recording through OpenRouter to Google’s Gemini, with the instruction not to keep it. We don’t keep it either.${adult ? "" : " By Google’s rules, it is only for people aged 18 or over."}${open.left <= 5 ? ` ${open.left} left today.` : ""}`;
 		const send = () => {
 			localStorage.setItem(ADULT_KEY, "1");
 			void check();

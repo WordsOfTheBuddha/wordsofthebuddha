@@ -18,7 +18,6 @@ test("Devanagari and Sinhala are read as Roman letters", () => {
 
 test("the passage itself is heard whole", () => {
 	assert.equal(hear(PATH, PATH).verdict, "whole");
-	assert.equal(hear(PATH, PATH).share, 1);
 });
 
 test("rough spelling and words run together are not faults", () => {
@@ -68,6 +67,19 @@ test("another word in its place is named, with what was heard", () => {
 	assert.deepEqual(said("sammāvācā", "sammāñāṇaṁ"), [["sammāvācā", "sammāñāṇaṁ"]]);
 	assert.deepEqual(said("ariyo", "dukkho"), [["ariyo", "dukkho"]]);
 	assert.deepEqual(said("sammāvācā", "samavacha"), []);
+});
+
+test("a small change is not let through", () => {
+	const line = "saṅkhittena pañcupādānakkhandhā dukkhā.";
+	const told = (heard: string) => hear(line, heard).words.map(({ status, instead }) => instead ?? status);
+	// Two of these passed as the line itself when it was first tried, and the third was called unclear.
+	assert.deepEqual(told("saṅkhittena pañcupādānakkhandhā sukhā"), ["heard", "heard", "sukhā"]);
+	assert.deepEqual(told("saṅkhitte pañcupādānakkhandhā dukkhā"), ["saṅkhitte", "heard", "heard"]);
+	assert.deepEqual(told("saṅkhi pañcupā dukkhā"), ["saṅkhi", "pañcupā", "heard"]);
+	assert.deepEqual(told("dukkhā"), ["unheard", "unheard", "heard"]);
+	assert.equal(hear(line, "saṅkhi pañcupā dukkhā").verdict, "gaps");
+	for (const other of ["dukkhaṁ", "dukkho", "rukkhā"]) assert.deepEqual(told(`saṅkhittena pañcupādānakkhandhā ${other}`), ["heard", "heard", other]);
+	assert.deepEqual(told("saṅkhittena pañca upādāna khandhā dukkhā"), ["heard", "heard", "heard"]);
 });
 
 test("checks stop at a person's limit, and at the limit for everyone", () => {

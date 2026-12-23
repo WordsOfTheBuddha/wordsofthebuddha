@@ -87,6 +87,7 @@ export function soundsOf(text: string): string {
 		.normalize("NFD")
 		.replace(/\p{M}/gu, "")
 		.replace(/[^a-z]/g, "")
+		.replace(/([^aeiou])\1+/g, "$1")
 		.replace(/sh/g, "s")
 		.replace(/([kgcjtdpb])h/g, "$1")
 		.replace(/ng(?![aeiou])/g, "n")
@@ -113,197 +114,137 @@ function gap(a: string, b: string): number {
 
 export type HeardWord = {
 	word: string;
-	/** From 0 to 1: how much of the word was found where it belongs. */
-	match: number;
-	status: "heard" | "unsure" | "unheard" | "other";
-	/** For “other”: the word that was heard in its place, as it was written down. */
+	/**
+	 * - heard: it came through as it stands in the line, apart from vowel length and breath
+	 * - other: something else was heard in its place, or only a part of it
+	 * - unheard: nothing was heard in its place
+	 */
+	status: "heard" | "unheard" | "other";
+	/** For “other”: what was heard, as it was written down. */
 	instead?: string;
 };
 
 export type Hearing = {
 	words: HeardWord[];
-	/** Share of the passage's sounds that were found. */
-	share: number;
 	/**
-	 * - whole: every word was heard, or as good as
-	 * - gaps: some words were missing or different, or only a part was said
-	 * - unclear: too few words were clear to say anything about the others
+	 * - whole: every word was heard
+	 * - gaps: some words were heard, and others were missing or different
+	 * - unclear: not one word was clear
 	 */
 	verdict: "whole" | "gaps" | "unclear";
 };
 
-const HEARD = 0.65;
-const UNHEARD = 0.3;
-/** A word this close was clearly said. */
-const CLEAR = 0.75;
-/** What a sound in the middle of a word that does not belong there takes from its match. */
-const STRAY = 0.6;
-/**
- * Any two lines of Pāli share many sounds, so a recording is only judged when
- * clearly said words make up this much of the passage, or this much of what was
- * heard (someone who said only a part). In the trial clips, the right passage
- * came to 0.52 or more, and 99 in 100 other passages of the course to 0.34 or less.
- */
-const ENOUGH = 0.5;
-const ENOUGH_HEARD = 0.7;
-/** Joined words count as the same when less than this share of the sounds differs. */
-const ALMOST = 0.2;
-/** Another word differs by at least this many sounds, and this share. Less is taken for rough spelling. */
-const OTHER_SOUNDS = 1.8;
-const OTHER_SHARE = 0.25;
-/** A short word such as “ca” is too little sound to judge alone. */
+/** From this many changed sounds on, a word is not the same. One consonant counts 1, one vowel 0.5. */
+const CHANGED = 0.5;
+/** What it costs to leave a word of either side alone, as a share of a word. */
+const PASS = 0.6;
+/** Words written together, or one word written apart, may differ by this share of their sounds. */
+const JOINED = 0.25;
+const MOST_JOINED = 12;
+/** Each of the words must still be recognisable, or a left out word would hide in a long neighbour. */
+const JOINED_WORD = 0.5;
+/** A word such as “ca” is too little sound to show that this line was said at all. */
 const SHORT = 3;
 
-/** How many sounds must change to turn one word into the other. */
-function changes(a: string, b: string): number {
-	let row = Array.from({ length: b.length + 1 }, (_, j) => j);
-	for (let i = 1; i <= a.length; i++) {
-		const next = [i];
-		for (let j = 1; j <= b.length; j++) {
-			next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + gap(a[i - 1], b[j - 1]));
+const joined = (sounds: string[]) => sounds.join("").replace(/(.)\1+/g, "$1");
+/** Where a vowel meets a vowel, Pāli often keeps only the second: pañca + upādāna is pañcupādāna. */
+const elided = (sounds: string[]) => joined(sounds.map((word, at) => (sounds[at + 1] && VOWELS.includes(sounds[at + 1][0]) ? word.replace(/[aeiou]$/, "") : word)));
+
+/** How many sounds must change to turn each of the words, said together, into what was heard. */
+function changes(words: string[], heard: string): number[] {
+	const want: { sound: string; word: number }[] = [];
+	words.forEach((word, index) => {
+		for (const sound of word) {
+			// Said together, “ayameva ariyo” has one “a” where the words meet.
+			if (want.at(-1)?.sound !== sound) want.push({ sound, word: index });
 		}
-		row = next;
+	});
+	const table = Array.from({ length: want.length + 1 }, () => new Float64Array(heard.length + 1));
+	for (let i = want.length; i >= 0; i--) {
+		for (let j = heard.length; j >= 0; j--) {
+			if (i === want.length) table[i][j] = heard.length - j;
+			else if (j === heard.length) table[i][j] = want.length - i;
+			else table[i][j] = Math.min(table[i + 1][j + 1] + gap(want[i].sound, heard[j]), table[i + 1][j] + 1, table[i][j + 1] + 1);
+		}
 	}
-	return row[b.length];
+	const apart = words.map(() => 0);
+	for (let i = 0, j = 0; i < want.length || j < heard.length; ) {
+		const word = (want[i] ?? want[want.length - 1])?.word ?? 0;
+		const here = table[i][j];
+		const both = i < want.length && j < heard.length ? gap(want[i].sound, heard[j]) : Infinity;
+		if (Math.abs(table[i + 1]?.[j + 1] + both - here) < 1e-9) {
+			apart[word] += both;
+			i++;
+			j++;
+		} else {
+			apart[word] += 1;
+			if (i < want.length && Math.abs(table[i + 1][j] + 1 - here) < 1e-9) i++;
+			else j++;
+		}
+	}
+	return apart;
 }
 
 /**
- * Words with another word in their place. A wrong word often shares sounds with
- * the right one (sammāñāṇaṁ, sammāvācā), so the letters alone would let it by.
- * Only a word that stands between two clearly heard words counts, as then the
- * writing down can be trusted at that spot.
+ * Lines the words of the passage up with the words that were heard, and says of
+ * each whether it was the same. The recogniser is told the passage, so it
+ * spells what it knows well, and even a small difference is worth showing.
  */
-function swapped(words: string[], heard: string): Map<number, string> {
-	const heardWords = toRoman(heard).split(/[^\p{L}\p{M}]+/u).filter((word) => soundsOf(word));
+export function hear(passage: string, heard: string): Hearing {
+	const words = passage.split(/[\s\p{Pd}\u2212]+/u).filter((word) => /\p{L}/u.test(word));
+	const spoken = toRoman(heard).split(/[^\p{L}\p{M}]+/u).filter((word) => soundsOf(word));
 	const want = words.map(soundsOf);
-	const got = heardWords.map(soundsOf);
+	const got = spoken.map(soundsOf);
 	const n = want.length;
 	const m = got.length;
 
-	// Line the words up. A few may be written together or apart.
-	const PASS = 0.55;
-	type Step = { cost: number; di: number; dj: number; apart: number };
+	type Step = { cost: number; di: number; dj: number; apart: number[] };
 	const table: Step[][] = Array.from({ length: n + 1 }, () => []);
 	for (let i = n; i >= 0; i--) {
 		for (let j = m; j >= 0; j--) {
-			let best: Step = { cost: i === n && j === m ? 0 : Infinity, di: 0, dj: 0, apart: 0 };
-			const take = (di: number, dj: number, own: number, apart = 0) => {
+			let best: Step = { cost: i === n && j === m ? 0 : Infinity, di: 0, dj: 0, apart: [] };
+			const take = (di: number, dj: number, own: number, apart: number[] = []) => {
 				const cost = own + table[i + di][j + dj].cost;
-				if (cost < best.cost) best = { cost, di, dj, apart };
+				if (cost < best.cost - 1e-9) best = { cost, di, dj, apart };
 			};
 			if (i < n) take(1, 0, PASS);
 			if (j < m) take(0, 1, PASS);
 			const pair = (di: number, dj: number) => {
 				if (i + di > n || j + dj > m) return;
-				const a = want.slice(i, i + di).join("").replace(/(.)\1+/g, "$1");
-				const b = got.slice(j, j + dj).join("").replace(/(.)\1+/g, "$1");
-				const apart = changes(a, b);
-				const share = apart / Math.max(a.length, b.length, 1);
-				// Joined words must match well. Otherwise anything could be joined to anything.
-				if (di + dj === 2 || share < ALMOST) take(di, dj, share, apart);
+				const parts = want.slice(i, i + di);
+				const pieces = got.slice(j, j + dj);
+				const length = joined(parts).length;
+				for (const said of new Set([joined(pieces), elided(pieces)])) {
+					if (di + dj > 2 && Math.abs(length - said.length) >= JOINED * Math.max(length, said.length)) continue;
+					const apart = changes(parts, said);
+					const share = apart.reduce((sum, each) => sum + each, 0) / Math.max(length, said.length);
+					// Joined words must match well. Otherwise anything could be joined to anything.
+					const close = share < JOINED && apart.every((each, at) => each < parts[at].length * JOINED_WORD);
+					if (di + dj === 2 || close) take(di, dj, share * di, apart);
+				}
 			};
-			for (const [di, dj] of [[1, 1], [1, 2], [1, 3], [2, 1], [3, 1]]) pair(di, dj);
+			pair(1, 1);
+			for (let more = 2; more <= MOST_JOINED; more++) {
+				pair(1, more);
+				pair(more, 1);
+			}
 			table[i][j] = best;
 		}
 	}
 
-	const steps: (Step & { i: number; j: number })[] = [];
+	const marked: HeardWord[] = [];
 	for (let i = 0, j = 0; i < n || j < m; ) {
-		const step = table[i][j];
-		steps.push({ ...step, i, j });
-		i += step.di;
-		j += step.dj;
-	}
-	const clear = (step?: Step) => !step || (step.di > 0 && step.dj > 0 && step.apart < OTHER_SOUNDS);
-	const found = new Map<number, string>();
-	steps.forEach((step, at) => {
-		if (step.di !== 1 || step.dj !== 1 || step.apart < OTHER_SOUNDS) return;
-		const share = step.apart / Math.max(want[step.i].length, 1);
-		if (share >= OTHER_SHARE && clear(steps[at - 1]) && clear(steps[at + 1])) found.set(step.i, heardWords[step.j]);
-	});
-	return found;
-}
-
-export function hear(passage: string, heard: string): Hearing {
-	const words = passage.split(/[\s\p{Pd}\u2212]+/u).filter((word) => /\p{L}/u.test(word));
-	const want: { sound: string; word: number; starts: boolean }[] = [];
-	words.forEach((word, index) => {
-		[...soundsOf(word)].forEach((sound, at) => {
-			// Said together, “ayameva ariyo” has one “a” where the words meet.
-			if (at === 0 && want.at(-1)?.sound === sound) return;
-			want.push({ sound, word: index, starts: want.at(-1)?.word !== index });
-		});
-	});
-	const got = soundsOf(heard);
-	const n = want.length;
-	const m = got.length;
-
-	// Lowest cost from each point to the end, in two layers: 1 is inside a gap,
-	// where sounds of the passage were not heard. People leave out whole words,
-	// so a gap that begins and ends between words costs less than one that cuts
-	// through them. Without that, a missing “sammāvācā” is spread over its
-	// neighbours, which begin the same way.
-	const SKIP = 0.6;
-	const CUT = 0.5;
-	const EXTRA = 0.45;
-	const between = (i: number) => i >= n || want[i].starts;
-	const layer = () => Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
-	const cost = [layer(), layer()];
-	const same = (i: number, j: number) => cost[0][i + 1][j + 1] + gap(want[i].sound, got[j]);
-	const skip = (i: number, j: number) => cost[1][i + 1][j] + SKIP;
-	const extra = (i: number, j: number) => cost[0][i][j + 1] + (i === 0 ? 0 : EXTRA);
-	const cut = (i: number) => (between(i) ? 0.1 : CUT);
-	// Anything before the beginning or after the end is free.
-	for (let i = n - 1; i >= 0; i--) {
-		for (let j = m; j >= 0; j--) {
-			const said = j < m ? Math.min(same(i, j), extra(i, j)) : Infinity;
-			// The gap layer depends only on later sounds of the passage, or on “said”.
-			cost[1][i][j] = Math.min(skip(i, j), said + cut(i));
-			cost[0][i][j] = Math.min(said, skip(i, j) + cut(i));
+		const { di, dj, apart } = table[i][j];
+		for (let each = 0; each < di; each++) {
+			const word = words[i + each];
+			if (!dj) marked.push({ word, status: "unheard" });
+			else if (apart[each] < CHANGED) marked.push({ word, status: "heard" });
+			else marked.push({ word, status: "other", instead: spoken.slice(j, j + dj).join(" ") });
 		}
+		i += di;
+		j += dj;
 	}
-
-	const found = words.map(() => 0);
-	const total = words.map(() => 0);
-	const stray = words.map(() => 0);
-	for (let i = 0, j = 0, inGap = 0; i < n; ) {
-		const { sound, word } = want[i];
-		const here = cost[inGap][i][j];
-		const near = (value: number) => Math.abs(value - here) < 1e-9;
-		const ends = inGap ? cut(i) : 0;
-		if (j < m && near(same(i, j) + ends)) {
-			total[word]++;
-			found[word] += Math.max(0, 1 - gap(sound, got[j]));
-			i++;
-			j++;
-			inGap = 0;
-		} else if (j < m && near(extra(i, j) + ends)) {
-			if (!want[i].starts) stray[word]++;
-			j++;
-			inGap = 0;
-		} else {
-			total[word]++;
-			i++;
-			inGap = 1;
-		}
-	}
-
-	const share = n ? found.reduce((sum, value) => sum + value, 0) / n : 0;
-	const match = words.map((_, index) => (total[index] ? Math.max(0, found[index] - stray[index] * STRAY) / total[index] : 1));
-	const clear = total.reduce((sum, sounds, index) => (match[index] >= CLEAR && sounds > SHORT ? sum + sounds : sum), 0);
-	const unclear = clear < n * ENOUGH && !(clear > 0 && clear >= m * ENOUGH_HEARD);
-	const instead = unclear ? new Map<number, string>() : swapped(words, heard);
-	const marked = words.map((word, index): HeardWord => {
-		const other = instead.get(index);
-		if (other) return { word, match: match[index], status: "other", instead: other };
-		const value = match[index];
-		let status: HeardWord["status"] = value >= HEARD ? "heard" : value <= UNHEARD ? "unheard" : "unsure";
-		if (status === "unheard" && total[index] <= SHORT) {
-			const beside = [match[index - 1], match[index + 1]].filter((each) => each !== undefined);
-			if (!beside.some((each) => each <= UNHEARD)) status = "unsure";
-		}
-		return { word, match: value, status };
-	});
-	const verdict = unclear ? "unclear" : marked.some(({ status }) => status === "unheard" || status === "other") ? "gaps" : "whole";
-	return { words: marked, share, verdict };
+	const clear = marked.some(({ status }, index) => status === "heard" && want[index].length > SHORT);
+	const verdict = !clear ? "unclear" : marked.every(({ status }) => status === "heard") ? "whole" : "gaps";
+	return { words: marked, verdict };
 }

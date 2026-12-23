@@ -1,4 +1,4 @@
-import { getGeminiApiKey } from "../gemini";
+import { OPENROUTER_SITE_NAME, OPENROUTER_SITE_URL, getOpenRouterApiKey } from "../openrouter";
 
 /**
  * Writes down a recording of someone reciting Pāli.
@@ -7,16 +7,16 @@ import { getGeminiApiKey } from "../gemini";
  * to write the passage rather than what was said. So it only writes down what
  * it hears, and recite.ts does the comparing.
  *
- * In two trials of 28 computer-voiced clips (December 2026), Gemini 3.8 Flash
- * told the passage caught every skipped word and 11 of 12 changed words, with
- * no false marks. Gemini Helium caught as many only with full thinking, which
- * took longer and cost about five times as much. With less thinking, Helium and
- * 3.5 Flash-Lite filled in words that were not said.
+ * Tried with 42 deliberate mistakes in one short line, in six computer voices
+ * (December 2026), and compared with recite.ts: Gemini Helium with little
+ * thinking noticed 36, and 3.8 Flash noticed 28. Each marked one of six correct
+ * recitations. Changed endings (dukkho for dukkhā) are the hardest to notice.
  *
- * On Google's free tier, recordings may be heard by people and used to improve
- * Google's products, so reciter.ts says so before a recording is sent.
+ * It goes through OpenRouter to the one host of Helium there that keeps nothing
+ * (Google Vertex, December 2026). “zdr” makes OpenRouter refuse any other, so
+ * what reciter.ts and the privacy page say stays true.
  */
-export const RECITE_MODEL = "gemini-3.8-flash";
+export const RECITE_MODEL = "google/gemini-helium";
 
 const RULES = [
 	"Write exactly what is said, in Roman letters, in the order it is said, from the first sound to the last.",
@@ -38,63 +38,64 @@ function promptFor(passage: string | null): string {
 	].join("\n");
 }
 
-/** Google's own limit for the key is used up, for this minute or for today. */
-export class GoogleLimitReached extends Error {}
+/** The limit for the key is reached, or its credit is used up. */
+export class LimitReached extends Error {}
 
-export type Written = { heard: string; model: string; tokens?: { input: number; output: number } };
+export type Written = { heard: string; model: string; tokens: { input: number; output: number }; cost?: number };
 
 export async function writeDown(
 	audio: { base64: string; mimeType: string },
-	{ passage = null, model = RECITE_MODEL, thinking, signal }: { passage?: string | null; model?: string; thinking?: "low"; signal?: AbortSignal } = {},
+	{ passage = null, model = RECITE_MODEL, thinking = "low", signal }: { passage?: string | null; model?: string; thinking?: "low"; signal?: AbortSignal } = {},
 ): Promise<Written> {
-	const key = getGeminiApiKey();
-	if (!key) throw new Error("GEMINI_API_KEY is not set");
-	const response = await fetch(
-		`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-		{
-			method: "POST",
-			headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-			signal,
-			body: JSON.stringify({
-				systemInstruction: { parts: [{ text: promptFor(passage) }] },
-				contents: [
-					{ role: "user", parts: [{ inlineData: { mimeType: audio.mimeType, data: audio.base64 } }] },
-				],
-				generationConfig: {
-					temperature: 0,
-					maxOutputTokens: 8192,
-					...(thinking && { thinkingConfig: { thinkingLevel: thinking } }),
-					responseMimeType: "application/json",
-					responseSchema: {
-						type: "OBJECT",
-						properties: { heard: { type: "STRING" } },
-						required: ["heard"],
-					},
-				},
-			}),
+	const key = getOpenRouterApiKey();
+	if (!key) throw new Error("OPENROUTER_API_KEY is not set");
+	const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			Authorization: `Bearer ${key}`,
+			"HTTP-Referer": OPENROUTER_SITE_URL,
+			"X-Title": OPENROUTER_SITE_NAME,
 		},
-	);
+		signal,
+		body: JSON.stringify({
+			model,
+			provider: { zdr: true, data_collection: "deny" },
+			reasoning: { effort: thinking },
+			temperature: 0,
+			max_tokens: 8192,
+			messages: [
+				{ role: "system", content: promptFor(passage) },
+				{ role: "user", content: [{ type: "input_audio", input_audio: { data: audio.base64, format: audio.mimeType.replace(/^audio\/(x-)?/, "") } }] },
+			],
+			response_format: {
+				type: "json_schema",
+				json_schema: {
+					name: "recitation",
+					strict: true,
+					schema: { type: "object", properties: { heard: { type: "string" } }, required: ["heard"], additionalProperties: false },
+				},
+			},
+		}),
+	});
 	const payload = (await response.json()) as {
-		error?: { message?: string };
-		candidates?: { content?: { parts?: { text?: string }[] } }[];
-		usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+		error?: { message?: string; code?: number };
+		choices?: { message?: { content?: string }; error?: { message?: string; code?: number } }[];
+		usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
 	};
-	if (response.status === 429) throw new GoogleLimitReached(payload.error?.message ?? "Gemini answered 429");
-	if (!response.ok) throw new Error(payload.error?.message ?? `Gemini answered ${response.status}`);
-	const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+	// A host can also fail after the answer has begun with “200 OK”.
+	const failed = payload.error ?? payload.choices?.[0]?.error;
+	if (!response.ok || failed) {
+		const status = failed?.code ?? response.status;
+		const message = failed?.message ?? `OpenRouter answered ${status}`;
+		throw status === 402 || status === 429 ? new LimitReached(message) : new Error(message);
+	}
 	let heard = "";
 	try {
-		heard = String((JSON.parse(text) as { heard?: unknown }).heard ?? "");
+		heard = String((JSON.parse(payload.choices?.[0]?.message?.content ?? "") as { heard?: unknown }).heard ?? "");
 	} catch {
 		throw new Error("The reply was cut short");
 	}
-	const usage = payload.usageMetadata;
-	return {
-		heard,
-		model,
-		tokens: usage && {
-			input: usage.promptTokenCount ?? 0,
-			output: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
-		},
-	};
+	const { prompt_tokens: input = 0, completion_tokens: output = 0, cost } = payload.usage ?? {};
+	return { heard, model, tokens: { input, output }, cost };
 }

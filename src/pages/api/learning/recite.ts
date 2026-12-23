@@ -3,15 +3,16 @@ import type { APIRoute } from "astro";
 import { getSeed } from "../../../data/learnPali";
 import { verifyUserForAskQuota } from "../../../middleware/auth";
 import { checksLeft, takeCheck } from "../../../utils/learnPali/reciteQuota";
-import { GoogleLimitReached, writeDown } from "../../../utils/learnPali/reciteServer";
+import { LimitReached, writeDown } from "../../../utils/learnPali/reciteServer";
 
 /** Two minutes of 16 kHz mono sound, which also fits the host's limit for one request. */
 const MAX_BYTES = 4_000_000;
+/** Most answers take 4 to 15 seconds. In trials, the slowest for a long passage took 55. */
+const MAX_WAIT = 75_000;
 
 /**
- * Off on the live site until RECITE_CHECK=1 is set there. Set it only once the
- * Gemini key has billing turned on: Google allows only paid use for people in
- * Europe, and its free limits are too low for several learners.
+ * Off on the live site until RECITE_CHECK=1 is set there. It needs
+ * OPENROUTER_API_KEY, which Ask uses too, with credit on the account.
  */
 const isOpen = () => import.meta.env.DEV || (process.env.RECITE_CHECK ?? import.meta.env.RECITE_CHECK) === "1";
 
@@ -54,13 +55,13 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
 	try {
 		const { heard } = await writeDown(
 			{ base64: sound.toString("base64"), mimeType },
-			{ passage: seed.pali, signal: AbortSignal.timeout(45_000) },
+			{ passage: seed.pali, signal: AbortSignal.timeout(MAX_WAIT) },
 		);
 		return reply(200, { heard, left: check.left });
 	} catch (error) {
 		console.error("[recite] check failed:", error);
 		await check.giveBack().catch(() => undefined);
-		if (error instanceof GoogleLimitReached) return reply(503, { error: "Checking is busy just now. You can listen back and compare it yourself, or try again later." });
+		if (error instanceof LimitReached) return reply(503, { error: "Checking isn’t available just now. This didn’t use up a check. You can compare it yourself, or type the line instead." });
 		return reply(502, { error: "The check didn’t work just now. Your recording is still here, so you can try again." });
 	}
 };
