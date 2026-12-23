@@ -117,18 +117,63 @@ tabs.forEach((tab, i) => {
 	});
 });
 
-/** The recitation goes round by itself while it is on screen: saying it, listening back, and the recall. */
+/** Hearing: each word opens its meaning, and the whole line follows once all have been opened. */
+const hearing = document.querySelector<HTMLElement>("[data-bh-hear]");
+if (hearing) {
+	const words = [...hearing.querySelectorAll<HTMLButtonElement>("[data-sense]")], sense = hearing.querySelector(".bh-answer")!;
+	for (const word of words) word.addEventListener("click", () => {
+		for (const other of words) other.setAttribute("aria-pressed", String(other === word));
+		word.classList.add("is-seen");
+		sense.textContent = word.dataset.sense ?? "";
+		if (words.every((each) => each.classList.contains("is-seen"))) hearing.querySelector<HTMLElement>("[data-bh-whole]")!.hidden = false;
+	});
+}
+
+/** Teaching: the visitor writes a line, or not, then ticks what it covered. Nothing written here leaves the page. */
+const teaching = document.querySelector<HTMLElement>("[data-bh-teach]");
+if (teaching) {
+	const own = teaching.querySelector("textarea")!, next = teaching.querySelector("button")!, list = teaching.querySelector("fieldset")!, told = list.querySelector(".bh-answer")!;
+	const ticks = [...list.querySelectorAll("input")];
+	own.addEventListener("input", () => { next.textContent = own.value.trim() ? "See what you covered" : "Skip to the points"; });
+	next.addEventListener("click", () => {
+		list.querySelector("legend")!.textContent = own.value.trim() ? "Which of these did you say?" : "Which of these did you think of?";
+		list.hidden = false;
+		next.parentElement!.hidden = true;
+		list.focus({ preventScroll: true });
+	});
+	list.addEventListener("change", () => {
+		const count = ticks.filter((tick) => tick.checked).length;
+		told.textContent = count === ticks.length ? "You covered all three. You could explain this line to a friend." : count ? `${count} of 3. The rest is what to look for next time.` : "";
+	});
+}
+
+/** Reflecting: it opens on a wrong answer. A wrong one gets a hint and another try, and the right one says why it fits. */
+const reflecting = document.querySelector<HTMLElement>("[data-bh-reflect]");
+if (reflecting) {
+	const picks = [...reflecting.querySelectorAll<HTMLButtonElement>("[data-reply]")], reply = reflecting.querySelector(".bh-answer")!;
+	for (const pick of picks) pick.addEventListener("click", () => {
+		for (const other of picks) other.setAttribute("aria-pressed", String(other === pick));
+		const fits = "fits" in pick.dataset;
+		pick.classList.toggle("is-tried", !fits);
+		reply.classList.toggle("is-off", !fits);
+		reply.innerHTML = `<p><b>${fits ? "Yes, that fits." : "Not quite."}</b> ${pick.dataset.reply}</p>${fits ? "" : "<p><b>Try another answer.</b></p>"}`;
+	});
+}
+
+/** The recitation goes round by itself while it is on screen: said with a word missing, then said again in full. */
 const recital = document.querySelector<HTMLElement>("[data-bh-recite]");
 if (recital) {
-	const turns = [...document.querySelectorAll(".bh-turns li")], LASTS = [4200, 5600, 5200];
+	const list = [...document.querySelectorAll(".bh-turns li")];
+	/** What the card shows, which line of the list it belongs to, and for how long. */
+	const TURNS: [card: number, line: number, lasts: number][] = [[0, 0, 4000], [1, 1, 6500], [0, 2, 4000], [2, 2, 4500]];
 	const turn = (n: number) => {
-		recital.dataset.turn = String(n);
-		turns.forEach((el, i) => el.classList.toggle("is-now", i === n));
+		recital.dataset.turn = String(TURNS[n][0]);
+		list.forEach((el, i) => el.classList.toggle("is-now", i === TURNS[n][1]));
 	};
 	if (still) turn(1);
 	else {
 		let timer = 0;
-		const run = (n: number) => { turn(n); timer = window.setTimeout(run, LASTS[n], (n + 1) % LASTS.length); };
+		const run = (n: number) => { turn(n); timer = window.setTimeout(run, TURNS[n][2], (n + 1) % TURNS.length); };
 		// Opening the tab brings it on screen too, so it starts from the beginning each time.
 		new IntersectionObserver(([entry]) => { clearTimeout(timer); if (entry.isIntersecting) run(0); }, { threshold: 0.3 }).observe(recital);
 	}

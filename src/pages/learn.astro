@@ -55,7 +55,7 @@ const causes = [
 	},
 	{
 		name: "Reciting",
-		text: "Say each passage aloud from memory, or type it. Then check it against the line.",
+		text: "Say each passage aloud from memory. The course recognizes what you say, and shows you any word it didn’t hear.",
 		icon: "M4 20h40v10H4zM10 25h18M32 25h6M8 14h32M8 36h32M15 20v10M33 20v10",
 	},
 	{
@@ -75,20 +75,26 @@ const causes = [
 /** The cause that is open when the page loads: reciting, since it is what people ask about most. */
 const FIRST = 2;
 
-/** What the course shows for the first passage, SN 56.11. The words match its screens. */
+/** What the course asks and answers for the first passage, SN 56.11. The words match its screens. */
 const line = "saṅkhittena pañcupādānakkhandhā dukkhā.";
 const meaning = "In summary, the five aggregates subject to clinging are suffering.";
-const reciting = ["Say it from memory", "Listen back and compare", "Meet it again, after a longer gap"];
-const points: [text: string, said: boolean][] = [
-	["Suffering is in more than painful events", true],
-	["It has to do with holding on", true],
-	["What is held on to is close: body, feeling, perception, choices, consciousness", false],
+const reciting = ["Say it from memory", "See the word it didn’t hear", "Say it again, until every word is there"];
+const words = [
+	["saṅkhittena", "in brief, in summary"],
+	["pañcupādānakkhandhā", "the five aggregates subject to clinging\npañca (five) + upādāna (clinging) + khandha (aggregate)"],
+	["dukkhā.", "suffering"],
 ];
-const choices = [
-	"Her aging hurts, and so does needing her to stay as she was",
-	"I love her too much, and that is the mistake",
-	"This is not suffering yet. It will be if she falls",
-	"It is a weak feeling, and I should push it away",
+const points = [
+	"Suffering is in more than painful events",
+	"It has to do with holding on",
+	"What is held on to is close: body, feeling, perception, choices, consciousness",
+];
+/** The first one is picked when the page opens. It is the plainest mistake, so the visitor starts from its hint. */
+const choices: { text: string; reply: string; fits?: boolean }[] = [
+	{ text: "It is a weak feeling, and I should push it away", reply: "This truth asks to be understood, not pushed away." },
+	{ text: "I love her too much, and that is the mistake", reply: "This truth does not ask you to stop caring." },
+	{ text: "Her aging hurts, and so does needing her to stay as she was", reply: "The Buddha names aging as suffering, and also what we cling to. This truth asks to be understood. It does not ask you to stop caring, so you can still take her arm.", fits: true },
+	{ text: "This is not suffering yet. It will be if she falls", reply: "Think of what the Buddha lists first: birth, aging, illness, death." },
 ];
 /** How loud each moment of the recording is, from 0 to 1. */
 const sound = Array.from({ length: 40 }, (_, i) => (0.3 + 0.6 * Math.abs(Math.sin(i * 0.42) * Math.cos(i * 0.13 + 0.4))) * (i % 13 === 12 ? 0.2 : 1));
@@ -199,29 +205,39 @@ const outcomes = [
 								{name === "Reciting" && <ol class="bh-turns">{reciting.map((turn) => <li>{turn}</li>)}</ol>}
 							</div>
 							{name === "Hearing" && (
-								<div class="bh-demo" aria-hidden="true">
-									<p class="bh-kick">Passage</p>
+								<div class="bh-demo" data-bh-hear>
+									<p class="bh-kick">Read the line<span class="bh-try">Try it</span></p>
 									<p class="bh-from">SN 56.11 · Dhammacakkappavattana sutta</p>
-									<p class="bh-pali" lang="pi">{line}</p>
-									<p>{meaning}</p>
-									<p class="bh-from">The Buddha closes his description of the first noble truth with this short summary. The whole truth is gathered into one line.</p>
+									<p class="bh-ask">Tap each word to see what it means.</p>
+									<div class="bh-pali" lang="pi">
+										{words.map(([word, sense]) => <button type="button" aria-pressed="false" data-sense={sense}>{word}</button>)}
+									</div>
+									<div class="bh-answer" role="status"></div>
+									<div class="bh-reply" data-bh-whole hidden>
+										<p><b>{meaning}</b></p>
+										<p>The Buddha closes his description of the first noble truth with this short summary.</p>
+									</div>
 								</div>
 							)}
 							{name === "Teaching" && (
-								<div class="bh-demo" aria-hidden="true">
-									<p class="bh-kick">Say it in your own words</p>
-									<p class="bh-ask">The Buddha sums up suffering as five things we cling to. What does that say about where suffering is found?</p>
-									<p class="bh-field">Even on a good day I’m uneasy, because I want it to stay this way.</p>
-									<div class="bh-reply">
-										<p><b>Which of these did you say?</b></p>
-										{points.map(([point, said]) => <p class:list={["bh-point", { "is-said": said }]}>{point}</p>)}
-									</div>
+								<div class="bh-demo" data-bh-teach>
+									<p class="bh-kick">Say it in your own words<span class="bh-try">Try it</span></p>
+									<label class="bh-ask" for="bh-own">The Buddha sums up suffering as five things we cling to. What does that say about where suffering is found?</label>
+									<textarea id="bh-own" class="bh-field" rows="3" autocomplete="off" placeholder="Write a sentence or two" aria-describedby="bh-kept"></textarea>
+									<details><summary>Show me an example</summary><p>“Suffering isn’t only in painful events. It’s in whatever I hold on to.”</p></details>
+									<p class="bh-picks"><button type="button" class="is-main">Skip to the points</button></p>
+									<p class="bh-from" id="bh-kept">What you write stays on this page. It isn’t saved or sent.</p>
+									<fieldset class="bh-reply" tabindex="-1" hidden>
+										<legend>Which of these did you say?</legend>
+										{points.map((point) => <label class="bh-point"><input type="checkbox" autocomplete="off" />{point}</label>)}
+										<p class="bh-answer" role="status"></p>
+									</fieldset>
 								</div>
 							)}
 							{name === "Reciting" && (
 								<div class="bh-demo" data-bh-recite data-turn="1" aria-hidden="true">
-									<p class="bh-kick">Recall</p>
-									<p class="bh-ask">Type or say this from memory: “{meaning.slice(0, -1)}”</p>
+									<p class="bh-kick">Recall<span class="bh-try">Example</span></p>
+									<p class="bh-ask">Say this from memory: “{meaning.slice(0, -1)}”</p>
 									<div class="bh-voice">
 										<div class="bh-sound">
 											<b><svg viewBox="0 0 24 24"><path class="bh-stop" d="M8 8h8v8H8z" /><path class="bh-play" d="M8.5 5.5v13l10-6.5z" /></svg></b>
@@ -230,28 +246,28 @@ const outcomes = [
 										</div>
 										<div class="bh-turn">
 											<p class="bh-from">Listening. Say the line, then stop.</p>
-											<p class="bh-picks"><b class="bh-hint">Need a hint?</b></p>
 										</div>
 										<div class="bh-turn">
-											<p>Listen back and follow along. Did you say all of it?</p>
-											<p class="bh-said" lang="pi">{line}</p>
+											<p>I didn’t catch one word. I can mishear, so listen back: did you say it?</p>
+											<p class="bh-said" lang="pi"><mark>{words[0][0]}</mark> {line.split(" ").slice(1).join(" ")}</p>
 											<p class="bh-picks"><b>Yes, I said it all</b><b>No, I missed something</b></p>
 										</div>
 										<div class="bh-turn">
-											<div class="bh-reply">
-												<p><b>Clear recall</b></p>
-												<p class="bh-said" lang="pi">{line}</p>
-												<p>Each time you recall a line without looking, it stays with you longer.</p>
-											</div>
+											<p>I heard every word.</p>
+											<p class="bh-said" lang="pi">{line}</p>
+											<p class="bh-picks"><b class="is-main">Continue</b></p>
 										</div>
 									</div>
 								</div>
 							)}
 							{name === "Reflecting" && (
-								<div class="bh-demo" aria-hidden="true">
-									<p class="bh-kick">Use it in daily life</p>
-									<p class="bh-ask">You visit your mother and see that she now holds the rail on every stair. Something in you tightens. How does this truth help you see what is happening?</p>
-									{choices.map((choice, n) => <p class:list={["bh-choice", { "is-picked": n === 0 }]}>{choice}</p>)}
+								<div class="bh-demo" data-bh-reflect>
+									<p class="bh-kick">Use it in daily life<span class="bh-try">Try it</span></p>
+									<p class="bh-ask" id="bh-life">You visit your mother and see that she now holds the rail on every stair. Something in you tightens. How does this truth help you see what is happening?</p>
+									<div class="bh-choices" role="group" aria-labelledby="bh-life">
+										{choices.map(({ text, reply, fits }, n) => <button type="button" class:list={["bh-choice", { "is-tried": n === 0 }]} aria-pressed={n === 0 ? "true" : "false"} data-reply={reply} data-fits={fits}>{text}</button>)}
+									</div>
+									<div class="bh-answer bh-reply is-off" role="status"><p><b>Not quite.</b> {choices[0].reply}</p><p><b>Try another answer.</b></p></div>
 								</div>
 							)}
 						</div>
