@@ -166,35 +166,6 @@ const outcomes = [
 			</dl>
 		</div>
 
-		<section aria-labelledby="bh-voices">
-			<div class="bh-head">
-				<h2 id="bh-voices">Learn how the earliest Saṅgha practiced the Dhamma</h2>
-				<p>They learned the teachings by heart, recited them, and asked one another what they meant.</p>
-			</div>
-			<ul class="bh-track" tabindex="0" aria-label="Three accounts">
-				{accounts.map(({ image, alt, when, quote, who, text, refs }) => (
-					<li class="bh-slide">
-						<picture>
-							<source media="(max-width: 699px)" srcset={`${IMAGES}/${image}-tall.webp`} />
-							<img src={`${IMAGES}/${image}-wide.webp`} alt={alt} loading="lazy" />
-						</picture>
-						<div>
-							<p class="bh-when">{when}</p>
-							<blockquote>{quote}</blockquote>
-							<p class="bh-who">{who}</p>
-							<p>{text}</p>
-							<p class="bh-src">{refs.map(([label, href]) => <a href={href} {...newTab(label)}>{label}</a>)}</p>
-						</div>
-					</li>
-				))}
-			</ul>
-			<div class="bh-nav">
-				<button type="button" data-go="-1" aria-label="Previous account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
-				<div class="bh-dots"></div>
-				<button type="button" data-go="1" aria-label="Next account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
-			</div>
-		</section>
-
 		<section aria-labelledby="bh-causes">
 			<div class="bh-head">
 				<h2 id="bh-causes">How the Dhamma leads to liberation</h2>
@@ -313,6 +284,35 @@ const outcomes = [
 						<strong>Liberation<i lang="pi">vimutti</i></strong>
 					</li>
 				</ol>
+			</div>
+		</section>
+
+		<section aria-labelledby="bh-voices">
+			<div class="bh-head">
+				<h2 id="bh-voices">Learn the Dhamma the way the earliest Saṅgha did</h2>
+				<p>They learned the teachings by heart, recited them, and asked one another what they meant.</p>
+			</div>
+			<ul class="bh-track" tabindex="0" aria-label="Three accounts">
+				{accounts.map(({ image, alt, when, quote, who, text, refs }) => (
+					<li class="bh-slide">
+						<picture>
+							<source media="(max-width: 699px)" srcset={`${IMAGES}/${image}-tall.webp`} />
+							<img src={`${IMAGES}/${image}-wide.webp`} alt={alt} loading="lazy" />
+						</picture>
+						<div>
+							<p class="bh-when">{when}</p>
+							<blockquote>{quote}</blockquote>
+							<p class="bh-who">{who}</p>
+							<p>{text}</p>
+							<p class="bh-src">{refs.map(([label, href]) => <a href={href} {...newTab(label)}>{label}</a>)}</p>
+						</div>
+					</li>
+				))}
+			</ul>
+			<div class="bh-nav">
+				<button type="button" data-go="-1" aria-label="Previous account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+				<div class="bh-dots"></div>
+				<button type="button" data-go="1" aria-label="Next account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
 			</div>
 		</section>
 
