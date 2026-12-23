@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" preserveAspectRatio="xMidYMid slice" fill="#163c38">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#4b8080"/>
+      <stop offset=".43" stop-color="#edb979"/>
+      <stop offset=".65" stop-color="#ffdb94"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#94ae94"/>
+      <stop offset="1" stop-color="#23565a"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffedaa"/>
+      <stop offset="1" stop-color="#ffce80" stop-opacity="0"/>
+    </radialGradient>
+    <path id="leaf" d="M0 0C-14-6-22 6-10 18Q0 28 0 40Q2 29 11 19C24 4 12-6 0 0"/>
+    <g id="twig">
+      <path d="M0 0Q25 2 48 34" fill="none" stroke="#163c38" stroke-width="2"/>
+      <use href="#leaf" transform="translate(18 6) rotate(32) scale(.7)"/>
+      <use href="#leaf" transform="translate(34 18) rotate(-68) scale(.85)"/>
+      <use href="#leaf" transform="translate(47 33) rotate(-12)"/>
+    </g>
+    <g id="tree">
+      <path d="M-3 0L-1-42L4 0M0-14L-19-35L0-19L17-39Z"/>
+      <path d="M-26-28Q-41-35-29-45Q-32-57-17-55Q-14-73 2-64Q17-67 18-54Q36-54 31-39Q38-29 21-28Q8-21 0-30Q-9-23-26-28"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H840V340H0Z"/>
+  <circle cx="458" cy="143" r="170" fill="url(#light)"/>
+  <circle cx="458" cy="143" r="54" fill="#fff1bc"/>
+  <path fill="#fff1bc" opacity=".4" d="M205 102Q311 89 359 99L431 103ZM491 122Q554 116 585 119L684 122ZM343 70L450 66L481 70Z"/>
+  <path fill="#b59971" d="M0 99L226 132L295 99L327 117L344 114L440 170L520 138L569 149L733 89L840 121V238H0"/>
+  <path fill="#778973" d="M0 84L222 124Q281 115 362 158T492 174L600 143L686 154L840 79V234H0"/>
+  <path fill="#4e7570" d="M0 104Q162 89 261 143T456 201Q502 198 573 169T840 134V248H0"/>
+  <path fill="url(#lake)" d="M0 212H840V340H0Z"/>
+  <path fill="#ffe1a1" opacity=".72" d="M365 214H542L398 220H508L430 225L493 228L403 230L488 234L441 236L474 239L385 240L450 243L499 245L424 248L483 254L416 253L464 259L477 265L407 264L491 272L437 275L478 279L445 282L505 290L412 284L451 279L394 276L444 271L376 263L441 261L396 250L421 245L348 242L416 237L390 232L428 226L362 222L424 218Z"/>
+  <g fill="#305951">
+    <use href="#tree" transform="translate(536 208) scale(.47)"/>
+    <use href="#tree" transform="translate(561 200) scale(.68)"/>
+    <use href="#tree" transform="translate(698 192) scale(.83)"/>
+    <path d="M465 213Q501 210 541 196T676 183L840 172V218Z"/>
+    <path d="M563 198V186H571V180H578Q578 142 614 134V124H610V120H616L621 84L626 120H632V124H628V134Q664 142 664 180H671V186H679V198Z"/>
+    <path stroke="#305951" stroke-width="2" d="M621 88V73M612 115H630M614 110H628M615 105H627M616 100H626M617 95H625"/>
+  </g>
+  <path fill="#ecbd7b" d="M578 180Q581 142 614 134Q588 147 586 180ZM570 180H647L570 182Z"/>
+  <g stroke="#31524b" stroke-width="2" fill="none">
+    <path d="M346 98q10 0 14 7q4-9 15-10M371 81q7 0 10 5q4-6 11-6M396 108q6 0 9 4q3-6 9-6"/>
+  </g>
+  <use href="#tree" transform="translate(299 221) scale(.8)"/>
+  <use href="#tree" transform="translate(259 216) scale(1.2)"/>
+  <path d="M0 91Q190 127 249 191Q285 212 397 219L293 230L0 252ZM840 153Q712 165 656 213L529 234L840 240Z"/>
+  <path d="M840 0H776Q755 48 650 57Q733 59 771 39Q753 91 683 120Q743 106 775 78Q753 115 766 172L803 191Q768 122 840 64Z"/>
+  <use href="#twig" transform="translate(730 46) scale(-1 1)"/>
+  <use href="#twig" transform="translate(706 51) scale(-.65 .65)"/>
+  <use href="#twig" transform="translate(782 63)"/>
+  <use href="#twig" transform="translate(771 77) scale(-.73 .73)"/>
+  <use href="#twig" transform="translate(755 15) scale(-1.3 .8)"/>
+  <use href="#twig" transform="translate(666 -15) scale(-1.3 1.1)"/>
+  <use href="#twig" transform="translate(578 -29) scale(-1 1)"/>
+  <path d="M840 0H567Q593 12 625 7Q630 23 669 15Q685 30 714 17Q730 40 791 22L840 40Z"/>
+  <path fill="#102f2d" d="M0 165Q226 192 339 278L407 296L320 302Q526 342 672 277L591 272L840 215V340H0Z"/>
+  <g transform="translate(790 334) scale(-1.3 -1.3)">
+    <use href="#twig"/><use href="#twig" transform="rotate(28)"/><use href="#twig" transform="rotate(-29)"/>
+  </g>
+</svg>

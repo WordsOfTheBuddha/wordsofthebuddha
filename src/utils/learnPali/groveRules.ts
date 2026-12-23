@@ -1,0 +1,328 @@
+/** What each tree looks like, worked out from what was learned. Never stored. */
+import type { LearnPaliPlace } from "../../data/learnPali/places";
+import { getSeed } from "../../data/learnPali";
+import type { LearnPaliSeed } from "../../data/learnPali/types";
+import { EVERGREEN, growthOf } from "./growth";
+import { DAY_MS, dayNumber } from "./memory";
+import { isLearned, isSeedDue, type LearnPaliProgress, type SeedProgress } from "./progress";
+import {
+	CLEARINGS,
+	FIELD,
+	emptyGrove,
+	isCleared,
+	keepOldGround,
+	nextKey,
+	thingOf,
+	type GroveState,
+	type PlacedThing,
+	type PlantedTree,
+	type ThingId,
+	type TreeKind,
+} from "./groveState";
+
+/** Centre and half-widths of a piece of ground, in field units. */
+export type Land = LearnPaliPlace["land"];
+
+/** Every number the grove uses, in days unless named otherwise. */
+export const GROVE_SETTINGS = {
+	/** How much bigger a full tree is for each part of its passage after the first. */
+	partScale: 0.1,
+	/**
+	 * The chance that elephants come on the first, second and later days in a row
+	 * that nobody looks in, so mostly after three or four. A day with a visit or practice starts the count again.
+	 */
+	visitChance: [0, 0, 0.5, 0.6, 0.7],
+	/** The same for each tree outside the grove, on any such day. */
+	wildVisitChance: 1 / 3,
+	/** From this many days away, they set a tree back two stages, not one. */
+	hungryAfterDays: 5,
+	/** Seconds until an elephant may steal a look while someone is there, first and later. It touches nothing. */
+	sneakAfter: [25, 70],
+	sneakAgainAfter: [100, 260],
+	/** The most deer that come, and how many seconds they graze before there is water to stay for. */
+	deerMost: 7,
+	deerGraze: [35, 70],
+};
+
+export type TreeState = {
+	/** 0 a seed in the ground, 1 sprout, 2 young, 3 grown. Branches begin at 2. */
+	size: 0 | 1 | 2 | 3;
+	/** A longer passage makes a bigger full tree. */
+	scale: number;
+	fruit: "none" | "bloom" | "fruit";
+	broken: boolean;
+	evergreen: boolean;
+	due: boolean;
+	/** Elephants could come for it if nobody looks in for some days. */
+	atRisk: boolean;
+	wild: boolean;
+};
+
+/** The ground that is cleared after this many clearings. */
+export function landAt({ land: [x, y, rx, ry] }: LearnPaliPlace, step: number): Land {
+	const part = CLEARINGS[Math.min(step, CLEARINGS.length - 1)];
+	return [x, y, rx * part, ry * part];
+}
+
+/** Where the gate stands on the edge of that ground, on the road east. */
+export function gateAt([x, y, rx, ry]: Land): { x: number; y: number } {
+	return { x: x + rx * 0.945, y: y + ry * 0.28 };
+}
+
+/** The middle of the stream at a given height. Its course is there from the start. */
+export const streamX = (y: number) => 700 + Math.sin(y / 95) * 46;
+
+export type Blocked = "edge" | "water" | "taken" | "wild";
+
+/** How far from its middle each thing keeps others away. */
+const THING_ROOM: Record<ThingId, number> = {
+	seat: 105,
+	buddha: 170,
+	wheel: 100,
+	hut: 150,
+	hall: 140,
+	"flower-jasmine": 70,
+	"flower-flax": 70,
+	"flower-noon": 70,
+	"flower-tagara": 70,
+	"flower-champa": 70,
+};
+
+/** Why nothing can be placed here, or null when the ground is open. Wide things need more room. */
+export function blockedAt(
+	place: LearnPaliPlace,
+	grove: GroveState,
+	x: number,
+	y: number,
+	room = 0,
+): Blocked | null {
+	if (x < FIELD.left + 60 || x > FIELD.right - 60 || y < 225 || y > FIELD.height - 50) {
+		return "edge";
+	}
+	const [, cy, , ry] = place.land;
+	if (Math.abs(x - streamX(y)) < 62 + room && y < cy + ry + 30) return "water";
+	const near = (other: { x: number; y: number }, gap: number) =>
+		Math.hypot(other.x - x, (other.y - y) * 1.6) < gap + room;
+	const taken =
+		place.seedIds.some((id) => grove.trees[id] && near(grove.trees[id], 120)) ||
+		Object.entries(grove.things[place.id] ?? {}).some(([key, thing]) =>
+			near(thing, THING_ROOM[thingOf(key) as ThingId]),
+		) ||
+		CLEARINGS.some((_, step) => near(gateAt(landAt(place, step)), 90));
+	return taken ? "taken" : null;
+}
+
+const sizeOf = (growth: number): TreeState["size"] => (growth >= 3 ? 3 : growth === 2 ? 2 : 1);
+
+/** Later learning, or a clear recall, makes up for any setback. */
+function lastTended(saved: SeedProgress): number {
+	return Math.max(
+		saved.lastIndependentAt ?? 0,
+		...Object.values(saved.steps ?? {}),
+		...Object.values(saved.parts ?? {}),
+	);
+}
+
+const isHurt = (tree: PlantedTree, saved: SeedProgress) => (tree.hurt?.at ?? 0) > lastTended(saved);
+
+/** Elephants want branches, and leave an evergreen tree inside the grove alone. */
+const isTempting = (growth: number, wild: boolean) => growth >= 2 && (wild || growth < EVERGREEN);
+
+/** A setback changes only how the tree looks. What was learned stays as it is. */
+export function treeState(
+	land: Land,
+	seed: LearnPaliSeed,
+	tree: PlantedTree,
+	saved: SeedProgress | undefined,
+	now: number,
+): TreeState {
+	const wild = !isCleared(land, tree.x, tree.y);
+	if (!saved || !isLearned(saved)) {
+		return {
+			size: 0,
+			scale: 1,
+			fruit: "none",
+			broken: false,
+			evergreen: false,
+			due: false,
+			atRisk: false,
+			wild,
+		};
+	}
+	const learned = growthOf(seed, saved);
+	const hurt = isHurt(tree, saved);
+	const growth = hurt ? Math.max(1, learned - (tree.hurt?.by ?? 1)) : learned;
+	const size = sizeOf(growth);
+	const due = isSeedDue(saved, now);
+	return {
+		size,
+		scale: size === 3 ? 1 + GROVE_SETTINGS.partScale * ((seed.parts?.length ?? 1) - 1) : 1,
+		fruit: hurt ? "none" : growth >= 5 ? "fruit" : growth === 4 ? "bloom" : "none",
+		broken: hurt && size > 1,
+		evergreen: !wild && !hurt && growth === EVERGREEN,
+		due,
+		atRisk: !hurt && isTempting(learned, wild) && (due || wild),
+		wild,
+	};
+}
+
+/** The same day and tree always give the same answer, so reloading changes nothing. */
+function chanceFor(seedId: string, day: number): number {
+	let hash = day;
+	for (const letter of seedId) hash = (Math.imul(hash, 31) + letter.charCodeAt(0)) | 0;
+	hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d);
+	hash = Math.imul(hash ^ (hash >>> 12), 0x297a2d39);
+	return ((hash ^ (hash >>> 15)) >>> 0) / 2 ** 32;
+}
+
+export type DeerVisit = {
+	count: number;
+	/** They have water here, so they don't go away again. */
+	stay: boolean;
+};
+
+/**
+ * Deer come while someone practises: one more for each passage practised today, and the
+ * more passages the learner knows, the more there are. Once the stream runs, they stay.
+ */
+export function deerVisit(
+	progress: LearnPaliProgress,
+	open: boolean,
+	water: boolean,
+	now: number,
+): DeerVisit {
+	if (!open) return { count: 0, stay: false };
+	const seeds = Object.values(progress.seeds);
+	const today = seeds.filter((saved) =>
+		[
+			saved.lastReviewedAt,
+			saved.learnedAt,
+			...Object.values(saved.parts ?? {}),
+			...Object.values(saved.steps ?? {}),
+		].some((at) => typeof at === "number" && dayNumber(at) === dayNumber(now)),
+	).length;
+	const herd = Math.min(GROVE_SETTINGS.deerMost, 2 + Math.floor(seeds.filter(isLearned).length / 2));
+	return { count: water ? herd : Math.min(herd, today && today + 1), stay: water };
+}
+
+/**
+ * Looking in on the grove. Elephants may have come on days when nobody did.
+ * Inside, they go for a passage that was waiting to be recalled; outside, for
+ * any tree with branches. One that is already set back is left alone.
+ */
+export function lookIn(
+	progress: LearnPaliProgress,
+	place: LearnPaliPlace,
+	land: Land,
+	now: number,
+): GroveState {
+	const { grove } = progress;
+	const settings = GROVE_SETTINGS;
+	const today = dayNumber(now);
+	const last = dayNumber(grove.seenAt);
+	if (grove.seenAt && last >= today) return grove;
+	const trees = { ...grove.trees };
+	if (grove.seenAt) {
+		const practised = new Set(progress.days.map((day) => Date.parse(`${day}T00:00:00Z`) / DAY_MS));
+		const tempting = place.seedIds.filter((id) => {
+			const seed = getSeed(id);
+			const saved = progress.seeds[id];
+			const tree = trees[id];
+			return (
+				seed &&
+				saved &&
+				tree &&
+				!isHurt(tree, saved) &&
+				isTempting(growthOf(seed, saved), !isCleared(land, tree.x, tree.y))
+			);
+		});
+		const left = new Set(tempting);
+		let away = 0;
+		for (let day = Math.max(last + 1, today - 60); day < today; day++) {
+			away = practised.has(day) ? 0 : away + 1;
+			if (!away) continue;
+			const hurt = {
+				at: now - (today - day) * DAY_MS,
+				by: away >= settings.hungryAfterDays ? 2 : 1,
+			} as const;
+			const take = (id: string) => {
+				trees[id] = { ...trees[id], hurt };
+				left.delete(id);
+			};
+			const inside: string[] = [];
+			for (const id of left) {
+				if (isCleared(land, trees[id].x, trees[id].y)) {
+					if (dayNumber(progress.seeds[id].dueAt) <= day) inside.push(id);
+				} else if (chanceFor(id, day) < settings.wildVisitChance) take(id);
+			}
+			const chance = settings.visitChance[Math.min(away, settings.visitChance.length) - 1];
+			if (inside.length && chanceFor(place.id, day) < chance) {
+				take(inside[Math.floor(chanceFor(`${place.id} tree`, day) * inside.length)]);
+			}
+		}
+	}
+	return { ...grove, trees, seenAt: now };
+}
+
+export function plant(
+	grove: GroveState,
+	seedId: string,
+	tree: { kind: TreeKind; x: number; y: number },
+	now: number,
+): GroveState {
+	if (grove.trees[seedId]) return grove;
+	const { kind, x, y } = tree;
+	return {
+		...grove,
+		trees: { ...grove.trees, [seedId]: { kind, x: Math.round(x), y: Math.round(y), at: now } },
+	};
+}
+
+export function placeThing(
+	grove: GroveState,
+	placeId: string,
+	id: ThingId,
+	{ x, y, look }: Pick<PlacedThing, "x" | "y" | "look">,
+	now: number,
+): GroveState {
+	const things = grove.things[placeId] ?? {};
+	const key = nextKey(id, things);
+	if (!key) return grove;
+	const thing = { x: Math.round(x), y: Math.round(y), at: now, ...(look ? { look } : {}) };
+	return { ...grove, things: { ...grove.things, [placeId]: { ...things, [key]: thing } } };
+}
+
+/** Where the first try-out kept its one tree, in this browser. */
+export const TRYOUT_GROVE_KEY = "learn-pali-grove-v1";
+const TRYOUT_SPOTS = [
+	[430, 430],
+	[980, 520],
+	[540, 660],
+];
+
+/** Brings that tree over once. It was planted at one of three fixed spots. */
+export function importTryoutGrove(progress: LearnPaliProgress, raw: string | null): GroveState {
+	const seedId = "craving-arising";
+	const grove = progress.grove ?? emptyGrove();
+	const saved = progress.seeds[seedId];
+	let data: { version?: unknown; tree?: unknown; spot?: unknown; sit?: unknown } | null;
+	try {
+		data = JSON.parse(raw ?? "null");
+	} catch {
+		return grove;
+	}
+	if (data?.version !== 1 || !saved || grove.trees[seedId]) return grove;
+	const kind = data.tree;
+	if (kind !== "bodhi" && kind !== "mango" && kind !== "sal") return grove;
+	const [x, y] = TRYOUT_SPOTS[Number(data.spot)] ?? TRYOUT_SPOTS[1];
+	const next = keepOldGround(plant(grove, seedId, { kind, x, y }, saved.plantedAt));
+	return data.sit === "sala" || data.sit === "seat"
+		? placeThing(
+				next,
+				"deer-park",
+				data.sit === "sala" ? "hall" : "seat",
+				{ x: 1010, y: 720 },
+				saved.steps?.own ?? saved.plantedAt,
+			)
+		: next;
+}

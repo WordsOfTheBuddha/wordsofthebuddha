@@ -1,0 +1,1346 @@
+/** The grove as a wide field: drag to look around, tap to open a tree or to plant. */
+import type { LearnPaliPlace, PlaceEvent } from "../../data/learnPali/places";
+import { getSeed } from "../../data/learnPali";
+import { DeerHerd, SneakingElephant } from "./groveAnimals";
+import { drawElephant, drawPrints } from "./groveElephant";
+import { drawClearing, hourOf, paintGround } from "./groveGround";
+import { drawLotus, drawStone } from "./groveItems";
+import {
+	addPanel,
+	button,
+	closeButton,
+	icon,
+	make,
+	menuBar,
+	plantPanel,
+	recallPanel,
+	useRelief,
+	type GroveMenus,
+	type MenuName,
+} from "./groveMenus";
+import {
+	blockedAt,
+	gateAt,
+	streamX,
+	type Blocked,
+	type DeerVisit,
+	type Land,
+	type TreeState,
+} from "./groveRules";
+import {
+	FIELD,
+	isCleared,
+	thingOf,
+	type GroveState,
+	type SeatLook,
+	type ThingId,
+	type TreeKind,
+} from "./groveState";
+import { THING_ART, drawTheGate, drawThing } from "./groveThings";
+import {
+	RELIEF_SIZE,
+	RELIEF_SRC,
+	SPRITE,
+	dot,
+	drawBuddha,
+	drawMonk,
+	oval,
+	rng,
+	treeSprite,
+	type Ctx,
+} from "./groveTrees";
+
+export type FieldTree = {
+	id: string;
+	title: string;
+	/** Its passage, for a tree in fruit that isn't waiting to be recalled. */
+	pali?: string;
+	/** Where it is from, and what comes next. */
+	status: string;
+	/** The one thing to do with it now, if any. */
+	action?: string;
+	/** A further step of its passage can be learned today. */
+	ready: boolean;
+	kind: TreeKind;
+	x: number;
+	y: number;
+	state: TreeState;
+	/** How it looked before elephants came, while nobody has seen the damage yet. */
+	before?: TreeState;
+};
+
+export type FieldView = {
+	place: LearnPaliPlace;
+	/** The ground that is cleared so far. */
+	land: Land;
+	grove: GroveState;
+	trees: FieldTree[];
+	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
+	stream: number;
+	lotus: boolean;
+	garland: boolean;
+	gateOpen: boolean;
+	/** Stones laid between the clearing and the gate. */
+	stones: number;
+	/** From 0, bare, to 1, green all over. */
+	green: number;
+	deer: DeerVisit;
+	/** Which parts of the place's story have opened, in their order. */
+	told: boolean[];
+	/** The passages of this place that have a lesson, in order. */
+	lessons: { id: string; title: string; learned: boolean }[];
+	menus: GroveMenus;
+	/** What a thing here is, for its card. */
+	about: (id: string) => { title: string; text: string; action?: string };
+};
+
+export type FieldEvents = {
+	plant: (seedId: string, kind: TreeKind, x: number, y: number) => void;
+	place: (id: ThingId, x: number, y: number, look?: SeatLook) => void;
+	/** The button on a tree's card. */
+	tree: (id: string) => void;
+	/** Recall these passages now. */
+	recall: (seedIds: string[]) => void;
+	/** Open a grammar guide. */
+	guide: (guideId: string) => void;
+	/** Do what an item in the menu asks for. */
+	go: (itemId: string) => void;
+	/** Back to the map. */
+	map: () => void;
+	/** A link to a sutta. */
+	suttaHref: (suttaId: string) => string;
+};
+
+type Placing = {
+	what: { seedId: string; kind: TreeKind } | { thing: ThingId; look?: SeatLook };
+	x: number;
+	y: number;
+	/** Shown under the pointer, or waiting to be confirmed. */
+	stage: "none" | "hover" | "chosen";
+};
+
+type Message = { title: string; text: string };
+
+const BLOCKED: Record<Blocked, string> = {
+	edge: "That is too near the edge.",
+	water: "This is the bed of the stream.",
+	taken: "Something already stands here.",
+	wild: "This is wild ground.",
+};
+const RAIN_MS = 3200;
+const GROW_MS = 1100;
+const ARRIVE_MS = 7000;
+/** An elephant walks up, takes a branch at half way, and leaves. */
+const RAID_MS = 11000;
+const SCENE_MS = 1800;
+/** How long a short message stays. */
+const TOLD_MS = 7000;
+/** Resting animals move a little, a few times a second. */
+const IDLE_MS = 140;
+const ELEPHANT_LINES = [
+	"Leaves rustle. An elephant is trying to steal a look.",
+	"Someone large is tiptoeing at the edge of the grove.",
+];
+/** Where the five sit, round the Buddha or the middle of the story. */
+const FIVE = [
+	[-150, 62],
+	[-82, 92],
+	[0, 104],
+	[82, 92],
+	[150, 62],
+] as const;
+
+/** Things farther up the field are farther away. */
+const depth = (y: number) => 0.62 + 0.36 * Math.min(1.3, (y - 250) / 600);
+
+function pali(text: string): HTMLParagraphElement {
+	const node = make("p", "lp-field-pali", text);
+	node.lang = "pi";
+	return node;
+}
+
+export class GroveField {
+	readonly el = make("div", "lp-field");
+	private readonly canvas = make("canvas", "lp-field-scene");
+	private readonly mini = make("canvas", "lp-field-mini");
+	private readonly status = make("p", "lp-sr-only");
+	private readonly layer = make("div", "lp-field-layer");
+	private readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+	private view: FieldView | null = null;
+	private ground: { key: string; image: HTMLCanvasElement } | null = null;
+	private camera = { x: 0, y: 0 };
+	private width = 0;
+	private height = 0;
+	private scale = 1;
+	private placing: Placing | null = null;
+	private open: { tree: string } | { thing: string } | { menu: MenuName; item?: string } | null = null;
+	private rainOn = new Map<string, number>();
+	private grown: { id: string; at: number } | null = null;
+	private arrivedAt = 0;
+	private raid: { id: string; at: number } | null = null;
+	private readonly deer = new DeerHerd();
+	private readonly elephant = new SneakingElephant();
+	private timer = 0;
+	private told: { message: string; until: number } | null = null;
+	private story: { index: number; at: number } | null = null;
+	private readonly tools = make("div", "lp-field-tools");
+	private readonly storyTool: HTMLButtonElement;
+	private readonly fullTool: HTMLButtonElement;
+	private readonly relief = new Image();
+	private drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+	private frame = 0;
+
+	constructor(private readonly events: FieldEvents) {
+		this.relief.addEventListener("load", () => this.draw());
+		this.relief.src = RELIEF_SRC;
+		useRelief(this.relief);
+		this.canvas.tabIndex = 0;
+		this.canvas.setAttribute("role", "application");
+		this.mini.width = 208;
+		this.mini.height = 118;
+		this.mini.setAttribute("aria-hidden", "true");
+		this.status.setAttribute("role", "status");
+		this.el.append(this.canvas, this.mini, this.tools, this.layer, this.status);
+		const map = button(icon("map"), "lp-field-tool", () => this.events.map());
+		map.title = "Map";
+		map.setAttribute("aria-label", "Map of the groves");
+		this.storyTool = button(icon("info"), "lp-field-tool lp-field-info", () => this.tell(-1));
+		this.storyTool.title = "What happened here";
+		this.fullTool = button("", "lp-field-tool", () => this.fill(!this.isFull));
+		this.fill(false);
+		document.addEventListener("fullscreenchange", () => {
+			if (!document.fullscreenElement && this.isFull) this.fill(false);
+		});
+		this.tools.append(map, this.storyTool, this.fullTool);
+		new ResizeObserver(() => this.resize()).observe(this.el);
+		new MutationObserver(() => this.draw()).observe(document.documentElement, {
+			attributeFilter: ["class"],
+		});
+		this.listen();
+	}
+
+	update(view: FieldView): void {
+		const first = !this.view;
+		this.view = view;
+		this.canvas.setAttribute(
+			"aria-label",
+			`${view.place.name} grove, ${view.trees.length} trees. Arrow keys look around. The Lessons tab lists the same passages.`,
+		);
+		const told = view.told.filter(Boolean).length;
+		this.storyTool.style.setProperty("--lp-told", String(told / view.told.length));
+		this.storyTool.setAttribute(
+			"aria-label",
+			`What happened here, ${told} of ${view.told.length} parts discovered`,
+		);
+		if (first) this.lookAt(this.firstLook());
+		const hurt = view.trees.find((tree) => tree.before);
+		if (hurt) {
+			this.raid = { id: hurt.id, at: performance.now() + 700 };
+			this.lookAt([hurt.x + 120, hurt.y - 110]);
+			const line = this.raidLine(hurt);
+			this.status.textContent = `${line.title}. ${line.text}`;
+		}
+		const now = performance.now();
+		this.deer.invite(
+			view.deer,
+			view.land,
+			({ x, y }) => !blockedAt(view.place, view.grove, x, y),
+			now,
+			this.still,
+		);
+		if (!this.still) this.elephant.expect(now);
+		this.showLayer();
+		this.draw();
+	}
+
+	/** Begin choosing a spot for a passage's tree. */
+	startPlanting(seedId: string, kind: TreeKind): void {
+		this.begin({ seedId, kind });
+	}
+
+	/** Open a menu, on one of its items if given. */
+	openMenu(menu: MenuName, item?: string): void {
+		const { due, rest } = (this.view as FieldView).menus;
+		if (menu === "recall" && due.length < 2) {
+			// One passage needs no choosing.
+			if (due.length) this.events.recall([due[0].id]);
+			else this.say(rest);
+			return;
+		}
+		this.open = { menu, item };
+		this.showLayer();
+		this.layer.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+	}
+
+	/** Say something short that goes away by itself. */
+	say(message: string): void {
+		this.told = { message, until: performance.now() + TOLD_MS };
+		this.status.textContent = message;
+		this.showLayer();
+		this.draw();
+	}
+
+	/** Let rain fall on the trees that were just practised. */
+	rain(ids: string[]): void {
+		const at = performance.now() + 300;
+		for (const id of ids) this.rainOn.set(id, at);
+		const tree = this.view?.trees.find((entry) => ids.includes(entry.id));
+		if (tree) this.lookAt([tree.x, tree.y - 60]);
+		this.draw();
+	}
+
+	private get isFull(): boolean {
+		return this.el.classList.contains("is-full");
+	}
+
+	/** The grove over the whole page, and over the whole screen where the browser allows it. */
+	private fill(full: boolean): void {
+		const label = full ? "Leave full screen" : "Full screen";
+		this.el.classList.toggle("is-full", full);
+		this.fullTool.replaceChildren(icon(full ? "small" : "full"));
+		this.fullTool.title = label;
+		this.fullTool.setAttribute("aria-label", label);
+		if (full) document.documentElement.requestFullscreen?.().catch(() => {});
+		else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+	}
+
+	/* ---------- camera ---------- */
+
+	private firstLook(): [number, number] {
+		const { trees, place, land } = this.view as FieldView;
+		const [x, y, rx] = land;
+		// A wide screen shows the whole clearing. A narrow one starts at a tree that needs something.
+		if (rx * 2 < this.width / this.scale) return [x + 40, y - 50];
+		const tree = trees.find((entry) => entry.state.due) ?? trees[0];
+		return tree ? [tree.x + 60, tree.y - 60] : [x + 90, y - 40];
+	}
+
+	private lookAt([x, y]: readonly [number, number]): void {
+		this.camera = { x, y };
+		this.clampCamera();
+	}
+
+	private clampCamera(): void {
+		const halfW = this.width / 2 / this.scale;
+		const halfH = this.height / 2 / this.scale;
+		this.camera.x = Math.min(FIELD.right - halfW, Math.max(FIELD.left + halfW, this.camera.x));
+		this.camera.y = Math.min(FIELD.height - halfH, Math.max(halfH, this.camera.y));
+	}
+
+	private toScreen(x: number, y: number): [number, number] {
+		return [
+			(x - this.camera.x) * this.scale + this.width / 2,
+			(y - this.camera.y) * this.scale + this.height / 2,
+		];
+	}
+
+	private toField(x: number, y: number): [number, number] {
+		return [
+			(x - this.width / 2) / this.scale + this.camera.x,
+			(y - this.height / 2) / this.scale + this.camera.y,
+		];
+	}
+
+	private resize(): void {
+		const top = Math.round(this.el.getBoundingClientRect().top + window.scrollY);
+		this.el.style.setProperty("--lp-field-top", `${top}px`);
+		const { width, height } = this.el.getBoundingClientRect();
+		if (!width || !height) return;
+		const first = !this.width;
+		const ratio = Math.min(2, window.devicePixelRatio || 1);
+		this.width = width;
+		this.height = height;
+		this.canvas.width = width * ratio;
+		this.canvas.height = height * ratio;
+		this.canvas.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
+		// A young grove is seen from closer, so one sprout does not look lost.
+		const close = (this.view?.trees.length ?? 0) < 3 ? 1.2 : 1;
+		this.scale = Math.max(width / 1400, height / 900) * close;
+		if (first && this.view) this.lookAt(this.firstLook());
+		this.clampCamera();
+		const land = this.view?.land;
+		this.mini.hidden = Boolean(land && width / this.scale > land[2] * 2 + 60);
+		this.showLayer();
+		this.draw();
+	}
+
+	/* ---------- drawing ---------- */
+
+	/** Draws once, and again only while something is moving. */
+	private draw(): void {
+		if (this.frame) return;
+		this.frame = requestAnimationFrame((now) => {
+			this.frame = 0;
+			if (!this.el.isConnected) return;
+			window.clearTimeout(this.timer);
+			if (this.paint(now)) this.draw();
+			else {
+				// Nothing moves now, but something may later.
+				const wait = this.still ? Infinity : this.deer.present ? IDLE_MS : this.elephant.wait(now);
+				if (wait < Infinity) this.timer = window.setTimeout(() => this.draw(), Math.max(IDLE_MS, wait));
+			}
+		});
+	}
+
+	private groundImage(dark: boolean): HTMLCanvasElement {
+		const { land, stream, green } = this.view as FieldView;
+		const now = Date.now();
+		const key = [land, stream, green, dark, new Date(now).getHours()].join();
+		if (this.ground?.key !== key) {
+			this.ground = { key, image: paintGround(land, { stream, green, dark, now }) };
+		}
+		return this.ground.image;
+	}
+
+	/** Returns true while there is more to animate. */
+	private paint(now: number): boolean {
+		const g = this.canvas.getContext("2d");
+		const view = this.view;
+		if (!g || !view || !this.width) return false;
+		const dark = document.documentElement.classList.contains("dark");
+		const ground = this.groundImage(dark);
+		g.save();
+		g.clearRect(0, 0, this.width, this.height);
+		g.translate(this.width / 2, this.height / 2);
+		g.scale(this.scale, this.scale);
+		g.translate(-this.camera.x, -this.camera.y);
+		g.drawImage(ground, FIELD.left, 0, FIELD.right - FIELD.left, FIELD.height);
+		this.drawStones(g, view);
+
+		let moving = false;
+		const items: { y: number; draw: () => void }[] = [];
+		const things = view.grove.things[view.place.id] ?? {};
+		const { buddha } = things;
+		const arriving = this.still || !this.arrivedAt ? 1 : Math.min(1, (now - this.arrivedAt) / ARRIVE_MS);
+		const hour = hourOf(Date.now());
+		const lamps = hour === "night" || hour === "dusk";
+		for (const [key, { x, y, look }] of Object.entries(things)) {
+			const id = thingOf(key) as ThingId;
+			if (id === "buddha" && arriving < 1) {
+				items.push({
+					y,
+					draw: () => {
+						g.globalAlpha = Math.min(1, arriving * 4);
+						drawBuddha(g, this.relief, x, y, { light: 1 - arriving, lamps });
+						g.globalAlpha = 1;
+					},
+				});
+				continue;
+			}
+			const grow = this.growth(key, now);
+			if (grow !== 1) moving = true;
+			const relief = id === "buddha" ? this.relief : undefined;
+			const lit = lamps && (id === "buddha" || id === "hut");
+			items.push({
+				y,
+				draw: () =>
+					this.scaled(g, x, y, grow, () =>
+						drawThing(g, id, x, y, { look, relief, lamps: lit, garland: view.garland && id === "buddha" }),
+					),
+			});
+		}
+		const gate = gateAt(view.land);
+		items.push({
+			y: gate.y,
+			draw: () =>
+				this.scaled(g, gate.x, gate.y, 0.78 * depth(gate.y), () =>
+					drawTheGate(g, gate.x, gate.y, view.gateOpen),
+				),
+		});
+		if (view.lotus) items.push(...this.lotuses(g, view.land, now));
+		const { actors, walking } = this.deer.actors(now, depth);
+		const busy = this.raid || this.story || this.placing;
+		if (this.elephant.isDue(now) && !busy) this.sendElephant(now);
+		const sneaking = busy ? null : this.elephant.actor(now, depth);
+		for (const actor of [...actors, ...(sneaking ? [sneaking] : [])]) {
+			items.push({ y: actor.y, draw: () => actor.draw(g) });
+		}
+		if (walking || sneaking) moving = true;
+		const raid = this.raid;
+		const raided = raid && view.trees.find((tree) => tree.id === raid.id);
+		const part = raid ? (now - raid.at) / RAID_MS : 1;
+		if (raid && (!raided || part >= 1 || this.still)) {
+			this.raid = null;
+			queueMicrotask(() => this.showLayer());
+		} else if (raid && raided) {
+			moving = true;
+			items.push({ y: raided.y + 24, draw: () => this.drawRaid(g, raided, part, now) });
+		}
+		const event = this.story && view.place.events[this.story.index];
+		if (event?.scene && this.story) {
+			const since = this.still ? 1 : Math.min(1, (now - this.story.at) / SCENE_MS);
+			if (since < 1) moving = true;
+			items.push(...this.scene(g, event.scene, since, dark));
+		}
+		for (const tree of view.trees) {
+			const grow = this.growth(tree.id, now);
+			if (grow !== 1) moving = true;
+			const shown = raided === tree && tree.before && part < 0.5 ? { ...tree, state: tree.before } : tree;
+			if (tree.state.atRisk) items.push({ y: 0, draw: () => drawPrints(g, tree.x, tree.y, dark) });
+			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, dark) });
+		}
+		const placing = this.placing;
+		if (placing && placing.stage !== "none") {
+			items.push({ y: placing.y, draw: () => this.drawPlacing(g, placing, dark) });
+		}
+		items.sort((a, b) => a.y - b.y);
+		for (const item of items) item.draw();
+
+		if (buddha && arriving < 1) {
+			moving = true;
+			this.drawPetals(g, buddha.x, buddha.y, arriving);
+		}
+		for (const [id, at] of this.rainOn) {
+			const tree = view.trees.find((entry) => entry.id === id);
+			if (!tree || now - at > RAIN_MS || this.still) {
+				this.rainOn.delete(id);
+				continue;
+			}
+			moving = true;
+			if (now > at) this.drawRain(g, tree, now);
+		}
+		g.restore();
+		this.paintMini(ground);
+		if (this.told) {
+			if (now < this.told.until) moving = true;
+			else {
+				this.told = null;
+				queueMicrotask(() => this.showLayer());
+			}
+		}
+		return moving;
+	}
+
+	/** A thing that was just placed springs up. */
+	private growth(id: string, now: number): number {
+		if (this.grown?.id !== id || this.still) return 1;
+		const part = Math.min(1, Math.max(0, now - this.grown.at) / GROW_MS);
+		return part < 1 ? 1 - (1 - part) ** 3 * Math.cos(part * 7) : 1;
+	}
+
+	private scaled(g: Ctx, x: number, y: number, by: number, draw: () => void): void {
+		if (by === 1) return draw();
+		g.save();
+		g.translate(x, y);
+		g.scale(by, by);
+		g.translate(-x, -y);
+		draw();
+		g.restore();
+	}
+
+	/** Stones from the stream to the gate, one for each new line read. */
+	private drawStones(g: Ctx, { land, stones }: FieldView): void {
+		const gate = gateAt(land);
+		const start = streamX(gate.y) + 95;
+		for (let i = 0; i < stones; i++) {
+			const part = i / 11;
+			const y = gate.y + 8 - Math.sin(part * Math.PI) * 30 + (i % 2 ? 8 : -6);
+			drawStone(g, start + (gate.x - 60 - start) * part, y, i, 0.86 * depth(y));
+		}
+	}
+
+	private lotuses(g: Ctx, [, cy, , ry]: Land, now: number): { y: number; draw: () => void }[] {
+		return Array.from({ length: 8 }, (_, i) => {
+			const y = cy - ry * 0.74 + (i / 7) * ry * 1.5 + (i % 3) * 8;
+			const x = streamX(y) + (i % 2 ? 10 : -9);
+			const lift = this.still ? 0 : Math.sin(now / 700 + i);
+			return {
+				y,
+				draw: () => drawLotus(g, x, y + lift, (["red", "white", "blue"] as const)[i % 3], 1.05 * depth(y)),
+			};
+		});
+	}
+
+	private sendElephant(now: number): void {
+		const { land, trees } = this.view as FieldView;
+		const leafy = trees.filter(({ state }) => state.size > 1);
+		// Until there are leaves to smell, only the woods are interesting.
+		const goal = leafy[Math.floor(Math.random() * leafy.length)] ?? { x: land[0] + land[2], y: land[1] };
+		this.elephant.come(land, goal, now);
+		this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
+	}
+
+	private drawRaid(g: Ctx, tree: FieldTree, part: number, now: number): void {
+		const size = 0.62 + 0.5 * depth(tree.y) * 0.6;
+		const stand = tree.x + 175 * size;
+		const far = 760;
+		const ease = (t: number) => 1 - (1 - t) ** 2;
+		const walking = part < 0.36 || part > 0.66;
+		const x =
+			part < 0.36
+				? stand + far * (1 - ease(Math.max(0, part) / 0.36))
+				: part > 0.66
+					? stand + far * ((part - 0.66) / 0.34) ** 1.6
+					: stand;
+		const reach = part < 0.36 || part > 0.62 ? 0 : Math.min(1, (part - 0.36) / 0.08, (0.62 - part) / 0.08);
+		drawElephant(g, x, tree.y + 24, { size, step: walking ? now / 170 : 0, reach, right: part > 0.66 });
+		if (part < 0.5 || part > 0.74) return;
+		const random = rng(5);
+		for (let i = 0; i < 26; i++) {
+			const fall = Math.min(1, (part - 0.5) / 0.16 + random() * 0.2);
+			const lx = tree.x + 20 + random() * 130;
+			const ly = tree.y - 190 * depth(tree.y) * (1 - fall) - random() * 40 * (1 - fall) + random() * 24;
+			oval(g, lx + Math.sin(fall * 8 + i) * 12, ly, 7, 4, i % 3 ? "#5f9a5a" : "#8b6a48", fall * 6 + i);
+		}
+	}
+
+	/** Where the story takes place: before the Buddha, or in the open. */
+	private stage(): [number, number] {
+		const { place, grove } = this.view as FieldView;
+		const buddha = grove.things[place.id]?.buddha;
+		return buddha ? [buddha.x, buddha.y] : [place.land[0] + 175, place.land[1] - 120];
+	}
+
+	private scene(
+		g: Ctx,
+		kind: NonNullable<PlaceEvent["scene"]>,
+		since: number,
+		dark: boolean,
+	): { y: number; draw: () => void }[] {
+		const [cx, cy] = this.stage();
+		const items: { y: number; draw: () => void }[] = [];
+		if (kind === "arrive" || kind === "seated") {
+			const shown = kind === "arrive" ? since : 1;
+			items.push({
+				y: 0,
+				draw: () => {
+					for (let i = 0; i < 26 * shown; i++) {
+						const k = i / 25;
+						const x = cx + 520 * (1 - k) + Math.sin(k * 5) * 14;
+						const y = cy + 40 + 170 * (1 - k) + (i % 2 ? 7 : -5);
+						oval(g, x, y, 9, 4.5, dark ? "rgba(255,218,146,.75)" : "rgba(112,70,36,.6)");
+					}
+				},
+			});
+		}
+		if (kind !== "arrive") {
+			FIVE.forEach(([dx, dy], i) => {
+				const lit = kind === "all" || (kind === "one" && i === 2);
+				items.push({ y: cy + dy, draw: () => drawMonk(g, cx + dx, cy + dy, lit) });
+			});
+		}
+		return items;
+	}
+
+	/** Blossoms fall round the image when it is placed. */
+	private drawPetals(g: Ctx, x: number, y: number, part: number): void {
+		const random = rng(21);
+		for (let i = 0; i < 90; i++) {
+			const start = random() * 0.6;
+			const side = (random() - 0.5) * 560;
+			const land = (random() - 0.5) * 120;
+			const color = ["#fdf4e4", "#f3c4b4", "#f0c266"][i % 3];
+			const fall = Math.min(1, (part - start) / 0.3);
+			if (fall <= 0) continue;
+			g.globalAlpha = Math.min(1, (1 - part) * 5);
+			const px = x + side + Math.sin(fall * 7 + i) * 16 * (1 - fall);
+			oval(g, px, y + land - (1 - fall) * 430, 6, 3.4, color, fall * 5 + i);
+		}
+		g.globalAlpha = 1;
+	}
+
+	private drawTree(g: Ctx, tree: FieldTree, grow: number, dark: boolean): void {
+		const { x, y, state, kind } = tree;
+		const s = 0.62 * depth(y) * grow * state.scale;
+		if (state.wild) drawClearing(g, x, y, grow, dark);
+		if (state.evergreen) oval(g, x, y + 3, 122 * s * 1.6, 40 * s * 1.6, "rgba(255,226,140,.5)");
+		if (state.size)
+			oval(g, x + 6, y + 4, (24 + state.size * 22) * grow, (8 + state.size * 6) * grow, "rgba(20,50,30,.28)");
+		g.drawImage(
+			treeSprite(kind, state),
+			x - SPRITE.footX * s,
+			y - SPRITE.footY * s,
+			SPRITE.width * s,
+			SPRITE.height * s,
+		);
+		if (!state.due && !tree.ready) return;
+		const top = y - this.treeHeight(tree) - 26;
+		dot(g, x, top, 21, "#fffdf7");
+		if (!state.due) {
+			// A pair of leaves: its passage has a next step today.
+			for (const side of [-1, 1]) oval(g, x + side * 6.5, top - 2, 8.5, 4.6, "#5d9a55", side * -0.6);
+			g.strokeStyle = "#5d9a55";
+			g.lineWidth = 3;
+			g.beginPath();
+			g.moveTo(x, top + 12);
+			g.lineTo(x, top);
+			g.stroke();
+			return;
+		}
+		// A drop of water: this one is ready for review.
+		g.fillStyle = "#4f93ad";
+		g.beginPath();
+		g.moveTo(x, top - 14);
+		g.bezierCurveTo(x + 14, top + 3, x + 9, top + 13, x, top + 13);
+		g.bezierCurveTo(x - 9, top + 13, x - 14, top + 3, x, top - 14);
+		g.fill();
+	}
+
+	private treeHeight({ y, kind, state }: Pick<FieldTree, "y" | "kind" | "state">): number {
+		const full = kind === "sal" ? 500 : 440;
+		return (
+			0.62 *
+			depth(y) *
+			state.scale *
+			(state.size === 0 ? 50 : state.size === 1 ? 90 : state.size === 2 ? full * 0.66 : full)
+		);
+	}
+
+	private drawPlacing(g: Ctx, { what, x, y }: Placing, dark: boolean): void {
+		const open = !this.blocked(x, y);
+		g.lineWidth = 5;
+		g.strokeStyle = open ? "#fff6d2" : "#c9553a";
+		g.setLineDash([12, 9]);
+		g.beginPath();
+		g.ellipse(x, y, 66, 24, 0, 0, Math.PI * 2);
+		g.stroke();
+		g.setLineDash([]);
+		g.globalAlpha = open ? 0.85 : 0.4;
+		if ("thing" in what) {
+			drawThing(g, what.thing, x, y, {
+				look: what.look,
+				relief: what.thing === "buddha" ? this.relief : undefined,
+			});
+		} else {
+			const state: TreeState = {
+				size: 1,
+				scale: 1,
+				fruit: "none",
+				broken: false,
+				evergreen: false,
+				due: false,
+				atRisk: false,
+				wild: !isCleared((this.view as FieldView).land, x, y),
+			};
+			this.drawTree(
+				g,
+				{ id: "", title: "", status: "", ready: false, kind: what.kind, x, y, state },
+				1,
+				dark,
+			);
+		}
+		g.globalAlpha = 1;
+	}
+
+	private drawRain(g: Ctx, tree: FieldTree, now: number): void {
+		const random = rng(3);
+		const top = Math.max(150, this.treeHeight(tree) + 40);
+		g.strokeStyle = "rgba(95,160,190,.8)";
+		g.lineWidth = 3;
+		g.lineCap = "round";
+		for (let i = 0; i < 34; i++) {
+			const x = tree.x - 90 + random() * 180;
+			const y = tree.y - top + ((now * 0.45 + random() * top) % top);
+			g.beginPath();
+			g.moveTo(x, y);
+			g.lineTo(x - 2, y + 13);
+			g.stroke();
+		}
+		oval(g, tree.x - 30, tree.y - top - 8, 58, 22, "rgba(240,245,240,.9)");
+		oval(g, tree.x + 26, tree.y - top - 16, 64, 27, "rgba(240,245,240,.9)");
+	}
+
+	private paintMini(ground: HTMLCanvasElement): void {
+		const g = this.mini.getContext("2d");
+		if (!g || this.mini.hidden || !this.view) return;
+		const s = this.mini.width / (FIELD.right - FIELD.left);
+		g.drawImage(ground, 0, 0, this.mini.width, this.mini.height);
+		for (const { x, y, state } of this.view.trees) {
+			dot(g, (x - FIELD.left) * s, y * s, 5, "#fffdf7");
+			dot(g, (x - FIELD.left) * s, y * s, 3.6, state.wild ? "#c9703a" : "#2f6b46");
+		}
+		const buddha = this.view.grove.things[this.view.place.id]?.buddha;
+		if (buddha) dot(g, (buddha.x - FIELD.left) * s, buddha.y * s, 5, "#e6b143");
+		const [left, top] = this.toField(0, 0);
+		g.strokeStyle = "#fffdf7";
+		g.lineWidth = 3;
+		g.strokeRect(
+			(left - FIELD.left) * s,
+			top * s,
+			(this.width / this.scale) * s,
+			(this.height / this.scale) * s,
+		);
+	}
+
+	/* ---------- cards and buttons over the field ---------- */
+
+	private showLayer(): void {
+		const { view, placing, layer } = this;
+		if (!view || !this.width) return;
+		this.el.classList.toggle("is-placing", Boolean(placing));
+		layer.replaceChildren();
+		this.el.classList.toggle("is-telling", Boolean(this.story));
+		if (this.story) {
+			layer.append(this.storyPanel(this.story.index));
+			return;
+		}
+		const raided = this.raid && view.trees.find((tree) => tree.id === this.raid?.id);
+		if (raided) {
+			layer.append(this.message(this.raidLine(raided)));
+			return;
+		}
+		if (placing) {
+			layer.append(this.placingDock(placing));
+			if (placing.stage === "chosen" && !this.blocked(placing.x, placing.y)) this.addConfirm(placing);
+			return;
+		}
+		const { open } = this;
+		const menu = open && "menu" in open ? open.menu : null;
+		this.el.classList.toggle("has-menu", Boolean(menu));
+		layer.append(menuBar(view.menus, (name) => this.openMenu(name)));
+		if (menu) {
+			const events = {
+				recall: this.events.recall,
+				open: (id: string) => this.showTree(id),
+				plant: (seedId: string, kind: TreeKind) => this.begin({ seedId, kind }),
+				place: (thing: ThingId, look?: SeatLook) => this.begin({ thing, look }),
+				guide: this.events.guide,
+				go: this.events.go,
+				close: () => this.closeCard(),
+				suttaHref: this.events.suttaHref,
+			};
+			const item = open && "menu" in open ? open.item : undefined;
+			layer.append(
+				menu === "recall"
+					? recallPanel(view.menus, events)
+					: menu === "plant"
+						? plantPanel(view.menus, events)
+						: addPanel(view.menus, item ?? null, events),
+			);
+			return;
+		}
+		if (this.told) layer.append(make("p", "lp-field-told", this.told.message));
+		if (open) this.addCard();
+	}
+
+	/** Look at a tree, with its card open. */
+	private showTree(id: string): void {
+		const tree = this.view?.trees.find((entry) => entry.id === id);
+		if (!tree) return;
+		this.story = null;
+		this.open = { tree: id };
+		this.lookAt([tree.x, tree.y - 60]);
+		this.showLayer();
+		this.draw();
+	}
+
+	private raidLine(tree: FieldTree): Message {
+		const what = tree.state.size === 1 ? "They ate it down to a sprout." : "They broke some branches.";
+		return {
+			title: `Elephants came to “${tree.title}”`,
+			text: `${what} What you learned is safe, and one clear recall grows it back.`,
+		};
+	}
+
+	private message({ title, text }: Message, ...more: Node[]): HTMLElement {
+		return make("div", "lp-field-dock", make("div", "", make("h2", "", title), make("p", "", text)), ...more);
+	}
+
+	private placingDock({ what, stage, x, y }: Placing): HTMLElement {
+		const { land } = this.view as FieldView;
+		const blocked = stage === "chosen" ? this.blocked(x, y) : null;
+		const isTree = "kind" in what;
+		const wild = isTree && stage === "chosen" && !blocked && !isCleared(land, x, y);
+		const title = blocked
+			? BLOCKED[blocked]
+			: wild
+				? "This is wild ground"
+				: isTree
+					? "Choose a spot for your tree"
+					: what.thing.startsWith("flower-")
+						? "Where should these flowers grow?"
+						: "Where should it stand?";
+		const text = blocked
+			? blocked === "wild"
+				? "Choose a spot inside the clearing. It grows as you learn."
+				: "Tap open ground."
+			: wild
+				? "Once your tree has branches, elephants can come on any day you don’t look in. It can’t become evergreen out here."
+				: stage === "chosen"
+					? "Once it’s there, it stays there."
+					: "Tap anywhere on open ground. Drag to look around.";
+		this.status.textContent = `${title}. ${text}`;
+		return this.message(
+			{ title, text },
+			button("Cancel", "lp-btn lp-field-quiet", () => this.stopPlacing()),
+		);
+	}
+
+	private addConfirm({ what, x, y }: Placing): void {
+		const node = button(
+			"kind" in what ? "Plant it here" : "Place it here",
+			"lp-btn lp-field-gold lp-field-confirm",
+			() => this.commit(),
+		);
+		this.layer.append(node);
+		const [sx, sy] = this.toScreen(x, y);
+		const half = node.offsetWidth / 2 + 8;
+		node.style.left = `${Math.min(this.width - half, Math.max(half, sx))}px`;
+		// Above the spot, or below it when there is no room.
+		const tall = "kind" in what ? 110 : THING_ART[what.thing].tall + 15;
+		const above = sy - tall * this.scale - 40;
+		node.style.top = `${above > 8 ? above : sy + 36 * this.scale}px`;
+	}
+
+	private addCard(): void {
+		const { place, trees } = this.view as FieldView;
+		let card: HTMLElement;
+		let x: number;
+		let y: number;
+		const story = (index: number) =>
+			button("What happened here", "lp-btn lp-btn-small lp-btn-primary", () => this.tell(index));
+		const open = this.open as { tree: string } | { thing: string };
+		const thing = "thing" in open ? (this.view as FieldView).grove.things[place.id]?.[open.thing] : undefined;
+		const id = "thing" in open ? thingOf(open.thing) : "";
+		if ("thing" in open && !thing) {
+			this.open = null;
+			return this.showLayer();
+		}
+		if (thing && id === "wheel") {
+			card = make(
+				"section",
+				"lp-field-card",
+				make("h3", "", "The Dhamma wheel"),
+				make("p", "", "Set in motion here, when the Buddha taught the four noble truths."),
+				make("div", "lp-field-row", story(-1)),
+			);
+			x = thing.x;
+			y = thing.y - 118;
+		} else if (thing && id === "buddha") {
+			const picture = make("img", "lp-field-relief");
+			picture.src = RELIEF_SRC;
+			picture.alt = "Stone relief of the Buddha seated cross-legged, hands raised in the teaching gesture";
+			card = make(
+				"section",
+				"lp-field-card is-wide",
+				picture,
+				make(
+					"div",
+					"",
+					make("h3", "", "The first teaching"),
+					make(
+						"p",
+						"",
+						"The Buddha’s hands turn the wheel of Dhamma, as he taught the four noble truths to the group of five.",
+					),
+					make("p", "lp-field-credit", "Carved in Bihar, 11th century. The Met, public domain."),
+					make("div", "lp-field-row", story(place.events.findIndex((event) => event.relief))),
+				),
+			);
+			x = thing.x;
+			y = thing.y - RELIEF_SIZE.height - 30;
+		} else if (thing) {
+			const { title, text, action } = (this.view as FieldView).about(id);
+			const row = make("div", "lp-field-row");
+			if (action) row.append(button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id)));
+			card = make("section", "lp-field-card", make("h3", "", title), make("p", "", text), row);
+			x = thing.x;
+			y = thing.y - THING_ART[id as ThingId].tall - 8;
+		} else {
+			const id = (open as { tree: string }).tree;
+			const tree = trees.find((entry) => entry.id === id);
+			if (!tree) {
+				this.open = null;
+				return this.showLayer();
+			}
+			const row = make("div", "lp-field-row");
+			if (tree.action) {
+				row.append(button(tree.action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.tree(id)));
+			}
+			card = make(
+				"section",
+				"lp-field-card",
+				make("h3", "", tree.title),
+				...(tree.pali ? [pali(tree.pali)] : []),
+				make("p", "", tree.status),
+				row,
+			);
+			x = tree.x;
+			y = tree.y - this.treeHeight(tree) - (tree.state.due || tree.ready ? 54 : 8);
+		}
+		card.querySelector(".lp-field-row:empty")?.remove();
+		card.prepend(closeButton(() => this.closeCard()));
+		card.setAttribute("aria-live", "polite");
+		card.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") this.closeCard();
+		});
+		this.layer.append(card);
+		const [sx, sy] = this.toScreen(x, y);
+		const { offsetWidth: w, offsetHeight: h } = card;
+		card.style.left = `${Math.min(this.width - w - 12, Math.max(12, sx - w / 2))}px`;
+		card.style.top = `${Math.min(this.height - h - 12, Math.max(12, sy - h))}px`;
+	}
+
+	private closeCard(): void {
+		this.open = null;
+		this.showLayer();
+		this.canvas.focus({ preventScroll: true });
+	}
+
+	/* ---------- what happened here ---------- */
+
+	/** Opens the story of the place: -1 for its list, or one event. */
+	private tell(index: number): void {
+		if (this.placing) return;
+		this.raid = null;
+		this.open = null;
+		this.story = { index, at: performance.now() };
+		const [x, y] = this.stage();
+		const narrow = this.width <= 700;
+		this.lookAt(narrow ? [x, y + (this.height * 0.27) / this.scale] : [x + 200 / this.scale, y]);
+		this.showLayer();
+		this.draw();
+		this.layer.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+	}
+
+	private endStory(): void {
+		this.story = null;
+		this.showLayer();
+		this.draw();
+		this.canvas.focus({ preventScroll: true });
+	}
+
+	private heading(text: string): HTMLElement {
+		const node = make("h2", "", text);
+		node.tabIndex = -1;
+		return node;
+	}
+
+	/** What to learn for a part of the story that has not opened. */
+	private opens({ opensAfter = 0 }: PlaceEvent): string {
+		if (typeof opensAfter === "number") {
+			return `Learn ${opensAfter === 1 ? "one passage" : `${opensAfter} passages`} of this grove.`;
+		}
+		const names = opensAfter.flatMap((id) => getSeed(id)?.title ?? []);
+		return names.length > 2
+			? `Learn all ${names.length} noble truths.`
+			: `Learn ${names.map((name) => `“${name}”`).join(" and ")}.`;
+	}
+
+	private discovered(): HTMLElement {
+		const { told } = this.view as FieldView;
+		const bar = make("progress", "");
+		bar.max = told.length;
+		bar.value = told.filter(Boolean).length;
+		bar.setAttribute("aria-hidden", "true");
+		return make(
+			"div",
+			"lp-story-told",
+			make("span", "", `${bar.value} of ${told.length} parts of the story discovered`),
+			bar,
+		);
+	}
+
+	/** Says whether a part of the story is also in the lessons. */
+	private fromLessons({ seedIds = [] }: PlaceEvent): HTMLElement {
+		const taught = (this.view as FieldView).lessons.filter(({ id }) => seedIds.includes(id));
+		if (!taught.length) return make("small", "", "To read");
+		const learned = taught.filter((lesson) => lesson.learned).length;
+		const count = taught.length === 1 ? "1 passage" : `${taught.length} passages`;
+		const text = learned === taught.length ? `${count}, learned` : `${count}, ${learned} learned`;
+		return make("small", "lp-story-lesson", icon("leaf"), text);
+	}
+
+	private goPlant(): void {
+		this.story = null;
+		this.openMenu("plant");
+	}
+
+	private storyPanel(index: number): HTMLElement {
+		const { place, told, lessons, menus } = this.view as FieldView;
+		const panel = make("section", "lp-story");
+		panel.setAttribute("aria-label", `What happened at the ${place.name}`);
+		panel.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") this.endStory();
+		});
+		const close = closeButton(() => this.endStory());
+		const event = place.events[index];
+		if (!event) {
+			const list = (also: boolean) => {
+				const rows = place.events.flatMap((entry, i) => {
+					if (Boolean(entry.also) !== also) return [];
+					if (!told[i]) {
+						return [
+							make(
+								"li",
+								"lp-menu-later",
+								make("b", "", "Still to be discovered"),
+								make("small", "", this.opens(entry)),
+							),
+						];
+					}
+					const node = make(
+						"button",
+						"",
+						make("b", "", entry.title),
+						make("small", "", `${entry.label}, with ${entry.who}`),
+						this.fromLessons(entry),
+					);
+					node.type = "button";
+					node.addEventListener("click", () => this.tell(i));
+					return [make("li", "", node)];
+				});
+				return make(also ? "ul" : "ol", "", ...rows);
+			};
+			panel.append(
+				make(
+					"header",
+					"",
+					make("div", "", this.heading("What happened here"), make("p", "", `${place.name}. ${place.about}`)),
+					close,
+				),
+				make(
+					"div",
+					"lp-story-body",
+					make("p", "", place.story),
+					this.discovered(),
+					list(false),
+					make("h3", "", `Also at the ${place.name}`),
+					list(true),
+					make("h3", "", "What you learn here"),
+					make(
+						"p",
+						"",
+						`${lessons.filter(({ learned }) => learned).length} of ${lessons.length} passages learned.${menus.coming ? ` ${menus.coming} more are still being written.` : ""} The story opens as you learn them. A leaf marks the parts your passages come from. The others are only here to read.`,
+					),
+				),
+				make(
+					"footer",
+					"",
+					button("Walk through it", "lp-btn lp-field-gold", () => this.tell(0)),
+				),
+			);
+			return panel;
+		}
+		const inOrder = place.events.filter((entry) => !entry.also).length;
+		const body = make(
+			"div",
+			"lp-story-body",
+			make(
+				"p",
+				"lp-story-when",
+				event.also ? "Also taught here, time not given" : `${index + 1} of ${inOrder}`,
+			),
+			this.heading(event.title),
+		);
+		if (event.relief) {
+			const picture = make("img", "");
+			picture.src = RELIEF_SRC;
+			picture.alt = "Stone relief of the Buddha seated cross-legged, hands raised in the teaching gesture";
+			body.append(
+				make(
+					"figure",
+					"",
+					picture,
+					make("figcaption", "", "The first sermon, carved in Bihar, 11th century. The Met, public domain."),
+				),
+			);
+		}
+		body.append(make("p", "", event.text));
+		if (event.pali) {
+			body.append(make("div", "lp-story-said", pali(event.pali), make("p", "", event.english ?? "")));
+		}
+		const link = make("a", "lp-link", `Read ${event.label}`);
+		link.href = this.events.suttaHref(event.suttaId);
+		link.target = "_blank";
+		link.rel = "noopener noreferrer";
+		body.append(make("p", "", link));
+		const taught = lessons.filter(({ id }) => event.seedIds?.includes(id));
+		if (taught.length) {
+			const planted = new Set((this.view as FieldView).trees.map(({ id }) => id));
+			body.append(
+				make("h3", "", "Your passages from it"),
+				make(
+					"ul",
+					"",
+					...taught.map(({ id, title, learned }) => {
+						const text = [
+							make("b", "", title),
+							make("small", "", learned ? "Learned" : planted.has(id) ? "Growing" : "Not planted yet"),
+						];
+						return make(
+							"li",
+							"",
+							button(text, "", () => (planted.has(id) ? this.showTree(id) : this.goPlant())),
+						);
+					}),
+				),
+			);
+		} else body.append(make("p", "lp-story-when", "Only to read. No lesson is taken from it."));
+		/** The nearest open part before or after this one. */
+		const step = (label: string, name: string, by: 1 | -1) => {
+			let to = index + by;
+			while (place.events[to] && !told[to]) to += by;
+			const node = button(label, "lp-story-round", () => this.tell(to));
+			node.setAttribute("aria-label", name);
+			node.disabled = !place.events[to];
+			return node;
+		};
+		panel.append(
+			make(
+				"header",
+				"",
+				button(`← ${place.name}`, "lp-btn lp-btn-small", () => this.tell(-1)),
+				close,
+			),
+			body,
+			make("footer", "", step("‹", "Previous", -1), step("›", "Next", 1)),
+		);
+		return panel;
+	}
+
+	/* ---------- planting ---------- */
+
+	private blocked(x: number, y: number): Blocked | null {
+		const { place, land, grove } = this.view as FieldView;
+		const what = this.placing?.what;
+		const room = what && "thing" in what && what.thing === "buddha" ? 80 : 0;
+		const found = blockedAt(place, grove, x, y, room);
+		if (found || !what || "kind" in what) return found;
+		// A tree may stand in the wild, at some risk. Everything else keeps to the clearing.
+		return isCleared(land, x, y) ? null : "wild";
+	}
+
+	private begin(what: Placing["what"]): void {
+		this.open = null;
+		this.placing = { what, x: this.camera.x, y: this.camera.y, stage: "none" };
+		this.showLayer();
+		this.draw();
+		this.canvas.focus({ preventScroll: true });
+	}
+
+	private stopPlacing(): void {
+		this.placing = null;
+		this.showLayer();
+		this.draw();
+	}
+
+	private commit(): void {
+		const placing = this.placing;
+		if (placing?.stage !== "chosen" || this.blocked(placing.x, placing.y)) return;
+		const { what, x, y } = placing;
+		this.placing = null;
+		if ("thing" in what) {
+			if (what.thing === "buddha") {
+				this.arrivedAt = performance.now();
+				this.lookAt([x, y - 110]);
+			}
+			const before = Object.keys(this.view?.grove.things[this.view.place.id] ?? {});
+			this.events.place(what.thing, x, y, what.look);
+			const key = Object.keys(this.view?.grove.things[this.view.place.id] ?? {}).find(
+				(name) => !before.includes(name),
+			);
+			if (key) this.grown = { id: key, at: performance.now() };
+			this.status.textContent = "It stands in the grove.";
+			this.draw();
+		} else {
+			const at = performance.now();
+			this.grown = { id: what.seedId, at };
+			this.rainOn.set(what.seedId, at + GROW_MS);
+			this.events.plant(what.seedId, what.kind, x, y);
+			this.status.textContent = "Planted.";
+			// Its card says what the seed needs next.
+			this.open = { tree: what.seedId };
+			this.showLayer();
+		}
+		this.canvas.focus({ preventScroll: true });
+	}
+
+	/* ---------- pointer and keys ---------- */
+
+	private listen(): void {
+		const { canvas } = this;
+		canvas.addEventListener("pointerdown", (event) => {
+			canvas.setPointerCapture(event.pointerId);
+			this.drag = { x: event.offsetX, y: event.offsetY, cx: this.camera.x, cy: this.camera.y, moved: false };
+		});
+		canvas.addEventListener("pointermove", (event) => {
+			const { drag, placing } = this;
+			if (drag) {
+				const dx = event.offsetX - drag.x;
+				const dy = event.offsetY - drag.y;
+				if (Math.hypot(dx, dy) > 7) drag.moved = true;
+				if (!drag.moved) return;
+				this.lookAt([drag.cx - dx / this.scale, drag.cy - dy / this.scale]);
+				if (this.open || placing?.stage === "chosen") this.showLayer();
+				this.draw();
+			} else if (placing && placing.stage !== "chosen" && event.pointerType === "mouse") {
+				[placing.x, placing.y] = this.toField(event.offsetX, event.offsetY);
+				placing.stage = "hover";
+				this.draw();
+			}
+		});
+		canvas.addEventListener("pointercancel", () => (this.drag = null));
+		canvas.addEventListener("pointerup", (event) => {
+			const { drag } = this;
+			this.drag = null;
+			if (drag && !drag.moved) this.tap(...this.toField(event.offsetX, event.offsetY));
+		});
+		canvas.addEventListener("keydown", (event) => this.key(event));
+	}
+
+	private tap(x: number, y: number): void {
+		const view = this.view;
+		if (!view || this.story) return;
+		const now = performance.now();
+		const elephant = this.placing || this.raid ? null : this.elephant.at(now);
+		if (elephant && Math.abs(x - elephant.x) < 110 && y < elephant.y + 20 && y > elephant.y - 160) {
+			this.elephant.startle(now);
+			this.say("Seen! It wasn’t doing anything. Really.");
+			return;
+		}
+		if (this.raid) {
+			this.raid = null;
+		} else if (this.placing) {
+			Object.assign(this.placing, { x, y, stage: "chosen" });
+		} else {
+			const hit = [...view.trees]
+				.sort((a, b) => b.y - a.y)
+				.find((tree) => {
+					const reach = tree.state.size < 2 ? 44 : 95 * depth(tree.y);
+					const top = this.treeHeight(tree) + (tree.state.due || tree.ready ? 50 : 10);
+					return Math.abs(x - tree.x) < reach && y < tree.y + 22 && y > tree.y - Math.max(70, top);
+				});
+			const thing = Object.entries(view.grove.things[view.place.id] ?? {})
+				.sort(([, a], [, b]) => b.y - a.y)
+				.find(([key, at]) => {
+					const { wide, tall } = THING_ART[thingOf(key) as ThingId];
+					return Math.abs(x - at.x) < wide && y < at.y + 16 && y > at.y - tall;
+				});
+			this.open = hit ? { tree: hit.id } : thing ? { thing: thing[0] } : null;
+		}
+		this.showLayer();
+		this.draw();
+	}
+
+	private key(event: KeyboardEvent): void {
+		const step = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -18], ArrowDown: [0, 18] }[
+			event.key
+		];
+		const { placing } = this;
+		if (step) {
+			event.preventDefault();
+			if (placing) {
+				placing.x += step[0];
+				placing.y += step[1];
+				placing.stage = "chosen";
+				this.lookAt([placing.x, placing.y]);
+			} else {
+				this.lookAt([this.camera.x + step[0] * 2, this.camera.y + step[1] * 2]);
+			}
+		} else if (event.key === "Enter" && placing) {
+			event.preventDefault();
+			this.commit();
+			return;
+		} else if (event.key === "Escape" && (placing || this.open)) {
+			this.open = null;
+			this.stopPlacing();
+			return;
+		} else {
+			return;
+		}
+		this.showLayer();
+		this.draw();
+	}
+}

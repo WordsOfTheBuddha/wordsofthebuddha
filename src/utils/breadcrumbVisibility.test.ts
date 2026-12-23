@@ -19,4 +19,10 @@ describe("hideBreadcrumbsForPath", () => {
 		assert.equal(hideBreadcrumbsForPath("/chanting"), true);
 		assert.equal(hideBreadcrumbsForPath("/chanting/"), true);
 	});
+
+	it("hides the breadcrumb strip on the by-heart course", () => {
+		assert.equal(hideBreadcrumbsForPath("/learn"), true);
+		assert.equal(hideBreadcrumbsForPath("/learn/by-heart"), true);
+		assert.equal(hideBreadcrumbsForPath("/learn/"), true);
+	});
 });

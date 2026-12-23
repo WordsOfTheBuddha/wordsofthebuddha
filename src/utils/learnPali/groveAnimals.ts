@@ -1,0 +1,223 @@
+/** Animals that come and go while someone is in the grove. They change nothing. */
+import { drawElephant } from "./groveElephant";
+import { drawDeer, type Deer } from "./groveItems";
+import { GROVE_SETTINGS, streamX, type DeerVisit, type Land } from "./groveRules";
+import type { Ctx } from "./groveTrees";
+
+type Spot = { x: number; y: number };
+export type Actor = { y: number; draw: (g: Ctx) => void };
+/** Things farther up the field are farther away. */
+type Depth = (y: number) => number;
+
+const between = ([low, high]: readonly number[]) => (low + Math.random() * (high - low)) * 1000;
+const ease = (t: number) => t * t * (3 - 2 * t);
+const along = (from: Spot, to: Spot, t: number): Spot => ({
+	x: from.x + (to.x - from.x) * t,
+	y: from.y + (to.y - from.y) * t,
+});
+
+const HERD: readonly Required<Pick<Deer, "kind" | "pose">>[] = [
+	{ kind: "doe", pose: "graze" },
+	{ kind: "stag", pose: "stand" },
+	{ kind: "fawn", pose: "stand" },
+	{ kind: "doe", pose: "graze" },
+	{ kind: "doe", pose: "rest" },
+	{ kind: "fawn", pose: "graze" },
+	{ kind: "stag", pose: "rest" },
+];
+/** Field units a second. */
+const DEER_PACE = 95;
+const ELEPHANT_PACE = 105;
+
+type DeerWalk = {
+	look: (typeof HERD)[number];
+	home: Spot;
+	spot: Spot;
+	comes: number;
+	leaves: number;
+	right: boolean;
+};
+
+/** Deer walk out of the woods, graze a while and go back, or stay where there is water. */
+export class DeerHerd {
+	private walks: DeerWalk[] = [];
+	private want = "";
+
+	/** Call it with every new view. It starts a visit only when the visit has changed. */
+	invite(visit: DeerVisit, land: Land, open: (spot: Spot) => boolean, now: number, still: boolean): void {
+		const want = [visit.count, visit.stay, ...land].join();
+		if (want === this.want) return;
+		this.want = want;
+		const here = this.walks.filter(({ leaves }) => leaves > now).length;
+		if (visit.count <= here && !visit.stay) return;
+		const [cx, cy, rx, ry] = land;
+		this.walks = HERD.slice(0, visit.count).flatMap((look, i) => {
+			const spot = this.findSpot(land, visit.stay && i % 2 === 0, open);
+			if (!spot) return [];
+			const side = spot.x > cx ? 1 : -1;
+			const home = {
+				x: cx + side * rx * 1.12,
+				y: Math.max(cy - ry * 0.3, Math.min(cy + ry * 0.75, spot.y - 20)),
+			};
+			const comes = still || i < here ? -1e9 : now + 900 + i * 1300;
+			const leaves = visit.stay || still ? Infinity : now + 20_000 + between(GROVE_SETTINGS.deerGraze);
+			// Those at the stream look towards the water.
+			return [
+				{
+					look,
+					home,
+					spot,
+					comes,
+					leaves,
+					right: visit.stay && i % 2 === 0 ? spot.x < streamX(spot.y) : i % 3 === 1,
+				},
+			];
+		});
+	}
+
+	private findSpot([cx, cy, rx, ry]: Land, byWater: boolean, open: (spot: Spot) => boolean): Spot | null {
+		for (let i = 0; i < 40; i++) {
+			const turn = Math.random() * Math.PI * 2;
+			const out = 0.25 + Math.random() * 0.6;
+			const y = cy + Math.sin(turn) * ry * out;
+			const bank = Math.random() > 0.5 ? 88 : -88;
+			const spot = { x: byWater ? streamX(y) + bank : cx + Math.cos(turn) * rx * out, y };
+			const near = this.walks.some((walk) => Math.hypot(walk.spot.x - spot.x, walk.spot.y - spot.y) < 90);
+			if (!near && open(spot)) return spot;
+		}
+		return null;
+	}
+
+	/** Those in sight, and whether any of them is walking. */
+	actors(now: number, depth: Depth): { actors: Actor[]; walking: boolean } {
+		let walking = false;
+		const actors = this.walks.flatMap(({ look, home, spot, comes, leaves, right }, i): Actor[] => {
+			const time = (Math.hypot(spot.x - home.x, spot.y - home.y) / DEER_PACE) * 1000;
+			const part = Math.min(1, (now - comes) / time, 1 - (now - leaves) / time);
+			// Someone still to come keeps the picture alive.
+			if (now < comes) walking = true;
+			if (part <= 0) return [];
+			const moves = part < 1;
+			if (moves) walking = true;
+			const at = along(home, spot, part);
+			const goes = now > leaves;
+			const facing = moves ? spot.x > home.x !== goes : right;
+			return [
+				{
+					y: at.y,
+					draw: (g) =>
+						drawDeer(g, at.x, at.y, {
+							kind: look.kind,
+							pose: moves ? "stand" : look.pose,
+							size: 1.05 * depth(at.y) * Math.min(1, part * 6),
+							right: facing,
+							step: moves ? now / 90 + i : now / 900 + i * 2,
+							walking: moves,
+						}),
+				},
+			];
+		});
+		return { actors, walking };
+	}
+
+	/** Whether any deer is there to look at. */
+	get present(): boolean {
+		return this.walks.length > 0;
+	}
+
+	/** How long until one of them sets off, in milliseconds. */
+	nextMove(now: number): number {
+		const next = Math.min(...this.walks.map(({ leaves }) => leaves).filter((at) => at > now), Infinity);
+		return next - now;
+	}
+}
+
+type Sneak = {
+	from: Spot;
+	to: Spot;
+	at: number;
+	arrives: number;
+	hides: number;
+	gone: number;
+	hurry: boolean;
+};
+
+/** An elephant that steals up to a tree while someone is there, thinks better of it, and goes. */
+export class SneakingElephant {
+	private sneak: Sneak | null = null;
+	private nextAt = Infinity;
+
+	/** Starts the wait for the first one. */
+	expect(now: number): void {
+		if (this.nextAt === Infinity) this.nextAt = now + between(GROVE_SETTINGS.sneakAfter);
+	}
+
+	/** Sends one now, towards this tree. */
+	come([cx, , rx]: Land, tree: Spot, now: number): void {
+		const side = tree.x > cx ? 1 : -1;
+		// It keeps out of the clearing, just near enough to smell the leaves.
+		const to = { x: cx + side * (rx + 40), y: tree.y + 16 };
+		const from = { x: to.x + side * 620, y: to.y - 30 };
+		const walk = (620 / ELEPHANT_PACE) * 1000;
+		const arrives = now + walk;
+		const hides = arrives + 5200;
+		this.sneak = { from, to, at: now, arrives, hides, gone: hides + walk * 0.55, hurry: false };
+		this.nextAt = this.sneak.gone + between(GROVE_SETTINGS.sneakAgainAfter);
+	}
+
+	get isDue(): (now: number) => boolean {
+		return (now) => !this.sneak && now >= this.nextAt;
+	}
+
+	wait(now: number): number {
+		return this.sneak ? 0 : this.nextAt - now;
+	}
+
+	/** Seen! It turns at once. */
+	startle(now: number): void {
+		const sneak = this.sneak;
+		if (!sneak || now >= sneak.hides) return;
+		if (now < sneak.arrives)
+			sneak.to = along(sneak.from, sneak.to, (now - sneak.at) / (sneak.arrives - sneak.at));
+		const back = Math.abs(sneak.to.x - sneak.from.x);
+		sneak.arrives = Math.min(sneak.arrives, now);
+		sneak.hides = now;
+		sneak.gone = now + (back / ELEPHANT_PACE) * 420;
+		sneak.hurry = true;
+	}
+
+	/** Where it is now, or null. */
+	at(now: number): Spot | null {
+		const sneak = this.sneak;
+		if (!sneak) return null;
+		if (now > sneak.gone) {
+			this.sneak = null;
+			return null;
+		}
+		if (now < sneak.arrives)
+			return along(sneak.from, sneak.to, (now - sneak.at) / (sneak.arrives - sneak.at));
+		if (now < sneak.hides) return sneak.to;
+		return along(sneak.to, sneak.from, ((now - sneak.hides) / (sneak.gone - sneak.hides)) ** 1.3);
+	}
+
+	actor(now: number, depth: Depth): Actor | null {
+		const at = this.at(now);
+		const sneak = this.sneak;
+		if (!at || !sneak) return null;
+		const walks = now < sneak.arrives || now > sneak.hides;
+		const looking = Math.min(1, Math.max(0, now - sneak.arrives) / 900, Math.max(0, sneak.hides - now) / 700);
+		const inward = sneak.to.x < sneak.from.x;
+		const leaving = now > sneak.hides;
+		return {
+			y: at.y,
+			draw: (g) =>
+				drawElephant(g, at.x, at.y, {
+					size: 0.62 * depth(at.y) + 0.12,
+					// On tiptoe while it comes, and quicker once it is seen.
+					step: walks ? now / (leaving ? (sneak.hurry ? 95 : 150) : 260) : 0,
+					reach: walks ? 0 : ease(looking) * (0.6 + Math.sin(now / 420) * 0.12),
+					right: inward === leaving,
+				}),
+		};
+	}
+}

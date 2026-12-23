@@ -1,0 +1,2937 @@
+{
+	"version": 1,
+	"places": [
+		{
+			"id": "deer-park",
+			"name": "Deer Park"
+		},
+		{
+			"id": "kesamutta",
+			"name": "Kesamutta"
+		},
+		{
+			"id": "gaya",
+			"name": "Gayā and Uruvelā"
+		},
+		{
+			"id": "rajagaha",
+			"name": "Rājagaha"
+		},
+		{
+			"id": "jetas-grove",
+			"name": "Jeta’s Grove"
+		},
+		{
+			"id": "savatthi",
+			"name": "Sāvatthī"
+		},
+		{
+			"id": "eastern-park",
+			"name": "Eastern Park"
+		},
+		{
+			"id": "kammasadhamma",
+			"name": "Kammāsadhamma"
+		},
+		{
+			"id": "kosambi",
+			"name": "Kosambī"
+		},
+		{
+			"id": "vesali",
+			"name": "Vesālī"
+		},
+		{
+			"id": "kusinara",
+			"name": "Kusinārā"
+		}
+	],
+	"items": [
+		{
+			"id": "tree-mango",
+			"title": "Mango",
+			"kind": "tree",
+			"status": "live",
+			"scope": "all",
+			"gives": "kind",
+			"needs": [],
+			"how": "You can plant it from the start."
+		},
+		{
+			"id": "tree-jambu",
+			"title": "Rose apple",
+			"kind": "tree",
+			"status": "live",
+			"scope": "all",
+			"gives": "kind",
+			"needs": [],
+			"how": "You can plant it from the start.",
+			"source": {
+				"suttaId": "mn36",
+				"label": "MN 36",
+				"line": "I sat in the cool shade of a rose-apple tree"
+			},
+			"note": "Until now it was earned after four passages. Siddharth chose on 23 December that learners begin with mango and rose apple."
+		},
+		{
+			"id": "tree-flame",
+			"title": "Flame of the forest",
+			"kind": "tree",
+			"status": "live",
+			"scope": "all",
+			"places": [
+				"deer-park"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Deer Park.",
+			"source": {
+				"suttaId": "sn56.32",
+				"label": "SN 56.32",
+				"line": "I will make a container out of lotus leaves, or butea leaves"
+			},
+			"note": "Butea is the flame of the forest. A cup of its leaves holds water, as fully understanding the four truths can end suffering."
+		},
+		{
+			"id": "tree-bodhi",
+			"title": "Bodhi tree",
+			"kind": "tree",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Gayā and Uruvelā.",
+			"source": {
+				"suttaId": "ud1.1",
+				"label": "Ud 1.1"
+			},
+			"note": "Anyone who planted one before keeps it and can go on planting that kind."
+		},
+		{
+			"id": "tree-bamboo",
+			"title": "Bamboo",
+			"kind": "tree",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"rajagaha"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Rājagaha.",
+			"source": {
+				"suttaId": "mn61",
+				"label": "MN 61"
+			}
+		},
+		{
+			"id": "tree-karira",
+			"title": "Karira",
+			"kind": "tree",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"jetas-grove"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Jeta’s Grove.",
+			"source": {
+				"suttaId": "ud3.8",
+				"label": "Ud 3.8",
+				"line": "the round pavilion by the karira tree"
+			}
+		},
+		{
+			"id": "tree-banyan",
+			"title": "Banyan",
+			"kind": "tree",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"savatthi"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Sāvatthī.",
+			"source": {
+				"suttaId": "sn12.55",
+				"label": "SN 12.55"
+			},
+			"note": "The discourse only says “a great tree”, so the banyan is our choice."
+		},
+		{
+			"id": "tree-kammasadhamma",
+			"title": "A tree for Kammāsadhamma",
+			"kind": "tree",
+			"status": "idea",
+			"scope": "all",
+			"places": [
+				"kammasadhamma"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Kammāsadhamma.",
+			"note": "To be chosen. MN 10 names no kind of tree."
+		},
+		{
+			"id": "tree-simsapa",
+			"title": "Rosewood",
+			"kind": "tree",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kosambi"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Kosambī.",
+			"source": {
+				"suttaId": "sn56.31",
+				"label": "SN 56.31"
+			},
+			"note": "For the handful of siṁsapā leaves."
+		},
+		{
+			"id": "tree-palm",
+			"title": "Palmyra palm",
+			"kind": "tree",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"vesali"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Vesālī.",
+			"source": {
+				"suttaId": "mn36",
+				"label": "MN 36"
+			},
+			"note": "Its simile is the palm that can’t grow again once its crown is cut."
+		},
+		{
+			"id": "tree-sal",
+			"title": "Sal",
+			"kind": "tree",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kusinara"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Kusinārā.",
+			"source": {
+				"suttaId": "dn16",
+				"label": "DN 16"
+			},
+			"note": "For the twin sal trees. Anyone who planted one before keeps it and can go on planting that kind."
+		},
+		{
+			"id": "deer",
+			"title": "Deer",
+			"kind": "growing",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "deer",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "any",
+					"atLeast": 1
+				}
+			],
+			"how": "Practise, and they come out of the woods. The more you do in a day, the more of them come.",
+			"source": {
+				"suttaId": "mn26",
+				"label": "MN 26",
+				"line": "moves freely, stands freely, sits freely, and lies down freely"
+			},
+			"note": "One more than the passages practised that day, up to two plus half the passages known, and never more than seven. They go again after a minute or so until there is water. Changed on 23 December, when Siddharth asked for more deer the more someone works."
+		},
+		{
+			"id": "deer-stay",
+			"title": "Deer that stay",
+			"kind": "growing",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "deer",
+			"needs": [
+				{
+					"item": "deer"
+				},
+				{
+					"item": "stream-water"
+				}
+			],
+			"how": "Bring water to the stream, and the deer stay near it.",
+			"note": "From Siddharth on 23 December: once there is a stream, they come and stay."
+		},
+		{
+			"id": "flower-jasmine",
+			"title": "Jasmine",
+			"kind": "growing",
+			"status": "live",
+			"scope": "all",
+			"gives": "kind",
+			"group": "flowers",
+			"needs": [
+				{
+					"count": "guides",
+					"of": "any",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish one grammar guide.",
+			"source": {
+				"label": "Dhp 377"
+			}
+		},
+		{
+			"id": "flower-flax",
+			"title": "Flax",
+			"kind": "growing",
+			"status": "live",
+			"scope": "all",
+			"gives": "kind",
+			"group": "flowers",
+			"needs": [
+				{
+					"count": "guides",
+					"of": "any",
+					"atLeast": 2
+				}
+			],
+			"how": "Finish two grammar guides.",
+			"source": {
+				"suttaId": "mn77",
+				"label": "MN 77"
+			}
+		},
+		{
+			"id": "flower-noon",
+			"title": "Noon flower",
+			"kind": "growing",
+			"status": "live",
+			"scope": "all",
+			"gives": "kind",
+			"group": "flowers",
+			"needs": [
+				{
+					"count": "guides",
+					"of": "any",
+					"atLeast": 3
+				}
+			],
+			"how": "Finish three grammar guides.",
+			"source": {
+				"suttaId": "mn77",
+				"label": "MN 77"
+			}
+		},
+		{
+			"id": "flower-champa",
+			"title": "Kanak champa",
+			"kind": "growing",
+			"status": "live",
+			"scope": "all",
+			"gives": "kind",
+			"group": "flowers",
+			"needs": [
+				{
+					"count": "guides",
+					"of": "any",
+					"atLeast": 4
+				}
+			],
+			"how": "Finish four grammar guides.",
+			"source": {
+				"suttaId": "mn77",
+				"label": "MN 77"
+			}
+		},
+		{
+			"id": "flower-tagara",
+			"title": "Tagara",
+			"kind": "growing",
+			"status": "live",
+			"scope": "all",
+			"gives": "kind",
+			"group": "flowers",
+			"needs": [
+				{
+					"count": "guides",
+					"of": "any",
+					"atLeast": 5
+				}
+			],
+			"how": "Finish five grammar guides.",
+			"source": {
+				"label": "Dhp 54"
+			}
+		},
+		{
+			"id": "garland",
+			"title": "A garland for the image",
+			"kind": "growing",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "guides",
+					"of": "any",
+					"atLeast": 6
+				},
+				{
+					"item": "buddha"
+				}
+			],
+			"how": "Finish six grammar guides, once the image of the Buddha stands in the grove.",
+			"source": {
+				"label": "Dhp 53"
+			},
+			"note": "The sixth guide strings the five flowers together."
+		},
+		{
+			"id": "lotus",
+			"title": "Lotuses",
+			"kind": "growing",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "stream",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 24
+				},
+				{
+					"item": "stream-water"
+				}
+			],
+			"how": "Practise on 24 days in all, once there is water.",
+			"note": "They take the place of the bank flowers."
+		},
+		{
+			"id": "flower-lily",
+			"title": "White water lily",
+			"kind": "growing",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"eastern-park"
+			],
+			"gives": "kind",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Eastern Park.",
+			"source": {
+				"suttaId": "mn118",
+				"label": "MN 118"
+			},
+			"note": "For the water lily full moon."
+		},
+		{
+			"id": "elephant-friend",
+			"title": "The elephant as a friend",
+			"kind": "growing",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "evergreen",
+					"atLeast": "all"
+				}
+			],
+			"how": "Make every tree in the grove evergreen.",
+			"source": {
+				"suttaId": "ud4.5",
+				"label": "Ud 4.5",
+				"line": "with his trunk, he provided drinking water and washing water for the Blessed One"
+			},
+			"note": "It clears grass, brings water and drinks from the stream without breaking anything. Planned after the core works well."
+		},
+		{
+			"id": "ground-2",
+			"title": "More ground",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "ground",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "here",
+					"atLeast": 3
+				}
+			],
+			"how": "Learn three passages of this grove."
+		},
+		{
+			"id": "ground-3",
+			"title": "Still more ground",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "ground",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "here",
+					"atLeast": 6
+				}
+			],
+			"how": "Learn six passages of this grove."
+		},
+		{
+			"id": "ground-4",
+			"title": "The whole clearing",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "ground",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "here",
+					"atLeast": 9
+				}
+			],
+			"how": "Learn nine passages of this grove."
+		},
+		{
+			"id": "ground-great",
+			"title": "A great grove",
+			"kind": "ground",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "ground",
+			"needs": [
+				{
+					"count": "evergreen",
+					"atLeast": "all"
+				}
+			],
+			"how": "Make every tree in the grove evergreen.",
+			"note": "From Siddharth on 23 December: a grove can keep growing until it is very big."
+		},
+		{
+			"id": "path",
+			"title": "The stone path",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "read",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Read a new line to lay the first stone.",
+			"note": "Each new line lays one of twelve stones. The gaps show which lines are still to be read."
+		},
+		{
+			"id": "gate",
+			"title": "The open gate",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of this grove.",
+			"note": "It stands closed from the first day, so there is always somewhere to walk to."
+		},
+		{
+			"id": "stream-path",
+			"title": "The stream bed",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "stream",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 3
+				}
+			],
+			"how": "Practise on 3 days in all.",
+			"note": "In a later grove the days count from when the learner begins there."
+		},
+		{
+			"id": "stream-trickle",
+			"title": "A trickle",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "stream",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 6
+				}
+			],
+			"how": "Practise on 6 days in all.",
+			"note": "In a later grove the days count from when the learner begins there."
+		},
+		{
+			"id": "stream-water",
+			"title": "Water in the stream",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "stream",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 12
+				}
+			],
+			"how": "Practise on 12 days in all.",
+			"note": "In a later grove the days count from when the learner begins there."
+		},
+		{
+			"id": "pond",
+			"title": "A pond",
+			"kind": "ground",
+			"status": "idea",
+			"scope": "grove",
+			"places": [
+				"eastern-park",
+				"vesali"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 12
+				}
+			],
+			"how": "Practise on 12 days in all.",
+			"note": "From Siddharth on 23 December: some places could have a pond in place of a stream, where animals come to drink. The two places are only a first guess."
+		},
+		{
+			"id": "buddha",
+			"title": "The Buddha teaching",
+			"kind": "marker",
+			"status": "live",
+			"scope": "grove",
+			"places": [
+				"deer-park",
+				"gaya",
+				"rajagaha",
+				"jetas-grove",
+				"savatthi",
+				"eastern-park",
+				"kammasadhamma",
+				"kosambi",
+				"vesali",
+				"kusinara"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of this grove.",
+			"note": "Each place has its own image. Kesamutta is a short stop and has none."
+		},
+		{
+			"id": "wheel",
+			"title": "The Dhamma wheel",
+			"kind": "marker",
+			"status": "live",
+			"scope": "grove",
+			"places": [
+				"deer-park"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"item": "buddha",
+					"daysAfter": 1
+				},
+				{
+					"count": "recalled",
+					"of": "core",
+					"times": 2,
+					"atLeast": "all"
+				}
+			],
+			"how": "On a later day than the image, recall each of the four truths a second time.",
+			"source": {
+				"suttaId": "sn56.11",
+				"label": "SN 56.11"
+			}
+		},
+		{
+			"id": "monument",
+			"title": "A monument to the Dhamma",
+			"kind": "marker",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "place",
+			"needs": [
+				{
+					"count": "answered",
+					"of": "any",
+					"atLeast": 5
+				}
+			],
+			"how": "Answer five visitors.",
+			"source": {
+				"suttaId": "mn89",
+				"label": "MN 89",
+				"line": "master these tributes to the Dhamma"
+			},
+			"note": "Each answer lays one course of brick. Another way to earn it, from Siddharth: recite aloud and have the recording checked."
+		},
+		{
+			"id": "seat",
+			"title": "A seat",
+			"kind": "dwelling",
+			"status": "live",
+			"scope": "all",
+			"gives": "place",
+			"needs": [
+				{
+					"count": "own",
+					"of": "any",
+					"atLeast": 1
+				}
+			],
+			"how": "Say a passage in your own words.",
+			"note": "Stone or wood. Everything the learner has written is kept here to read back."
+		},
+		{
+			"id": "hall",
+			"title": "The empty hall",
+			"kind": "dwelling",
+			"status": "live",
+			"scope": "all",
+			"gives": "place",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 30
+				}
+			],
+			"how": "Practise on 30 days in all."
+		},
+		{
+			"id": "hut",
+			"title": "The leaf hut",
+			"kind": "dwelling",
+			"status": "live",
+			"scope": "all",
+			"places": [
+				"deer-park"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Deer Park in order, from memory, in one sitting.",
+			"source": {
+				"suttaId": "mn8",
+				"label": "MN 8"
+			},
+			"note": "Inside, the learner can recite the whole grove, or be asked for one passage without warning."
+		},
+		{
+			"id": "seat-bodhi",
+			"title": "Seat under the tree",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Gayā and Uruvelā in order, from memory, in one sitting."
+		},
+		{
+			"id": "cave",
+			"title": "A cave",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"rajagaha"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Rājagaha in order, from memory, in one sitting."
+		},
+		{
+			"id": "seat-wayside",
+			"title": "Wayside seat",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kesamutta"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Kesamutta in order, from memory, in one sitting."
+		},
+		{
+			"id": "pavilion",
+			"title": "Round pavilion",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"jetas-grove"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Jeta’s Grove in order, from memory, in one sitting.",
+			"source": {
+				"suttaId": "ud3.8",
+				"label": "Ud 3.8",
+				"line": "the round pavilion by the karira tree"
+			}
+		},
+		{
+			"id": "storeyed-house",
+			"title": "Storeyed house",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"eastern-park"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Eastern Park in order, from memory, in one sitting."
+		},
+		{
+			"id": "hut-empty",
+			"title": "Empty hut",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kammasadhamma"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Kammāsadhamma in order, from memory, in one sitting."
+		},
+		{
+			"id": "peaked-hall",
+			"title": "Hall with the peaked roof",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"vesali"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Vesālī in order, from memory, in one sitting."
+		},
+		{
+			"id": "couch",
+			"title": "Couch between the trees",
+			"kind": "dwelling",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kusinara"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "here",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of Kusinārā in order, from memory, in one sitting.",
+			"source": {
+				"suttaId": "dn16",
+				"label": "DN 16"
+			}
+		},
+		{
+			"id": "kitchen",
+			"title": "A kitchen",
+			"kind": "dwelling",
+			"status": "idea",
+			"scope": "all",
+			"gives": "place",
+			"needs": [
+				{
+					"item": "place-rajagaha"
+				},
+				{
+					"count": "learned",
+					"of": [
+						"what-giving-does"
+					],
+					"atLeast": 1
+				},
+				{
+					"item": "seat"
+				}
+			],
+			"how": "Learn the passage on what giving does, and have a seat to offer.",
+			"source": {
+				"suttaId": "an5.37",
+				"label": "AN 5.37",
+				"line": "a giver, giving food, gives five things to the recipients"
+			},
+			"note": "A meal must be cooked before anyone can be invited to it. The rule is a first guess."
+		},
+		{
+			"id": "place-deer-park",
+			"title": "Deer Park",
+			"kind": "place",
+			"status": "live",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [],
+			"how": "It is open from the start.",
+			"opens": "deer-park",
+			"note": "What did he find?"
+		},
+		{
+			"id": "place-kesamutta",
+			"title": "Kesamutta",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"deer-park"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Deer Park.",
+			"opens": "kesamutta",
+			"note": "How do I know what is true?"
+		},
+		{
+			"id": "place-gaya",
+			"title": "Gayā and Uruvelā",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"deer-park"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Deer Park.",
+			"opens": "gaya",
+			"note": "Where does it burn?"
+		},
+		{
+			"id": "place-rajagaha",
+			"title": "Rājagaha",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"gaya"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Gayā and Uruvelā.",
+			"opens": "rajagaha",
+			"note": "What do I do about it?"
+		},
+		{
+			"id": "place-jetas-grove",
+			"title": "Jeta’s Grove",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"kesamutta"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Kesamutta.",
+			"opens": "jetas-grove",
+			"note": "How do I train the mind?"
+		},
+		{
+			"id": "place-savatthi",
+			"title": "Sāvatthī",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"jetas-grove",
+						"gaya"
+					],
+					"atLeast": "all"
+				}
+			],
+			"how": "Finish the quest of Jeta’s Grove and of Gayā and Uruvelā.",
+			"opens": "savatthi",
+			"note": "Why does it keep happening?"
+		},
+		{
+			"id": "place-eastern-park",
+			"title": "Eastern Park",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"jetas-grove"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Jeta’s Grove.",
+			"opens": "eastern-park",
+			"note": "How does the mind grow still?"
+		},
+		{
+			"id": "place-kammasadhamma",
+			"title": "Kammāsadhamma",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"eastern-park"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Eastern Park.",
+			"opens": "kammasadhamma",
+			"note": "Can I see clearly, all day?"
+		},
+		{
+			"id": "place-kosambi",
+			"title": "Kosambī",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"rajagaha",
+						"jetas-grove"
+					],
+					"atLeast": "all"
+				}
+			],
+			"how": "Finish the quest of Rājagaha and of Jeta’s Grove.",
+			"opens": "kosambi",
+			"note": "What do I hold, and what do I put down?"
+		},
+		{
+			"id": "place-vesali",
+			"title": "Vesālī",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"kesamutta",
+						"gaya",
+						"rajagaha",
+						"jetas-grove",
+						"savatthi",
+						"eastern-park",
+						"kammasadhamma",
+						"kosambi"
+					],
+					"atLeast": "all"
+				}
+			],
+			"how": "Finish the quest of every place before it.",
+			"opens": "vesali",
+			"note": "Who will I lean on?"
+		},
+		{
+			"id": "place-kusinara",
+			"title": "Kusinārā",
+			"kind": "place",
+			"status": "next",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"vesali"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Vesālī.",
+			"opens": "kusinara",
+			"note": "What did he leave us?"
+		},
+		{
+			"id": "deeper-aggregates-not-self",
+			"title": "Not self",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"deer-park"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"dukkha-in-brief"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “The first truth, in full” from memory.",
+			"passages": [
+				"aggregates-not-self"
+			],
+			"source": {
+				"label": "SN 22.59"
+			}
+		},
+		{
+			"id": "deeper-feeding-the-fire",
+			"title": "Feeding the fire",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"deer-park"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-savatthi"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"when-this-is"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “When this is, that is” from memory.",
+			"passages": [
+				"feeding-the-fire"
+			],
+			"source": {
+				"label": "SN 12.52"
+			}
+		},
+		{
+			"id": "deeper-when-things-become-clear",
+			"title": "When things become clear",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-savatthi"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"when-this-is"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “When this is, that is” from memory.",
+			"passages": [
+				"when-things-become-clear"
+			],
+			"source": {
+				"label": "Ud 1.1"
+			}
+		},
+		{
+			"id": "deeper-only-the-seen",
+			"title": "In the seen, only the seen",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"all-ablaze",
+						"aggregates-not-self"
+					],
+					"atLeast": "all"
+				}
+			],
+			"how": "Recall “All is ablaze” and “Not self” from memory.",
+			"passages": [
+				"only-the-seen"
+			],
+			"source": {
+				"label": "Ud 1.10"
+			}
+		},
+		{
+			"id": "deeper-the-empty-world",
+			"title": "The empty world",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"aggregates-not-self"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Not self” from memory.",
+			"passages": [
+				"the-empty-world"
+			],
+			"source": {
+				"label": "SN 35.85"
+			}
+		},
+		{
+			"id": "deeper-the-heartwood",
+			"title": "The heartwood",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"rajagaha"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-eastern-park"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"what-breathing-completes"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “What breathing brings to completion” from memory.",
+			"passages": [
+				"the-heartwood"
+			],
+			"source": {
+				"label": "MN 29"
+			}
+		},
+		{
+			"id": "deeper-the-middle",
+			"title": "Teaching by the middle",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"savatthi"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"how-it-arises",
+						"how-it-ceases"
+					],
+					"atLeast": "all"
+				}
+			],
+			"how": "Recall “How it all arises” and “How it all ceases” from memory.",
+			"passages": [
+				"the-middle"
+			],
+			"source": {
+				"label": "SN 12.15"
+			}
+		},
+		{
+			"id": "deeper-lump-of-foam",
+			"title": "A lump of foam",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"savatthi"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"aggregates-not-self"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Not self” from memory.",
+			"passages": [
+				"lump-of-foam"
+			],
+			"source": {
+				"label": "SN 22.95"
+			}
+		},
+		{
+			"id": "deeper-whoever-sees-arising",
+			"title": "Whoever sees arising sees the Dhamma",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"savatthi"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"how-it-arises"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “How it all arises” from memory.",
+			"passages": [
+				"whoever-sees-arising"
+			],
+			"source": {
+				"label": "MN 28"
+			}
+		},
+		{
+			"id": "deeper-what-is-not-there",
+			"title": "Seeing what is not there",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"eastern-park"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-gaya"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"the-empty-world"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “The empty world” from memory.",
+			"passages": [
+				"what-is-not-there"
+			],
+			"source": {
+				"label": "MN 121"
+			}
+		},
+		{
+			"id": "deeper-five-aggregates",
+			"title": "Five aggregates",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kammasadhamma"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"aggregates-not-self"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Not self” from memory.",
+			"passages": [
+				"five-aggregates"
+			],
+			"source": {
+				"label": "MN 10"
+			}
+		},
+		{
+			"id": "deeper-factors-of-awakening",
+			"title": "Factors of awakening",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kammasadhamma"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-eastern-park"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"what-breathing-completes"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “What breathing brings to completion” from memory.",
+			"passages": [
+				"factors-of-awakening"
+			],
+			"source": {
+				"label": "MN 10"
+			}
+		},
+		{
+			"id": "deeper-scent-of-i-am",
+			"title": "The scent of \"I am\"",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kosambi"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"aggregates-not-self"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Not self” from memory.",
+			"passages": [
+				"scent-of-i-am"
+			],
+			"source": {
+				"label": "SN 22.89"
+			}
+		},
+		{
+			"id": "deeper-like-this-lamp",
+			"title": "They go out like this lamp",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"vesali"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-savatthi"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"house-builder"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “House-builder, you are seen” from memory.",
+			"passages": [
+				"like-this-lamp"
+			],
+			"source": {
+				"label": "Snp 2.1"
+			}
+		},
+		{
+			"id": "deeper-all-that-is-made",
+			"title": "All that is made passes",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"kusinara"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-savatthi"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"three-characteristics"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Three marks of everything” from memory.",
+			"passages": [
+				"all-that-is-made"
+			],
+			"source": {
+				"label": "DN 16"
+			}
+		},
+		{
+			"id": "finale",
+			"title": "The whole first discourse",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"deer-park"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"of": [
+						"kusinara"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of Kusinārā, then come back to the Deer Park.",
+			"source": {
+				"suttaId": "sn56.11",
+				"label": "SN 56.11"
+			}
+		},
+		{
+			"id": "sermon-inspiring",
+			"title": "Inspiring teachings from a Venerable",
+			"kind": "teaching",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"any": [
+						{
+							"item": "visit-sariputta"
+						},
+						{
+							"item": "visit-ananda"
+						},
+						{
+							"item": "visit-moggallana"
+						},
+						{
+							"item": "visit-anuruddha"
+						}
+					]
+				},
+				{
+					"count": "learned",
+					"of": "any",
+					"depth": 1,
+					"atLeast": 4
+				}
+			],
+			"how": "Invite a Venerable, and learn four everyday passages.",
+			"note": "What the learner can ask about follows what they have cultivated. Every word comes from a discourse that the Venerable gave."
+		},
+		{
+			"id": "sermon-deep",
+			"title": "Deep teachings from a Venerable",
+			"kind": "teaching",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"any": [
+						{
+							"item": "visit-sariputta"
+						},
+						{
+							"item": "visit-ananda"
+						},
+						{
+							"item": "visit-moggallana"
+						},
+						{
+							"item": "visit-anuruddha"
+						}
+					]
+				},
+				{
+					"count": "learned",
+					"of": "any",
+					"depth": 3,
+					"atLeast": 4
+				}
+			],
+			"how": "Invite a Venerable, and learn four deep passages.",
+			"note": "The same visit offers more to someone who has learned deeper passages."
+		},
+		{
+			"id": "quality-giving",
+			"title": "Generosity",
+			"kind": "quality",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"any": [
+						{
+							"count": "learned",
+							"of": [
+								"what-giving-does",
+								"what-holds-people"
+							],
+							"atLeast": "all"
+						},
+						{
+							"item": "share"
+						}
+					]
+				}
+			],
+			"how": "Learn the two passages on giving, or share how your learning goes.",
+			"note": "Its passages are in Rājagaha. Sharing is itself a gift, so it opens this too."
+		},
+		{
+			"id": "quality-trust",
+			"title": "Confidence",
+			"kind": "quality",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "any",
+					"dhamma": "trust",
+					"atLeast": 4
+				}
+			],
+			"how": "Learn four passages on trust.",
+			"note": "A quality grows from the kind of passage the learner chooses, so their interests lead them to different visitors. The number is a first guess."
+		},
+		{
+			"id": "quality-conduct",
+			"title": "Good conduct",
+			"kind": "quality",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "any",
+					"dhamma": "conduct",
+					"atLeast": 4
+				}
+			],
+			"how": "Learn four passages on conduct."
+		},
+		{
+			"id": "quality-kindness",
+			"title": "Kindness",
+			"kind": "quality",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "any",
+					"dhamma": "kindness",
+					"atLeast": 4
+				}
+			],
+			"how": "Learn four passages on kindness."
+		},
+		{
+			"id": "quality-mind",
+			"title": "Stillness",
+			"kind": "quality",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "any",
+					"dhamma": "mind",
+					"atLeast": 4
+				}
+			],
+			"how": "Learn four passages on the mind."
+		},
+		{
+			"id": "quality-wisdom",
+			"title": "Wisdom",
+			"kind": "quality",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "any",
+					"dhamma": "wisdom",
+					"atLeast": 4
+				}
+			],
+			"how": "Learn four passages on wisdom."
+		},
+		{
+			"id": "nearby",
+			"title": "You hear something nearby",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "choice",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 10
+				}
+			],
+			"how": "Practise on 10 days in all.",
+			"note": "The learner is asked whether to go and look. The number of days is a first guess. Each scene can carry pictures, sound or film."
+		},
+		{
+			"id": "nearby-truths",
+			"title": "Sāriputta explains the four truths to the bhikkhus",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"places": [
+				"deer-park"
+			],
+			"gives": "choice",
+			"group": "nearby",
+			"needs": [
+				{
+					"item": "nearby"
+				}
+			],
+			"how": "Go and look when you hear something near the Deer Park.",
+			"source": {
+				"suttaId": "mn141",
+				"label": "MN 141"
+			}
+		},
+		{
+			"id": "nearby-king",
+			"title": "Ānanda answers King Pasenadi by the river",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"places": [
+				"savatthi"
+			],
+			"gives": "choice",
+			"group": "nearby",
+			"needs": [
+				{
+					"item": "nearby"
+				}
+			],
+			"how": "Go and look when you hear something near Sāvatthī.",
+			"source": {
+				"suttaId": "mn88",
+				"label": "MN 88"
+			}
+		},
+		{
+			"id": "nearby-mistake",
+			"title": "King Pasenadi bows to the wrong ascetics",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"places": [
+				"eastern-park"
+			],
+			"gives": "choice",
+			"group": "nearby",
+			"needs": [
+				{
+					"item": "nearby"
+				}
+			],
+			"how": "Go and look when you hear something near the Eastern Park.",
+			"source": {
+				"suttaId": "sn3.11",
+				"label": "SN 3.11",
+				"line": "Through living together, great king, ethical conduct can be known"
+			},
+			"note": "Siddharth asked for a king practising incorrectly. Here he takes passing ascetics for arahants, and the Buddha tells him how to know a person."
+		},
+		{
+			"id": "nearby-gosinga",
+			"title": "The Venerables talk in a moonlit sal wood",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "choice",
+			"group": "nearby",
+			"needs": [
+				{
+					"item": "nearby"
+				},
+				{
+					"count": "learned",
+					"of": "any",
+					"depth": 3,
+					"atLeast": 3
+				}
+			],
+			"how": "Go and look when you hear voices in the sal wood.",
+			"source": {
+				"suttaId": "mn32",
+				"label": "MN 32"
+			},
+			"note": "Sāriputta asks each of them what kind of bhikkhu lights up the wood. Moggallāna and Anuruddha are both there, so this is where the learner meets them."
+		},
+		{
+			"id": "king-challenge",
+			"title": "A king’s challenge",
+			"kind": "event",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "choice",
+			"needs": [
+				{
+					"item": "visitor-king"
+				},
+				{
+					"count": "evergreen",
+					"atLeast": 3
+				}
+			],
+			"how": "Receive a king, and make three trees evergreen.",
+			"note": "It can only win something. Siddharth agreed on 23 December that the learner doesn’t lose everything, and wants something unexpected so that the grove never gets dull. Whether to have it at all is still open."
+		},
+		{
+			"id": "road",
+			"title": "The road between groves",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"any": [
+						{
+							"item": "place-kesamutta"
+						},
+						{
+							"item": "place-gaya"
+						}
+					]
+				}
+			],
+			"how": "Open a second grove, and walk to it.",
+			"note": "Walking from grove to grove always brings something on the way, so that it stays worth doing after the learner can travel in an instant."
+		},
+		{
+			"id": "road-upaka",
+			"title": "Upaka asks who your teacher is",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "road",
+			"needs": [
+				{
+					"item": "road"
+				},
+				{
+					"item": "place-gaya"
+				}
+			],
+			"how": "Walk the road by Gayā.",
+			"source": {
+				"suttaId": "mn26",
+				"label": "MN 26",
+				"line": "Who is your teacher, friend?"
+			},
+			"note": "A meeting on the road, as the Buddha had between Gayā and the Bodhi tree."
+		},
+		{
+			"id": "road-talk",
+			"title": "A talk given on the road",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "road",
+			"needs": [
+				{
+					"item": "road"
+				},
+				{
+					"count": "learned",
+					"of": "any",
+					"atLeast": 4
+				}
+			],
+			"how": "Learn four passages, then walk between groves.",
+			"source": {
+				"suttaId": "dn16",
+				"label": "DN 16"
+			},
+			"note": "Siddharth’s idea: if a talk is given on the way, the learner gets to hear it. DN 16 has many, on the last walk."
+		},
+		{
+			"id": "story",
+			"title": "More of what happened here",
+			"kind": "event",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "here",
+					"atLeast": 2
+				}
+			],
+			"how": "Learn passages of this grove, and more of its story opens.",
+			"note": "From Siddharth on 23 December: a little of the story at first, and more with each passage, with a bar that shows how much is left to discover in the grove. Built for the Deer Park: what opens each event is kept with its text, as opensAfter in places.ts. It stays an idea here so that the grove does not count it as something to earn."
+		},
+		{
+			"id": "old-nakulapita",
+			"title": "Old Nakulapitā asks for a teaching",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "chains",
+			"needs": [
+				{
+					"count": "answered",
+					"of": [
+						"visitor-old"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Help the visitor who has grown old.",
+			"source": {
+				"suttaId": "sn22.1",
+				"label": "SN 22.1",
+				"line": "Even though my body is afflicted, my mind will not be afflicted"
+			},
+			"note": "One good deed leads to a story like it."
+		},
+		{
+			"id": "sick-anathapindika",
+			"title": "Sāriputta and Ānanda visit Anāthapiṇḍika",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "chains",
+			"needs": [
+				{
+					"count": "answered",
+					"of": [
+						"visitor-sick"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Help the visitor who is ill.",
+			"source": {
+				"suttaId": "mn143",
+				"label": "MN 143"
+			},
+			"note": "Anāthapiṇḍika is gravely ill, and hears a deep teaching."
+		},
+		{
+			"id": "grief-visakha",
+			"title": "Visākhā comes with wet clothes and hair",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "chains",
+			"needs": [
+				{
+					"count": "answered",
+					"of": [
+						"visitor-grieving"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Help the visitor whose relative has died.",
+			"source": {
+				"suttaId": "ud8.8",
+				"label": "Ud 8.8"
+			},
+			"note": "Her granddaughter has died."
+		},
+		{
+			"id": "world-news",
+			"title": "Word from the world",
+			"kind": "event",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "place-savatthi"
+				},
+				{
+					"count": "learned",
+					"of": [
+						"five-reflections"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Learn the five things to remember often.",
+			"source": {
+				"label": "AN 5.57"
+			},
+			"note": "From Siddharth on 22 December: a message from the real world now and then, as a reminder that people age, fall ill and die."
+		},
+		{
+			"id": "visitor",
+			"title": "A visitor with a question",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "fruit",
+					"of": "here",
+					"atLeast": 1
+				},
+				{
+					"item": "seat"
+				}
+			],
+			"how": "Have one tree in fruit, and a seat to offer.",
+			"note": "About once a week. They ask in Pali or in English, and the learner answers as a teacher would."
+		},
+		{
+			"id": "visitor-old",
+			"title": "Someone who has grown old",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "messengers",
+			"needs": [
+				{
+					"item": "place-savatthi"
+				},
+				{
+					"item": "visitor"
+				},
+				{
+					"count": "learned",
+					"of": [
+						"five-reflections"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Learn the five things to remember often, and answer a first visitor.",
+			"source": {
+				"suttaId": "an3.36",
+				"label": "AN 3.36"
+			},
+			"note": "Old age, illness and death are the three divine messengers of AN 3.36."
+		},
+		{
+			"id": "visitor-sick",
+			"title": "Someone who is ill",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "messengers",
+			"needs": [
+				{
+					"item": "visitor"
+				},
+				{
+					"count": "learned",
+					"of": [
+						"second-dart"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Learn “The second dart”, and answer a first visitor.",
+			"source": {
+				"suttaId": "an3.36",
+				"label": "AN 3.36"
+			}
+		},
+		{
+			"id": "visitor-grieving",
+			"title": "Someone whose relative has died",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "messengers",
+			"needs": [
+				{
+					"item": "place-eastern-park"
+				},
+				{
+					"item": "visitor"
+				},
+				{
+					"count": "learned",
+					"of": [
+						"what-is-dear"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Learn “What is dear brings grief”, and answer a first visitor.",
+			"source": {
+				"suttaId": "sn3.22",
+				"label": "SN 3.22",
+				"line": "All beings are subject to death, have death as their end"
+			},
+			"note": "King Pasenadi comes to the Buddha in the same way, after his grandmother dies."
+		},
+		{
+			"id": "visitor-minister",
+			"title": "A minister",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "hall"
+				},
+				{
+					"count": "answered",
+					"of": "any",
+					"atLeast": 3
+				}
+			],
+			"how": "Build the hall, and answer three visitors.",
+			"source": {
+				"suttaId": "an7.7",
+				"label": "AN 7.7",
+				"line": "these seven kinds of wealth cannot be taken away"
+			},
+			"note": "Ugga, the royal minister, comes amazed at how rich someone is."
+		},
+		{
+			"id": "visitor-king",
+			"title": "A king",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "grove",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "hall"
+				},
+				{
+					"any": [
+						{
+							"item": "quality-giving"
+						},
+						{
+							"count": "answered",
+							"of": "any",
+							"atLeast": 5
+						}
+					]
+				}
+			],
+			"how": "Build the hall, then let generosity grow or answer five visitors.",
+			"source": {
+				"suttaId": "sn3.25",
+				"label": "SN 3.25"
+			},
+			"note": "King Pasenadi is the natural first one. He asks about daily things in many discourses. Generosity as a way to him is from Siddharth on 23 December."
+		},
+		{
+			"id": "visit-sariputta",
+			"title": "Sāriputta comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "nearby-truths"
+				}
+			],
+			"how": "Hear Sāriputta teach, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.188-197",
+				"label": "AN 1.189"
+			},
+			"note": "The foremost of those with great wisdom."
+		},
+		{
+			"id": "visit-ananda",
+			"title": "Ānanda comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "nearby-king"
+				}
+			],
+			"how": "Hear Ānanda teach, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.219-234",
+				"label": "AN 1.219–222"
+			},
+			"note": "The foremost of the very learned, the mindful, and those with excellent retention and total recall."
+		},
+		{
+			"id": "visit-moggallana",
+			"title": "Mahāmoggallāna comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "nearby-gosinga"
+				}
+			],
+			"how": "Meet Mahāmoggallāna, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.188-197",
+				"label": "AN 1.190"
+			},
+			"note": "The foremost of those with psychic powers."
+		},
+		{
+			"id": "visit-anuruddha",
+			"title": "Anuruddha comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "nearby-gosinga"
+				}
+			],
+			"how": "Meet Anuruddha, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.188-197",
+				"label": "AN 1.192"
+			},
+			"note": "The foremost of those with the divine eye."
+		},
+		{
+			"id": "visit-kaccana",
+			"title": "Mahākaccāna comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "nearby"
+				}
+			],
+			"how": "Hear something nearby, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.188-197",
+				"label": "AN 1.197"
+			},
+			"note": "A suggestion from Claude. The foremost of those who explain the meaning of what has been said in brief, as he does in MN 18."
+		},
+		{
+			"id": "visit-dhammadinna",
+			"title": "Dhammadinnā comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "nearby"
+				}
+			],
+			"how": "Hear something nearby, then invite her once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.235-247",
+				"label": "AN 1.239"
+			},
+			"note": "A suggestion from Claude. The foremost of the bhikkhunīs who speak on the Dhamma. The Buddha says of her answers in MN 44 that he would have given the same ones."
+		},
+		{
+			"id": "visit-revata",
+			"title": "Revata the doubter comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "quality-mind"
+				}
+			],
+			"how": "Let stillness grow, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.198-208",
+				"label": "AN 1.204"
+			},
+			"note": "The foremost of the meditators."
+		},
+		{
+			"id": "visit-sona",
+			"title": "Soṇa Kuṭikaṇṇa comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "quality-trust"
+				}
+			],
+			"how": "Let confidence grow, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.198-208",
+				"label": "AN 1.206"
+			},
+			"note": "A suggestion from Claude. The foremost of those who speak eloquently. In Ud 5.6 he recites sixteen discourses to the Buddha."
+		},
+		{
+			"id": "visit-vakkali",
+			"title": "Vakkali comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "quality-trust"
+				}
+			],
+			"how": "Let confidence grow, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.198-208",
+				"label": "AN 1.208"
+			},
+			"note": "A suggestion from Claude. The foremost of those unwavering in confidence."
+		},
+		{
+			"id": "visit-rahula",
+			"title": "Rāhula comes for the meal",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "venerables",
+			"needs": [
+				{
+					"item": "kitchen"
+				},
+				{
+					"item": "quality-conduct"
+				}
+			],
+			"how": "Let good conduct grow, then invite him once there is a kitchen.",
+			"source": {
+				"suttaId": "an1.209-218",
+				"label": "AN 1.209"
+			},
+			"note": "A suggestion from Claude. The foremost of those desiring to train."
+		},
+		{
+			"id": "visit-samavati",
+			"title": "Sāmāvatī comes to the grove",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "lay",
+			"needs": [
+				{
+					"item": "quality-kindness"
+				}
+			],
+			"how": "Let kindness grow.",
+			"source": {
+				"suttaId": "an1.258-267",
+				"label": "AN 1.261"
+			},
+			"note": "A suggestion from Claude. The foremost of the lay women who dwell in loving-kindness."
+		},
+		{
+			"id": "visit-anathapindika",
+			"title": "Anāthapiṇḍika comes to the grove",
+			"kind": "visitor",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"group": "lay",
+			"needs": [
+				{
+					"item": "quality-giving"
+				}
+			],
+			"how": "Let generosity grow.",
+			"source": {
+				"suttaId": "an1.248-257",
+				"label": "AN 1.249"
+			},
+			"note": "From Siddharth on 23 December. The foremost of the donors among the lay men."
+		},
+		{
+			"id": "ability-connect",
+			"title": "See how two passages connect",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-sariputta"
+				}
+			],
+			"how": "Receive Sāriputta.",
+			"source": {
+				"suttaId": "mn28",
+				"label": "MN 28",
+				"line": "all wholesome teachings are encompassed by the Four Noble Truths"
+			},
+			"note": "A suggestion, not agreed yet: choose any two passages you know, and see what joins them. It is Siddharth’s “deeper wisdom”, made into something to use. In MN 28 Sāriputta himself shows how every teaching fits into the four truths."
+		},
+		{
+			"id": "ability-travel",
+			"title": "Travel between groves in an instant",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-moggallana"
+				},
+				{
+					"item": "road"
+				}
+			],
+			"how": "Receive Mahāmoggallāna.",
+			"source": {
+				"suttaId": "mn37",
+				"label": "MN 37",
+				"line": "just as easily as a strong man might extend his flexed arm"
+			},
+			"note": "Siddharth agreed to this on 23 December. A shortcut menu on every screen goes straight to any open grove. Until then the learner walks, and walking always brings something. It takes the place of the earlier idea, a teaching at any time."
+		},
+		{
+			"id": "ability-search",
+			"title": "Search all you have learned",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-ananda"
+				}
+			],
+			"how": "Receive Ānanda.",
+			"source": {
+				"suttaId": "an1.219-234",
+				"label": "AN 1.219–222"
+			},
+			"note": "Siddharth’s idea. It fits what Ānanda is foremost in: learning, retention and recall."
+		},
+		{
+			"id": "ability-sight",
+			"title": "See what matters in every grove",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-anuruddha"
+				}
+			],
+			"how": "Receive Anuruddha.",
+			"source": {
+				"suttaId": "mn32",
+				"label": "MN 32",
+				"line": "with the divine eye, purified and surpassing human vision, a bhikkhu examines a thousand worlds"
+			},
+			"note": "Siddharth agreed to this on 23 December. One look shows what is due and what is at risk in all the groves."
+		},
+		{
+			"id": "ability-explain",
+			"title": "A short line explained in full",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-kaccana"
+				}
+			],
+			"how": "Receive Mahākaccāna.",
+			"source": {
+				"suttaId": "mn18",
+				"label": "MN 18"
+			},
+			"note": "A suggestion from Claude."
+		},
+		{
+			"id": "ability-questions",
+			"title": "Questions answered one by one",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-dhammadinna"
+				}
+			],
+			"how": "Receive Dhammadinnā.",
+			"source": {
+				"suttaId": "mn44",
+				"label": "MN 44"
+			},
+			"note": "A suggestion from Claude."
+		},
+		{
+			"id": "ability-calm",
+			"title": "A calmer grove",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-revata"
+				}
+			],
+			"how": "Receive Revata the doubter.",
+			"source": {
+				"suttaId": "ud5.7",
+				"label": "Ud 5.7"
+			},
+			"note": "Siddharth’s idea: the foremost in meditation makes the grove more tranquil. Elephants come less often, and quiet things such as the deer and what is heard nearby come more often."
+		},
+		{
+			"id": "ability-image",
+			"title": "A line from the Buddha each day",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-vakkali"
+				},
+				{
+					"item": "buddha"
+				}
+			],
+			"how": "Receive Vakkali, with the image of the Buddha in the grove.",
+			"source": {
+				"suttaId": "sn22.87",
+				"label": "SN 22.87",
+				"line": "One who sees the Dhamma sees me"
+			},
+			"note": "A suggestion from Claude. The image gives one line a day from the passages the learner knows."
+		},
+		{
+			"id": "ability-mirror",
+			"title": "A mirror for the day",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-rahula"
+				}
+			],
+			"how": "Receive Rāhula.",
+			"source": {
+				"suttaId": "mn61",
+				"label": "MN 61",
+				"line": "what is the purpose of a mirror?"
+			},
+			"note": "A suggestion from Claude. Look at one act before, during and after it, as Rāhula was taught."
+		},
+		{
+			"id": "ability-kindness",
+			"title": "Deer that come close",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-samavati"
+				},
+				{
+					"item": "deer"
+				}
+			],
+			"how": "Receive Sāmāvatī.",
+			"source": {
+				"suttaId": "an1.258-267",
+				"label": "AN 1.261"
+			},
+			"note": "A suggestion from Claude."
+		},
+		{
+			"id": "ability-giving",
+			"title": "A second meal to offer",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-anathapindika"
+				}
+			],
+			"how": "Receive Anāthapiṇḍika.",
+			"source": {
+				"suttaId": "an9.20",
+				"label": "AN 9.20"
+			},
+			"note": "A suggestion from Claude. Two guests can be invited at once, and kings hear of the grove."
+		},
+		{
+			"id": "recording",
+			"title": "Recite aloud and have it checked",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recited",
+					"of": "any",
+					"atLeast": 1
+				}
+			],
+			"how": "Recite the core passages of one grove in one sitting.",
+			"note": "From Siddharth on 22 December: a recording shows that the learner is reciting. Soṇa’s visit could go with it."
+		},
+		{
+			"id": "ability-recite",
+			"title": "Hear your grove recited",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "visit-sona"
+				}
+			],
+			"how": "Receive Soṇa Kuṭikaṇṇa.",
+			"source": {
+				"suttaId": "ud5.6",
+				"label": "Ud 5.6",
+				"line": "he recited in full, melodiously"
+			},
+			"note": "A suggestion from Claude. The passages of a grove are recited one after another, to listen to away from the screen."
+		},
+		{
+			"id": "interest",
+			"title": "Say what you want to learn about",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "choice",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "any",
+					"atLeast": 3
+				}
+			],
+			"how": "Learn three passages.",
+			"note": "From Siddharth on 23 December, who wasn’t sure of it because it may be too complex. The qualities already follow what a learner chooses."
+		},
+		{
+			"id": "share",
+			"title": "Share how your learning goes",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "choice",
+			"needs": [
+				{
+					"count": "days",
+					"atLeast": 7
+				}
+			],
+			"how": "Practise on 7 days in all, then choose whether to share.",
+			"note": "From Siddharth on 23 December. It is always anonymous and only if the learner agrees. It is offered as a gift to others who are learning."
+		},
+		{
+			"id": "ask-teacher",
+			"title": "Ask a teacher",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "own",
+					"of": "any",
+					"atLeast": 4
+				}
+			],
+			"how": "Say four passages in your own words.",
+			"note": "From Siddharth on 22 December: the learner can ask any question and receive an answer. The rule is a first guess."
+		},
+		{
+			"id": "fellow-learners",
+			"title": "Others on the path",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "itself",
+			"needs": [
+				{
+					"item": "share"
+				}
+			],
+			"how": "Share how your learning goes.",
+			"note": "From Siddharth on 22 and 23 December: see where you are beside others who are learning, so that nobody feels alone in it. Whether it should also open for people who don’t share is still to be decided."
+		}
+	]
+}

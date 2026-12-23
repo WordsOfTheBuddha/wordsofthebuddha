@@ -25,6 +25,7 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 	"/ask",
 	"/research",
 	"/admin/ask",
+	"/admin/unlocks",
 	"/explorer",
 	"/offline",
 	"/privacy",
@@ -33,6 +34,8 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 	"/success",
 	"/buddha-quotes",
 	"/chanting",
+	"/learn",
+	"/learn/by-heart",
 	"/design-system",
 	"/404",
 ]);

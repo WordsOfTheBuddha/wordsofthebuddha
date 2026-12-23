@@ -1,0 +1,291 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { getSeed } from "../../data/learnPali";
+import { PLACES, placeOfSeed } from "../../data/learnPali/places";
+import { newMemory } from "./memory";
+import {
+	blockedAt,
+	importTryoutGrove,
+	deerVisit,
+	gateAt,
+	landAt,
+	lookIn,
+	placeThing,
+	plant,
+	streamX,
+	treeState,
+} from "./groveRules";
+import { CLEARINGS, emptyGrove, isCleared, mergeGroves, nextKey, type Hurt } from "./groveState";
+import {
+	DAY_MS,
+	emptyLearnPaliProgress,
+	mergeLearnPaliProgress,
+	sanitizeLearnPaliProgress,
+	type SeedProgress,
+} from "./progress";
+
+const place = PLACES[0];
+const land = landAt(place, CLEARINGS.length - 1);
+const NOW = new Date(2026, 11, 22, 12).getTime();
+const INSIDE = { x: 430, y: 450 };
+const OUTSIDE = { x: 1700, y: 600 };
+const tree = (at: { x: number; y: number }, hurt?: Hurt) => ({
+	kind: "mango" as const,
+	...at,
+	at: 1,
+	...(hurt ? { hurt } : {}),
+});
+/** Saved progress with this many clear recalls, the last at `reviewed`. */
+const saved = (recalls: number, reviewed: number, extra: Partial<SeedProgress> = {}): SeedProgress => ({
+	plantedAt: 1,
+	learnedAt: 1,
+	dueAt: reviewed + 10 * DAY_MS,
+	recalls,
+	countedAt: reviewed,
+	memory: newMemory(),
+	lastReviewedAt: reviewed,
+	lastIndependentAt: reviewed,
+	reviewCount: recalls,
+	independentCount: recalls,
+	hintedCount: 0,
+	wrongCount: 0,
+	dropsEarned: 0,
+	...extra,
+});
+/** A passage with every further step, learned in three parts. */
+const seed = { ...getSeed("craving-arising")!, newLine: { items: [] } as never, dailyLife: [] };
+const DONE = { read: 2, own: 3, life: 4 };
+const look = (value: SeedProgress, at = INSIDE, now = NOW, hurt?: Hurt) =>
+	treeState(land, seed, tree(at, hurt), value, now);
+
+test("places list real passages, each in one place", () => {
+	const ids = PLACES.flatMap((entry) => entry.seedIds);
+	assert.equal(new Set(ids).size, ids.length);
+	for (const id of ids) assert.ok(getSeed(id), id);
+	assert.equal(placeOfSeed("craving-arising")?.id, "deer-park");
+});
+
+test("a tree shows what the learner can do", () => {
+	const { learnedAt: _, ...unlearned } = saved(0, NOW, { parts: { a: 1, b: 2 }, lastReviewedAt: null });
+	const shape = (value: SeedProgress, at = INSIDE) => {
+		const { size, fruit, evergreen } = look(value, at);
+		return [size, fruit, evergreen];
+	};
+	assert.deepEqual(shape(unlearned), [0, "none", false], "a seed in the ground");
+	assert.equal(treeState(land, seed, tree(INSIDE), undefined, NOW).size, 0);
+	assert.deepEqual(shape(saved(0, NOW)), [1, "none", false]);
+	assert.deepEqual(shape(saved(1, NOW)), [2, "none", false]);
+	assert.deepEqual(shape(saved(1, NOW, { steps: { read: 2 } })), [3, "none", false]);
+	assert.deepEqual(shape(saved(1, NOW, { steps: { read: 2, own: 3 } })), [3, "bloom", false]);
+	assert.deepEqual(shape(saved(2, NOW, { steps: DONE })), [3, "fruit", false]);
+	assert.deepEqual(shape(saved(3, NOW, { steps: DONE })), [3, "fruit", true]);
+	assert.deepEqual(shape(saved(3, NOW, { steps: DONE }), OUTSIDE), [3, "fruit", false]);
+	assert.deepEqual(shape(saved(9, NOW)), [2, "none", false], "recall alone is not enough");
+	assert.ok(look(saved(3, NOW, { steps: DONE })).scale > 1, "three parts make a bigger tree");
+	assert.equal(look(saved(1, NOW)).scale, 1);
+});
+
+const base = emptyLearnPaliProgress();
+/** What elephants did to the tree of one passage in this many days away. */
+const visit = (away: number, value: SeedProgress, at = INSIDE, days: string[] = [], now = NOW) =>
+	lookIn(
+		{
+			...base,
+			days,
+			seeds: { "craving-arising": value },
+			grove: { ...emptyGrove(), trees: { "craving-arising": tree(at) }, seenAt: now - away * DAY_MS },
+		},
+		place,
+		land,
+		now,
+	).trees["craving-arising"].hurt;
+/** The share of many different days on which they came. */
+const share = (away: number, make: (now: number) => SeedProgress, at = INSIDE) =>
+	Array.from({ length: 400 }, (_, i) => NOW + i * DAY_MS).filter((now) => visit(away, make(now), at, [], now))
+		.length / 400;
+
+test("elephants never come to a grove that is visited daily", () => {
+	assert.equal(
+		share(1, (now) => saved(2, now - 40 * DAY_MS)),
+		0,
+	);
+	assert.equal(
+		share(1, (now) => saved(2, now - 40 * DAY_MS), OUTSIDE),
+		0,
+	);
+	const everyDay = Array.from({ length: 40 }, (_, i) =>
+		new Date(Date.UTC(2026, 11, 22) - i * DAY_MS).toISOString().slice(0, 10),
+	);
+	for (const at of [INSIDE, OUTSIDE]) {
+		assert.equal(visit(30, saved(2, NOW - 40 * DAY_MS), at, everyDay), undefined);
+	}
+});
+
+test("the longer nobody looks in, the likelier they are, by chance", () => {
+	const late = (now: number) => saved(2, now - 40 * DAY_MS);
+	// Back on the third day, two were missed.
+	const [two, three, four, thirty] = [2, 3, 4, 30].map((missed) => share(missed + 1, late));
+	assert.equal(two, 0);
+	assert.ok(three > 0.4 && three < 0.6, String(three));
+	assert.ok(four > 0.72 && four < 0.88, String(four));
+	assert.ok(thirty > 0.99, String(thirty));
+	const once = saved(2, NOW - 40 * DAY_MS);
+	assert.deepEqual(visit(30, once), visit(30, once), "looking again changes nothing");
+});
+
+test("they want branches, and inside the grove only what was waiting", () => {
+	const longAgo = NOW - 40 * DAY_MS;
+	assert.equal(visit(30, saved(0, longAgo)), undefined, "a sprout is safe");
+	assert.equal(visit(30, saved(2, longAgo, { dueAt: NOW + DAY_MS })), undefined);
+	assert.ok(visit(30, saved(2, longAgo, { dueAt: NOW + DAY_MS }), OUTSIDE));
+});
+
+test("a setback is a stage or two of the tree, and a clear recall undoes it", () => {
+	const at = NOW - DAY_MS;
+	const full = saved(2, NOW - 9 * DAY_MS, { steps: DONE });
+	const shape = (value: SeedProgress, hurt?: Hurt) => {
+		const { size, fruit, broken } = look(value, INSIDE, NOW, hurt);
+		return [size, fruit, broken];
+	};
+	assert.deepEqual(shape(full), [3, "fruit", false]);
+	assert.deepEqual(shape(full, { at, by: 1 }), [3, "none", true]);
+	assert.deepEqual(shape(saved(1, NOW - 9 * DAY_MS, { steps: { read: 2 } }), { at, by: 1 }), [
+		2,
+		"none",
+		true,
+	]);
+	assert.deepEqual(
+		shape(saved(1, NOW - 9 * DAY_MS), { at, by: 2 }),
+		[1, "none", false],
+		"never less than a sprout",
+	);
+	assert.deepEqual(shape(saved(3, NOW, { steps: DONE }), { at, by: 2 }), [3, "fruit", false]);
+	assert.equal(look(saved(2, NOW - 40 * DAY_MS)).atRisk, true, "footprints when a recall is waiting");
+	assert.equal(look(saved(2, NOW)).atRisk, false);
+	assert.equal(look(saved(3, NOW - 40 * DAY_MS, { steps: DONE })).atRisk, false, "evergreen is safe");
+});
+
+test("open ground, and nothing moves once placed", () => {
+	const grove = plant(emptyGrove(), "craving-arising", { kind: "sal", ...INSIDE }, NOW);
+	assert.equal(blockedAt(place, emptyGrove(), INSIDE.x, INSIDE.y), null);
+	assert.equal(blockedAt(place, emptyGrove(), OUTSIDE.x, OUTSIDE.y), null);
+	assert.ok(!isCleared(land, OUTSIDE.x, OUTSIDE.y));
+	assert.equal(blockedAt(place, grove, INSIDE.x + 20, INSIDE.y), "taken");
+	assert.equal(blockedAt(place, grove, streamX(600), 600), "water");
+	assert.equal(blockedAt(place, grove, 700, 100), "edge");
+	assert.equal(plant(grove, "craving-arising", { kind: "bodhi", ...OUTSIDE }, NOW), grove);
+	for (const [step] of CLEARINGS.entries()) {
+		const gate = gateAt(landAt(place, step));
+		assert.equal(blockedAt(place, emptyGrove(), gate.x, gate.y), "taken", "the gate moves here later");
+	}
+	const seated = placeThing(grove, place.id, "buddha", { x: 300, y: 600 }, NOW);
+	assert.equal(blockedAt(place, seated, 340, 600), "taken");
+	assert.equal(placeThing(seated, place.id, "buddha", INSIDE, NOW), seated, "one image in a grove");
+	assert.deepEqual(
+		sanitizeLearnPaliProgress(JSON.parse(JSON.stringify({ ...base, grove: seated })), NOW).grove,
+		seated,
+	);
+});
+
+test("a grove holds a few patches of each flower", () => {
+	let grove = emptyGrove();
+	for (let i = 0; i < 6; i++)
+		grove = placeThing(grove, place.id, "flower-jasmine", { x: i * 100, y: 600 }, i);
+	assert.deepEqual(Object.keys(grove.things[place.id]), [
+		"flower-jasmine",
+		...[2, 3, 4].map((n) => `flower-jasmine#${n}`),
+	]);
+	assert.equal(nextKey("flower-jasmine", grove.things[place.id]), null);
+	const raw = {
+		...base,
+		grove: {
+			...grove,
+			things: {
+				[place.id]: {
+					...grove.things[place.id],
+					"flower-jasmine#9": { x: 1, y: 1, at: 1 },
+					fridge: { x: 1, y: 1, at: 1 },
+				},
+			},
+		},
+	};
+	assert.deepEqual(sanitizeLearnPaliProgress(raw, NOW).grove.things, grove.things);
+});
+
+test("more deer come the more someone practises, and stay once there is water", () => {
+	const learned = (count: number, at: number) =>
+		Object.fromEntries(
+			PLACES.flatMap(({ seedIds }) => seedIds)
+				.slice(0, count)
+				.map((id) => [id, saved(1, at, { learnedAt: at })]),
+		);
+	const herd = (count: number, at: number, water = false) =>
+		deerVisit({ ...base, seeds: learned(count, at) }, true, water, NOW).count;
+	const before = NOW - 3 * DAY_MS;
+	assert.equal(deerVisit({ ...base, seeds: learned(4, NOW) }, false, false, NOW).count, 0);
+	assert.equal(herd(4, before), 0, "nobody practised today");
+	assert.ok(herd(1, NOW) > 0);
+	assert.ok(herd(4, NOW) > herd(1, NOW));
+	assert.ok(herd(4, before, true) > 0);
+});
+
+test("a grove from before clearings keeps its ground, seats and images", () => {
+	const old = {
+		trees: { "craving-arising": tree({ x: 200, y: 545 }) },
+		seats: { "deer-park": { kind: "sala", x: 1000, y: 600, at: 3 } },
+		buddhas: { "deer-park": { x: 500, y: 650, at: 4 } },
+	};
+	const { grove } = sanitizeLearnPaliProgress({ ...base, grove: old }, NOW);
+	assert.deepEqual(Object.keys(grove.things["deer-park"]).sort(), ["buddha", "hall"]);
+	assert.ok(isCleared(landAt(place, grove.ground["deer-park"]), 200, 545));
+	assert.deepEqual(sanitizeLearnPaliProgress({ ...base, grove }, NOW).grove, grove, "and only once");
+});
+
+test("the grove is saved, cleaned and merged with the rest", () => {
+	const first = plant(emptyGrove(), "craving-arising", { kind: "sal", ...INSIDE }, 10);
+	const second = plant(emptyGrove(), "craving-arising", { kind: "bodhi", ...OUTSIDE }, 20);
+	assert.deepEqual(mergeGroves(first, second).trees, first.trees);
+	assert.deepEqual(mergeGroves(second, first).trees, first.trees);
+	const progress = { ...emptyLearnPaliProgress(), grove: first };
+	const again = sanitizeLearnPaliProgress(JSON.parse(JSON.stringify(progress)), NOW);
+	assert.deepEqual(again.grove, first);
+	assert.deepEqual(mergeLearnPaliProgress(emptyLearnPaliProgress(), progress, NOW).grove, first);
+	// Before setbacks had stages.
+	const broken = { trees: { "craving-arising": { ...tree(INSIDE), brokenAt: 50 } } };
+	assert.deepEqual(
+		sanitizeLearnPaliProgress({ ...progress, grove: broken }, NOW).grove.trees["craving-arising"].hurt,
+		{ at: 50, by: 1 },
+	);
+	// Saved before the grove existed, or damaged.
+	const { grove: _, ...older } = progress;
+	assert.deepEqual(sanitizeLearnPaliProgress(older, NOW).grove, emptyGrove());
+	const bad = {
+		trees: { "craving-arising": { kind: "oak", x: 1, y: 1, at: 1 }, nope: tree(INSIDE) },
+		things: { "deer-park": { hall: { x: "1", y: 2, at: 3 } } },
+	};
+	assert.deepEqual(sanitizeLearnPaliProgress({ ...older, grove: bad }, NOW).grove, emptyGrove());
+	assert.ok(!JSON.stringify(again).includes("undefined"));
+});
+
+test("the try-out's tree comes over once", () => {
+	const progress = {
+		...emptyLearnPaliProgress(),
+		seeds: { "craving-arising": saved(0, NOW, { parts: { a: 5 } }) },
+	};
+	const raw = JSON.stringify({ version: 1, tree: "mango", spot: 2, sit: "sala" });
+	const grove = importTryoutGrove(progress, raw);
+	assert.equal(grove.trees["craving-arising"].kind, "mango");
+	assert.ok(grove.things["deer-park"].hall);
+	for (const spot of [0, 1, 2]) {
+		const { x, y } = importTryoutGrove(progress, JSON.stringify({ version: 1, tree: "sal", spot })).trees[
+			"craving-arising"
+		];
+		assert.equal(blockedAt(place, emptyGrove(), x, y), null);
+		assert.ok(isCleared(land, x, y));
+	}
+	const { x, y } = grove.things["deer-park"].hall;
+	assert.equal(blockedAt(place, { ...grove, things: {} }, x, y), null);
+	assert.equal(importTryoutGrove({ ...progress, grove }, raw), grove);
+	assert.equal(importTryoutGrove(progress, "{"), progress.grove);
+	assert.equal(importTryoutGrove(progress, null), progress.grove);
+});

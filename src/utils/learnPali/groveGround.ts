@@ -1,0 +1,273 @@
+/** The sky and the land of a grove, painted once and reused until something changes. */
+import { FIELD } from "./groveState";
+import { drawScrub } from "./groveItems";
+import { gateAt, streamX, type Land } from "./groveRules";
+import { dot, oval, rng, type Ctx } from "./groveTrees";
+
+const TAU = Math.PI * 2;
+const WIDTH = FIELD.right - FIELD.left;
+/** Drawn larger than it is shown, so that it stays sharp. */
+const SHARP = 1.5;
+const ORB: [number, number] = [1090, 150];
+
+type Hour = "dawn" | "day" | "dusk" | "night";
+
+export function hourOf(now: number): Hour {
+	const hour = new Date(now).getHours();
+	if (hour >= 5 && hour < 8) return "dawn";
+	if (hour >= 8 && hour < 17) return "day";
+	return hour >= 17 && hour < 20 ? "dusk" : "night";
+}
+
+type Sky = { top: string; low: string; orb: string; tint?: string };
+const SKIES: Record<"light" | "dark", Record<Hour, Sky>> = {
+	light: {
+		dawn: { top: "#f3dcd3", low: "#fae9d0", orb: "#f2a579", tint: "rgba(255,205,185,.2)" },
+		day: { top: "#e6eee3", low: "#f6e8c4", orb: "#f0c266" },
+		dusk: { top: "#e9b796", low: "#f8dcae", orb: "#e67d50", tint: "rgba(236,160,100,.22)" },
+		night: { top: "#aebccb", low: "#dcdfd3", orb: "#fbf7e6", tint: "rgba(80,105,150,.24)" },
+	},
+	dark: {
+		dawn: { top: "#2b2f42", low: "#6b5058", orb: "#e09a78" },
+		day: { top: "#1c3d3b", low: "#3b6a5e", orb: "#e3bd6c" },
+		dusk: { top: "#38293a", low: "#85533f", orb: "#e08457" },
+		night: { top: "#121d2c", low: "#1f4642", orb: "#f4f0dc" },
+	},
+};
+
+const LAND = {
+	light: {
+		far: "#d3e0bb",
+		near: "#c1d6a9",
+		grass: ["#b6d198", "#abc98d", "#9fbf80"],
+		edge: "#86985f",
+		soil: "#b59a72",
+		blade: ["rgba(62,105,58,.42)", "rgba(240,247,205,.75)"],
+		bank: "#d9c89c",
+		water: "#7cb6c4",
+		shine: "#c4e3e6",
+	},
+	dark: {
+		far: "#24504a",
+		near: "#1f4540",
+		grass: ["#2c5a4a", "#35664f", "#2d5a47"],
+		edge: "#1b3a33",
+		soil: "#3a3a2c",
+		blade: ["rgba(20,50,40,.6)", "rgba(150,190,150,.3)"],
+		bank: "#5a6a52",
+		water: "#3f7f8b",
+		shine: "#7fb2b8",
+	},
+};
+
+/** The clearing that a tree outside the grove makes for itself. */
+export function drawClearing(g: Ctx, x: number, y: number, grow: number, dark: boolean): void {
+	const land = LAND[dark ? "dark" : "light"];
+	oval(g, x, y + 9, 104 * grow, 36 * grow, land.soil);
+	oval(g, x, y + 4, 102 * grow, 34 * grow, land.grass[dark ? 1 : 0]);
+}
+
+/** Tonight's moon, counted from a known new moon. Good to about a day. */
+function drawMoon(g: Ctx, now: number, x: number, y: number, r: number, lit: string): void {
+	const months = (now - Date.UTC(2000, 0, 6, 18, 14)) / 86_400_000 / 29.530589;
+	const phase = ((months % 1) + 1) % 1;
+	const bulge = Math.cos(phase * TAU);
+	dot(g, x, y, r, "rgba(40,56,84,.55)");
+	g.save();
+	g.translate(x, y);
+	if (phase >= 0.5) g.scale(-1, 1);
+	g.beginPath();
+	g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+	g.ellipse(0, 0, Math.abs(bulge) * r, r, 0, Math.PI / 2, -Math.PI / 2, bulge > 0);
+	g.fillStyle = lit;
+	g.fill();
+	g.restore();
+}
+
+export type GroundLook = {
+	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
+	stream: number;
+	/** 0 bare earth and little grass, 1 green all over. It grows with what is learned. */
+	green: number;
+	dark: boolean;
+	now: number;
+};
+
+/** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
+function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
+	const random = rng(4);
+	const gate = gateAt([cx, cy, rx, ry]);
+	const bushes: { x: number; y: number; kind: number; size: number }[] = [];
+	for (let i = 0; i < 620; i++) {
+		const turn = random() * TAU;
+		const out = 1.02 + random() ** 1.7 * 1.5;
+		const x = cx + Math.cos(turn) * rx * out;
+		const y = cy + Math.sin(turn) * ry * out;
+		const kind = [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 3, 5, 6, 8, 2][Math.floor(random() * 16)];
+		const size = 0.75 + random() * 0.55;
+		const below = y > cy ? 44 : 6;
+		if (Math.hypot((x - cx) / (rx + 24), (y - cy) / (ry + below)) < 1) continue;
+		if (y < 262 || y > FIELD.height - 20 || x < FIELD.left || x > FIELD.right) continue;
+		// The road leaves through the gate.
+		if (Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100 || (x > gate.x && Math.abs(y - gate.y - 10) < 42))
+			continue;
+		bushes.push({ x, y, kind, size });
+	}
+	bushes.sort((a, b) => a.y - b.y);
+	// Painted apart, so that the dark only falls on the bushes.
+	const canvas = document.createElement("canvas");
+	canvas.width = WIDTH * SHARP;
+	canvas.height = FIELD.height * SHARP;
+	const p = canvas.getContext("2d");
+	if (!p) return;
+	p.scale(SHARP, SHARP);
+	p.translate(-FIELD.left, 0);
+	for (const { x, y, kind, size } of bushes) {
+		drawScrub(p, x, y, kind, size * (0.62 + 0.36 * ((y - 250) / 700)));
+	}
+	if (dark) {
+		p.globalCompositeOperation = "source-atop";
+		p.fillStyle = "rgba(16,40,38,.5)";
+		p.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
+	}
+	g.drawImage(canvas, FIELD.left, 0, WIDTH, FIELD.height);
+}
+
+export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
+	const { stream, green, dark, now } = options;
+	const canvas = document.createElement("canvas");
+	canvas.width = WIDTH * SHARP;
+	canvas.height = FIELD.height * SHARP;
+	const g = canvas.getContext("2d");
+	if (!g) return canvas;
+	g.scale(SHARP, SHARP);
+	g.translate(-FIELD.left, 0);
+	const theme = dark ? "dark" : "light";
+	const hour = hourOf(now);
+	const sky = SKIES[theme][hour];
+	const land = LAND[theme];
+	const [cx, cy, rx, ry] = cleared;
+	const inside = (x: number, y: number, by = 1) =>
+		((x - cx) / (rx * by)) ** 2 + ((y - cy) / (ry * by)) ** 2 <= 1;
+
+	const air = g.createLinearGradient(0, 0, 0, 300);
+	air.addColorStop(0, sky.top);
+	air.addColorStop(1, sky.low);
+	g.fillStyle = air;
+	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
+	if (hour === "night") {
+		const random = rng(77);
+		for (let i = 0; i < 95; i++) {
+			dot(
+				g,
+				FIELD.left + random() * WIDTH,
+				20 + random() * 170,
+				1 + random() * 1.5,
+				dark ? "#f7f3df" : "#fdfbf0",
+			);
+		}
+		drawMoon(g, now, ...ORB, 40, sky.orb);
+	} else {
+		dot(g, ...ORB, 44, sky.orb);
+	}
+
+	const roll = (base: number, height: number, length: number, shift: number, color: string) => {
+		g.fillStyle = color;
+		g.beginPath();
+		g.moveTo(FIELD.left, FIELD.height);
+		for (let x = FIELD.left; x <= FIELD.right; x += 20) {
+			g.lineTo(x, base + Math.sin(x / length + shift) * height);
+		}
+		g.lineTo(FIELD.right, FIELD.height);
+		g.fill();
+	};
+	roll(192, 26, 190, 1, land.far);
+	roll(270, 24, 230, 2.6, land.near);
+	// The road east, from the gate to the next grove.
+	const gate = gateAt(cleared);
+	g.strokeStyle = land.bank;
+	g.lineWidth = 34;
+	g.lineCap = "round";
+	g.beginPath();
+	g.moveTo(gate.x - 30, gate.y + 8);
+	g.quadraticCurveTo((gate.x + FIELD.right) / 2, gate.y - 14, FIELD.right + 40, gate.y + 20);
+	g.stroke();
+	oval(g, cx, cy + 26, rx, ry, land.edge);
+	oval(g, cx, cy + 12, rx, ry, land.soil);
+
+	g.save();
+	g.beginPath();
+	g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+	g.clip();
+	g.fillStyle = land.grass[0];
+	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
+	roll(478, 20, 210, 0.4, land.grass[1]);
+	roll(665, 20, 240, 2, land.grass[2]);
+
+	const random = rng(9);
+	// Bare earth, until enough grows here to cover it.
+	for (let i = 0; i < 26 * (1 - green); i++) {
+		const turn = random() * TAU;
+		const out = Math.sqrt(random()) * 0.94;
+		const x = cx + Math.cos(turn) * rx * out;
+		const y = cy + Math.sin(turn) * ry * out;
+		const wide = 34 + random() * 62;
+		g.globalAlpha = 0.26;
+		oval(g, x, y, wide, wide * 0.3, land.soil);
+		g.globalAlpha = 0.24;
+		oval(g, x + wide * 0.2, y + 3, wide * 0.6, wide * 0.17, land.soil);
+	}
+	g.globalAlpha = 1;
+
+	const course = (width: number, color: string) => {
+		g.strokeStyle = color;
+		g.lineWidth = width;
+		g.lineCap = "round";
+		g.beginPath();
+		for (let y = 230; y <= FIELD.height; y += 10) g.lineTo(streamX(y), y);
+		g.stroke();
+	};
+	// The bed is always there, so nobody plants where the stream will run.
+	g.globalAlpha = stream ? 1 : 0.55;
+	course(stream ? 52 : 40, land.bank);
+	g.globalAlpha = 1;
+	if (stream === 2) course(13, land.water);
+	if (stream >= 3) {
+		course(36, land.water);
+		course(8, land.shine);
+	}
+	for (let i = 0; i < (stream >= 3 ? 0 : 70); i++) {
+		const y = 250 + random() * 900;
+		oval(
+			g,
+			streamX(y) + (random() - 0.5) * 34,
+			y,
+			3 + random() * 5,
+			2 + random() * 2,
+			dark ? "#6f7762" : "#b9a883",
+		);
+	}
+
+	g.lineWidth = 2;
+	for (let i = 0; i < 260 + 900 * green; i++) {
+		const x = FIELD.left + 60 + random() * (WIDTH - 120);
+		const y = 250 + random() * 900;
+		const tone = random() > 0.5 ? 0 : 1;
+		if (!inside(x, y) || Math.abs(x - streamX(y)) < 34) continue;
+		g.strokeStyle = land.blade[tone];
+		g.beginPath();
+		g.moveTo(x - 5, y - 8);
+		g.lineTo(x, y);
+		g.lineTo(x + 1, y - 11);
+		g.moveTo(x, y);
+		g.lineTo(x + 6, y - 7);
+		g.stroke();
+	}
+	g.restore();
+	paintScrub(g, cleared, dark);
+	if (sky.tint) {
+		g.fillStyle = sky.tint;
+		g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
+	}
+	return canvas;
+}

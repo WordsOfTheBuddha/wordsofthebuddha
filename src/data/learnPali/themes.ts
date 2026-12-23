@@ -1,0 +1,85 @@
+import type { LearnPaliTheme } from "./types";
+
+/**
+ * Themes are views over the same shared seeds. Progress, growth, and drops
+ * always live on a seed, never on a theme.
+ */
+export const THEMES: LearnPaliTheme[] = [
+	{
+		id: "four-noble-truths",
+		title: "Four Noble Truths",
+		paliTitle: "Cattāri Ariyasaccāni",
+		kind: "list",
+		description:
+			"The Buddha’s first discourse sets out suffering, its arising, its ending, and the path in brief.",
+		seedIds: [
+			"dukkha-in-brief",
+			"craving-arising",
+			"cessation-truth",
+			"eightfold-path",
+		],
+	},
+	{
+		id: "noble-eightfold-path",
+		title: "Noble Eightfold Path",
+		paliTitle: "Ariya Aṭṭhaṅgiko Maggo",
+		kind: "list",
+		description:
+			"The middle way the Buddha awakened to: eight factors from right view to right collectedness.",
+		seedIds: ["eightfold-path"],
+	},
+	{
+		id: "five-aggregates",
+		title: "Five Aggregates",
+		paliTitle: "Pañcupādānakkhandhā",
+		kind: "list",
+		description:
+			"Form, feeling, perception, intentional constructs, and consciousness—gathered up as the first noble truth in brief.",
+		seedIds: ["dukkha-in-brief", "aggregates-not-self"],
+	},
+	{
+		id: "not-self",
+		title: "Not-self",
+		paliTitle: "Anattā",
+		kind: "quality",
+		description:
+			"Each aggregate is not-self; all things are not-self. Two passages turn that seeing into the path to purification.",
+		seedIds: ["aggregates-not-self", "three-characteristics"],
+	},
+	{
+		id: "three-characteristics",
+		title: "Three Characteristics",
+		paliTitle: "Tilakkhaṇa",
+		kind: "verses",
+		description:
+			"Three linked Dhammapada verses: impermanent, unsatisfactory, not-self—seen with wisdom.",
+		seedIds: ["three-characteristics"],
+	},
+	{
+		id: "sati",
+		title: "Sati",
+		paliTitle: "Sati",
+		kind: "quality",
+		description:
+			"Mindfulness while breathing in and out, and recollection of peace: two one-thing practices from AN 1.296–305.",
+		seedIds: ["anapanassati", "upasamanussati"],
+	},
+	{
+		id: "loving-kindness",
+		title: "Mettā",
+		paliTitle: "Mettā",
+		kind: "quality",
+		description:
+			"Loving-kindness that outshines limited merit, and the mother’s protection that measures a boundless heart.",
+		seedIds: ["metta-verse", "metta-mother"],
+	},
+	{
+		id: "heedfulness",
+		title: "Appamāda",
+		paliTitle: "Appamāda",
+		kind: "quality",
+		description:
+			"Diligence as the path to the deathless, and the steady meditators who attain Nibbāna.",
+		seedIds: ["appamada-deathless", "appamada-nibbana"],
+	},
+];
