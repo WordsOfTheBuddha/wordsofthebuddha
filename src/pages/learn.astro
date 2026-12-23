@@ -50,7 +50,7 @@ const causes = [
 	},
 	{
 		name: "Teaching",
-		text: "Explain what a passage means in your own words, then see what you left out.",
+		text: "Explain what a passage means in your own words, then see which points you covered.",
 		icon: "M6 10h24v16H18l-7 6v-6H6zM34 18h8v14h-4v6l-7-6H22v-3",
 	},
 	{
@@ -86,8 +86,8 @@ const words = [
 ];
 const points = [
 	"Suffering is in more than painful events",
-	"It has to do with holding on",
-	"What is held on to is close: body, feeling, perception, choices, consciousness",
+	"It is found where there is holding on",
+	"We hold on to five things as “me” or “mine”: body, feeling, perception, choices, consciousness",
 ];
 /** The first one is picked when the page opens. It is the plainest mistake, so the visitor starts from its hint. */
 const choices: { text: string; reply: string; fits?: boolean }[] = [
@@ -222,13 +222,9 @@ const outcomes = [
 							{name === "Teaching" && (
 								<div class="bh-demo" data-bh-teach>
 									<p class="bh-kick">Say it in your own words<span class="bh-try">Try it</span></p>
-									<label class="bh-ask" for="bh-own">The Buddha sums up suffering as five things we cling to. What does that say about where suffering is found?</label>
-									<textarea id="bh-own" class="bh-field" rows="3" autocomplete="off" placeholder="Write a sentence or two" aria-describedby="bh-kept"></textarea>
-									<details><summary>Show me an example</summary><p>“Suffering isn’t only in painful events. It’s in whatever I hold on to.”</p></details>
-									<p class="bh-picks"><button type="button" class="is-main">Skip to the points</button></p>
-									<p class="bh-from" id="bh-kept">What you write stays on this page. It isn’t saved or sent.</p>
-									<fieldset class="bh-reply" tabindex="-1" hidden>
-										<legend>Which of these did you say?</legend>
+									<p class="bh-ask">The Buddha sums up suffering as five things we cling to. What does that say about where suffering is found?</p>
+									<fieldset class="bh-reply">
+										<legend>Which of these would you have said?</legend>
 										{points.map((point) => <label class="bh-point"><input type="checkbox" autocomplete="off" />{point}</label>)}
 										<p class="bh-answer" role="status"></p>
 									</fieldset>

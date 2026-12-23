@@ -129,21 +129,13 @@ if (hearing) {
 	});
 }
 
-/** Teaching: the visitor writes a line, or not, then ticks what it covered. Nothing written here leaves the page. */
+/** Teaching: the visitor ticks the points they would have said. */
 const teaching = document.querySelector<HTMLElement>("[data-bh-teach]");
 if (teaching) {
-	const own = teaching.querySelector("textarea")!, next = teaching.querySelector("button")!, list = teaching.querySelector("fieldset")!, told = list.querySelector(".bh-answer")!;
-	const ticks = [...list.querySelectorAll("input")];
-	own.addEventListener("input", () => { next.textContent = own.value.trim() ? "See what you covered" : "Skip to the points"; });
-	next.addEventListener("click", () => {
-		list.querySelector("legend")!.textContent = own.value.trim() ? "Which of these did you say?" : "Which of these did you think of?";
-		list.hidden = false;
-		next.parentElement!.hidden = true;
-		list.focus({ preventScroll: true });
-	});
-	list.addEventListener("change", () => {
+	const ticks = [...teaching.querySelectorAll("input")], told = teaching.querySelector(".bh-answer")!;
+	teaching.addEventListener("change", () => {
 		const count = ticks.filter((tick) => tick.checked).length;
-		told.textContent = count === ticks.length ? "You covered all three. You could explain this line to a friend." : count ? `${count} of 3. The rest is what to look for next time.` : "";
+		told.textContent = count === ticks.length ? "That’s all three. You could explain this line to a friend." : count ? `${count} of ${ticks.length}. The rest is what to look for next time.` : "";
 	});
 }
 
