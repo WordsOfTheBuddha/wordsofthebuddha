@@ -11,9 +11,11 @@ interface Props {
 	showBrand?: boolean;
 	/** The name of a part of the site with pages of its own. It follows the brand, or goes under it on a phone. */
 	sectionName?: string | null;
+	/** The page that introduces that part. */
+	sectionHref?: string | null;
 }
 
-const { showAuth = false, showSearch = true, showBrand = true, sectionName = null } = Astro.props;
+const { showAuth = false, showSearch = true, showBrand = true, sectionName = null, sectionHref = null } = Astro.props;
 const authEnabled = Boolean(showAuth);
 const hideGuestAuth = showAuth === "signed-in";
 const pathOnly = Astro.url.pathname;
@@ -39,7 +41,11 @@ const isInReviewSection =
 				<a href="/" class="brand-link" aria-label="Words of the Buddha home">
 					<span class="brand-text text-gradient-accent">Words of the Buddha</span>
 				</a>
-				{sectionName && <span class="section-name">{sectionName}</span>}
+				{sectionName && (
+					<span class="section-name">
+						{sectionHref ? <a href={sectionHref} aria-label={`${sectionName}, about the course`}>{sectionName}</a> : sectionName}
+					</span>
+				)}
 			</div>
 		)
 	}
@@ -109,6 +115,28 @@ const isInReviewSection =
 		font-weight: 600;
 		line-height: 1.1;
 		white-space: nowrap;
+	}
+
+	/* Easier to tap: it reaches below the name, away from the link to the home page above it on a phone. */
+	.section-name a {
+		position: relative;
+		border-radius: 4px;
+	}
+
+	.section-name a::after {
+		content: "";
+		position: absolute;
+		inset: 0 -0.5rem -0.75rem;
+	}
+
+	.section-name a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+
+	.section-name a:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 3px;
 	}
 
 	/* A long name of the reader must not push the row off the screen. */

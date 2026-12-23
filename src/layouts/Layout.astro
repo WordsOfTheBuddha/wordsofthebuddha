@@ -85,6 +85,7 @@ const {
 	hideNavbar = false,
 	showNavbarBrand = true,
 	navbarSection = null,
+	navbarSectionHref = null,
 	seoTitle = null, // Add new prop for SEO title
 	paragraphRequest = null,
 	discourseRange = null,
@@ -132,6 +133,8 @@ const {
 	showNavbarBrand?: boolean;
 	/** Shown in the navbar beside the site's name. */
 	navbarSection?: string | null;
+	/** The page that this name leads to. */
+	navbarSectionHref?: string | null;
 	seoTitle?: string | null;
 	paragraphRequest?: any;
 	/** Set when URL is a discourse excerpt (e.g. /dhp185-187); pairs with paragraphRequest for voice subset mode. */
@@ -660,6 +663,7 @@ const structuredData = buildStructuredData({
 								showSearch={showSearch}
 								showBrand={showNavbarBrand}
 								sectionName={navbarSection}
+								sectionHref={navbarSectionHref}
 							/>
 						)
 					}
