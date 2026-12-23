@@ -551,7 +551,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "the-object",
 				prompt:
-					"“Phusanti dhīrā nibbānaṁ” means “the steadfast ones attain Nibbāna”. Which word names what is attained?",
+					"“Phusanti dhīrā nibbānaṁ” means “the steadfast ones attain Nibbāna”. Which word is the thing they attain?",
 				options: [
 					{ id: "a", text: "dhīrā" },
 					{ id: "b", text: "nibbānaṁ" },

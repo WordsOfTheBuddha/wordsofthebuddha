@@ -502,7 +502,8 @@ test("grammar views, misses, and independent correct answers drive suggestions",
 	assert.equal(missed.needsReview, true);
 	assert.equal(missed.lastMissedAt, NOW + 10);
 
-	const suggestions = suggestedGrammarGuides(progress);
+	assert.deepEqual(suggestedGrammarGuides(progress, NOW + 20), [], "not on the day of the miss");
+	const suggestions = suggestedGrammarGuides(progress, NOW + 10 + DAY_MS);
 	assert.equal(suggestions.length, 1);
 	assert.equal(suggestions[0].guide.id, guideId);
 	assert.deepEqual(
@@ -526,14 +527,28 @@ test("grammar views, misses, and independent correct answers drive suggestions",
 	assert.equal(cleared.independentCorrect, 1);
 	assert.equal(cleared.needsReview, false);
 	assert.equal(cleared.lastClearedAt, NOW + 20);
-	assert.deepEqual(suggestedGrammarGuides(progress), []);
+	assert.deepEqual(suggestedGrammarGuides(progress, NOW + 2 * DAY_MS), []);
 
 	// A later miss reopens the suggestion.
 	progress = recordGrammarRuleMiss(progress, ruleId, { now: NOW + 30 });
 	assert.equal(progress.grammarRules[ruleId].misses, 2);
 	assert.equal(progress.grammarRules[ruleId].needsReview, true);
 	assert.equal(progress.grammarRules[ruleId].lastMissedAt, NOW + 30);
-	assert.equal(suggestedGrammarGuides(progress).length, 1);
+	assert.equal(suggestedGrammarGuides(progress, NOW + 30 + DAY_MS).length, 1);
+
+	// Opening the guide puts the suggestion off for another day.
+	progress = recordGrammarGuideViewed(progress, guideId, { now: NOW + DAY_MS });
+	assert.deepEqual(suggestedGrammarGuides(progress, NOW + 30 + DAY_MS), []);
+	assert.equal(suggestedGrammarGuides(progress, NOW + 2 * DAY_MS).length, 1);
+});
+
+test("a guide finished today is not suggested again until a day has passed", () => {
+	const guideId = "agreement-plurals";
+	const finished = recordGrammarGuideRound(emptyLearnPaliProgress(), guideId, { asked: 4, right: 4, now: NOW }).progress;
+	const missed = recordGrammarRuleMiss(finished, "plural-a-subject-agreement", { now: NOW + 60_000 });
+	assert.deepEqual(suggestedGrammarGuides(missed, NOW + 120_000), []);
+	assert.equal(suggestedGrammarGuides(missed, NOW + 60_000 + DAY_MS).length, 1);
+	assert.equal(missed.grammarGuides[guideId].finishedAt, NOW, "it stays finished");
 });
 
 test("a guide is finished by a round without a mistake, which also clears its suggestions", () => {
@@ -554,7 +569,7 @@ test("a guide is finished by a round without a mistake, which also clears its su
 	assert.equal(wrongGuide.finishedAt, null);
 	assert.equal(wrongGuide.lastPracticedAt, NOW + 5);
 	assert.deepEqual(wrong.clearedRuleIds, []);
-	assert.equal(suggestedGrammarGuides(wrong.progress).length, 1);
+	assert.equal(suggestedGrammarGuides(wrong.progress, NOW + 5 + DAY_MS).length, 1);
 
 	const right = recordGrammarGuideRound(wrong.progress, guideId, {
 		asked: 3,
@@ -570,7 +585,7 @@ test("a guide is finished by a round without a mistake, which also clears its su
 	assert.equal(rightGuide.lastPracticedAt, NOW + 6);
 	assert.deepEqual(right.clearedRuleIds, [ruleId]);
 	assert.equal(right.progress.grammarRules[ruleId].needsReview, false);
-	assert.deepEqual(suggestedGrammarGuides(right.progress), []);
+	assert.deepEqual(suggestedGrammarGuides(right.progress, NOW + 2 * DAY_MS), []);
 
 	const invalid = recordGrammarGuideRound(right.progress, "missing-guide", {
 		correct: true,

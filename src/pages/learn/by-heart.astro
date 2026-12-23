@@ -87,6 +87,7 @@ import "../../styles/learn-pali.css";
 		recordGrammarRuleIndependentCorrect,
 		recordGrammarRuleMiss,
 		suggestedGrammarGuides,
+		type SuggestedGrammarReview,
 		summarizeSeedOutcome,
 		updatePreferences,
 		type LearnPaliProgress,
@@ -141,7 +142,7 @@ import "../../styles/learn-pali.css";
 		plant,
 		treeState,
 	} from "../../utils/learnPali/groveRules";
-	import { hasPicture, paintTreePicture } from "../../utils/learnPali/groveThings";
+	import { hasPicture, paintItemPicture, paintTreePicture } from "../../utils/learnPali/groveThings";
 	import {
 		CORE_SEEDS,
 		groveItems,
@@ -256,7 +257,7 @@ import "../../styles/learn-pali.css";
 		/** The longer passage being read. */
 		reading?: LongReading;
 		/** What a quest brought to the grove. */
-		earned?: string[];
+		earned?: Earned[];
 		/** The tree chosen for a passage that has none yet. */
 		treeKind: TreeKind;
 	};
@@ -534,6 +535,15 @@ import "../../styles/learn-pali.css";
 		`;
 	}
 
+	/** Why a guide is suggested, such as “You finished this guide, and missed a question on it yesterday.” */
+	function whySuggested({ guide, lastMissedAt }: SuggestedGrammarReview): string {
+		if (!lastMissedAt) return "You missed a question on this.";
+		const midnight = (at: number) => new Date(at).setHours(0, 0, 0, 0);
+		const days = Math.max(1, Math.round((midnight(Date.now()) - midnight(lastMissedAt)) / 86_400_000));
+		const finishedAt = progress.grammarGuides[guide.id]?.finishedAt;
+		return `${finishedAt && finishedAt < lastMissedAt ? "You finished this guide, and later missed a question on it" : "You missed a question on this"} ${days === 1 ? "yesterday" : `${days} days ago`}.`;
+	}
+
 	function renderGrammarSuggestions(
 		options: { context: "field" | "summary"; limit?: number } = {
 			context: "field",
@@ -544,7 +554,8 @@ import "../../styles/learn-pali.css";
 		const shown = suggestions.slice(0, options.limit ?? suggestions.length);
 		const newTab = options.context === "summary";
 		const rows = shown
-			.map(({ guide, rules }) => {
+			.map((suggestion) => {
+				const { guide, rules } = suggestion;
 				const action = newTab
 					? `<a class="lp-btn lp-btn-small lp-btn-ghost" href="${esc(grammarGuideHref(guide.id))}" target="_blank" rel="noopener noreferrer">Open guide ↗</a>`
 					: `<button type="button" class="lp-btn lp-btn-small lp-btn-ghost" data-action="open-grammar" data-grammar-id="${esc(guide.id)}">Open guide →</button>`;
@@ -552,11 +563,12 @@ import "../../styles/learn-pali.css";
 					<div class="lp-grammar-suggestion-row">
 						<div class="lp-grammar-suggestion-copy">
 							<p class="lp-grammar-suggestion-title">${esc(guide.title)}</p>
+							<p class="lp-grammar-callout-copy">${esc(whySuggested(suggestion))}</p>
 							${rules
 								.map((rule) =>
 									renderGrammarRuleCard(
 										{ guide, rule },
-										{ compact: true, newTabGuide: newTab },
+										{ compact: true, hideGuideLink: true },
 									),
 								)
 								.join("")}
@@ -567,11 +579,10 @@ import "../../styles/learn-pali.css";
 			})
 			.join("");
 		return `
-			<section class="lp-grammar-callout is-${esc(options.context)}" aria-label="Suggested grammar review">
+			<section class="lp-grammar-callout is-${esc(options.context)}" aria-label="Grammar to look at again">
 				<div class="lp-grammar-callout-head">
 					<div>
-						<p class="lp-eyebrow">Suggested grammar review</p>
-						<p class="lp-grammar-callout-copy">A few patterns are ready for a quick refresher. Revisit a guide or its phrase—no extra questions are added to your schedule.</p>
+						<p class="lp-eyebrow">Grammar to look at again</p>
 					</div>
 				</div>
 				<div class="lp-grammar-suggestion-list">${rows}</div>
@@ -1563,8 +1574,10 @@ import "../../styles/learn-pali.css";
 		/** The questions answered wrong, by id. */
 		missed: string[];
 		/** What finishing it brought to the grove. */
-		earned: string[];
+		earned: Earned[];
 	};
+
+	type Earned = Pick<GroveItem["item"], "id" | "title" | "how">;
 
 	const newAsk = (item: LearnPaliItem | undefined): Ask => ({
 		order: item ? choiceOrder(item) : [],
@@ -1603,13 +1616,13 @@ import "../../styles/learn-pali.css";
 		root?.querySelector(".lp-feedback")?.scrollIntoView({ block: "nearest" });
 	}
 
-	/** Does something, and names what it brought to the grove. */
-	function earnedBy(act: () => void): string[] {
+	/** Does something, and says what it brought to the grove. */
+	function earnedBy(act: () => void): Earned[] {
 		// Only what is built: the next places open with the quest, but nobody can go there yet.
 		const open = () => groveItems(progress, place, Date.now()).filter(({ state, item }) => state === "open" && item.status === "live").map(({ item }) => item);
 		const before = new Set(open().map(({ id }) => id));
 		act();
-		return open().filter(({ id }) => !before.has(id)).map(({ title }) => title);
+		return open().filter(({ id }) => !before.has(id));
 	}
 
 	function nextGuideQuestion(guide: LearnPaliGrammarGuide): void {
@@ -1624,7 +1637,20 @@ import "../../styles/learn-pali.css";
 		render();
 	}
 
-	function renderGuideCheck(guide: LearnPaliGrammarGuide): string {
+	/** New things for the grove, each with its picture from the Add panel and how it was earned. */
+	const earnedCards = (earned: Earned[]) => earned.map(({ id, title, how }) => `
+		<section class="lp-unlocked" aria-label="Unlocked for your grove">
+			${hasPicture(id) ? `<canvas data-item-picture="${esc(id)}" aria-hidden="true"></canvas>` : ""}
+			<div>
+				<p class="lp-eyebrow">Unlocked for your grove</p>
+				<h3>${esc(title)}</h3>
+				<p class="lp-unlocked-how"><span aria-hidden="true">✓</span> ${esc(how)}</p>
+				<p>You can add it the next time you are in the grove.</p>
+			</div>
+		</section>`).join("");
+
+	/** `onward` says what follows a finished guide. */
+	function renderGuideCheck(guide: LearnPaliGrammarGuide, onward = "You can look at it again under Grammar whenever you want."): string {
 		const round = roundOf(guide);
 		const { items, cursor, ask, missed, earned } = round;
 		const total = items.length;
@@ -1632,9 +1658,10 @@ import "../../styles/learn-pali.css";
 		if (!item) {
 			if (!missed.length) {
 				return `
-					<p class="lp-step-kicker">Guide finished</p>
-					<h2 class="lp-grammar-inline-title">You know this pattern</h2>
-					<p class="lp-grammar-summary">${earned.length ? `New for your grove: ${esc(earned.join(", "))}.` : "It is there under Grammar whenever you want to look at it again."}</p>`;
+					<p class="lp-step-kicker">Grammar guide finished</p>
+					<h2 class="lp-grammar-inline-title">${total === 1 ? "You got its question right" : `You got all ${total} questions right`}</h2>
+					<p class="lp-grammar-summary">${esc(onward)}</p>
+					${earnedCards(earned)}`;
 			}
 			const again = items.filter(({ id }) => missed.includes(id));
 			return `
@@ -1676,7 +1703,7 @@ import "../../styles/learn-pali.css";
 		}
 		if (item) {
 			return `${patterns}
-				<button type="button" class="lp-btn lp-btn-primary" data-action="next-guide-question" ${ask.checked ? "" : "disabled"}>${cursor + 1 < total ? "Next question →" : "Finish →"}</button>`;
+				<button type="button" class="lp-btn lp-btn-primary" data-action="next-guide-question" ${ask.checked ? "" : "disabled"}>${cursor + 1 < total ? "Next question →" : "See how you did →"}</button>`;
 		}
 		return `${missed.length ? patterns : ""}${after}`;
 	}
@@ -1956,13 +1983,13 @@ import "../../styles/learn-pali.css";
 		const correct = isItemCorrect(opening.ask, ask.selection);
 		const line = litWords(opening).map(({ text, lit }) => (lit ? `<mark class="lp-lit">${renderClickablePali(text)}</mark>` : renderClickablePali(text)));
 		const isDone = isGuideDone(progress, guide.id);
-		const whole = `<button type="button" class="lp-link" data-action="go-grammar-step">${isDone || isNew ? "See the whole guide" : "See the whole guide and its questions"}</button>`;
+		const whole = `<button type="button" class="lp-link" data-action="go-grammar-step">${isDone || isNew ? "See the grammar guide" : "See the grammar guide and its questions"}</button>`;
 		const needsCheck = asks && !ask.checked && opening.ask.kind !== "single";
 		return `
 			<div class="lp-intro">
 				<div class="lp-session-body">
 					<div class="lp-source-row">
-						<p class="lp-step-kicker">${!isNew ? "Step 2 of 2 · Grammar" : asks ? "Step 3 of 3 · Back to the line" : "Step 2 of 3 · Grammar"} · ${esc(guide.title)}</p>
+						<p class="lp-step-kicker">${!isNew ? `Step 2 of 2 · Grammar you have met · ${esc(guide.title)}` : asks ? "Step 3 of 3 · Back in the passage" : "Step 2 of 3 · Grammar in this passage"}</p>
 						${asks ? whole : ""}
 					</div>
 					<h2 class="lp-grammar-inline-title">${esc(opening.title)}</h2>
@@ -1981,7 +2008,7 @@ import "../../styles/learn-pali.css";
 				<div class="lp-session-footer">
 					${ask.checked ? "" : `<button type="button" class="lp-btn" data-action="begin-questions">Skip to questions</button>`}
 					${!asks
-						? `<button type="button" class="lp-btn lp-btn-primary" data-action="go-grammar-step">See how it works →</button>`
+						? `<button type="button" class="lp-btn lp-btn-primary" data-action="go-grammar-step">Open the grammar guide →</button>`
 						: needsCheck
 							? `<button type="button" class="lp-btn lp-btn-primary" data-action="check-guide-answer" ${isAnswerReady(opening.ask, ask.selection) ? "" : "disabled"}>Check answer</button>`
 							: ask.checked ? beginButton(state) : ""}
@@ -2007,15 +2034,21 @@ import "../../styles/learn-pali.css";
 		if (!guide) return renderSessionPassageReview(state);
 		const onCheck = state.phase === "grammar-check";
 		const read = `<button type="button" class="lp-btn" data-action="go-passage-review">Read the passage again</button>`;
-		const back = (primary: boolean) => `<button type="button" class="lp-btn ${primary ? "lp-btn-primary" : ""}" data-action="go-opening-ask">Back to the line${primary ? " →" : ""}</button>`;
 		const { grammar } = state;
+		// The passage's own question on this grammar, unless it was answered before the guide was opened.
+		const asksNext = grammar && !grammar.ask.checked;
+		const back = (primary: boolean) => `<button type="button" class="lp-btn ${primary ? "lp-btn-primary" : ""}" data-action="go-opening-ask">${!primary ? "Skip to the passage" : asksNext ? "Try it in the passage →" : "Back to the passage →"}</button>`;
+		const count = state.queue.length;
+		const own = count === 1 ? "the passage’s own question" : `the ${count} questions on the passage itself`;
+		const onward = asksNext
+			? `Next is the passage, “${state.title}”: one question on how it uses this grammar, then ${own}.`
+			: `Next: ${own}.`;
 		return `
 			<div class="lp-intro">
 				<div class="lp-session-body">
 					${onCheck
-						? renderGuideCheck(guide)
-						: `<p class="lp-step-kicker">Step 2 of 3 · Grammar${guide.paliTerm ? ` · ${esc(guide.paliTerm)}` : ""}</p>
-							<h2 class="lp-grammar-inline-title">${esc(guide.title)}</h2>
+						? renderGuideCheck(guide, onward)
+						: `<p class="lp-step-kicker">${[grammar?.isNew === false ? "" : "Step 2 of 3", guide.paliTerm ?? ""].filter(Boolean).map(esc).join(" · ") || "Patterns"}</p>
 							${renderGuidePatterns(guide)}`}
 				</div>
 				<div class="lp-session-footer">
@@ -2342,6 +2375,7 @@ import "../../styles/learn-pali.css";
 			? { recite: "Recite", tasks: "Quest", quest: "Quest", reading: "A longer reading", review: "Recall", practise: "Practice", lesson: "" }[state.mode]
 			: state.queue.length ? stepLabel(stepSeed, state.step) : "Passage";
 		const showProgress = state.phase === "question";
+		const openGuideNow = state.phase === "grammar" || state.phase === "grammar-check" ? getGrammarGuide(state.guideId ?? "") : undefined;
 		const progressText = `${answered} / ${state.totalInitial}`;
 
 		return `
@@ -2349,8 +2383,8 @@ import "../../styles/learn-pali.css";
 				<span class="lp-sr-only" role="status" aria-live="polite" data-lp-font-status>Text size ${fontSizePercent(progress.fontSizeStep)}%</span>
 				<div class="lp-session-top">
 					<div class="lp-session-heading">
-						<p class="lp-session-kicker">${esc(kicker)}</p>
-						<h1 class="lp-session-title">${esc(state.title)}</h1>
+						<p class="lp-session-kicker">${openGuideNow ? "Grammar guide" : esc(kicker)}</p>
+						<h1 class="lp-session-title">${esc(openGuideNow?.title ?? state.title)}</h1>
 					</div>
 					<div class="lp-session-tools">
 						${renderFontSizeControls()}
@@ -2430,6 +2464,9 @@ import "../../styles/learn-pali.css";
 		mountReciter();
 		root.querySelectorAll<HTMLCanvasElement>("canvas[data-tree-kind]").forEach((canvas) => {
 			paintTreePicture(canvas, canvas.dataset.treeKind as TreeKind);
+		});
+		root.querySelectorAll<HTMLCanvasElement>("canvas[data-item-picture]").forEach((canvas) => {
+			paintItemPicture(canvas, canvas.dataset.itemPicture ?? "");
 		});
 		if (session?.phase === "question" && !session.checked) {
 			const input = root.querySelector<HTMLInputElement>("[data-role$='-input']");
@@ -2684,7 +2721,7 @@ import "../../styles/learn-pali.css";
 					<h2>${esc(title)}</h2>
 					${earned.length ? `
 						<p>This brings to your grove:</p>
-						<ul class="lp-earned">${earned.map((name) => `<li>${esc(name)}</li>`).join("")}</ul>
+						<ul class="lp-earned">${earned.map(({ title: name }) => `<li>${esc(name)}</li>`).join("")}</ul>
 						${toPlace ? "<p>Choose where the Buddha sits.</p>" : ""}` : "<p>You can come back to it whenever you like.</p>"}
 				</div>
 				<div class="lp-session-footer">

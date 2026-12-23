@@ -905,9 +905,13 @@ export type SuggestedGrammarReview = {
 	lastMissedAt: number | null;
 };
 
-/** Guides with at least one rule marked for review after a wrong first attempt. */
+/**
+ * Guides with at least one rule marked for review after a wrong first attempt.
+ * Each waits a day after the miss, and after the guide was last open.
+ */
 export function suggestedGrammarGuides(
 	progress: LearnPaliProgress,
+	now = Date.now(),
 ): SuggestedGrammarReview[] {
 	const suggestions: SuggestedGrammarReview[] = [];
 	for (const guide of GRAMMAR_GUIDES) {
@@ -919,6 +923,9 @@ export function suggestedGrammarGuides(
 			.map((rule) => progress.grammarRules[rule.id]?.lastMissedAt ?? 0)
 			.filter((time) => time > 0);
 		const lastMissedAt = missedTimes.length ? Math.max(...missedTimes) : null;
+		const saved = progress.grammarGuides[guide.id];
+		const lastMetAt = Math.max(lastMissedAt ?? 0, saved?.lastViewedAt ?? 0, saved?.lastPracticedAt ?? 0);
+		if (now - lastMetAt < DAY_MS) continue;
 		suggestions.push({ guide, rules, lastMissedAt });
 	}
 	return suggestions.sort((a, b) => {

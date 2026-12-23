@@ -2645,12 +2645,59 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	flex-direction: column;
 	gap: 0.55rem;
 	padding: 0.8rem 0.95rem;
-	border: 1px solid color-mix(in srgb, var(--lp-water) 30%, var(--lp-border));
-	border-left: 4px solid var(--lp-water);
+	border: 1px solid color-mix(in srgb, var(--lp-gold) 30%, var(--lp-border));
+	border-left: 4px solid var(--lp-gold);
 	border-radius: 16px;
 	background:
-		linear-gradient(145deg, var(--lp-water-soft), transparent 68%),
+		linear-gradient(145deg, var(--lp-gold-soft), transparent 68%),
 		var(--lp-card);
+}
+
+/* Green says done or right, so what is to be looked at again is gold. */
+.lp-grammar-callout :is(.lp-eyebrow, .lp-gr-pattern, .lp-phrase-focus) {
+	color: var(--lp-gold);
+}
+
+.lp-grammar-callout .lp-phrase-focus {
+	background: var(--lp-gold-soft);
+}
+
+/* Something new for the grove, as it looks in the Add panel */
+.lp-unlocked {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--lp-accent);
+	border-radius: 16px;
+	background: var(--lp-accent-soft);
+}
+
+.lp-unlocked canvas {
+	flex: none;
+	width: 108px;
+	height: auto;
+}
+
+.lp-unlocked > div {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.lp-unlocked :is(h3, p) {
+	margin: 0;
+}
+
+.lp-unlocked p:not(.lp-eyebrow) {
+	font-size: calc(0.92rem * var(--lp-font-scale, 1));
+	line-height: 1.4;
+	color: var(--lp-muted);
+}
+
+.lp-unlocked p.lp-unlocked-how {
+	color: var(--lp-ink);
 }
 
 .lp-grammar-callout.is-field {
