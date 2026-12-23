@@ -1,0 +1,222 @@
+---
+export const prerender = true;
+import Layout from "../layouts/Layout.astro";
+import CourseNotify from "../components/CourseNotify.astro";
+import "../styles/by-heart-home.css";
+
+/** Set to true when the course opens: both email sign-ups then become buttons that lead to it. */
+const courseOpen: boolean = false;
+
+const IMAGES = "/images/learn-pali/home";
+/** Suttas open beside the page, so nobody loses their place. */
+const newTab = (label = "") => ({ target: "_blank", rel: "noopener", "aria-label": `${label}, opens in a new tab` });
+
+const accounts = [
+	{
+		image: "sona",
+		alt: "A monk recites at night beside a lamplit hall.",
+		when: "Near the end of the night",
+		quote: "“You have learned them well, attended to them well, and remembered them well.”",
+		who: "The Buddha to Venerable Soṇa",
+		text: "The Buddha and Ven. Soṇa had sat outside for much of the night. Before dawn, the Buddha asked to hear some Dhamma, and Soṇa recited sixteen discourses from memory. The Buddha named Soṇa foremost among the bhikkhus who speak eloquently.",
+		refs: [["Ud 5.6", "/ud5.6"], ["AN 1.206", "/an1.198-208"]],
+	},
+	{
+		image: "elders",
+		alt: "Seven monks sit in a circle inside a round pavilion.",
+		when: "After the meal",
+		quote: "“You have all spoken well, bhikkhus, each in your own way.”",
+		who: "The Buddha to the elder bhikkhus",
+		text: "Senior monks sat together in the Deer Park and asked what one verse meant. Six of them explained it, each differently, and then they took their answers to the Buddha.",
+		refs: [["AN 6.61", "/an6.61"]],
+	},
+	{
+		image: "nandamata",
+		alt: "A woman in white sits on the step of her lamplit house before sunrise.",
+		when: "Before dawn",
+		quote: "“Well done, sister! Well done!”",
+		who: "The deity King Vessavaṇa to Nandamātā",
+		text: "Nandamātā was a lay disciple and a non-returner, the third of the four stages of awakening. When she recited the Way to the Far Shore, King Vessavaṇa stopped to listen until the end.",
+		refs: [["AN 7.53", "/an7.53"]],
+	},
+];
+
+const causes = [
+	{
+		name: "Hearing",
+		text: "Read each passage in the Buddha’s words, and understand it clearly.",
+		icon: "M17 40c6 2 9-1 10-6 1-6 8-7 8-16a12 12 0 0 0-24 0M17 19a6 6 0 0 1 12 0c0 4-5 4-5 9",
+	},
+	{
+		name: "Teaching",
+		text: "Explain what a passage means in your own words.",
+		icon: "M6 10h24v16H18l-7 6v-6H6zM34 18h8v14h-4v6l-7-6H22v-3",
+	},
+	{
+		name: "Reciting",
+		text: "Say every line from memory, on the days that help it stay.",
+		icon: "M4 20h40v10H4zM10 25h18M32 25h6M8 14h32M8 36h32M15 20v10M33 20v10",
+	},
+	{
+		name: "Reflecting",
+		text: "Look into each word, and see where the teaching applies in your life.",
+		icon: "M24 42V20M24 30c-9 0-13-5-13-12 8 0 13 4 13 12ZM24 24c0-8 4-14 13-14 0 9-5 14-13 14ZM14 42h20",
+	},
+	{
+		name: "Stillness",
+		text: "This one is yours to practice, away from the screen. “Here are the roots of trees; here are the empty huts.”",
+		icon: "M33 32A16 16 0 1 1 22 8a13 13 0 0 0 11 24Z",
+		href: "/an5.73",
+		ref: "AN 5.73",
+	},
+];
+
+const steps = [
+	["Joy", "pāmojja"],
+	["Uplifting joy", "pīti"],
+	["Tranquility", "passaddhi"],
+	["Contentment", "sukha"],
+	["Collectedness", "samādhi"],
+];
+
+const outcomes = [
+	{ image: "recall", title: "Recall the key teachings", text: "Recite them from memory, and say what they mean." },
+	{ image: "understand", title: "Understand every word", text: "Know the Pāli down to its roots." },
+	{ image: "carry", title: "Carry the Dhamma with you", text: "Meet harsh words, illness and loss with the Dhamma in mind." },
+];
+---
+
+<Layout
+	title=""
+	description=""
+	seoTitle="Learn by heart the Dhamma that leads to awakening — a Pali course for beginners"
+	seoDescription="Walk the path with the Buddha and learn the teachings by heart, the way the earliest Sangha did: hear them, recite them, reflect on them, and share what they mean. A Pali course for complete beginners."
+	fullWidthSlot={true}
+	showAuth={true}
+>
+	<div class="bh">
+		<header class="bh-top">
+			<h1><span class="bh-row">Learn <em>by heart</em> the Dhamma</span> <span class="bh-row">that leads to awakening</span></h1>
+			<p>Walk the path with the Buddha, from place to place. Learn each teaching so deeply that you’d remember it even if you were woken from deep sleep.</p>
+			{courseOpen
+				? <a class="bh-btn" href="/learn/by-heart">Start learning</a>
+				: <CourseNotify id="start" label="Start learning when the course opens. Leave your email, and we’ll write to you." />}
+			<p class="bh-src">A Pāli course for complete beginners</p>
+		</header>
+
+		<div class="bh-film" data-bh-film>
+			<div class="bh-lesson">
+				<ol class="bh-cal" aria-hidden="true"></ol>
+				<div class="bh-screens" aria-hidden="true"></div>
+			</div>
+			<div class="bh-grove">
+				<video muted playsinline preload="none" aria-label="As a passage is learned, recalled, explained and used day by day, its tree grows, flowers and bears fruit. A wrong answer does it no harm. After three days without practice the words fade, and an elephant eats the fruit. Recalling the passage makes the tree whole again. More trees follow, until the whole grove is grown. Then the view rises to a map, where the road divides at the Deer Park, to Kesamutta and to Gayā, and leads on to Rājagaha and Sāvatthī."></video>
+				<button type="button" data-play aria-label="Play"></button>
+			</div>
+		</div>
+		<div class="bh-under">
+			<h2>Your practice grows a grove</h2>
+			<p>Each passage you learn becomes a tree, beginning in the Deer Park, where the Buddha first taught.</p>
+			<dl class="bh-facts">
+				<div><dt>108</dt><dd>passages to know by heart</dd></div>
+				<div><dt>11</dt><dd>places where the Buddha taught</dd></div>
+				<div><dt>6 months</dt><dd>or so, at 20 minutes a day</dd></div>
+			</dl>
+		</div>
+
+		<section aria-labelledby="bh-voices">
+			<div class="bh-head">
+				<h2 id="bh-voices">Learn how the earliest Saṅgha practiced the Dhamma</h2>
+				<p>They learned the teachings by heart, recited them, and asked one another what they meant.</p>
+			</div>
+			<ul class="bh-track" tabindex="0" aria-label="Three accounts">
+				{accounts.map(({ image, alt, when, quote, who, text, refs }) => (
+					<li class="bh-slide">
+						<picture>
+							<source media="(max-width: 699px)" srcset={`${IMAGES}/${image}-tall.webp`} />
+							<img src={`${IMAGES}/${image}-wide.webp`} alt={alt} loading="lazy" />
+						</picture>
+						<div>
+							<p class="bh-when">{when}</p>
+							<blockquote>{quote}</blockquote>
+							<p class="bh-who">{who}</p>
+							<p>{text}</p>
+							<p class="bh-src">{refs.map(([label, href]) => <a href={href} {...newTab(label)}>{label}</a>)}</p>
+						</div>
+					</li>
+				))}
+			</ul>
+			<div class="bh-nav">
+				<button type="button" data-go="-1" aria-label="Previous account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+				<div class="bh-dots"></div>
+				<button type="button" data-go="1" aria-label="Next account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+			</div>
+		</section>
+
+		<section aria-labelledby="bh-causes">
+			<div class="bh-head">
+				<h2 id="bh-causes">How liberation comes to be</h2>
+				<p>The Buddha named five causes for liberation, for one who is diligent and resolute. This course trains the first four. <span class="bh-src"><a href="/an5.26" {...newTab("AN 5.26")}>AN 5.26</a></span></p>
+			</div>
+			<div class="bh-flow">
+				<div class="bh-tabs" role="tablist" aria-label="The five causes">
+					{causes.map(({ name, icon, href }, i) => (
+						<button type="button" role="tab" id={`t${i}`} aria-controls={`p${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i ? -1 : 0} class:list={[{ "is-away": href }]}>
+							<svg viewBox="0 0 48 48" aria-hidden="true"><path d={icon} /></svg>{name}
+						</button>
+					))}
+				</div>
+				<div class="bh-panels">
+					{causes.map(({ text, href, ref }, i) => (
+						<div role="tabpanel" id={`p${i}`} aria-labelledby={`t${i}`} inert={i > 0}>
+							<p>{text}{href && <span class="bh-src">{" "}<a href={href} {...newTab(ref)}>{ref}</a></span>}</p>
+						</div>
+					))}
+				</div>
+				<svg class="bh-join" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+					{causes.map((_, i) => <path class:list={[{ "is-on": i === 0 }]} d={`M${100 + i * 200} 0C${100 + i * 200} 62 500 38 500 100`} />)}
+				</svg>
+				<ol>
+					<li class="bh-clear">The meaning becomes clear</li>
+					{steps.map(([name, pali], i) => (
+						<li style={`--bh-i: ${i + 1}`}>
+							<svg class="bh-drop" viewBox="0 0 4 28" aria-hidden="true"><path d="M2 0V28" /></svg>
+							<span>{name} <i lang="pi">{pali}</i></span>
+						</li>
+					))}
+					<li class="bh-free">
+						<svg class="bh-drop" viewBox="0 0 4 28" aria-hidden="true"><path d="M2 0V28" /></svg>
+						<strong>Liberation<i lang="pi">vimutti</i></strong>
+					</li>
+				</ol>
+			</div>
+		</section>
+
+		<section aria-labelledby="bh-able">
+			<div class="bh-head"><h2 id="bh-able">What you’ll be able to do at the end of this course</h2></div>
+			<div class="bh-three">
+				{outcomes.map(({ image, title, text }) => (
+					<article>
+						<img src={`${IMAGES}/${image}.webp`} alt="" width="1100" height="825" loading="lazy" />
+						<div><h3>{title}</h3><p>{text}</p></div>
+					</article>
+				))}
+			</div>
+		</section>
+
+		<section class="bh-end">
+			<img src={`${IMAGES}/night.webp?v=8`} alt="The Buddha teaching, carved in stone, lit by two lamps at night." width="1296" height="1500" loading="lazy" />
+			<div class="bh-close">
+				<h2>Whatever happens, invite the Dhamma to come along with you</h2>
+				<p>The Dhamma recited, examined and deeply understood bears fruit even beyond this life. <span class="bh-src"><a href="/an4.191" {...newTab("AN 4.191")}>AN 4.191</a></span></p>
+				{courseOpen
+					? <a class="bh-btn" href="/learn/by-heart">Start learning</a>
+					: <CourseNotify id="notify" label="The course isn’t open yet. Leave your email, and we’ll write to you when it is." />}
+			</div>
+		</section>
+	</div>
+</Layout>
+
+<script>
+	import "../utils/learnPali/homePage";
+</script>
