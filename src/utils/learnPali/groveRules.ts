@@ -144,6 +144,34 @@ export function blockedAt(
 	return taken ? "taken" : null;
 }
 
+/** The same for a thing, which keeps to the clearing. A tree may stand in the wild, at some risk. */
+export function thingBlockedAt(
+	place: LearnPaliPlace,
+	grove: GroveState,
+	land: Land,
+	thing: ThingId,
+	x: number,
+	y: number,
+): Blocked | null {
+	const found = blockedAt(place, grove, x, y, thing === "buddha" ? 80 : 0);
+	return found ?? (isCleared(land, x, y) ? null : "wild");
+}
+
+/** Whether the clearing has an open spot for this thing, or for one more tree. */
+export function hasRoom(place: LearnPaliPlace, grove: GroveState, land: Land, thing?: ThingId): boolean {
+	const [cx, cy, rx, ry] = land;
+	const step = 16;
+	for (let y = cy - ry; y <= cy + ry; y += step) {
+		for (let x = cx - rx; x <= cx + rx; x += step) {
+			const open = thing
+				? !thingBlockedAt(place, grove, land, thing, x, y)
+				: isCleared(land, x, y) && !blockedAt(place, grove, x, y);
+			if (open) return true;
+		}
+	}
+	return false;
+}
+
 /** The lowest spot for a wildflower: below it the ground is shown twice on tall screens. */
 const WILD_LOWEST = 935;
 
@@ -361,6 +389,12 @@ export function plant(
 		...grove,
 		trees: { ...grove.trees, [seedId]: { kind, x: Math.round(x), y: Math.round(y), at: now } },
 	};
+}
+
+/** Clears the next stretch of ground, when the learner chooses to. */
+export function clearGround(grove: GroveState, placeId: string): GroveState {
+	const step = (grove.ground[placeId] ?? 0) + 1;
+	return CLEARINGS[step] ? { ...grove, ground: { ...grove.ground, [placeId]: step } } : grove;
 }
 
 export function placeThing(

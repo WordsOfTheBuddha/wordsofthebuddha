@@ -410,7 +410,7 @@ export function drawGate(g: Ctx, x: number, y: number, open = true): void {
 		oval(g, 4, 3, 70, 13, SHADOW);
 		g.restore();
 		// Open, both leaves are folded back into the clearing, out of the way of the path.
-		const inward = [-0.8, -0.2] as const;
+		const inward = [-0.78, -0.3] as const;
 		if (open) inPlane(() => leaf(36), inward, 40);
 		post(46);
 		if (!open) {

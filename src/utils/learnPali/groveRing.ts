@@ -4,7 +4,8 @@
  * lie is worked out here from the size of the clearing, so the wall moves
  * outward with it.
  */
-import { gateAt, streamX, type Land } from "./groveRules";
+import { GATE_SLANT } from "./groveItems";
+import { gateAt, gateSize, streamX, type Land } from "./groveRules";
 import { oval, type Ctx } from "./groveTrees";
 
 export type RingSpot = { x: number; y: number; size: number };
@@ -18,9 +19,17 @@ const ROOMY = 27;
 /** From one row to the next one outside it. */
 const ROW = 21;
 
+/** Between these heights the gate stands in the wall. The stones begin right at its posts. */
+export function gateGap(land: Land): [top: number, bottom: number] {
+	const gate = gateAt(land);
+	const post = -46 * GATE_SLANT[1] * gateSize(gate);
+	return [gate.y - post - 4, gate.y + post + 10];
+}
+
 /** The edge of the clearing clockwise from the gate, without the gate and the stream. */
 function edge([cx, cy, rx, ry]: Land, out: number): { x: number; y: number; at: number }[] {
 	const gate = gateAt([cx, cy, rx, ry]);
+	const [top, bottom] = gateGap([cx, cy, rx, ry]);
 	const start = Math.atan2((gate.y - cy) / ry, (gate.x - cx) / rx);
 	const points = [];
 	let at = 0;
@@ -30,7 +39,7 @@ function edge([cx, cy, rx, ry]: Land, out: number): { x: number; y: number; at: 
 		const x = cx + Math.cos(turn) * (rx + out);
 		// Seen at a slant, a row lies closer to the next one at the front and the back.
 		const y = cy + 6 + Math.sin(turn) * (ry + out * 0.8);
-		const open = Math.hypot(x - gate.x, (y - gate.y + 10) * 1.5) > 62 && Math.abs(x - streamX(y)) > 46;
+		const open = (x < cx || y < top || y > bottom) && Math.abs(x - streamX(y)) > 46;
 		if (open) {
 			if (last) at += Math.hypot(x - last.x, y - last.y);
 			points.push({ x, y, at });
@@ -48,11 +57,12 @@ export function ringSpots(land: Land, count: number): RingSpot[] {
 	for (let row = 0; row < rows; row++) {
 		const points = row ? edge(land, row * ROW) : first;
 		const here = Math.round((count * (row + 1)) / rows) - spots.length;
-		const gap = points[points.length - 1].at / here;
+		// The first and the last stone lie at the two posts of the gate.
+		const gap = points[points.length - 1].at / Math.max(1, here - 1);
 		const size = Math.min(1, Math.max(0.72, gap / ROOMY));
 		let next = 0;
 		for (let i = 0; i < here; i++) {
-			while (points[next].at < (i + 0.5) * gap) next++;
+			while (next < points.length - 1 && points[next].at < i * gap) next++;
 			spots.push({ x: points[next].x, y: points[next].y, size });
 		}
 	}

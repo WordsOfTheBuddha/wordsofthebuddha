@@ -114,20 +114,23 @@ import "../../styles/learn-pali.css";
 		syncLearnPaliProgress,
 	} from "../../utils/learnPali/progressClient";
 	import {
-		pickWildflower,
+		pickBonus,
 		isIndependent,
+		type Bonus,
 	} from "../../utils/learnPali/scoring";
 	import { choiceOrder } from "../../utils/learnPali/session";
 	import { plantStageSvg } from "../../utils/learnPali/stageArt";
 	import { GroveField, type FieldTree, type FieldView } from "../../utils/learnPali/groveField";
 	import { bloomOf } from "../../utils/learnPali/groveWild";
-	import type { GroveMenus, ItemChoice, PassageChoice, Writing } from "../../utils/learnPali/groveMenus";
+	import type { GroveMenus, ItemChoice, NoRoom, PassageChoice, Writing } from "../../utils/learnPali/groveMenus";
 	import {
 		TRYOUT_GROVE_KEY,
 		deerVisit,
 		growWildflower,
 		importTryoutGrove,
 		lookIn,
+		clearGround,
+		hasRoom,
 		placeThing,
 		plant,
 		treeState,
@@ -170,6 +173,7 @@ import "../../styles/learn-pali.css";
 	import {
 		TREE_KINDS,
 		isThing,
+		type ThingId,
 		nextKey,
 		type GroveState,
 		type TreeKind,
@@ -188,8 +192,8 @@ import "../../styles/learn-pali.css";
 		seedId: string;
 		itemId: string;
 		retry: boolean;
-		/** A right answer without hints opens a small flower in the grove. */
-		wildflower: boolean;
+		/** What a right answer without hints brings, besides the learning. */
+		bonus: Bonus | null;
 		/** Shuffled option ids or word-bank words, fixed while on screen. */
 		order: string[];
 	};
@@ -199,8 +203,8 @@ import "../../styles/learn-pali.css";
 		independent: boolean;
 		firstAttempt: boolean;
 		hintsUsed: number;
-		/** When its wildflower opened, or 0. */
-		bloomedAt: number;
+		/** The bonus it brought, and when. */
+		bonus: { kind: Bonus; at: number } | null;
 		explanation: string;
 		retryQueued: boolean;
 		/** The learner asked to see the line instead of typing it. */
@@ -770,6 +774,7 @@ import "../../styles/learn-pali.css";
 		return {
 			place,
 			land: open.land,
+			canClear: open.canClear,
 			grove,
 			trees,
 			stream: open.stream,
@@ -863,6 +868,7 @@ import "../../styles/learn-pali.css";
 				open: open.kinds.some((kind) => kind.id === id),
 				how: items.find(({ item }) => item.id === `tree-${id}`)?.item.how ?? "",
 			})),
+			noRoom: roomNote(items, open),
 			items: itemChoices(items, open),
 			writings: writings(),
 		};
@@ -885,10 +891,23 @@ import "../../styles/learn-pali.css";
 		["deer", "deer-stay"],
 	];
 
+	/** What to do when the clearing has no spot left for a thing, or for one more tree. */
+	function roomNote(items: GroveItem[], open: Unlocked, thing?: ThingId): NoRoom | undefined {
+		if (hasRoom(place, progress.grove, open.land, thing)) return undefined;
+		const next = items.find(({ item }) => item.id === STEPS[0][open.clearings])?.item;
+		const full = thing
+			? "There is no room for it in your clearing now. It stays here until you have a spot for it."
+			: "Your clearing is full. You can still plant on the wild ground outside, where elephants can reach the tree.";
+		if (!next) return { text: full };
+		return open.canClear
+			? { text: `${full} You can clear more ground now.`, clear: next.id }
+			: { text: `${full} To clear more ground: ${next.how.charAt(0).toLowerCase()}${next.how.slice(1)}` };
+	}
+
 	function itemChoices(items: GroveItem[], open: Unlocked): ItemChoice[] {
 		const isHere = ({ item, state }: GroveItem) => {
 			const clearing = STEPS[0].indexOf(item.id);
-			return (state === "open" && item.gives === "itself") || (clearing >= 0 && clearing < open.clearings);
+			return clearing < 0 ? state === "open" && item.gives === "itself" : clearing < open.clearings;
 		};
 		const hidden = new Set(
 			STEPS.flatMap((ids) => {
@@ -914,15 +933,20 @@ import "../../styles/learn-pali.css";
 					: laying
 						? `Read a new line to lay the next stone. You have laid ${stonesLaid()} of ${place.planned}.`
 						: "Every stone is laid.";
+			// Earned ground waits until the learner wants it.
+			const clearing = !here && entry.state === "open" && STEPS[0].includes(id);
 			return [{
 				id,
 				title,
-				how: forQuest ? `${how} ${questWait(Date.now())}` : how,
+				how: clearing
+					? "You have learned enough to clear more ground, whenever you like. Your trees stay where they are, and the wall moves out with the edge."
+					: forQuest ? `${how} ${questWait(Date.now())}` : how,
 				source,
 				more,
+				noRoom: isThing(id) && (more || (!here && entry.state === "open")) ? roomNote(items, open, id) : undefined,
 				state: here ? "here" : entry.state === "open" ? "ready" : entry.state,
 				needs: needs.map((need) => needBar(need)),
-				action: laying ? stepAction("read")?.label : here ? undefined : itemAction(entry)?.label,
+				action: clearing ? "Clear more ground" : laying ? stepAction("read")?.label : here ? undefined : itemAction(entry)?.label,
 			}];
 		});
 	}
@@ -1034,6 +1058,12 @@ import "../../styles/learn-pali.css";
 				else if (id === "gate") startQuest();
 				else if (id === "buddha" && progress.grove.things[place.id]?.buddha) field?.openMenu("plant", buddhaTeaches(progress, place, Date.now()));
 				else if (id === "path") stepAction("read")?.run();
+				else if (STEPS[0].includes(id) && openGrove(Date.now()).canClear) {
+					saveGrove(clearGround(progress.grove, place.id));
+					field?.update(groveView(Date.now()));
+					field?.clear();
+					field?.say("There is more room now.");
+				}
 				else {
 					const entry = groveItems(progress, place, Date.now()).find(({ item }) => item.id === id);
 					if (entry) itemAction(entry)?.run();
@@ -1987,7 +2017,7 @@ import "../../styles/learn-pali.css";
 
 	const isRecalling = ({ mode }: SessionState) => mode === "lesson" || mode === "review" || mode === "practise";
 
-	/** A surprise beside a right answer, in the colour it has in the grove. There it is left to be found. */
+	/** The flower in the colour it has in the grove. There it is left to be found. */
 	const wildflowerTag = (openedAt: number): string => {
 		const { petal, heart } = bloomOf(openedAt);
 		return `
@@ -1997,10 +2027,13 @@ import "../../styles/learn-pali.css";
 					<g class="lp-wildflower-petals">${[-72, -36, 0, 36, 72].map((turn) => `<path style="--turn:${turn}deg" d="M12 14 C8.6 10.5 9 5 12 2.5 C15 5 15.4 10.5 12 14 Z" />`).join("")}</g>
 					<circle class="lp-wildflower-heart" cx="12" cy="13" r="2.4" />
 				</svg>
-				<span>A wildflower</span>
+				<span><strong>Bonus:</strong> A wildflower got planted near the grove</span>
 			</p>
 		`;
 	};
+	/** What each bonus shows beside a right answer. */
+	const BONUS_TAGS: Record<Bonus, (at: number) => string> = { wildflower: wildflowerTag };
+
 
 	const askOf = (state: SessionState): Ask => ({
 		order: state.queue[state.cursor]?.order ?? [],
@@ -2088,7 +2121,7 @@ import "../../styles/learn-pali.css";
 							${state.mode === "recite"
 								? c.independent || state.practice || !earnsHut ? "" : `<p><strong>The leaf hut comes when all four are said in one sitting.</strong> You have now seen a line, so it can’t come today. Go on for practice, or stop here and recite them tomorrow.</p>`
 								: ""}
-							${c.bloomedAt ? wildflowerTag(c.bloomedAt) : ""}
+							${c.bonus ? BONUS_TAGS[c.bonus.kind](c.bonus.at) : ""}
 						</div>
 					`;
 				})()
@@ -2102,6 +2135,7 @@ import "../../styles/learn-pali.css";
 							<span>${[entry.retry ? "Retry" : "", esc(source)].filter(Boolean).join(" · ")}</span>
 							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read full sutta →</a>` : ""}
 						</div>`}
+						${entry.bonus ? `<p class="lp-bonus">Bonus question</p>` : ""}
 						${(newLine ?? line) && !state.checked ? `<p class="lp-answer-line" lang="pi">${renderClickablePali((newLine ?? line)?.pali ?? "")}</p>` : ""}
 						${state.practice && !state.checked ? `<p class="lp-context">You have seen these lines today, so this is practice. From tomorrow, reciting all four can bring the leaf hut.</p>` : ""}
 						<h2 class="lp-question-prompt">${esc(item.prompt)}</h2>
@@ -2361,13 +2395,13 @@ import "../../styles/learn-pali.css";
 		const stepId = step?.open ? step.id : null;
 		// With nothing open, the passage is there to read.
 		const items = step?.open ? learningItems(seed, stepId) : [];
-		// Own words are not marked, so they never have a wildflower.
-		const flowerAt = stepId === "own" ? -1 : pickWildflower(Math.random(), items.length);
+		// Own words are not marked, so they never have a bonus.
+		const bonusAt = stepId === "own" ? -1 : pickBonus(Math.random(), items.length);
 		const queue: QueueEntry[] = items.map((item, idx) => ({
 			seedId: seed.id,
 			itemId: item.id,
 			retry: false,
-			wildflower: idx === flowerAt,
+			bonus: idx === bonusAt ? "wildflower" : null,
 			order: choiceOrder(item),
 		}));
 		session = {
@@ -2407,7 +2441,7 @@ import "../../styles/learn-pali.css";
 			title: seed.title,
 			seedIds: [seedId],
 			phase: "question",
-			queue: [{ seedId, itemId: wholeRecall(seed).id, retry: false, wildflower: false, order: [] }],
+			queue: [{ seedId, itemId: wholeRecall(seed).id, retry: false, bonus: null, order: [] }],
 			totalInitial: 1,
 			completedInitial: 0,
 			cursor: 0,
@@ -2463,12 +2497,12 @@ import "../../styles/learn-pali.css";
 				rawQueue.push({ seedId: id, item });
 			}
 		}
-		const flowerAt = pickWildflower(Math.random(), rawQueue.length);
+		const bonusAt = pickBonus(Math.random(), rawQueue.length);
 		const queue: QueueEntry[] = rawQueue.map((entry, idx) => ({
 			seedId: entry.seedId,
 			itemId: entry.item.id,
 			retry: false,
-			wildflower: idx === flowerAt,
+			bonus: idx === bonusAt ? "wildflower" : null,
 			order: choiceOrder(entry.item),
 		}));
 		session = {
@@ -2508,8 +2542,8 @@ import "../../styles/learn-pali.css";
 	/** Begins something that is not about one passage, with its questions in their own order. */
 	function startWalk(what: Pick<SessionState, "mode" | "title" | "seedIds" | "reading">, items: LearnPaliItem[]): void {
 		const marked = items.filter(({ kind }) => kind !== "own");
-		const flower = marked[pickWildflower(Math.random(), marked.length)];
-		const queue = items.map((item): QueueEntry => ({ seedId: "", itemId: item.id, retry: false, wildflower: item === flower, order: choiceOrder(item) }));
+		const bonusItem = marked[pickBonus(Math.random(), marked.length)];
+		const queue = items.map((item): QueueEntry => ({ seedId: "", itemId: item.id, retry: false, bonus: item === bonusItem ? "wildflower" : null, order: choiceOrder(item) }));
 		session = {
 			...what,
 			step: null,
@@ -2686,7 +2720,7 @@ import "../../styles/learn-pali.css";
 			phase: "question",
 			queue: CORE_SEEDS.flatMap((id) => {
 				const seed = getSeed(id);
-				return seed ? [{ seedId: id, itemId: wholeRecall(seed).id, retry: false, wildflower: false, order: [] }] : [];
+				return seed ? [{ seedId: id, itemId: wholeRecall(seed).id, retry: false, bonus: null, order: [] }] : [];
 			}),
 			totalInitial: CORE_SEEDS.length,
 			completedInitial: 0,
@@ -2863,7 +2897,7 @@ import "../../styles/learn-pali.css";
 				seedId: entry.seedId,
 				itemId: entry.itemId,
 				retry: true,
-				wildflower: false,
+				bonus: null,
 				order: choiceOrder(item),
 			});
 			retryQueued = true;
@@ -2897,11 +2931,11 @@ import "../../styles/learn-pali.css";
 		if (item.kind === "own" && typeof session.selection === "string") {
 			grammarNext = keepWords(grammarNext, item.id, session.selection, Date.now());
 		}
-		let bloomedAt = 0;
-		if (entry.wildflower && independent && session.mode !== "practise") {
-			const now = Date.now();
-			const grown = growWildflower(grammarNext, place, openGrove(now).land, now);
-			if (grown !== grammarNext) bloomedAt = now;
+		let bonus: CheckedState["bonus"] = null;
+		if (entry.bonus === "wildflower" && independent) {
+			const at = Date.now();
+			const grown = growWildflower(grammarNext, place, openGrove(at).land, at);
+			if (grown !== grammarNext) bonus = { kind: entry.bonus, at };
 			grammarNext = grown;
 		}
 		if (grammarNext !== progress && session.mode !== "practise") persistProgress(grammarNext);
@@ -2911,7 +2945,7 @@ import "../../styles/learn-pali.css";
 			independent,
 			firstAttempt,
 			hintsUsed: session.hintsUsed,
-			bloomedAt,
+			bonus,
 			explanation: item.explanation,
 			retryQueued,
 			gaveUp,

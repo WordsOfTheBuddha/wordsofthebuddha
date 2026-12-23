@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLACES } from "../../data/learnPali/places";
-import { gateAt, landAt, streamX } from "./groveRules";
-import { ringSpots } from "./groveRing";
+import { landAt, streamX } from "./groveRules";
+import { gateGap, ringSpots } from "./groveRing";
 import { CLEARINGS } from "./groveState";
 
 const [place] = PLACES;
@@ -10,11 +10,11 @@ const [place] = PLACES;
 for (const step of CLEARINGS.keys()) {
 	test(`every word has its own open spot after ${step} clearings`, () => {
 		const land = landAt(place, step);
-		const gate = gateAt(land);
+		const [top, bottom] = gateGap(land);
 		const spots = ringSpots(land, 144);
 		assert.equal(spots.length, 144);
 		for (const [i, { x, y }] of spots.entries()) {
-			assert.ok(Math.hypot(x - gate.x, (y - gate.y + 10) * 1.5) > 60, `stone ${i} blocks the gate`);
+			assert.ok(x < land[0] || y < top || y > bottom, `stone ${i} blocks the gate`);
 			assert.ok(Math.abs(x - streamX(y)) > 45, `stone ${i} is in the stream`);
 			for (const other of spots.slice(0, i)) {
 				assert.ok(Math.hypot(other.x - x, other.y - y) > 9, `stone ${i} lies on another`);

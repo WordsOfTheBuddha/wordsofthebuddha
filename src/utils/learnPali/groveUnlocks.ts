@@ -294,6 +294,8 @@ export type Unlocked = {
 	/** The cleared ground, and how many clearings made it. */
 	land: Land;
 	clearings: number;
+	/** Enough was learned to clear more, whenever the learner likes. */
+	canClear: boolean;
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
 	stream: number;
 	has: (id: string) => boolean;
@@ -303,14 +305,12 @@ export type Unlocked = {
 export function unlocked(progress: LearnPaliProgress, place: LearnPaliPlace, items: GroveItem[]): Unlocked {
 	const open = new Set(items.filter(({ state }) => state === "open").map(({ item }) => item.id));
 	const count = (...ids: string[]) => ids.filter((id) => open.has(id)).length;
-	const clearings = Math.min(
-		CLEARINGS.length - 1,
-		Math.max(count("ground-2", "ground-3", "ground-4"), progress.grove.ground[place.id] ?? 0),
-	);
+	const clearings = Math.min(CLEARINGS.length - 1, progress.grove.ground[place.id] ?? 0);
 	return {
 		kinds: TREE_KINDS.filter(({ id }) => open.has(`tree-${id}`)),
 		land: landAt(place, clearings),
 		clearings,
+		canClear: count("ground-2", "ground-3", "ground-4") > clearings,
 		stream: count("stream-path", "stream-trickle", "stream-water"),
 		has: (id) => open.has(id),
 	};

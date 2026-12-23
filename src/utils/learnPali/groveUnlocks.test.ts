@@ -7,7 +7,7 @@ import { OPENINGS } from "../../data/learnPali/openings";
 import { COMING_PLACES, PLACES } from "../../data/learnPali/places";
 import { onMap } from "./groveMap";
 import { placeThing, plant } from "./groveRules";
-import { CLEARINGS, THINGS, TREE_KINDS, emptyGrove } from "./groveState";
+import { THINGS, TREE_KINDS, emptyGrove } from "./groveState";
 import {
 	CORE_SEEDS,
 	UNLOCKS,
@@ -97,14 +97,26 @@ test("everything live that the learner places can be drawn", () => {
 test("what was earned is never lost by learning more", () => {
 	const half = today(knowing(CORE_SEEDS.slice(0, 2)));
 	const all = today(knowing([...CORE_SEEDS, "aggregates-not-self"], { recalls: 5 }));
-	assert.ok(all.clearings >= half.clearings);
-	assert.ok(all.clearings < CLEARINGS.length);
 	for (const { id } of half.kinds)
 		assert.ok(
 			all.kinds.some((kind) => kind.id === id),
 			id,
 		);
-	assert.ok(today({ ...base, grove: { ...emptyGrove(), ground: { [place.id]: 2 } } }).clearings === 2);
+});
+
+test("learning earns more ground, and the learner clears it", () => {
+	const at = (learned: number, step: number) => {
+		const ground = { [place.id]: step };
+		const progress = { ...knowing(place.seedIds.slice(0, learned)), grove: { ...emptyGrove(), ground } };
+		const { clearings, canClear } = today(progress);
+		return [clearings, canClear];
+	};
+	assert.deepEqual(at(2, 0), [0, false]);
+	assert.deepEqual(at(3, 0), [0, true]);
+	assert.deepEqual(at(3, 1), [1, false]);
+	assert.deepEqual(at(9, 1), [1, true]);
+	assert.deepEqual(at(9, 3), [3, false]);
+	assert.deepEqual(at(0, 2), [2, false], "cleared ground stays");
 });
 
 test("the hut comes from reciting, and shows once it stands", () => {

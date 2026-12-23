@@ -62,8 +62,10 @@ export type GroveState = {
 	trees: Record<string, PlantedTree>;
 	/** By place id. */
 	things: Record<string, Things>;
-	/** By place id: how many times the ground was cleared before clearings were earned. */
+	/** By place id: how many times the learner cleared more ground. */
 	ground: Record<string, number>;
+	/** Clearing is the learner's choice. In groves saved without this, the ground grew by itself. */
+	groundChosen: true;
 	/** By place id: when its passages were first recited in one sitting. */
 	recited: Record<string, number>;
 	/** By place id: when a recital last went wrong. The lines were shown, so that day no recital counts. */
@@ -86,6 +88,7 @@ export const emptyGrove = (): GroveState => ({
 	trees: {},
 	things: {},
 	ground: {},
+	groundChosen: true,
 	recited: {},
 	slipped: {},
 	quests: {},
@@ -143,10 +146,27 @@ export function keepOldGround(grove: GroveState): GroveState {
 		: grove;
 }
 
+/** Passages learned for each clearing, when the ground still grew by itself. */
+const LEARNED_PER_CLEARING = 3;
+
+/** A grove from then keeps the ground it had. */
+function keepGrownGround(grove: GroveState, learnedIn: (placeId: string) => number): GroveState {
+	const grown = PLACES.flatMap(({ id }) => {
+		const step = Math.min(CLEARINGS.length - 1, Math.floor(learnedIn(id) / LEARNED_PER_CLEARING));
+		return step ? [[id, step]] : [];
+	});
+	return { ...grove, ground: mergeWith(grove.ground, Object.fromEntries(grown), Math.max) };
+}
+
 /** Keeps only well-formed entries, so damaged saved data can't break the page. */
 export function sanitizeGrove(
 	raw: unknown,
-	known: { seed: (id: string) => boolean; place: (id: string) => boolean },
+	known: {
+		seed: (id: string) => boolean;
+		place: (id: string) => boolean;
+		/** How many passages of a place are learned. */
+		learnedIn: (placeId: string) => number;
+	},
 ): GroveState {
 	const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 	const grove = emptyGrove();
@@ -200,7 +220,8 @@ export function sanitizeGrove(
 		for (const [placeId, value] of entriesOf(data.wheels)) place(placeId, "wheel", value);
 	}
 	if (isTime(data.seenAt)) grove.seenAt = data.seenAt;
-	return data.things ? grove : keepOldGround(grove);
+	const kept = data.things ? grove : keepOldGround(grove);
+	return data.groundChosen === true ? kept : keepGrownGround(kept, known.learnedIn);
 }
 
 function mergeEarliest<T extends Placed>(a: Record<string, T>, b: Record<string, T>): Record<string, T> {
@@ -246,6 +267,7 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 			]),
 		),
 		ground: mergeWith(a.ground, b.ground, Math.max),
+		groundChosen: true,
 		recited: mergeWith(a.recited, b.recited, Math.min),
 		slipped: mergeWith(a.slipped, b.slipped, Math.max),
 		quests: mergeWith(a.quests, b.quests, Math.min),

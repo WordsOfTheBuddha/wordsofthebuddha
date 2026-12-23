@@ -8,7 +8,7 @@ import {
 } from "./normalize";
 import {
 	isIndependent,
-	pickWildflower,
+	pickBonus,
 } from "./scoring";
 import {
 	DAY_MS,
@@ -170,10 +170,10 @@ test("only a right first answer without hints counts as remembering", () => {
 });
 
 test("the wildflower is on one of the questions", () => {
-	assert.equal(pickWildflower(0, 4), 0);
-	assert.equal(pickWildflower(0.5, 4), 2);
-	assert.equal(pickWildflower(1, 4), 3);
-	assert.equal(pickWildflower(0.2, 0), -1);
+	assert.equal(pickBonus(0, 4), 0);
+	assert.equal(pickBonus(0.5, 4), 2);
+	assert.equal(pickBonus(1, 4), 3);
+	assert.equal(pickBonus(0.2, 0), -1);
 });
 
 test("seed outcome requires every item to be independent", () => {

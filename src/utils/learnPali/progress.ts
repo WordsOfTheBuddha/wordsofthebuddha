@@ -487,6 +487,9 @@ export function sanitizeLearnPaliProgress(
 		grove: sanitizeGrove(record.grove, {
 			seed: (id) => Boolean(getSeed(id)),
 			place: (id) => PLACES.some((place) => place.id === id),
+			learnedIn: (id) =>
+				PLACES.find((place) => place.id === id)?.seedIds.filter((seedId) => seeds[seedId] && isLearned(seeds[seedId]))
+					.length ?? 0,
 		}),
 		pendingSync: record.pendingSync === true,
 		lastSyncedAt: safeTimestamp(record.lastSyncedAt),

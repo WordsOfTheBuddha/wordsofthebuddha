@@ -15,16 +15,21 @@ export type PassageChoice = {
 
 export type KindChoice = { id: TreeKind; name: string; open: boolean; how: string };
 
+/** What to say when the clearing is full, and the next stretch of ground if it can be cleared now. */
+export type NoRoom = { text: string; clear?: string };
+
 export type ItemChoice = {
 	id: string;
 	title: string;
 	how: string;
-	/** ready: earned, and the learner may place it. here: it is in the grove. */
+	/** ready: earned, and the learner may add it. here: it is in the grove. */
 	state: "ready" | "near" | "far" | "soon" | "here";
 	needs: { label: string; done: number; of: number }[];
 	source?: { label: string; line?: string; suttaId?: string };
 	/** It is here, and there is room for another. */
 	more?: boolean;
+	/** It is earned, but nothing of its size fits into the clearing. */
+	noRoom?: NoRoom;
 	/** What the learner can do about it now. */
 	action?: string;
 };
@@ -47,6 +52,8 @@ export type GroveMenus = {
 	/** How many more passages are being written for this place. */
 	coming: number;
 	kinds: KindChoice[];
+	/** No tree fits into the clearing any more. */
+	noRoom?: NoRoom;
 	items: ItemChoice[];
 	writings: Writing[];
 };
@@ -176,7 +183,7 @@ export function menuBar(menus: GroveMenus, open: (menu: MenuName) => void): HTML
 		entry("recall", "Recall", menus.due.length, `${menus.due.length} waiting`),
 		entry("words", "Words", menus.words, `${menus.words} to practise`),
 		entry("plant", "Plant", going, `${going} to go on with`),
-		entry("add", "Add", ready, `${ready} to place`),
+		entry("add", "Add", ready, `${ready} yours to add`),
 	);
 	bar.setAttribute("aria-label", "What to do in the grove");
 	return bar;
@@ -328,6 +335,10 @@ export function plantPanel(menus: GroveMenus, chosen: string | null, events: Men
 			grid.append(tile);
 		}
 		body.append(grid, how);
+		if (menus.noRoom) {
+			body.append(make("p", "", menus.noRoom.text));
+			if (menus.noRoom.clear) body.append(clearButton(menus.noRoom.clear, events));
+		}
 		root.replaceChildren(node);
 		root.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
 	};
@@ -339,8 +350,11 @@ export function plantPanel(menus: GroveMenus, chosen: string | null, events: Men
 	return root;
 }
 
+const clearButton = (id: string, events: MenuEvents) =>
+	button("Clear more ground", "lp-btn lp-btn-small lp-btn-primary", () => events.go(id));
+
 const ITEM_GROUPS: [string, ItemChoice["state"][]][] = [
-	["Yours to place", ["ready"]],
+	["Yours to add", ["ready"]],
 	["Within reach", ["near"]],
 	["Farther off", ["far", "soon"]],
 	["In your grove", ["here"]],
@@ -358,7 +372,11 @@ export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuE
 		if (current === item.id) return;
 		current = item.id;
 		for (const [id, tile] of tiles) tile.setAttribute("aria-pressed", String(id === item.id));
-		detail.replaceChildren(make("h3", "", item.title), make("p", "", item.how));
+		const isEarned = item.state === "ready" && !item.action;
+		detail.replaceChildren(
+			make("h3", "", item.title),
+			make("p", "", isEarned ? "You have earned this." : item.how),
+		);
 		if (item.state === "soon") {
 			detail.append(make("p", "lp-menu-note", "Its lessons are still being written."));
 		} else if (item.state !== "ready" && item.state !== "here") {
@@ -383,14 +401,17 @@ export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuE
 			detail.append(make("p", "lp-menu-note", `“${line}” `, from));
 		}
 		const row = make("div", "lp-field-row");
-		if (item.state === "ready" && item.id === "seat") {
+		if (item.noRoom) {
+			detail.append(make("p", "", item.noRoom.text));
+			if (item.noRoom.clear) row.append(clearButton(item.noRoom.clear, events));
+		} else if (item.state === "ready" && item.id === "seat") {
 			row.append(
 				button("Place a stone seat", "lp-btn lp-btn-small lp-btn-primary", () =>
 					events.place("seat", "stone"),
 				),
 				button("Place a wooden bench", "lp-btn lp-btn-small", () => events.place("seat", "wood")),
 			);
-		} else if (item.state === "ready" || item.more) {
+		} else if (item.more || (item.state === "ready" && !item.action)) {
 			row.append(
 				button(item.more ? "Place another" : "Choose a spot", "lp-btn lp-btn-small lp-btn-primary", () =>
 					events.place(item.id as ThingId),

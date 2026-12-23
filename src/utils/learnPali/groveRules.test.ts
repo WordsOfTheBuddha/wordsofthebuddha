@@ -17,6 +17,8 @@ import {
 	landAt,
 	lookIn,
 	placeThing,
+	clearGround,
+	hasRoom,
 	plant,
 	streamX,
 	treeState,
@@ -296,6 +298,32 @@ test("a grove from before clearings keeps its ground, seats and images", () => {
 	assert.deepEqual(sanitizeLearnPaliProgress({ ...base, grove }, NOW).grove, grove, "and only once");
 });
 
+test("ground that grew by itself stays, and from then on the learner chooses", () => {
+	const known = { seed: () => true, place: () => true, learnedIn: () => 7 };
+	const { groundChosen: _, ...before } = emptyGrove();
+	assert.equal(sanitizeGrove(before, known).ground[place.id], 2);
+	assert.equal(sanitizeGrove({ ...before, ground: { [place.id]: 3 } }, known).ground[place.id], 3);
+	assert.deepEqual(sanitizeGrove(emptyGrove(), known).ground, {}, "a grove by choice waits");
+	let grove = emptyGrove();
+	for (let i = 0; i < 9; i++) grove = clearGround(grove, place.id);
+	assert.equal(grove.ground[place.id], CLEARINGS.length - 1, "and no more than there is");
+	assert.equal(mergeGroves(grove, emptyGrove()).ground[place.id], CLEARINGS.length - 1);
+});
+
+test("a full clearing has no room until more ground is cleared", () => {
+	const [small, wider] = [landAt(place, 0), landAt(place, 1)];
+	assert.ok(hasRoom(place, emptyGrove(), small) && hasRoom(place, emptyGrove(), small, "buddha"));
+	const flowers: Record<string, { x: number; y: number; at: number }> = {};
+	for (let y = 380; y < 800; y += 40) {
+		for (let x = 240; x < 1160; x += 60) {
+			if (isCleared(small, x, y)) flowers[`flower-flax#${x}${y}`] = { x, y, at: 1 };
+		}
+	}
+	const full = { ...emptyGrove(), things: { [place.id]: flowers } };
+	assert.ok(!hasRoom(place, full, small) && !hasRoom(place, full, small, "wheel"));
+	assert.ok(hasRoom(place, full, wider) && hasRoom(place, full, wider, "wheel"));
+});
+
 test("the grove is saved, cleaned and merged with the rest", () => {
 	const first = plant(emptyGrove(), "craving-arising", { kind: "sal", ...INSIDE }, 10);
 	const second = plant(emptyGrove(), "craving-arising", { kind: "bodhi", ...OUTSIDE }, 20);
@@ -383,7 +411,7 @@ test("wildflowers come up on wild ground, clear of everything, and are never los
 		assert.equal(blockedAt(place, progress.grove, x, y), null);
 		assert.ok(x <= gate.x - 45 || Math.abs(y - roadY(gate, x)) >= 48, "on the road");
 	}
-	const known = { seed: () => true, place: () => true };
+	const known = { seed: () => true, place: () => true, learnedIn: () => 0 };
 	const saved = sanitizeGrove(JSON.parse(JSON.stringify(progress.grove)), known);
 	assert.deepEqual(saved.wild, progress.grove.wild);
 	const [one, two] = [flowers.slice(0, 60), flowers.slice(40)].map((some) => ({

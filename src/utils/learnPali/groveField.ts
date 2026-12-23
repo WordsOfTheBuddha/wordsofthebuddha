@@ -28,6 +28,7 @@ import {
 	gateAt,
 	gateSize,
 	streamX,
+	thingBlockedAt,
 	type Blocked,
 	type DeerVisit,
 	type Land,
@@ -80,6 +81,8 @@ export type FieldView = {
 	place: LearnPaliPlace;
 	/** The ground that is cleared so far. */
 	land: Land;
+	/** More of it could be cleared now. */
+	canClear: boolean;
 	grove: GroveState;
 	trees: FieldTree[];
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
@@ -811,11 +814,13 @@ export class GroveField {
 	private drawStones(g: Ctx, { place, land, stones }: FieldView): void {
 		const gate = gateAt(land);
 		const start = streamX(gate.y) + 95;
+		// It bends enough to run down through the gate the way the road goes on.
+		const bend = Math.max(34, Math.min(62, (gate.x - start) * 0.1));
 		for (let i = 0; i < stones; i++) {
 			const part = i / (place.planned - 1);
-			// Round to the back of the gate, where the road goes through.
-			const y = gate.y + 8 - Math.sin(part * Math.PI * 0.72) * 46 + (i % 2 ? 8 : -6) * (1 - part);
-			drawStone(g, start + (gate.x - 8 - start) * part, y, i, 0.86 * depth(y));
+			// The last stone lies midway between the posts.
+			const y = gate.y + 2 - Math.sin(part * Math.PI) * bend + (i % 2 ? 8 : -6) * (1 - part);
+			drawStone(g, start + (gate.x - 6 - start) * part, y, i, 0.86 * depth(y));
 		}
 	}
 
@@ -1152,7 +1157,7 @@ export class GroveField {
 	}
 
 	private placingDock({ what, stage, x, y }: Placing): HTMLElement {
-		const { land } = this.view as FieldView;
+		const { land, canClear } = this.view as FieldView;
 		const blocked = stage === "chosen" ? this.blocked(x, y) : null;
 		const isTree = "kind" in what;
 		const wild = isTree && stage === "chosen" && !blocked && !isCleared(land, x, y);
@@ -1167,10 +1172,10 @@ export class GroveField {
 						: "Where should it stand?";
 		const text = blocked
 			? blocked === "wild"
-				? "Choose a spot inside the clearing. It grows as you learn."
+				? `Choose a spot inside the clearing. ${canClear ? "To make it bigger, clear more ground under Add." : "You can clear more ground as you learn."}`
 				: "Tap open ground."
 			: wild
-				? "Once your tree has branches, elephants can come on any day you don’t look in. It can’t become evergreen out here."
+				? `Once your tree has branches, elephants can come on any day you don’t look in. It can’t become evergreen out here.${canClear ? " For more room, you can clear more ground under Add." : ""}`
 				: stage === "chosen"
 					? "Once it’s there, it stays there."
 					: "Tap anywhere on open ground. Drag to look around.";
@@ -1558,11 +1563,9 @@ export class GroveField {
 	private blocked(x: number, y: number): Blocked | null {
 		const { place, land, grove } = this.view as FieldView;
 		const what = this.placing?.what;
-		const room = what && "thing" in what && what.thing === "buddha" ? 80 : 0;
-		const found = blockedAt(place, grove, x, y, room);
-		if (found || !what || "kind" in what) return found;
-		// A tree may stand in the wild, at some risk. Everything else keeps to the clearing.
-		return isCleared(land, x, y) ? null : "wild";
+		return what && "thing" in what
+			? thingBlockedAt(place, grove, land, what.thing, x, y)
+			: blockedAt(place, grove, x, y);
 	}
 
 	private begin(what: Placing["what"]): void {
