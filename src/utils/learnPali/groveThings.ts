@@ -56,7 +56,7 @@ export const THING_ART: Record<ThingId, Art> = {
 		room: [180, 260, 60],
 		draw: (g, { relief, lamps, garland }) => {
 			if (relief) drawBuddha(g, relief, 0, 0, { lamps });
-			if (garland) drawGarland(g, 0, -92, 138, 34);
+			if (garland) drawGarland(g, 0, -44, 146, 20);
 		},
 	},
 	wheel: { wide: 46, tall: 122, room: [50, 130, 25], draw: (g) => drawWheel(g, 0, 0) },

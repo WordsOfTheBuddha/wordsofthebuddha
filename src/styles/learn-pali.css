@@ -3471,6 +3471,13 @@ html.dark .lp-grove-lantern-glow {
 	font-size: 0.8em;
 }
 
+.lp-field-credit a,
+.lp-story figcaption a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
 /* What is open today and what comes next */
 
 .lp-session-rest {

@@ -46,6 +46,7 @@ import {
 } from "./groveState";
 import { THING_ART, drawTheGate, drawThing } from "./groveThings";
 import {
+	RELIEF_CREDIT,
 	RELIEF_SIZE,
 	RELIEF_SRC,
 	SPRITE,
@@ -210,6 +211,23 @@ const GATE = { wide: 70, tall: 110 };
 
 /** Where the learner looks, and from how near. */
 type Look = { x: number; y: number; zoom: number };
+
+/** What the photo's licence asks for beside the Buddha image. */
+function reliefCredit(): (Node | string)[] {
+	const { carving, photographer, photo, license, licenseUrl } = RELIEF_CREDIT;
+	const link = (text: string, href: string) => {
+		const a = make("a", "", text);
+		Object.assign(a, { href, target: "_blank", rel: "noopener noreferrer" });
+		return a;
+	};
+	return [
+		`${carving} Photo: `,
+		link(photographer, photo),
+		", ",
+		link(license, licenseUrl),
+		", cut out and recoloured.",
+	];
+}
 
 /** The learner's own zoom, kept on this device for the next visit. */
 const ZOOM_KEY = "learn-pali-grove-zoom";
@@ -1348,7 +1366,7 @@ export class GroveField {
 				: [];
 			const picture = make("img", "lp-field-relief");
 			picture.src = RELIEF_SRC;
-			picture.alt = "The Buddha seated cross-legged on a lotus, hands raised in the teaching gesture";
+			picture.alt = "The Buddha seated cross-legged, hands raised in the teaching gesture";
 			card = make(
 				"section",
 				"lp-field-card is-wide",
@@ -1362,7 +1380,7 @@ export class GroveField {
 						"",
 						"The Buddha’s hands turn the wheel of Dhamma, as he taught the four noble truths to the group of five.",
 					),
-					make("p", "lp-field-credit", "After a carving from Bihar, 11th century. The Met, public domain."),
+					make("p", "lp-field-credit", ...reliefCredit()),
 					make("div", "lp-field-row", ...teaches, story(place.events.findIndex((event) => event.relief))),
 				),
 			);
@@ -1599,19 +1617,8 @@ export class GroveField {
 		if (event.relief) {
 			const picture = make("img", "");
 			picture.src = RELIEF_SRC;
-			picture.alt = "The Buddha seated cross-legged on a lotus, hands raised in the teaching gesture";
-			body.append(
-				make(
-					"figure",
-					"",
-					picture,
-					make(
-						"figcaption",
-						"",
-						"The first sermon, after a carving from Bihar, 11th century. The Met, public domain.",
-					),
-				),
-			);
+			picture.alt = "The Buddha seated cross-legged, hands raised in the teaching gesture";
+			body.append(make("figure", "", picture, make("figcaption", "", ...reliefCredit())));
 		}
 		body.append(make("p", "", event.text));
 		if (event.pali) {

@@ -833,8 +833,18 @@ export function drawHall(g: Ctx, x: number, y: number): void {
 	dot(g, x, y - 152, 8, "#e8b84a");
 }
 
-/** The first sermon carved in stone, from Bihar, 11th century (The Met, public domain). */
-export const RELIEF_SRC = "/images/learn-pali/buddha-teaching.webp";
+/**
+ * The Buddha teaching, a carving from Sarnath of about 475. Made from a photo by Tevaprapas, recoloured and
+ * cut out, and shared under the photo's own licence, CC BY-SA 3.0. Wherever it shows large, credit it.
+ */
+export const RELIEF_SRC = "/images/learn-pali/buddha-sarnath.webp";
+export const RELIEF_CREDIT = {
+	carving: "The Buddha teaching, Sarnath, about 475 CE. Sarnath Museum.",
+	photographer: "Tevaprapas",
+	photo: "https://commons.wikimedia.org/wiki/File:Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg",
+	license: "CC BY-SA 3.0",
+	licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+};
 export const RELIEF_SIZE = { width: 158, height: 214 };
 
 /** The Buddha on a stone base. The lamps at his feet are lit after dark. */
