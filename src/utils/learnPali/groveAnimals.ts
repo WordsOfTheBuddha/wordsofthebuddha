@@ -1,7 +1,7 @@
 /** Animals that come and go while someone is in the grove. They change nothing. */
 import { drawElephant } from "./groveElephant";
 import { drawDeer, type Deer } from "./groveItems";
-import { GROVE_SETTINGS, streamX, type DeerVisit, type Land } from "./groveRules";
+import { GROVE_SETTINGS, gateAt, streamX, type DeerVisit, type Land } from "./groveRules";
 import type { Placed } from "./groveState";
 import type { Ctx } from "./groveTrees";
 import { drawBird, drawButterfly } from "./groveWild";
@@ -147,6 +147,7 @@ type Sneak = {
 /** An elephant that steals up to a tree while someone is there, thinks better of it, and goes. */
 export class SneakingElephant {
 	private sneak: Sneak | null = null;
+	private last: Spot | null = null;
 	private nextAt = Infinity;
 
 	/** Starts the wait for the first one. */
@@ -154,15 +155,27 @@ export class SneakingElephant {
 		if (this.nextAt === Infinity) this.nextAt = now + between(GROVE_SETTINGS.sneakAfter);
 	}
 
-	/** Sends one now, towards this tree. */
-	come([cx, , rx]: Land, tree: Spot, now: number): void {
-		const side = tree.x > cx ? 1 : -1;
-		// It keeps out of the clearing, just near enough to smell the leaves.
-		const to = { x: cx + side * (rx + 40), y: tree.y + 16 };
-		const from = { x: to.x + side * 620, y: to.y - 30 };
+	/** Sends one now to the edge of the clearing, somewhere else than the last time and in sight if it can. */
+	come(land: Land, inSight: (spot: Spot) => boolean, now: number): void {
+		const [cx, cy, rx, ry] = land;
+		const gate = gateAt(land);
+		const last = this.last;
+		const spots = Array.from({ length: 24 }, () => {
+			const side = Math.random() < 0.5 ? -1 : 1;
+			// Up to 60 degrees above and below the middle of either side.
+			const turn = (Math.random() * 2 - 1) * (Math.PI / 3);
+			const x = cx + side * Math.cos(turn) * (rx + 60);
+			return { x, y: Math.max(330, cy + Math.sin(turn) * (ry + 45)), side };
+		}).filter(({ x, y }) => Math.hypot(x - gate.x, y - gate.y) > 230);
+		const near = spots.filter(inSight).slice(0, 4);
+		const far = (spot: Spot) => (last ? Math.hypot(spot.x - last.x, spot.y - last.y) : 0);
+		const to = (near.length ? near : spots.slice(0, 4)).reduce((a, b) => (far(b) > far(a) ? b : a));
+		this.last = to;
+		// Out of the woods, and never along the road.
+		const from = { x: to.x + to.side * 620, y: to.y + (to.y < gate.y ? -60 : 60) };
 		const walk = (620 / ELEPHANT_PACE) * 1000;
 		const arrives = now + walk;
-		const hides = arrives + 5200;
+		const hides = arrives + 7000;
 		this.sneak = { from, to, at: now, arrives, hides, gone: hides + walk * 0.55, hurry: false };
 		this.nextAt = this.sneak.gone + between(GROVE_SETTINGS.sneakAgainAfter);
 	}
@@ -217,7 +230,9 @@ export class SneakingElephant {
 					size: 0.62 * depth(at.y) + 0.12,
 					// On tiptoe while it comes, and quicker once it is seen.
 					step: walks ? now / (leaving ? (sneak.hurry ? 95 : 150) : 260) : 0,
-					reach: walks ? 0 : ease(looking) * (0.6 + Math.sin(now / 420) * 0.12),
+					// It stretches its trunk towards the leaves, slowly, and smells the air.
+					reach: walks ? 0 : ease(looking) * 0.5,
+					curl: walks ? 0 : Math.sin(now / 800),
 					right: inward === leaving,
 				}),
 		};

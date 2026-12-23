@@ -2093,7 +2093,9 @@ import "../../styles/learn-pali.css";
 
 	/** Begins something that is not about one passage, with its questions in their own order. */
 	function startWalk(what: Pick<SessionState, "mode" | "title" | "seedIds" | "reading">, items: LearnPaliItem[]): void {
-		const queue = items.map((item): QueueEntry => ({ seedId: "", itemId: item.id, retry: false, wildflower: false, order: choiceOrder(item) }));
+		const marked = items.filter(({ kind }) => kind !== "own");
+		const flower = marked[pickWildflower(Math.random(), marked.length)];
+		const queue = items.map((item): QueueEntry => ({ seedId: "", itemId: item.id, retry: false, wildflower: item === flower, order: choiceOrder(item) }));
 		session = {
 			...what,
 			step: null,

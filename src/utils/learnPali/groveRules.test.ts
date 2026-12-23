@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getSeed } from "../../data/learnPali";
 import { PLACES, placeOfSeed } from "../../data/learnPali/places";
+import { hourOf, orbAt } from "./groveGround";
 import { rng } from "./groveTrees";
 import { newMemory } from "./memory";
 import {
@@ -322,4 +323,15 @@ test("wildflowers come up on wild ground, clear of everything, and are never los
 	assert.deepEqual(mergeGroves(one, two).wild[place.id], flowers);
 	assert.deepEqual(mergeGroves(two, one).wild[place.id], flowers);
 	assert.deepEqual(sanitizeGrove({ wild: { [place.id]: [{ x: 1e9, y: 3, at: 1 }, null] } }, known).wild, {});
+});
+
+test("the sun climbs from the east, is highest near midday, and the moon follows it", () => {
+	const at = (hour: number, minute = 0) => orbAt(new Date(2026, 11, 23, hour, minute).getTime());
+	const [morning, noon, evening] = [at(8), at(12, 15), at(17)];
+	assert.ok(morning[0] > noon[0] && noon[0] > evening[0]);
+	assert.ok(noon[1] < morning[1] && noon[1] < evening[1]);
+	assert.deepEqual(noon, [700, 70]);
+	assert.ok(at(19)[0] > 1200, "the moon rises where the sun rose");
+	assert.ok(at(0, 15)[1] < at(21)[1]);
+	assert.equal(hourOf(new Date(2026, 11, 23, 12, 48).getTime()), "day");
 });

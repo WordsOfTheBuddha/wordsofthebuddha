@@ -1523,14 +1523,14 @@ html.lp-focus-mode .learn-pali {
 	align-self: flex-start;
 	gap: 0.35rem;
 	margin: 0;
-	color: var(--lp-muted);
-	font-size: calc(0.8rem * var(--lp-font-scale, 1));
+	color: var(--lp-ink);
+	font-size: calc(0.88rem * var(--lp-font-scale, 1));
 	line-height: 1.3;
 }
 
 .lp-wildflower svg {
-	width: 1.5rem;
-	height: 1.85rem;
+	width: 1.9rem;
+	height: 2.35rem;
 	overflow: visible;
 }
 
@@ -4006,11 +4006,11 @@ html.dark .lp-grove-lantern-glow {
 	gap: 8px;
 }
 
-/* Under the small map, or in its corner while the whole clearing is in view. */
+/* In its own corner, where nothing else can move it. */
 .lp-field-zoom {
 	position: absolute;
-	top: 103px;
-	right: 14px;
+	bottom: 16px;
+	left: 14px;
 	display: grid;
 	border-radius: 99px;
 	background: var(--lp-card);
@@ -4018,8 +4018,11 @@ html.dark .lp-grove-lantern-glow {
 	overflow: hidden;
 }
 
-.lp-field-mini[hidden] + .lp-field-zoom {
-	top: 14px;
+/* On a phone the bar reaches almost from side to side, so they stand above it. */
+@media (max-width: 640px) {
+	.lp-field-zoom {
+		bottom: 104px;
+	}
 }
 
 .lp-field-zoom button {
@@ -4181,6 +4184,13 @@ html.dark .lp-grove-lantern-glow {
 	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 	text-align: center;
 	line-height: 1.4;
+}
+
+/* Clear of the zoom buttons */
+@media (max-width: 640px) {
+	.lp-field-told {
+		bottom: 210px;
+	}
 }
 
 /* The menus share the panel of the story */

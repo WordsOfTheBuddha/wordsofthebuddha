@@ -416,7 +416,21 @@ export function drawGate(g: Ctx, x: number, y: number, open = true): void {
 			}
 		}
 		for (const px of [-22, 0, 22]) line(g, "#a57d4e", 5, `M${px} -124 L${px} -106`);
-		if (!open) for (const by of [-26, -50, -74]) line(g, "#94704a", 6, `M-42 ${by} L42 ${by}`);
+		// Two leaves of split bamboo: tied shut in the middle, or folded back against the posts.
+		for (const side of [-1, 1]) {
+			const [post, edge] = [side * 38, side * (open ? 27 : 1.5)];
+			const slats = open ? 3 : 7;
+			for (let i = 0; i < slats; i++) {
+				const sx = post + ((edge - post) * (i + 0.5)) / slats;
+				line(g, i % 2 ? "#c49c66" : "#b38a56", open ? 3 : 4.6, `M${sx} -80 L${sx} -4`);
+			}
+			for (const by of [-70, -16]) line(g, "#8c683f", 5, `M${post} ${by} L${edge} ${by}`);
+			if (!open) line(g, "#8c683f", 4, `M${post} -18 L${edge} -68`);
+		}
+		if (!open) {
+			line(g, "#efe0bd", 4, "M-9 -45 L9 -41 M-9 -40 L9 -46");
+			dot(g, 0, -43, 4.4, "#dcc697");
+		}
 	});
 }
 

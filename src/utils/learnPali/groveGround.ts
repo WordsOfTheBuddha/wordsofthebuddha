@@ -9,8 +9,20 @@ const TAU = Math.PI * 2;
 const WIDTH = FIELD.right - FIELD.left;
 /** Drawn larger than it is shown, so that it stays sharp. */
 const SHARP = 1.5;
-/** Where the sun and the moon stand. */
-export const ORB: [number, number] = [1090, 150];
+/** Local hours. The moon takes over when the sun has set. */
+const SUNRISE = 5.5;
+const SUNSET = 19;
+
+/** Where the sun or the moon stands now: up in the east, on the right, and down in the west. */
+export function orbAt(now: number): [number, number] {
+	const date = new Date(now);
+	const hour = date.getHours() + date.getMinutes() / 60;
+	const isDay = hour >= SUNRISE && hour < SUNSET;
+	const part = isDay
+		? (hour - SUNRISE) / (SUNSET - SUNRISE)
+		: ((hour - SUNSET + 24) % 24) / (24 - SUNSET + SUNRISE);
+	return [Math.round(1240 - 1080 * part), Math.round(182 - 112 * Math.sin(Math.PI * part))];
+}
 
 type Hour = "dawn" | "day" | "dusk" | "night";
 
@@ -18,7 +30,7 @@ export function hourOf(now: number): Hour {
 	const hour = new Date(now).getHours();
 	if (hour >= 5 && hour < 8) return "dawn";
 	if (hour >= 8 && hour < 17) return "day";
-	return hour >= 17 && hour < 20 ? "dusk" : "night";
+	return hour >= 17 && hour < SUNSET ? "dusk" : "night";
 }
 
 type Sky = { top: string; low: string; orb: string; tint?: string };
@@ -31,7 +43,7 @@ const SKIES: Record<"light" | "dark", Record<Hour, Sky>> = {
 	},
 	dark: {
 		dawn: { top: "#2b2f42", low: "#6b5058", orb: "#e09a78" },
-		day: { top: "#1c3d3b", low: "#3b6a5e", orb: "#e3bd6c" },
+		day: { top: "#2f6470", low: "#7ba79a", orb: "#f0cf80" },
 		dusk: { top: "#38293a", low: "#85533f", orb: "#e08457" },
 		night: { top: "#121d2c", low: "#1f4642", orb: "#f4f0dc" },
 	},
@@ -198,9 +210,9 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 				dark ? "#f7f3df" : "#fdfbf0",
 			);
 		}
-		drawMoon(g, now, ...ORB, 40, sky.orb);
+		drawMoon(g, now, ...orbAt(now), 40, sky.orb);
 	} else {
-		dot(g, ...ORB, 44, sky.orb);
+		dot(g, ...orbAt(now), 44, sky.orb);
 	}
 
 	const roll = (base: number, height: number, length: number, shift: number, color: string) => {

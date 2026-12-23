@@ -3,7 +3,7 @@ import type { LearnPaliPlace, PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
 import { DeerHerd, FlowerVisitor, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawPrints } from "./groveElephant";
-import { ORB, drawClearing, hourOf, paintGround, paintSkyAbove } from "./groveGround";
+import { drawClearing, hourOf, orbAt, paintGround, paintSkyAbove } from "./groveGround";
 import { drawLotus, drawStone } from "./groveItems";
 import { readerPanel } from "./groveReader";
 import {
@@ -285,7 +285,7 @@ export class GroveField {
 		const hurt = view.trees.find((tree) => tree.before);
 		if (hurt) {
 			this.raid = { id: hurt.id, at: performance.now() + 700 };
-			this.lookAt([hurt.x + 120, hurt.y - 110]);
+			this.lookAt([hurt.x + 120 * this.raidSide(hurt), hurt.y - 110]);
 			const line = this.raidLine(hurt);
 			this.status.textContent = `${line.title}. ${line.text}`;
 		}
@@ -376,7 +376,7 @@ export class GroveField {
 		const { width, height, view } = this;
 		const [cx, , rx] = view?.land ?? [0, 0, FIELD.right];
 		// A tall screen is only as wide as the clearing, or it would be nearly all sky.
-		const across = 2 * Math.max(rx + 70, ORB[0] + 60 - cx);
+		const across = 2 * Math.max(rx + 70, Math.abs(orbAt(Date.now())[0] - cx) + 60);
 		const fit = Math.max(width / (FIELD.right - FIELD.left), Math.min(width / across, height / FIELD.height));
 		return Math.min(1, fit / this.base);
 	}
@@ -506,7 +506,7 @@ export class GroveField {
 		return grove.wild[place.id] ?? [];
 	}
 
-	private isInSight = ({ x, y }: Placed): boolean =>
+	private isInSight = ({ x, y }: { x: number; y: number }): boolean =>
 		Math.abs(x - this.camera.x) * this.scale < this.width / 2 - 30 &&
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
 
@@ -514,7 +514,7 @@ export class GroveField {
 		const { land, stream, green } = this.view as FieldView;
 		const now = Date.now();
 		const wild = this.wildflowers;
-		const key = [land, stream, green, wild.length, wild.at(-1)?.at, dark, new Date(now).getHours()].join();
+		const key = [land, stream, green, wild.length, wild.at(-1)?.at, dark, orbAt(now)[0]].join();
 		if (this.ground?.key !== key) {
 			this.ground = { key, image: paintGround(land, { stream, green, wild, dark, now }) };
 		}
@@ -710,18 +710,20 @@ export class GroveField {
 	}
 
 	private sendElephant(now: number): void {
-		const { land, trees } = this.view as FieldView;
-		const leafy = trees.filter(({ state }) => state.size > 1);
-		// Until there are leaves to smell, only the woods are interesting.
-		const goal = leafy[Math.floor(Math.random() * leafy.length)] ?? { x: land[0] + land[2], y: land[1] };
-		this.elephant.come(land, goal, now);
+		this.elephant.come((this.view as FieldView).land, this.isInSight, now);
 		this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
+	}
+
+	/** It comes out of the nearer woods: -1 left, 1 right. */
+	private raidSide({ x }: FieldTree): number {
+		return x < (this.view as FieldView).land[0] ? -1 : 1;
 	}
 
 	private drawRaid(g: Ctx, tree: FieldTree, part: number, now: number): void {
 		const size = 0.62 + 0.5 * depth(tree.y) * 0.6;
-		const stand = tree.x + 175 * size;
-		const far = 760;
+		const side = this.raidSide(tree);
+		const stand = tree.x + side * 175 * size;
+		const far = side * 760;
 		const ease = (t: number) => 1 - (1 - t) ** 2;
 		const walking = part < 0.36 || part > 0.66;
 		const x =
@@ -731,12 +733,17 @@ export class GroveField {
 					? stand + far * ((part - 0.66) / 0.34) ** 1.6
 					: stand;
 		const reach = part < 0.36 || part > 0.62 ? 0 : Math.min(1, (part - 0.36) / 0.08, (0.62 - part) / 0.08);
-		drawElephant(g, x, tree.y + 24, { size, step: walking ? now / 170 : 0, reach, right: part > 0.66 });
+		drawElephant(g, x, tree.y + 24, {
+			size,
+			step: walking ? now / 170 : 0,
+			reach,
+			right: part > 0.66 === side > 0,
+		});
 		if (part < 0.5 || part > 0.74) return;
 		const random = rng(5);
 		for (let i = 0; i < 26; i++) {
 			const fall = Math.min(1, (part - 0.5) / 0.16 + random() * 0.2);
-			const lx = tree.x + 20 + random() * 130;
+			const lx = tree.x + side * (20 + random() * 130);
 			const ly = tree.y - 190 * depth(tree.y) * (1 - fall) - random() * 40 * (1 - fall) + random() * 24;
 			oval(g, lx + Math.sin(fall * 8 + i) * 12, ly, 7, 4, i % 3 ? "#5f9a5a" : "#8b6a48", fall * 6 + i);
 		}

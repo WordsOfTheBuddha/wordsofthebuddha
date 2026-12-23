@@ -5,15 +5,30 @@ const HIDE = "#8b8a8c";
 const SHADE = "#75747a";
 const LIGHT = "#a19fa0";
 
-/**
- * Feet at (x, y), looking left. `step` runs on as it walks; `reach` from 0 to 1
- * lifts the trunk to a branch.
- */
+/** The trunk hanging, reaching out, and lifted: four points of a curve each, from the head to the tip. */
+const TRUNK = [
+	[[-112, -124], [-142, -100], [-138, -46], [-118, -18]],
+	[[-112, -124], [-146, -112], [-158, -62], [-186, -62]],
+	[[-112, -124], [-150, -128], [-172, -170], [-140, -212]],
+];
+
+type ElephantPose = {
+	size?: number;
+	/** Runs on as it walks. */
+	step?: number;
+	/** From 0 to 1, lifts the trunk to a branch. */
+	reach?: number;
+	/** From -1 to 1, moves the tip of the trunk a little. */
+	curl?: number;
+	right?: boolean;
+};
+
+/** Feet at (x, y), looking left. */
 export function drawElephant(
 	g: Ctx,
 	x: number,
 	y: number,
-	{ size = 1, step = 0, reach = 0, right = false }: { size?: number; step?: number; reach?: number; right?: boolean } = {},
+	{ size = 1, step = 0, reach = 0, curl = 0, right = false }: ElephantPose = {},
 ): void {
 	oval(g, x, y + 3, 112 * size, 20 * size, "rgba(20,50,30,.28)");
 	g.save();
@@ -45,22 +60,20 @@ export function drawElephant(
 	g.fill(body);
 	leg(-52, Math.PI, HIDE);
 	leg(42, 0, HIDE);
-	// Trunk, hanging or lifted.
-	const mix = (a: number, b: number) => a + (b - a) * reach;
-	const sway = Math.sin(step * 0.5) * 6 * (1 - reach);
-	g.strokeStyle = HIDE;
-	for (const [t, width] of [[0, 24], [1, 17], [2, 12]] as const) {
-		const points = [
-			[-104, -118],
-			[mix(-128, -146), mix(-84, -128)],
-			[mix(-126, -160), mix(-48, -172)],
-			[mix(-134, -146) + sway, mix(-24, -208)],
-		];
-		g.lineWidth = width;
-		g.beginPath();
-		g.moveTo(points[t][0], points[t][1]);
-		g.lineTo(points[t + 1][0], points[t + 1][1]);
-		g.stroke();
+	// Trunk, in one curve that narrows to the end. On its way up it passes through reaching out in front.
+	const half = reach < 0.5 ? 0 : 1;
+	const part = reach * 2 - half;
+	const sway = (Math.sin(step * 0.5) * 7 + curl * 6) * (1 - reach);
+	const curve = TRUNK[half].map(([px, py], k) => {
+		const [nx, ny] = TRUNK[half + 1][k];
+		const loose = k / 3;
+		return [px + (nx - px) * part + sway * loose, py + (ny - py) * part + curl * 5 * loose];
+	});
+	for (let i = 0; i <= 26; i++) {
+		const t = i / 26;
+		const [a, b, c, d] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+		const [px, py] = [0, 1].map((k) => a * curve[0][k] + b * curve[1][k] + c * curve[2][k] + d * curve[3][k]);
+		dot(g, px, py, 14 - 8.5 * t, HIDE);
 	}
 	oval(g, -92, -132, 38, 42, HIDE);
 	oval(g, -88, -166, 25, 14, LIGHT);
