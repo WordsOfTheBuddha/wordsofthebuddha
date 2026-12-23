@@ -23,6 +23,8 @@ import "../../styles/learn-pali.css";
 </Layout>
 
 <script>
+	import "../../styles/recite.css";
+	import { createReciter, type Reciter } from "../../utils/learnPali/reciter";
 	import {
 		GRAMMAR_GUIDES,
 		SEEDS,
@@ -2094,6 +2096,7 @@ import "../../styles/learn-pali.css";
 						${state.practice && !state.checked ? `<p class="lp-context">You have seen these lines today, so this is practice. From tomorrow, reciting all four can bring the leaf hut.</p>` : ""}
 						<h2 class="lp-question-prompt">${esc(item.prompt)}</h2>
 						${questionBody(item, askOf(state))}
+						<div data-reciter hidden></div>
 
 						<div class="lp-hint-area">
 							${shownHints.map((hint, idx) => `<p class="lp-hint-box"><strong>Hint ${idx + 1}:</strong> ${esc(hint)}</p>`).join("")}
@@ -2282,6 +2285,33 @@ import "../../styles/learn-pali.css";
 		`;
 	}
 
+	/** “Say it aloud” for the question it was made for. It outlives a render, since it may be recording. */
+	let reciter: (Reciter & { entry: QueueEntry }) | null = null;
+
+	/** Puts it under the typing field of a recall question, and turns it off once the question is over. */
+	function mountReciter(): void {
+		const entry = session?.phase === "question" ? session.queue[session.cursor] : undefined;
+		const item = entry && itemOf(entry);
+		// After an answer it stays only if the answer was spoken, to listen back.
+		const spoken = reciter?.element.dataset.step === "settled";
+		if (reciter && (reciter.entry !== entry || (session?.checked && !spoken))) {
+			reciter.stop();
+			reciter = null;
+		}
+		if (!reciter && entry && item?.kind === "recall" && !session?.checked) {
+			const settle = (recalled: boolean) => {
+				if (!session || session.checked || session.queue[session.cursor] !== entry) return;
+				session.selection = recalled ? item.line : "";
+				checkCurrentAnswer(!recalled);
+			};
+			reciter = { ...createReciter({ seedId: entry.seedId, line: item.line, onSettled: settle }), entry };
+		}
+		const slot = root?.querySelector<HTMLElement>("[data-reciter]");
+		if (!slot || !reciter) return;
+		slot.hidden = false;
+		slot.append(reciter.element);
+	}
+
 	function render(): void {
 		if (!root) return;
 		applyFontScale();
@@ -2294,6 +2324,7 @@ import "../../styles/learn-pali.css";
 				: renderHome();
 		mountField();
 		mountPlaces();
+		mountReciter();
 		root.querySelectorAll<HTMLCanvasElement>("canvas[data-tree-kind]").forEach((canvas) => {
 			paintTreePicture(canvas, canvas.dataset.treeKind as TreeKind);
 		});

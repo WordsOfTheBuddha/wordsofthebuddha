@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SEEDS, recallItems } from "../../data/learnPali";
+import { hear, soundsOf, toRoman } from "./recite";
+import { ALL_DAILY_CHECKS, DAILY_CHECKS, mayCheck } from "./reciteLimit";
+
+const PATH =
+	"Ayameva ariyo aṭṭhaṅgiko maggo, seyyathidaṁ— sammādiṭṭhi sammāsaṅkappo sammāvācā sammākammanto sammāājīvo sammāvāyāmo sammāsati sammāsamādhi.";
+const missing = (heard: string, passage = PATH) =>
+	hear(passage, heard).words.filter(({ status }) => status === "unheard").map(({ word }) => word);
+
+test("Devanagari and Sinhala are read as Roman letters", () => {
+	assert.equal(toRoman("सम्मादिट्ठि"), "sammaditthi");
+	assert.equal(toRoman("අනිච්චා"), "anicca");
+	assert.equal(soundsOf("सब्बे धम्मा अनत्ता"), soundsOf("Sabbe dhammā anattā"));
+	assert.equal(soundsOf("සබ්බේ ධම්මා අනත්තා"), soundsOf("Sabbe dhammā anattā"));
+});
+
+test("the passage itself is heard whole", () => {
+	assert.equal(hear(PATH, PATH).verdict, "whole");
+	assert.equal(hear(PATH, PATH).share, 1);
+});
+
+test("rough spelling and words run together are not faults", () => {
+	const rough =
+		"aya meva ariyo atangiko mago seyatidam samaditi samasankapo samavacha samakamanto sama ajivo samavayamo samasati samasamadi";
+	assert.deepEqual(missing(rough), []);
+	assert.equal(hear(PATH, rough).verdict, "whole");
+});
+
+test("a word left out is named, and only that word", () => {
+	assert.deepEqual(missing(PATH.replace("sammāvācā ", "")), ["sammāvācā"]);
+	assert.deepEqual(missing(PATH.replace("sammāsati ", "")), ["sammāsati"]);
+});
+
+test("starting again is not a fault", () => {
+	assert.deepEqual(missing(`ayameva ariyo ayameva ariyo ${PATH}`), []);
+	assert.deepEqual(missing(PATH.replace("sammāvācā", "sammāvācā sammā sammāvācā")), []);
+});
+
+test("noise says nothing about single words", () => {
+	assert.equal(hear(PATH, "hello hello is this thing on").verdict, "unclear");
+	assert.equal(hear(PATH, "").verdict, "unclear");
+});
+
+test("another word in its place is named, with what was heard", () => {
+	const said = (from: string, to: string) =>
+		hear(PATH, PATH.replace(from, to)).words.filter(({ status }) => status === "other").map(({ word, instead }) => [word, instead]);
+	assert.deepEqual(said("sammāvācā", "sammāñāṇaṁ"), [["sammāvācā", "sammāñāṇaṁ"]]);
+	assert.deepEqual(said("ariyo", "dukkho"), [["ariyo", "dukkho"]]);
+	assert.deepEqual(said("sammāvācā", "samavacha"), []);
+});
+
+test("checks stop at a person's limit, and at the limit for everyone", () => {
+	assert.equal(mayCheck({ own: 0, all: 0 }), true);
+	assert.equal(mayCheck({ own: DAILY_CHECKS - 1, all: 0 }), true);
+	assert.equal(mayCheck({ own: DAILY_CHECKS, all: 0 }), false);
+	assert.equal(mayCheck({ own: 0, all: ALL_DAILY_CHECKS }), false);
+});
+
+test("every line the course asks for can be told apart from its passage", () => {
+	for (const seed of SEEDS) {
+		for (const { line } of [{ line: seed.pali }, ...recallItems(seed)]) {
+			assert.equal(hear(line, line).verdict, "whole", seed.id);
+			assert.equal(hear(line, seed.pali).verdict, "whole", `${seed.id}: the whole passage said for a part`);
+		}
+	}
+});

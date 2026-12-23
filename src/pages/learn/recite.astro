@@ -1,0 +1,51 @@
+---
+// A try-out for the local site only: the course's “Say it aloud”, with any passage.
+export const prerender = false;
+import Layout from "../../layouts/Layout.astro";
+import "../../styles/learn-pali.css";
+
+if (!import.meta.env.DEV) return new Response(null, { status: 404 });
+---
+
+<Layout title="" description="" seoTitle="Say it aloud (try-out)" robots="noindex, nofollow" showAuth={true}>
+	<div class="learn-pali">
+		<div class="lp-session" style="height: auto">
+			<div class="lp-question">
+				<select id="rc-passage" class="lp-cloze-input" aria-label="Passage"></select>
+				<h1 class="lp-question-prompt" id="rc-prompt"></h1>
+				<div id="rc-slot"></div>
+				<p class="lp-notice" id="rc-outcome" role="status"></p>
+			</div>
+		</div>
+	</div>
+</Layout>
+
+<script>
+	import "../../styles/recite.css";
+	import { SEEDS } from "../../data/learnPali";
+	import { createReciter, type Reciter } from "../../utils/learnPali/reciter";
+
+	const pick = document.getElementById("rc-passage") as HTMLSelectElement;
+	const outcome = document.getElementById("rc-outcome")!;
+	let reciter: Reciter | null = null;
+
+	for (const seed of SEEDS) pick.append(new Option(`${seed.title} (${seed.passageLabel})`, seed.id));
+
+	function start(): void {
+		const seed = SEEDS[pick.selectedIndex];
+		reciter?.stop();
+		reciter = createReciter({
+			seedId: seed.id,
+			line: seed.pali,
+			onSettled: (recalled) => {
+				outcome.textContent = recalled ? "In the course, this counts as a clear recall." : "In the course, this passage comes back sooner.";
+			},
+		});
+		outcome.textContent = "";
+		document.getElementById("rc-prompt")!.textContent = `Say this from memory: “${seed.english}”`;
+		document.getElementById("rc-slot")!.replaceChildren(reciter.element);
+	}
+
+	pick.addEventListener("change", start);
+	start();
+</script>

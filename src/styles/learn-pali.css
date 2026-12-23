@@ -2219,6 +2219,12 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	line-height: 1.6;
 }
 
+/* Once a recording is compared, the line is in view: from here on the learner only says how it went. */
+.lp-question-shell:has(.rc[data-step="compared"]) :is(textarea, .lp-hint-area, .lp-session-footer),
+.lp-question:has(.rc:is([data-step="compared"], [data-step="settled"])) > :is(textarea, .lp-question-sub) {
+	display: none;
+}
+
 .lp-hint-area {
 	display: flex;
 	flex-direction: column;
