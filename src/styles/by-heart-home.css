@@ -15,7 +15,7 @@ html.dark .bh { --bh-paper: #1f1c17; --bh-ink: #e7dcc4; --bh-card: #262018; --bh
 .bh .bh-btn { display: inline-flex; align-items: center; min-height: 56px; padding: 0.4em 1.7em; border-radius: 12px; background: var(--bh-btn); color: var(--bh-on); font-size: 1.25rem; font-weight: 700; text-decoration: none; }
 .bh .bh-btn:hover { filter: brightness(1.1); }
 .bh section { margin-top: clamp(4rem, 9vw, 7.5rem); }
-.bh .bh-head { max-width: 46rem; margin: 0 auto clamp(1.8rem, 4vw, 3rem); text-align: center; }
+.bh .bh-head { max-width: 49rem; margin: 0 auto clamp(1.8rem, 4vw, 3rem); text-align: center; }
 .bh .bh-head p { margin-top: 0.8rem; font-size: 1.2rem; }
 .bh .bh-head .bh-src { font-size: 1rem; margin-top: 0.4rem; }
 .bh .bh-top { padding: clamp(2.2rem, 6vw, 4.5rem) 0 clamp(1.8rem, 4vw, 3rem); }

@@ -49,9 +49,11 @@ const HIGHLIGHT_BLACKLIST = [
 const { title, description, highlightScope = "page" } = Astro.props;
 const isReportScope = highlightScope === "report";
 const isHome = currentPath === "/" || currentPath === "";
+const isLearnHome = currentPath === "/learn" || currentPath === "/learn/";
 const isHighlightingDisabled =
 	!isReportScope &&
 	(isHome ||
+		isLearnHome ||
 		HIGHLIGHT_BLACKLIST.some((path) => currentPath.startsWith(path)));
 
 // Never verify the session while rendering HTML. That was a Firebase
