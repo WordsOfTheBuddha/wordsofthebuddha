@@ -15,6 +15,7 @@ import {
 	getWord,
 	isWallFinished,
 	knockStones,
+	lineOfWord,
 	mergeVocabulary,
 	metWords,
 	sanitizeVocabulary,
@@ -237,4 +238,16 @@ test("stones lie in the order they were first laid, from the gate on", () => {
 	const { laidAt: _, ...old } = saved[ids[5]];
 	assert.equal(sanitizeVocabulary({ [ids[5]]: old })[ids[5]].laidAt, old.lastAt);
 	assert.ok(!("laidAt" in answerWord({}, ALL, ids[3], false, day(5))[ids[3]]));
+});
+
+test("every word has a line for its hint, and a hint brings the word back sooner", () => {
+	const learned: LearnedPassages = Object.fromEntries(PLACES.flatMap(({ seedIds }) => seedIds.map((id) => [id, START])));
+	for (const id of metWords(learned).keys()) {
+		const line = lineOfWord(id, learned);
+		assert.ok(line && formsIn(line.pali).includes(line.focus), id);
+	}
+	const plain = answerWord({}, learned, "taṇhā", true, day(1)).taṇhā;
+	const hinted = answerWord({}, learned, "taṇhā", true, day(1), true).taṇhā;
+	assert.equal(hinted.stones, 1);
+	assert.ok(hinted.dueAt < plain.dueAt);
 });

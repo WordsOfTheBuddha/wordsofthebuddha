@@ -1135,6 +1135,35 @@ html.lp-focus-mode .learn-pali {
 	min-width: 0;
 }
 
+/* A bonus question says so beside the title, or above it on a phone, where nothing scrolls over it. */
+.lp-session-heading:has(.lp-bonus) {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	column-gap: 0.8rem;
+}
+
+.lp-session-heading:has(.lp-bonus) .lp-session-kicker {
+	grid-column: 1 / -1;
+}
+
+.lp-session-heading .lp-bonus {
+	justify-self: start;
+	margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+	.lp-session-heading:has(.lp-bonus) {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.lp-session-heading:has(.lp-bonus) .lp-session-title {
+		order: 1;
+		flex-basis: 100%;
+	}
+}
+
 .lp-session-progress {
 	flex: 0 0 auto;
 }
@@ -1334,29 +1363,6 @@ html.lp-focus-mode .learn-pali {
 }
 
 /* The label shares the row with the passage's name, which gives way to it. */
-.lp-source-row:has(.lp-bonus) {
-	flex-wrap: nowrap;
-	justify-content: flex-start;
-}
-
-.lp-source-row:has(.lp-bonus) .lp-source-name {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.lp-source-row:has(.lp-bonus) .lp-link {
-	flex: none;
-	margin-inline-start: auto;
-}
-
-@media (max-width: 480px) {
-	.lp-source-row:has(.lp-bonus) .lp-link-full {
-		display: none;
-	}
-}
-
 .lp-source-name:empty {
 	display: none;
 }

@@ -428,6 +428,19 @@ function askInLine(
 	};
 }
 
+/** For a hint: a learned line that the word stands in, with its form there. */
+export function lineOfWord(
+	wordId: string,
+	learned: LearnedPassages,
+): { pali: string; focus: string; passageId: string } | null {
+	for (const passageId of Object.keys(learned)) {
+		const focus = formsIn(getSeed(passageId)?.pali ?? "").find((form) => wordsOfForm(form).includes(wordId));
+		const pali = focus && lineWith(passageId, focus);
+		if (focus && pali) return { pali, focus, passageId };
+	}
+	return null;
+}
+
 /** A question on one word. It is asked alone first, then in other ways in turn. */
 export function askWord(
 	wordId: string,
@@ -465,13 +478,14 @@ export function todaysRound(
 		.flatMap((id) => askWord(id, learned, saved, now) ?? []);
 }
 
-/** The first answer to a word on a day. A second on the same day changes nothing. */
+/** The first answer to a word on a day. A second on the same day changes nothing. After a hint, a word comes back sooner. */
 export function answerWord(
 	saved: VocabularyProgress,
 	learned: LearnedPassages,
 	wordId: string,
 	right: boolean,
 	now: number,
+	hinted = false,
 ): VocabularyProgress {
 	const metAt = metWords(learned).get(wordId);
 	const before = saved[wordId];
@@ -479,7 +493,7 @@ export function answerWord(
 	const memory = afterRecall(
 		before?.memory ?? newMemory(),
 		Math.max(1, dayNumber(now) - dayNumber(before?.lastAt ?? metAt)),
-		right ? "clear" : "missed",
+		!right ? "missed" : hinted ? "hint" : "clear",
 	);
 	const stones = before?.stones ?? 0;
 	const firm = before?.firm;

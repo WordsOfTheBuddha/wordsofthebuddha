@@ -166,6 +166,7 @@ import "../../styles/learn-pali.css";
 		answerWord,
 		STONE_RULES,
 		dueWords,
+		lineOfWord,
 		formsIn,
 		getWord,
 		isWallFinished,
@@ -272,6 +273,8 @@ import "../../styles/learn-pali.css";
 		ask: Ask;
 		/** How each question so far went. */
 		right: boolean[];
+		/** The learner asked to see this word in its line. */
+		hinted: boolean;
 		/** Words that got a stone, or lost one, in this round. */
 		laid: string[];
 		lost: string[];
@@ -1224,7 +1227,7 @@ import "../../styles/learn-pali.css";
 		const day = localDayKey(new Date(now));
 		if (wordRound?.day !== day) {
 			const questions = todaysRound(learnedPassages(), progress.vocabulary, now);
-			wordRound = questions.length ? { day, questions, cursor: 0, ask: newAsk(questions[0].item), right: [], laid: [], lost: [], unseen: [] } : null;
+			wordRound = questions.length ? { day, questions, cursor: 0, ask: newAsk(questions[0].item), hinted: false, right: [], laid: [], lost: [], unseen: [] } : null;
 		}
 		if (!wordRound) {
 			courseTab = "words";
@@ -1233,8 +1236,17 @@ import "../../styles/learn-pali.css";
 		return renderPractice(wordRound);
 	}
 
+	/** The line a word comes from, for a learner who isn’t sure. A question that shows a line has no more to give. */
+	function wordHint({ questions, cursor, ask, hinted }: WordRound): string {
+		const { kind, wordId } = questions[cursor];
+		const line = kind === "line" ? null : lineOfWord(wordId, learnedPassages());
+		if (!line) return "";
+		if (hinted) return `<div class="lp-hint-box" role="status" tabindex="-1">${shownPali(line)}</div>`;
+		return ask.checked ? "" : `<div><button type="button" class="lp-btn lp-btn-small lp-btn-ghost" data-action="show-hint">Need a hint?</button></div>`;
+	}
+
 	/** A word, or a line, with the part that is asked about lit up. */
-	function shownPali({ show }: WordQuestion): string {
+	function shownPali(show: WordQuestion["show"]): string {
 		if (!show) return "";
 		const { pali, focus, passageId } = show;
 		const lit = (text: string) => `<mark>${esc(text)}</mark>`;
@@ -1265,9 +1277,10 @@ import "../../styles/learn-pali.css";
 			</header>
 			<div class="lp-story-body">
 				${question ? `
-					${shownPali(question)}
+					${shownPali(question.show)}
 					<p class="lp-word-ask">${esc(question.item.prompt)}</p>
 					${questionBody(question.item, ask)}
+					${wordHint(round)}
 					${ask.checked ? `
 						<div class="lp-feedback ${good ? "is-correct" : "is-wrong"}" role="status" aria-live="polite">
 							<p class="lp-feedback-title">${good ? "Right" : "Not quite"}</p>
@@ -1312,7 +1325,7 @@ import "../../styles/learn-pali.css";
 		round.ask.checked = true;
 		const right = isItemCorrect(item, round.ask.selection);
 		round.right.push(right);
-		const vocabulary = answerWord(progress.vocabulary, learnedPassages(), wordId, right, Date.now());
+		const vocabulary = answerWord(progress.vocabulary, learnedPassages(), wordId, right, Date.now(), round.hinted);
 		const gained = (vocabulary[wordId]?.stones ?? 0) - (progress.vocabulary[wordId]?.stones ?? 0);
 		persistProgress({ ...progress, vocabulary, pendingSync: true });
 		field?.update(groveView(Date.now()));
@@ -1338,6 +1351,7 @@ import "../../styles/learn-pali.css";
 		if (!round.ask.checked) return;
 		round.cursor += 1;
 		round.ask = newAsk(round.questions[round.cursor]?.item);
+		round.hinted = false;
 		drawPractice(".lp-practice h2");
 	}
 
@@ -2222,10 +2236,9 @@ import "../../styles/learn-pali.css";
 			<div class="lp-question-shell">
 				<div class="lp-session-body">
 					<div class="lp-question">
-						${!source && !entry.retry && !entry.bonus ? "" : `<div class="lp-source-row">
+						${!source && !entry.retry ? "" : `<div class="lp-source-row">
 							<span class="lp-source-name">${[entry.retry ? "Retry" : "", esc(source)].filter(Boolean).join(" · ")}</span>
-							${entry.bonus ? `<span class="lp-bonus">Bonus question</span>` : ""}
-							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read <span class="lp-link-full">full </span>sutta →</a>` : ""}
+							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read full sutta →</a>` : ""}
 						</div>`}
 						${(newLine ?? line) && !state.checked ? `<p class="lp-answer-line" lang="pi">${renderClickablePali((newLine ?? line)?.pali ?? "")}</p>` : ""}
 						${state.practice && !state.checked ? `<p class="lp-context">You have seen these lines today, so this is practice. From tomorrow, reciting all four can bring the leaf hut.</p>` : ""}
@@ -2388,6 +2401,7 @@ import "../../styles/learn-pali.css";
 					<div class="lp-session-heading">
 						<p class="lp-session-kicker">${openGuideNow ? "Grammar guide" : esc(kicker)}</p>
 						<h1 class="lp-session-title">${esc(openGuideNow?.title ?? state.title)}</h1>
+						${showProgress && state.queue[state.cursor]?.bonus ? `<p class="lp-bonus">Bonus question</p>` : ""}
 					</div>
 					<div class="lp-session-tools">
 						${renderFontSizeControls()}
@@ -2452,10 +2466,16 @@ import "../../styles/learn-pali.css";
 		slot.append(reciter.element);
 	}
 
+	/** What was on screen last. The same page drawn again stays where the learner had scrolled to. */
+	let shownPage = "";
+
 	function render(): void {
 		if (!root) return;
 		applyFontScale();
 		const guide = !session && activeGuideId ? getGrammarGuide(activeGuideId) : undefined;
+		const page = [session?.title, session?.mode, session?.phase, session?.cursor, guide?.id, guideStep, guideRound?.guideId, guideRound?.cursor].join();
+		const scrolled = page === shownPage ? (root.querySelector(".lp-session-body")?.scrollTop ?? 0) : 0;
+		shownPage = page;
 		document.documentElement.classList.toggle("lp-focus-mode", Boolean(session || guide));
 		root.innerHTML = session
 			? renderSession(session)
@@ -2471,6 +2491,8 @@ import "../../styles/learn-pali.css";
 		root.querySelectorAll<HTMLCanvasElement>("canvas[data-item-picture]").forEach((canvas) => {
 			paintItemPicture(canvas, canvas.dataset.itemPicture ?? "");
 		});
+		const body = root.querySelector(".lp-session-body");
+		if (body && scrolled) body.scrollTop = scrolled;
 		if (session?.phase === "question" && !session.checked) {
 			const input = root.querySelector<HTMLInputElement>("[data-role$='-input']");
 			if (input) input.focus({ preventScroll: true });
@@ -3373,6 +3395,13 @@ import "../../styles/learn-pali.css";
 		const change = asking && !asking.ask.checked ? tapAnswer(asking.item, asking.ask, action ?? "", target.dataset.value ?? "") : null;
 		if (asking && change) {
 			asking.answer(change);
+			return;
+		}
+
+		if (action === "show-hint" && !session && wordRound && !wordRound.ask.checked) {
+			wordRound.hinted = true;
+			drawPractice(".lp-practice .lp-hint-box");
+			root?.querySelector(".lp-practice .lp-hint-box")?.scrollIntoView({ block: "nearest" });
 			return;
 		}
 
