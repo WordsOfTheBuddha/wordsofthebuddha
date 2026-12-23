@@ -2,7 +2,7 @@
 import { drawElephant } from "./groveElephant";
 import { drawDeer, type Deer } from "./groveItems";
 import { GROVE_SETTINGS, gateAt, streamX, type DeerVisit, type Land } from "./groveRules";
-import type { Placed } from "./groveState";
+import { FIELD, type Placed } from "./groveState";
 import type { Ctx } from "./groveTrees";
 import { drawBird, drawButterfly } from "./groveWild";
 
@@ -40,6 +40,10 @@ type DeerWalk = {
 	right: boolean;
 };
 
+/** How long the walk takes, in milliseconds. */
+const timeOf = ({ spot, home }: Pick<DeerWalk, "spot" | "home">) =>
+	(Math.hypot(spot.x - home.x, spot.y - home.y) / DEER_PACE) * 1000;
+
 /** Deer walk out of the woods, graze a while and go back, or stay where there is water. */
 export class DeerHerd {
 	private walks: DeerWalk[] = [];
@@ -50,18 +54,25 @@ export class DeerHerd {
 		const want = [visit.count, visit.stay, ...land].join();
 		if (want === this.want) return;
 		this.want = want;
-		const here = this.walks.filter(({ leaves }) => leaves > now).length;
-		if (visit.count <= here && !visit.stay) return;
-		const [cx, cy, rx, ry] = land;
-		this.walks = HERD.slice(0, visit.count).flatMap((look, i) => {
+		const [cx, cy, , ry] = land;
+		// Those already here stay where they are. Any that are too many walk off.
+		this.walks = this.walks.filter((walk) => now < walk.leaves + timeOf(walk));
+		const here = this.walks.filter(({ leaves }) => leaves > now);
+		here.forEach((walk, i) => {
+			if (i >= visit.count) walk.leaves = Math.max(now, walk.comes + timeOf(walk));
+			else if (visit.stay) walk.leaves = Infinity;
+		});
+		const added = HERD.slice(here.length, visit.count).flatMap((look, n) => {
+			const i = here.length + n;
 			const spot = this.findSpot(land, visit.stay && i % 2 === 0, open);
 			if (!spot) return [];
 			const side = spot.x > cx ? 1 : -1;
 			const home = {
-				x: cx + side * rx * 1.12,
+				// From beyond the edge of the picture, so that none appears out of nowhere.
+				x: side > 0 ? FIELD.right + 90 : FIELD.left - 90,
 				y: Math.max(cy - ry * 0.3, Math.min(cy + ry * 0.75, spot.y - 20)),
 			};
-			const comes = still || i < here ? -1e9 : now + 900 + i * 1300;
+			const comes = still ? -1e9 : now + 600 + n * 1700;
 			const leaves = visit.stay || still ? Infinity : now + 20_000 + between(GROVE_SETTINGS.deerGraze);
 			// Those at the stream look towards the water.
 			return [
@@ -75,6 +86,7 @@ export class DeerHerd {
 				},
 			];
 		});
+		this.walks.push(...added);
 	}
 
 	private findSpot([cx, cy, rx, ry]: Land, byWater: boolean, open: (spot: Spot) => boolean): Spot | null {
@@ -94,7 +106,7 @@ export class DeerHerd {
 	actors(now: number, depth: Depth): { actors: Actor[]; walking: boolean } {
 		let walking = false;
 		const actors = this.walks.flatMap(({ look, home, spot, comes, leaves, right }, i): Actor[] => {
-			const time = (Math.hypot(spot.x - home.x, spot.y - home.y) / DEER_PACE) * 1000;
+			const time = timeOf({ spot, home });
 			const part = Math.min(1, (now - comes) / time, 1 - (now - leaves) / time);
 			// Someone still to come keeps the picture alive.
 			if (now < comes) walking = true;
@@ -111,7 +123,7 @@ export class DeerHerd {
 						drawDeer(g, at.x, at.y, {
 							kind: look.kind,
 							pose: moves ? "stand" : look.pose,
-							size: 1.05 * depth(at.y) * Math.min(1, part * 6),
+							size: 1.05 * depth(at.y),
 							right: facing,
 							step: moves ? now / 90 + i : now / 900 + i * 2,
 							walking: moves,
@@ -172,8 +184,11 @@ export class SneakingElephant {
 		const to = (near.length ? near : spots.slice(0, 4)).reduce((a, b) => (far(b) > far(a) ? b : a));
 		this.last = to;
 		// Out of the woods, and never along the road.
-		const from = { x: to.x + to.side * 620, y: to.y + (to.y < gate.y ? -60 : 60) };
-		const walk = (620 / ELEPHANT_PACE) * 1000;
+		const from = {
+			x: to.side > 0 ? FIELD.right + 170 : FIELD.left - 170,
+			y: to.y + (to.y < gate.y ? -60 : 60),
+		};
+		const walk = (Math.abs(from.x - to.x) / ELEPHANT_PACE) * 1000;
 		const arrives = now + walk;
 		const hides = arrives + 7000;
 		this.sneak = { from, to, at: now, arrives, hides, gone: hides + walk * 0.55, hurry: false };

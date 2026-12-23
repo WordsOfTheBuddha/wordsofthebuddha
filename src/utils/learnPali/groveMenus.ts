@@ -35,6 +35,8 @@ export type Writing = { title: string; prompt: string; text: string };
 export type GroveMenus = {
 	/** Passages waiting to be recalled. */
 	due: { id: string; title: string; note: string }[];
+	/** Learned passages that aren't waiting, to practise any time. */
+	known: { id: string; title: string; note: string }[];
 	/** How many words to practise today. */
 	words: number;
 	/** What to say when nothing is due. */
@@ -51,6 +53,8 @@ export type GroveMenus = {
 
 export type MenuEvents = {
 	recall: (seedIds: string[]) => void;
+	/** Say one from memory before it is due. */
+	practise: (seedId: string) => void;
 	/** Go on with a passage that already has its tree. */
 	open: (seedId: string) => void;
 	/** A passage and its kind of tree were chosen. */
@@ -221,6 +225,26 @@ export function recallPanel({ due }: GroveMenus, events: MenuEvents): HTMLElemen
 			"",
 			button(due.length === 2 ? "Both, mixed" : `All ${due.length}, mixed`, "lp-btn lp-field-gold", () =>
 				events.recall(due.map(({ id }) => id)),
+			),
+		),
+	);
+	return node;
+}
+
+/** Nothing is due, so here is what the learner may practise all the same. */
+export function practicePanel({ known, rest }: GroveMenus, events: MenuEvents): HTMLElement {
+	const { node, body } = panel("Practise from memory", rest, events);
+	body.append(
+		make("p", "", "You can say any of these again. It’s practice, so nothing in your grove changes."),
+		make(
+			"ul",
+			"",
+			...known.map(({ id, title, note }) =>
+				make(
+					"li",
+					"",
+					button([make("b", "", title), make("small", "", note)], "", () => events.practise(id)),
+				),
 			),
 		),
 	);

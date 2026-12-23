@@ -31,7 +31,7 @@ export function wholeRecall(seed: LearnPaliSeed): RecallItem {
 		id: `${seed.id}:whole`,
 		kind: "recall",
 		skill: "production",
-		prompt: `Say it aloud, then type it whole: “${seed.title}”`,
+		prompt: `Type or say it whole, from memory: “${seed.title}”`,
 		line: seed.pali,
 		passage: seed.pali,
 		hints: [`It begins with ${seed.pali.split(/[\s,—]+/)[0]}.`],
@@ -42,7 +42,9 @@ export function wholeRecall(seed: LearnPaliSeed): RecallItem {
 
 /**
  * Review questions. A passage learned in parts asks for one part from memory,
- * then rotates one typed word and one question on meaning.
+ * then rotates one typed word and one question on meaning. A short passage asks
+ * for a typed word the first time. Once it has been recalled, it is asked for
+ * whole, or a verse at a time.
  */
 export function reviewItemsFor(
 	seed: LearnPaliSeed,
@@ -50,11 +52,13 @@ export function reviewItemsFor(
 	mixed: boolean,
 ): LearnPaliItem[] {
 	const n = saved.reviewCount;
-	if (!seed.parts || !saved.parts) {
-		return reviewItems(seed.items, { mixed, reviewCount: n });
-	}
 	const recalls = recallItems(seed);
 	const recall = recalls[n % recalls.length];
+	if (!seed.parts || !saved.parts) {
+		if (seed.parts || !saved.recalls) return reviewItems(seed.items, { mixed, reviewCount: n });
+		// The recalled line has just shown the typed words.
+		return [recall, ...reviewItems(seed.items.filter(({ kind }) => kind !== "cloze"), { mixed, reviewCount: n })];
+	}
 	const partItems = seed.parts.flatMap((part) => part.items);
 	// Leave out words that the recalled line has just shown.
 	const typed = partItems.filter(

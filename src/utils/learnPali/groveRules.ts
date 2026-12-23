@@ -50,6 +50,8 @@ export const GROVE_SETTINGS = {
 	/** The most deer that come, and how many seconds they graze before there is water to stay for. */
 	deerMost: 7,
 	deerGraze: [35, 70],
+	/** How many well-recalled passages bring one more. */
+	tendedPerDeer: 3,
 };
 
 export type TreeState = {
@@ -239,8 +241,9 @@ export type DeerVisit = {
 };
 
 /**
- * Deer come while someone practises: one more for each passage practised today, and the
- * more passages the learner knows, the more there are. Once the stream runs, they stay.
+ * Deer come while someone practises: one for each passage practised today, up to as many as
+ * the grove draws. One comes to any grove. Each further one takes passages that are well
+ * recalled and not overdue, so fewer come while the grove needs care. Once the stream runs, they stay.
  */
 export function deerVisit(
 	progress: LearnPaliProgress,
@@ -258,8 +261,10 @@ export function deerVisit(
 			...Object.values(saved.steps ?? {}),
 		].some((at) => typeof at === "number" && dayNumber(at) === dayNumber(now)),
 	).length;
-	const herd = Math.min(GROVE_SETTINGS.deerMost, 2 + Math.floor(seeds.filter(isLearned).length / 2));
-	return { count: water ? herd : Math.min(herd, today && today + 1), stay: water };
+	const tended = seeds.filter((saved) => saved.recalls >= 2 && !isSeedDue(saved, now)).length;
+	const herd = Math.min(GROVE_SETTINGS.deerMost, 1 + Math.floor(tended / GROVE_SETTINGS.tendedPerDeer));
+	const some = seeds.some(isLearned);
+	return { count: some ? (water ? herd : Math.min(herd, today)) : 0, stay: water };
 }
 
 /**

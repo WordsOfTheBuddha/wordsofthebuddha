@@ -97,6 +97,12 @@
 	text-align: right;
 }
 
+/* The typing field makes room for a recording, and opens again when it is used. */
+.lp-question-shell:has(.rc:is([data-step="recording"], [data-step="kept"], [data-step="checking"])) textarea:not(:focus) {
+	height: 3rem;
+	min-height: 0;
+}
+
 .rc-note:empty {
 	display: none;
 }

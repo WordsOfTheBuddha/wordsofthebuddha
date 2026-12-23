@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allItems, getSeed, recallItems } from "../../data/learnPali";
+import { SEEDS, allItems, getSeed, recallItems } from "../../data/learnPali";
 import { compareLine, endingSlip, isItemCorrect, letterSlip } from "./normalize";
 import {
 	importTryout,
@@ -147,6 +147,26 @@ test("reviews open with recall, and rotate without giving the typed word away", 
 		assert.notDeepEqual(sets[i].map((item) => item.id), sets[i - 1].map((item) => item.id));
 	}
 	assert.equal(reviewItemsFor(seed, saved, true).length, 2);
+});
+
+test("a short passage is asked for whole once it has been recalled", () => {
+	const saved = learnedWhole().seeds[ID];
+	for (const short of SEEDS.filter(({ parts }) => !parts)) {
+		const review = (recalls: number, reviewCount: number, mixed = false) =>
+			reviewItemsFor(short, { ...saved, parts: undefined, recalls, reviewCount }, mixed);
+		assert.ok(review(0, 0).every(({ kind }) => kind !== "recall"), short.id);
+		const lines = recallItems(short);
+		assert.equal(lines.map(({ line }) => line).join("\n\n"), short.pali);
+		for (const [n, line] of lines.entries()) {
+			const [first, ...others] = review(1, n);
+			assert.equal(first.id, line.id);
+			assert.ok(others.length > 0 && others.every(({ kind }) => kind !== "cloze" && kind !== "recall"), short.id);
+			assert.equal(review(1, n, true).length, 2);
+			assert.ok(isItemCorrect(line, line.line), line.id);
+		}
+	}
+	assert.equal(recallItems(getSeed("three-characteristics")!).length, 3);
+	assert.equal(recallItems(getSeed("safe-refuge")!).length, 2);
 });
 
 test("progress saved by earlier versions keeps its trees and its schedule", () => {

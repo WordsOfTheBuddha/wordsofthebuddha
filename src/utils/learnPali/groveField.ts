@@ -15,6 +15,7 @@ import {
 	make,
 	menuBar,
 	plantPanel,
+	practicePanel,
 	recallPanel,
 	useRelief,
 	writingsPanel,
@@ -111,6 +112,8 @@ export type FieldEvents = {
 	place: (id: ThingId, x: number, y: number, look?: SeatLook) => void;
 	/** The button on a tree's card. */
 	tree: (id: string) => void;
+	/** Say a passage from memory before it is due. */
+	practise: (seedId: string) => void;
 	/** Recall these passages now. */
 	recall: (seedIds: string[]) => void;
 	/** Open a grammar guide. */
@@ -256,7 +259,8 @@ export class GroveField {
 		this.mini.height = 118;
 		this.mini.setAttribute("aria-hidden", "true");
 		this.status.setAttribute("role", "status");
-		const zoom = make("div", "lp-field-zoom", this.zoomIn, this.zoomOut);
+		this.fullTool = button("", "", () => this.fill(!this.isFull));
+		const zoom = make("div", "lp-field-zoom", this.fullTool, this.zoomIn, this.zoomOut);
 		for (const [node, name] of [
 			[this.zoomIn, "Zoom in"],
 			[this.zoomOut, "Zoom out"],
@@ -274,12 +278,11 @@ export class GroveField {
 		map.setAttribute("aria-label", "Map of the groves");
 		this.storyTool = button(icon("info"), "lp-field-tool lp-field-info", () => this.tell(-1));
 		this.storyTool.title = "What happened here";
-		this.fullTool = button("", "lp-field-tool", () => this.fill(!this.isFull));
 		this.fill(false);
 		document.addEventListener("fullscreenchange", () => {
 			if (!document.fullscreenElement && this.isFull) this.fill(false);
 		});
-		this.tools.append(course, map, this.storyTool, this.fullTool);
+		this.tools.append(course, map, this.storyTool);
 		new ResizeObserver(() => this.resize()).observe(this.el);
 		new MutationObserver(() => this.draw()).observe(document.documentElement, {
 			attributeFilter: ["class"],
@@ -368,15 +371,12 @@ export class GroveField {
 
 	/** Open a menu, on one of its items if given. */
 	openMenu(menu: MenuName, item?: string): void {
-		const { due, rest } = (this.view as FieldView).menus;
-		if (menu === "recall" && due.length < 2) {
-			// One passage needs no choosing.
-			if (due.length) this.events.recall([due[0].id]);
-			else {
-				this.open = null;
-				this.say(rest);
-			}
-			return;
+		const { due, known, rest } = (this.view as FieldView).menus;
+		// One passage needs no choosing.
+		if (menu === "recall" && due.length === 1) return this.events.recall([due[0].id]);
+		if (menu === "recall" && !due.length && !known.length) {
+			this.open = null;
+			return this.say(rest);
 		}
 		this.open = { menu, item };
 		this.showLayer();
@@ -1056,6 +1056,10 @@ export class GroveField {
 					this.open = null;
 					this.events.recall(ids);
 				},
+				practise: (id: string) => {
+					this.open = null;
+					this.events.practise(id);
+				},
 				open: (id: string) => this.showTree(id),
 				plant: (seedId: string, kind: TreeKind) => this.begin({ seedId, kind }),
 				place: (thing: ThingId, look?: SeatLook) => this.begin({ thing, look }),
@@ -1066,7 +1070,7 @@ export class GroveField {
 			};
 			const item = open && "menu" in open ? open.item : undefined;
 			const panels: Record<MenuName, () => HTMLElement> = {
-				recall: () => recallPanel(view.menus, events),
+				recall: () => (view.menus.due.length ? recallPanel : practicePanel)(view.menus, events),
 				plant: () => plantPanel(view.menus, item ?? null, events),
 				add: () => addPanel(view.menus, item ?? null, events),
 				writings: () => writingsPanel(view.menus, events),

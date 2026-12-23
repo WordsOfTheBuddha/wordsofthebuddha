@@ -180,7 +180,7 @@ import "../../styles/learn-pali.css";
 	 * A recitation says the core passages of a grove in order, and a quest connects
 	 * them. A reading walks through a longer passage. None of them changes a recall date.
 	 */
-	type SessionMode = "lesson" | "review" | "recite" | "quest" | "reading";
+	type SessionMode = "lesson" | "review" | "practise" | "recite" | "quest" | "reading";
 
 	type QueueEntry = {
 		/** Empty for a question of a quest or a longer reading. */
@@ -685,11 +685,15 @@ import "../../styles/learn-pali.css";
 					<p class="lp-row-pali" lang="pi">${esc(seed.pali)}</p>
 					<p>${esc(seed.english)}</p>`}
 				${waits ? "" : `<button type="button" class="lp-btn lp-btn-small lp-btn-primary is-picked" data-action="${due ? "start-review-one" : "start-lesson"}" data-seed-id="${esc(seed.id)}">${due ? "Recall" : !sp ? "Begin" : isLearned(sp) ? "Open" : "Continue"}</button>`}
+				${sp && isLearned(sp) && !due ? practiseButton(seed.id, "lp-btn-small") : ""}
 				${sp && isLearned(sp) && !due ? wordChips(wordsOfPassage(seed.id)) : ""}
 				${guides.length ? `
 					<p>Its grammar: ${guides.map(({ id, title }) => `<button type="button" class="lp-link" data-action="open-grammar" data-grammar-id="${esc(id)}">${esc(title)}</button>`).join(", ")}</p>` : ""}
 			</div>`;
 	}
+
+	/** From memory, whenever the learner likes. It counts for nothing, so it is only offered when nothing is due. */
+	const practiseButton = (id: string, kind = "") => `<button type="button" class="lp-btn ${kind}" data-action="practise" data-seed-id="${esc(id)}">Practise from memory</button>`;
 
 	/** One grove for now. More places open with the map. */
 	const place = PLACES[0];
@@ -839,6 +843,11 @@ import "../../styles/learn-pali.css";
 				id: seed.id,
 				title: seed.title,
 				note: `${seed.passageLabel}. ${GROWTH[growthOf(seed, seeds[seed.id])]}.`,
+			})),
+			known: known.map((seed) => ({
+				id: seed.id,
+				title: seed.title,
+				note: `${seed.passageLabel}. Next recall ${dayLabel(dueInDays(seeds[seed.id], now))}.`,
 			})),
 			words: wordsLeft(now),
 			rest: resting
@@ -1003,7 +1012,7 @@ import "../../styles/learn-pali.css";
 			map: () => {
 				groveShows = "map";
 				render();
-				root?.querySelector<HTMLElement>(".lp-map-head h1")?.focus({ preventScroll: true });
+				root?.querySelector<HTMLElement>("[data-map-title]")?.focus({ preventScroll: true });
 			},
 			course: courseSheet,
 			words: wordsPanel,
@@ -1015,6 +1024,7 @@ import "../../styles/learn-pali.css";
 				if (seed && sp && canRecall(sp, now) && (isSeedDue(sp, now) || !learning)) startReview([id], seed.title);
 				else startLesson(id);
 			},
+			practise: startPractice,
 			recall: (ids) => startReview(ids, ids.length === 1 ? (getSeed(ids[0])?.title ?? "") : place.name),
 			guide: openGuide,
 			go: (id) => {
@@ -1672,11 +1682,8 @@ import "../../styles/learn-pali.css";
 			<div class="lp-stack lp-home is-grove">
 				<span class="lp-sr-only" role="status" aria-live="polite" data-lp-font-status>Text size ${fontSizePercent(progress.fontSizeStep)}%</span>
 				${groveShows === "map"
-					? `<header class="lp-map-head">
-							<h1 tabindex="-1">The groves</h1>
-							${closeButton("show-grove")}
-						</header>
-						<div data-lp-map></div>`
+					? `<h1 class="lp-sr-only" tabindex="-1" data-map-title>The groves</h1>
+						<div class="lp-map-page"><div data-lp-map></div>${closeButton("show-grove")}</div>`
 					: `<h1 class="lp-sr-only">The Buddha’s Words, by Heart: ${esc(place.name)}</h1>
 						<div data-lp-field></div>`}
 			</div>
@@ -1817,7 +1824,7 @@ import "../../styles/learn-pali.css";
 				: `${hasGrammar ? `Step 1 of ${steps} · ` : ""}Passage`;
 		const footer = looking
 			? `<p class="lp-session-rest">${early ? "Not due yet, but you can recall it early." : `You’ve done this one today. It opens again ${dayLabel(sp ? lookAgainIn(seed, sp) : 1)}.`}</p>
-				${early ? `<button type="button" class="lp-btn lp-btn-primary" data-action="start-review-one" data-seed-id="${esc(seed.id)}">Recall it →</button>` : `<button type="button" class="lp-btn lp-btn-primary" data-action="exit-session">Back</button>`}`
+				${early ? `<button type="button" class="lp-btn lp-btn-primary" data-action="start-review-one" data-seed-id="${esc(seed.id)}">Recall it →</button>` : `${sp && isLearned(sp) ? practiseButton(seed.id) : ""}<button type="button" class="lp-btn lp-btn-primary" data-action="exit-session">Back</button>`}`
 			: `${hasGrammar ? `<button type="button" class="lp-btn" data-action="begin-questions">Skip to questions</button>` : ""}
 				${hasGrammar
 					? `<button type="button" class="lp-btn lp-btn-primary" data-action="${state.grammar ? "go-opening" : "go-grammar-step"}">Grammar →</button>`
@@ -1977,7 +1984,7 @@ import "../../styles/learn-pali.css";
 		return { pali: (part ?? seed).pali };
 	}
 
-	const isRecalling = ({ mode }: SessionState) => mode === "lesson" || mode === "review";
+	const isRecalling = ({ mode }: SessionState) => mode === "lesson" || mode === "review" || mode === "practise";
 
 	/** A closed bud on the question, open beside a right answer, where it is always in view. The flower in the grove is left to be found. */
 	const wildflowerTag = (isOpen: boolean): string => `
@@ -2129,6 +2136,7 @@ import "../../styles/learn-pali.css";
 		if (!summary) return "";
 		if (state.mode === "recite") return renderRecitalSummary(summary);
 		if (state.mode === "quest") return renderQuestSummary(state);
+		if (state.mode === "practise") return renderPracticeSummary(state);
 		if (state.reading) return renderReadingSummary(state.reading);
 		const stepSeed = state.mode === "lesson" ? getSeed(state.seedIds[0]) : undefined;
 		const saved = stepSeed && progress.seeds[stepSeed.id];
@@ -2236,7 +2244,7 @@ import "../../styles/learn-pali.css";
 					: 0;
 		const stepSeed = state.mode === "lesson" ? getSeed(state.seedIds[0]) : undefined;
 		const kicker = !stepSeed
-			? { recite: "Recite", quest: "Quest", reading: "A longer reading", review: "Recall", lesson: "" }[state.mode]
+			? { recite: "Recite", quest: "Quest", reading: "A longer reading", review: "Recall", practise: "Practice", lesson: "" }[state.mode]
 			: state.queue.length ? stepLabel(stepSeed, state.step) : "Passage";
 		const showProgress = state.phase === "question";
 		const progressText = `${Math.min(state.completedInitial + (state.checked ? 1 : 0), state.totalInitial)} / ${state.totalInitial}`;
@@ -2378,6 +2386,54 @@ import "../../styles/learn-pali.css";
 		if (session.phase === "question") resetSelectionForCurrentItem();
 		render();
 		window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+
+	/** The whole passage once, from memory, before it is due. Nothing about it is saved. */
+	function startPractice(seedId: string): void {
+		const seed = getSeed(seedId);
+		const saved = progress.seeds[seedId];
+		if (!seed || !saved || !isLearned(saved)) return;
+		activeGuideId = null;
+		setGuideQuery(null);
+		session = {
+			mode: "practise",
+			step: null,
+			title: seed.title,
+			seedIds: [seedId],
+			phase: "question",
+			queue: [{ seedId, itemId: wholeRecall(seed).id, retry: false, wildflower: false, order: [] }],
+			totalInitial: 1,
+			completedInitial: 0,
+			cursor: 0,
+			attemptsBySeed: {},
+			hintsUsed: 0,
+			selection: "",
+			matchRow: null,
+			checked: null,
+			summary: null,
+			treeKind: nextTreeKind(),
+		};
+		resetSelectionForCurrentItem();
+		render();
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+
+	function renderPracticeSummary({ seedIds: [id], attemptsBySeed }: SessionState): string {
+		const saved = progress.seeds[id];
+		const { independent } = summarizeSeedOutcome(attemptsBySeed[id] ?? []);
+		return `
+			<div class="lp-summary">
+				<div class="lp-session-body">
+					<p class="lp-eyebrow">Practice</p>
+					<h2>${independent ? "Clearly recalled" : "Good practice"}</h2>
+					<p>This was practice, so nothing in your grove changes.${saved ? ` Its next recall is ${dayLabel(dueInDays(saved, Date.now()))}, as before.` : ""}</p>
+				</div>
+				<div class="lp-session-footer">
+					<button type="button" class="lp-btn" data-action="practise" data-seed-id="${esc(id)}">Once more</button>
+					<button type="button" class="lp-btn lp-btn-primary" data-action="see-grove">To the grove →</button>
+				</div>
+			</div>
+		`;
 	}
 
 	function startReview(seedIds: string[], title: string): void {
@@ -2796,7 +2852,7 @@ import "../../styles/learn-pali.css";
 
 		let retryQueued = false;
 		// A recital goes on without a second try, because the line was just shown.
-		if (!correct && firstAttempt && session.mode !== "recite") {
+		if (!correct && firstAttempt && session.mode !== "recite" && session.mode !== "practise") {
 			session.queue.push({
 				seedId: entry.seedId,
 				itemId: entry.itemId,
@@ -2837,7 +2893,7 @@ import "../../styles/learn-pali.css";
 		}
 		const bloomed = entry.wildflower && independent;
 		if (bloomed) grammarNext = growWildflower(grammarNext, place, openGrove(Date.now()).land, Date.now());
-		if (grammarNext !== progress) persistProgress(grammarNext);
+		if (grammarNext !== progress && session.mode !== "practise") persistProgress(grammarNext);
 
 		session.checked = {
 			correct,
@@ -2859,6 +2915,11 @@ import "../../styles/learn-pali.css";
 		if (!session) return;
 		if (session.mode === "recite") return finishRecital(session);
 		if (session.mode === "quest") return finishQuest(session);
+		if (session.mode === "practise") {
+			session.phase = "summary";
+			session.summary = { seeds: [] };
+			return render();
+		}
 		if (session.reading) return finishReading(session, session.reading);
 		const now = Date.now();
 		const dayKey = localDayKey(new Date(now));
@@ -2995,6 +3056,11 @@ import "../../styles/learn-pali.css";
 			return;
 		}
 
+		if (action === "practise") {
+			if (target.dataset.seedId) startPractice(target.dataset.seedId);
+			return;
+		}
+
 		if (action === "start-review-one") {
 			const seedId = target.dataset.seedId;
 			const seed = seedId ? getSeed(seedId) : undefined;
@@ -3054,7 +3120,7 @@ import "../../styles/learn-pali.css";
 			showGrove();
 			if (mode === "quest") {
 				if (!progress.grove.things[place.id]?.buddha) field?.openMenu("add", "buddha");
-			} else if (mode !== "recite") field?.rain(ids);
+			} else if (mode !== "recite" && mode !== "practise") field?.rain(ids);
 			else if (progress.grove.recited[place.id] && !progress.grove.things[place.id]?.hut) field?.openMenu("add", "hut");
 			return;
 		}

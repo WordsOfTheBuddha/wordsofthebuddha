@@ -260,21 +260,27 @@ test("a grove holds a few patches of each flower", () => {
 	assert.deepEqual(sanitizeLearnPaliProgress(raw, NOW).grove.things, grove.things);
 });
 
-test("more deer come the more someone practises, and stay once there is water", () => {
+test("more deer come to a grove that is well looked after, and stay once there is water", () => {
 	const learned = (count: number, at: number) =>
 		Object.fromEntries(
 			PLACES.flatMap(({ seedIds }) => seedIds)
 				.slice(0, count)
 				.map((id) => [id, saved(1, at, { learnedAt: at })]),
 		);
-	const herd = (count: number, at: number, water = false) =>
-		deerVisit({ ...base, seeds: learned(count, at) }, true, water, NOW).count;
+	const herd = (count: number, at: number, water = false, more = {}) => {
+		const seeds = Object.fromEntries(
+			Object.entries(learned(count, at)).map(([id, seed]) => [id, { ...seed, ...more }]),
+		);
+		return deerVisit({ ...base, seeds }, true, water, NOW).count;
+	};
+	const well = { recalls: 2, dueAt: NOW + 5 * DAY_MS };
 	const before = NOW - 3 * DAY_MS;
 	assert.equal(deerVisit({ ...base, seeds: learned(4, NOW) }, false, false, NOW).count, 0);
 	assert.equal(herd(4, before), 0, "nobody practised today");
-	assert.ok(herd(1, NOW) > 0);
-	assert.ok(herd(4, NOW) > herd(1, NOW));
-	assert.ok(herd(4, before, true) > 0);
+	assert.equal(herd(6, NOW), 1, "a young grove");
+	assert.equal(herd(6, NOW, false, well), 3);
+	assert.equal(herd(6, before, true, well), 3, "they stay by the water");
+	assert.equal(herd(6, before, true, { recalls: 2, dueAt: before }), 1, "fewer while it needs care");
 });
 
 test("a grove from before clearings keeps its ground, seats and images", () => {

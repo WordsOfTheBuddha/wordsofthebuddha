@@ -286,7 +286,8 @@ export function createReciter({
 		} else if (step === "kept") {
 			const [first, ...others] = checkOffer();
 			const buttons = [first, ...others.filter((node) => node instanceof HTMLButtonElement)];
-			parts.push(playback(), say, row(...buttons, button("Record again", () => void record(), "", "mic")), ...others.filter((node) => !(node instanceof HTMLButtonElement)));
+			// What happens to the recording is said before the button that sends it.
+			parts.push(playback(), say, ...others.filter((node) => !(node instanceof HTMLButtonElement)), row(...buttons, button("Record again", () => void record(), "", "mic")));
 		} else if (step === "checking") {
 			parts.push(playback(), make("p", "lp-question-sub rc-waiting", "Listening to your recording. This takes a few seconds…"));
 		} else if (step === "compared") {
@@ -309,6 +310,8 @@ export function createReciter({
 		} else parts.push(playback());
 		element.replaceChildren(...parts);
 		showPlaying();
+		// On a phone the panel can grow past the bottom of the question.
+		if (step === "recording" || step === "kept" || step === "compared") element.scrollIntoView({ block: "nearest" });
 	}
 
 	draw();

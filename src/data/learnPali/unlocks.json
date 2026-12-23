@@ -297,7 +297,7 @@
 				"label": "MN 26",
 				"line": "moves freely, stands freely, sits freely, and lies down freely"
 			},
-			"note": "One more than the passages practised that day, up to two plus half the passages known, and never more than seven. They go again after a minute or so until there is water. Changed on 23 December, when Siddharth asked for more deer the more someone works."
+			"note": "One for each passage practised that day, up to one plus a third of the passages recalled at least twice and not overdue, and never more than seven. Once there is water, they stay, as many as the grove draws. Changed on 23 December, when Siddharth found five deer too many for how the grove was doing. The rule is deerVisit in groveRules.ts."
 		},
 		{
 			"id": "deer-stay",

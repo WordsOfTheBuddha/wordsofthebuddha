@@ -60,16 +60,25 @@ export function allItems(seed: LearnPaliSeed): LearnPaliItem[] {
 	];
 }
 
-/** One typed recall for each part of a longer passage. */
+/** What is recalled in one go: a part of a longer passage, a verse, or the whole of a short passage. */
+function linesOf(seed: LearnPaliSeed): { id: string; pali: string; english: string }[] {
+	if (seed.parts) return seed.parts;
+	const english = seed.english.split("\n\n");
+	const verses = seed.pali.split("\n\n");
+	if (verses.length !== english.length) return [{ id: "1", pali: seed.pali, english: seed.english }];
+	return verses.map((pali, i) => ({ id: String(i + 1), pali, english: english[i] }));
+}
+
+/** One recall from memory, typed or said aloud, for each of those lines. */
 export function recallItems(seed: LearnPaliSeed): RecallItem[] {
-	return (seed.parts ?? []).map((part) => ({
+	return linesOf(seed).map((part) => ({
 		id: `${seed.id}-recall-${part.id}`,
 		kind: "recall",
 		skill: "production",
-		prompt: `Type this part from memory: “${part.english.replace(/[.,;]$/, "")}”`,
+		prompt: `Type or say this from memory: “${part.english.replace(/[.,;:]$/, "").replace(/“/g, "‘").replace(/”/g, "’")}”`,
 		line: part.pali,
 		passage: seed.pali,
-		hints: [`It begins with ${part.pali.split(/[\s,—]+/)[0]}.`],
+		hints: [`It begins with ${part.pali.replace(/^“/, "").split(/[\s,—”]+/)[0]}.`],
 		explanation: "Each time you recall a line without looking, it stays with you longer.",
 		grammarRuleIds: [],
 	}));

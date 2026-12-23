@@ -120,9 +120,8 @@ export function mountMap(box: HTMLElement, open: MapPlace[], onOpen: (id: string
 			about.textContent = `${name}, coming soon: ${line}`;
 		}, nudge);
 	}
-	about.textContent = "The Deer Park is open. Tap another place to see what is coming there.";
 	const frame = document.createElement("div");
 	frame.className = "lp-map";
-	frame.append(canvas, list);
-	box.replaceChildren(frame, about);
+	frame.append(canvas, list, about);
+	box.replaceChildren(frame);
 }
