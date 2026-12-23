@@ -513,11 +513,11 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			id: "the-deathless-own",
 			kind: "own",
 			skill: "context",
-			prompt: "In this line the Buddha says what has happened and what he will do. What does he ask of the five?",
-			points: ["He has attained the deathless", "He will instruct and teach", "He asks them to listen"],
+			prompt: "In this line the Buddha says what has happened and what he does. What does he ask of the five?",
+			points: ["He has attained the deathless", "He instructs and teaches", "He asks them to listen"],
 			hints: ["The first two words are a request."],
 			explanation:
-				"He asks only that they lend an ear. The deathless has been attained, and he will teach them. They do not have to believe him first.",
+				"He asks only that they lend an ear. The deathless has been attained, and he teaches the Dhamma. They do not have to believe him first.",
 			grammarRuleIds: [],
 		},
 		dailyLife: [

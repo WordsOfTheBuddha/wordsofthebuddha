@@ -168,7 +168,8 @@ const isInReviewSection =
 	} from "../utils/navAuthClient";
 	import { loadPageUserState } from "../utils/pageUserStateClient";
 
-	installSearchFocusShortcut();
+	// A section without search keeps the / key from leading out of the page.
+	if (!document.querySelector("nav.has-section")) installSearchFocusShortcut();
 
 	function wireMenu() {
 		const userMenuButton = document.getElementById("user-menu-button");

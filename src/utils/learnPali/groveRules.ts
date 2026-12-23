@@ -398,9 +398,8 @@ export function plant(
 	};
 }
 
-/** Clears the next stretch of ground, when the learner chooses to. */
 /** From here on a new grove starts wild. Those with trees from before keep the gate and the road they had. */
-const WILD_SINCE = Date.UTC(2026, 11, 23, 13);
+const WILD_SINCE = Date.UTC(2026, 11, 23, 12, 41);
 
 /** Whether any ground is cleared here, and whether the grove is from before groves began wild. */
 export function beginning(
@@ -420,6 +419,7 @@ export const beginGrove = (grove: GroveState, placeId: string): GroveState => ({
 	ground: { ...grove.ground, [placeId]: grove.ground[placeId] ?? 0 },
 });
 
+/** Clears the next stretch of ground, when the learner chooses to. */
 export function clearGround(grove: GroveState, placeId: string): GroveState {
 	const step = (grove.ground[placeId] ?? 0) + 1;
 	return CLEARINGS[step] ? { ...grove, ground: { ...grove.ground, [placeId]: step } } : grove;

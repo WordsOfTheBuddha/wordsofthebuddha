@@ -12,6 +12,7 @@ import "../../styles/learn-pali.css";
 	robots="noindex, nofollow"
 	fullWidthSlot={true}
 	showAuth={true}
+	showSearch={false}
 	navbarSection="Learn by Heart"
 >
 	<div class="learn-pali" id="learn-pali-app">
@@ -1798,7 +1799,7 @@ import "../../styles/learn-pali.css";
 			</div>
 			<footer>
 				<div>
-					<a class="lp-link lp-link-out" href="/learn" target="_blank" rel="noopener">About the course <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg><span class="lp-sr-only">, opens in a new tab</span></a>
+					<a class="lp-link lp-link-out" href="/learn" target="_blank" rel="noopener">About the course <span aria-hidden="true">↗</span><span class="lp-sr-only">, opens in a new tab</span></a>
 					${syncPillMarkup()}
 				</div>
 				${renderFontSizeControls()}
@@ -2185,11 +2186,11 @@ import "../../styles/learn-pali.css";
 			<div class="lp-question-shell">
 				<div class="lp-session-body">
 					<div class="lp-question">
-						${!source && !entry.retry ? "" : `<div class="lp-source-row">
-							<span>${[entry.retry ? "Retry" : "", esc(source)].filter(Boolean).join(" · ")}</span>
-							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read full sutta →</a>` : ""}
+						${!source && !entry.retry && !entry.bonus ? "" : `<div class="lp-source-row">
+							<span class="lp-source-name">${[entry.retry ? "Retry" : "", esc(source)].filter(Boolean).join(" · ")}</span>
+							${entry.bonus ? `<span class="lp-bonus">Bonus question</span>` : ""}
+							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read <span class="lp-link-full">full </span>sutta →</a>` : ""}
 						</div>`}
-						${entry.bonus ? `<p class="lp-bonus">Bonus question</p>` : ""}
 						${(newLine ?? line) && !state.checked ? `<p class="lp-answer-line" lang="pi">${renderClickablePali((newLine ?? line)?.pali ?? "")}</p>` : ""}
 						${state.practice && !state.checked ? `<p class="lp-context">You have seen these lines today, so this is practice. From tomorrow, reciting all four can bring the leaf hut.</p>` : ""}
 						<h2 class="lp-question-prompt">${esc(item.prompt)}</h2>

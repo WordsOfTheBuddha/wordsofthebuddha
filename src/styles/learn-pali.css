@@ -1333,10 +1333,39 @@ html.lp-focus-mode .learn-pali {
 	padding-top: 1rem;
 }
 
+/* The label shares the row with the passage's name, which gives way to it. */
+.lp-source-row:has(.lp-bonus) {
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+}
+
+.lp-source-row:has(.lp-bonus) .lp-source-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lp-source-row:has(.lp-bonus) .lp-link {
+	flex: none;
+	margin-inline-start: auto;
+}
+
+@media (max-width: 480px) {
+	.lp-source-row:has(.lp-bonus) .lp-link-full {
+		display: none;
+	}
+}
+
+.lp-source-name:empty {
+	display: none;
+}
+
 .lp-bonus {
-	align-self: flex-start;
-	margin: 0;
+	flex: none;
+	margin-block: -0.2rem;
 	padding: 0.2rem 0.7rem;
+	white-space: nowrap;
 	border-radius: 999px;
 	background: color-mix(in srgb, #e0a53a 22%, transparent);
 	color: var(--lp-ink);
@@ -4424,16 +4453,9 @@ html.dark .lp-grove-lantern-glow {
 	font-size: 0.88em;
 }
 
-.lp-link-out svg {
-	width: 0.9em;
-	height: 0.9em;
-	margin-left: 0.1em;
-	vertical-align: -0.08em;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 2;
-	stroke-linecap: round;
-	stroke-linejoin: round;
+.lp-link-out {
+	flex: none;
+	white-space: nowrap;
 }
 
 .lp-sheet .lp-sync-pill {

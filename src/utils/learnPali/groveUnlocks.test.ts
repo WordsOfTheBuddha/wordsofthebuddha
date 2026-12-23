@@ -132,6 +132,11 @@ test("a new grove begins wild, and those from before keep what they had", () => 
 	const tree = { kind: "mango" as const, x: 500, y: 560 };
 	const planted = (at: number) => beginning(plant(wild, CORE_SEEDS[0], tree, at), place);
 	assert.deepEqual(planted(Date.UTC(2026, 11, 20)), { begun: true, before: true });
+	assert.deepEqual(
+		planted(Date.UTC(2026, 11, 23, 12, 50)),
+		{ begun: true, before: false },
+		"the first wild groves",
+	);
 	assert.deepEqual(planted(Date.UTC(2027, 0, 5)), { begun: true, before: false });
 });
 

@@ -75,7 +75,7 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 				prompt: "Put the line back in order.",
 				chunks: ["Odahatha,", "bhikkhave, sotaṁ,", "amatamadhigataṁ,", "ahamanusāsāmi,", "ahaṁ dhammaṁ desemi"],
 				hints: ["First he asks them to listen, then he says what has happened."],
-				explanation: "“Lend an ear, bhikkhus”, then what has been attained, then what he will do: instruct, and teach.",
+				explanation: "“Lend an ear, bhikkhus”, then what has been attained, then what he does: instruct, and teach.",
 				grammarRuleIds: ["verb-i"],
 			},
 		],
