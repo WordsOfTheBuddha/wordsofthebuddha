@@ -1,7 +1,7 @@
 /** The sky and the land of a grove, painted once and reused until something changes. */
 import { FIELD, type Placed } from "./groveState";
 import { drawScrub } from "./groveItems";
-import { gateAt, streamX, type Land } from "./groveRules";
+import { gateAt, roadY, streamX, type Land } from "./groveRules";
 import { dot, oval, rng, type Ctx } from "./groveTrees";
 import { drawWildflower } from "./groveWild";
 
@@ -137,6 +137,25 @@ export function paintSkyAbove(g: Ctx, height: number, dark: boolean, now: number
 	}
 }
 
+/** The road to the next grove, out through the gate. Seen at a slant, it is narrower where it runs across. */
+function paintRoad(g: Ctx, cleared: Land, color: string): void {
+	const gate = gateAt(cleared);
+	const slant = 0.62;
+	g.save();
+	g.scale(1, slant);
+	g.strokeStyle = color;
+	g.lineWidth = 54;
+	g.lineCap = "round";
+	g.lineJoin = "round";
+	g.beginPath();
+	g.moveTo(gate.x, (gate.y - 12) / slant);
+	for (let x = gate.x; x <= FIELD.right + 40; x += x < gate.x + 100 ? 3 : 20) {
+		g.lineTo(x, roadY(gate, x) / slant);
+	}
+	g.stroke();
+	g.restore();
+}
+
 /** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
 function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
 	const random = rng(4);
@@ -153,7 +172,10 @@ function paintScrub(g: Ctx, [cx, cy, rx, ry]: Land, dark: boolean): void {
 		if (Math.hypot((x - cx) / (rx + 24), (y - cy) / (ry + below)) < 1) continue;
 		if (y < 262 || y > FIELD.height - 20 || x < FIELD.left || x > FIELD.right) continue;
 		// The road leaves through the gate.
-		if (Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100 || (x > gate.x && Math.abs(y - gate.y - 10) < 42))
+		if (
+			Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100 ||
+			(x > gate.x - 45 && Math.abs(y - roadY(gate, x) - 14) < 46)
+		)
 			continue;
 		bushes.push({ x, y, kind, size });
 	}
@@ -227,15 +249,6 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	};
 	roll(192, 26, 190, 1, land.far);
 	roll(270, 24, 230, 2.6, land.near);
-	// The road east, from the gate to the next grove.
-	const gate = gateAt(cleared);
-	g.strokeStyle = land.bank;
-	g.lineWidth = 34;
-	g.lineCap = "round";
-	g.beginPath();
-	g.moveTo(gate.x - 30, gate.y + 8);
-	g.quadraticCurveTo((gate.x + FIELD.right) / 2, gate.y - 14, FIELD.right + 40, gate.y + 20);
-	g.stroke();
 	oval(g, cx, cy + 26, rx, ry, land.edge);
 	oval(g, cx, cy + 12, rx, ry, land.soil);
 
@@ -308,6 +321,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		g.stroke();
 	}
 	g.restore();
+	paintRoad(g, cleared, land.bank);
 	paintScrub(g, cleared, dark);
 	for (const { x, y, at } of [...wild].sort((a, b) => a.y - b.y)) {
 		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));

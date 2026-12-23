@@ -35,6 +35,8 @@ export type Writing = { title: string; prompt: string; text: string };
 export type GroveMenus = {
 	/** Passages waiting to be recalled. */
 	due: { id: string; title: string; note: string }[];
+	/** How many words to practise today. */
+	words: number;
 	/** What to say when nothing is due. */
 	rest: string;
 	/** How the grove is doing, in one line. */
@@ -94,6 +96,9 @@ const ICONS = {
 	out: "M5.5 12h13",
 	full: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
 	small: "M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5",
+	book: "M12 6.5C10 5 7.5 4.5 3.5 4.5v13.5c4 0 6.5.5 8.5 2 2-1.5 4.5-2 8.5-2V4.5c-4 0-6.5.5-8.5 2Zm0 0V20",
+	words:
+		"M3.5 16.5c-.8-4 2.5-7 7-7.5 5-.5 9.5 2.5 10 6.5.3 2.5-1.5 3.5-4 3.5H7c-2 0-3.2-.8-3.5-2.5ZM8 12.5c1-1 2.5-1.5 4-1.5",
 	leaf: "M5 19c0-8 4-13 14-14 0 10-5 14-12 13m-2 1c2-5 5-8 9-10",
 } as const;
 
@@ -130,15 +135,28 @@ export const useRelief = (image: HTMLImageElement): void => {
 
 /* ---------- the bar ---------- */
 
-/** The writings open from the seat, the others from the bar. */
-export type MenuName = "recall" | "plant" | "add" | "writings";
+/** The writings open from the seat, the course from its own button, and the others from the bar. */
+export type MenuName = "recall" | "words" | "plant" | "add" | "writings" | "course";
 
-/** Three things a learner can always do here. The one that matters most now stands out. */
+/** The things a learner can always do here. The one that matters most now stands out. */
 export function menuBar(menus: GroveMenus, open: (menu: MenuName) => void): HTMLElement {
 	const ready = menus.items.filter(({ state }) => state === "ready").length;
 	const going = menus.passages.filter(({ group }) => group === "growing" || group === "waiting").length;
-	const first = menus.due.length ? "recall" : going ? "plant" : ready ? "add" : "plant";
-	const entry = (name: Exclude<MenuName, "writings">, label: string, count: number, about: string) => {
+	const first = menus.due.length
+		? "recall"
+		: menus.words
+			? "words"
+			: going
+				? "plant"
+				: ready
+					? "add"
+					: "plant";
+	const entry = (
+		name: Exclude<MenuName, "writings" | "course">,
+		label: string,
+		count: number,
+		about: string,
+	) => {
 		const node = button(
 			[icon(name), make("span", "", label)],
 			`lp-bar-button ${first === name ? "is-first" : ""}`,
@@ -152,6 +170,7 @@ export function menuBar(menus: GroveMenus, open: (menu: MenuName) => void): HTML
 		"nav",
 		"lp-bar",
 		entry("recall", "Recall", menus.due.length, `${menus.due.length} waiting`),
+		entry("words", "Words", menus.words, `${menus.words} to practise`),
 		entry("plant", "Plant", going, `${going} to go on with`),
 		entry("add", "Add", ready, `${ready} to place`),
 	);

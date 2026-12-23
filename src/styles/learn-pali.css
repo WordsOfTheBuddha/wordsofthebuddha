@@ -208,66 +208,6 @@ html.dark .learn-pali {
 
 /* ---------- HUD ---------- */
 
-.lp-hud {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.6rem;
-	align-items: stretch;
-}
-
-.lp-hud-chip {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.6rem;
-	min-height: 2.85rem;
-	padding: 0.5rem 0.85rem;
-	border: 1px solid var(--lp-border);
-	border-radius: 14px;
-	background: var(--lp-card);
-	color: var(--lp-ink);
-}
-
-.lp-hud-chip strong {
-	display: block;
-	font-size: calc(1.02rem * var(--lp-font-scale, 1));
-	line-height: 1.1;
-	font-weight: 700;
-}
-
-.lp-hud-chip span.lp-hud-label {
-	display: block;
-	font-size: calc(0.72rem * var(--lp-font-scale, 1));
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--lp-muted);
-}
-
-.lp-hud-icon {
-	display: inline-grid;
-	place-items: center;
-	width: 1.9rem;
-	height: 1.9rem;
-	border-radius: 50%;
-	background: var(--lp-water-soft);
-	color: var(--lp-water);
-	font-size: calc(0.95rem * var(--lp-font-scale, 1));
-	flex: 0 0 auto;
-}
-
-.lp-hud-chip--seed .lp-hud-icon {
-	background: var(--lp-accent-soft);
-	color: var(--lp-accent);
-}
-
-.lp-hud-tools {
-	margin-left: auto;
-	display: inline-flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 0.5rem;
-}
-
 .lp-sync-pill {
 	display: inline-flex;
 	flex-wrap: wrap;
@@ -501,79 +441,6 @@ html.dark .learn-pali {
 	align-items: center;
 }
 
-.lp-path-steps {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 0.6rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.lp-path-step {
-	padding: 0.75rem 0.85rem;
-	border: 1px solid var(--lp-border);
-	border-radius: 15px;
-	background: var(--lp-paper);
-}
-
-.lp-path-step.is-active {
-	border-color: color-mix(in srgb, var(--lp-accent) 60%, var(--lp-border));
-	background: linear-gradient(
-		160deg,
-		var(--lp-accent-soft),
-		var(--lp-paper) 70%
-	);
-	box-shadow: var(--lp-shadow);
-}
-
-.lp-path-step.is-planned {
-	opacity: 0.72;
-}
-
-.lp-path-step-number {
-	display: block;
-	font-size: calc(0.68rem * var(--lp-font-scale, 1));
-	font-weight: 700;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
-	color: var(--lp-muted);
-}
-
-.lp-path-step-title {
-	display: block;
-	margin-top: 0.15rem;
-	font-size: calc(1rem * var(--lp-font-scale, 1));
-	font-weight: 700;
-	color: var(--lp-ink);
-}
-
-.lp-path-step-truth {
-	display: block;
-	margin-top: 0.15rem;
-	font-size: calc(0.78rem * var(--lp-font-scale, 1));
-	line-height: 1.35;
-	color: var(--lp-muted);
-}
-
-.lp-path-step-badge {
-	display: inline-block;
-	margin-top: 0.45rem;
-	padding: 0.12rem 0.45rem;
-	border-radius: 999px;
-	font-size: calc(0.68rem * var(--lp-font-scale, 1));
-	font-weight: 700;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	background: var(--lp-accent-soft);
-	color: var(--lp-accent);
-}
-
-.lp-path-step.is-planned .lp-path-step-badge {
-	background: var(--lp-paper-2);
-	color: var(--lp-muted);
-}
-
 .lp-field-header {
 	display: flex;
 	flex-wrap: wrap;
@@ -651,28 +518,6 @@ html.dark .learn-pali {
 }
 
 /* ---------- Seed cards ---------- */
-
-.lp-section-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 0.5rem;
-	margin-top: 0.35rem;
-}
-
-.lp-section-head h3 {
-	margin: 0;
-	font-size: calc(1.1rem * var(--lp-font-scale, 1));
-	font-weight: 700;
-	color: var(--lp-ink);
-}
-
-.lp-section-head p {
-	margin: 0;
-	font-size: calc(0.84rem * var(--lp-font-scale, 1));
-	color: var(--lp-muted);
-}
 
 .lp-seed-grid {
 	display: grid;
@@ -758,14 +603,6 @@ html.dark .learn-pali {
 
 .lp-seed-card.is-unplanted .lp-stage-name {
 	color: var(--lp-muted);
-}
-
-.lp-seed-title {
-	margin: 0.15rem 0 0;
-	font-size: calc(1.08rem * var(--lp-font-scale, 1));
-	line-height: 1.25;
-	font-weight: 700;
-	color: var(--lp-ink);
 }
 
 .lp-seed-passage {
@@ -1102,40 +939,6 @@ html.dark .learn-pali {
 
 /* ---------- Themes ---------- */
 
-.lp-theme-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(215px, 100%), 1fr));
-	gap: 0.7rem;
-}
-
-.lp-theme-card {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.3rem;
-	padding: 0.9rem 1rem;
-	border: 1px solid var(--lp-border);
-	border-radius: 16px;
-	background: var(--lp-card);
-	color: var(--lp-ink);
-	text-align: left;
-	cursor: pointer;
-	transition:
-		border-color 0.15s ease,
-		background-color 0.15s ease;
-}
-
-.lp-theme-card:hover {
-	border-color: color-mix(in srgb, var(--lp-accent) 55%, var(--lp-border));
-	background: var(--lp-accent-soft);
-}
-
-.lp-theme-card.is-active {
-	border-color: var(--lp-accent);
-	background: var(--lp-accent-soft);
-	box-shadow: 0 0 0 1px var(--lp-accent-soft);
-}
-
 .lp-theme-pali {
 	margin: 0;
 	font-size: calc(0.76rem * var(--lp-font-scale, 1));
@@ -1143,13 +946,6 @@ html.dark .learn-pali {
 	text-transform: uppercase;
 	color: var(--lp-accent);
 	font-weight: 700;
-}
-
-.lp-theme-title {
-	margin: 0;
-	font-size: calc(1.02rem * var(--lp-font-scale, 1));
-	font-weight: 700;
-	color: var(--lp-ink);
 }
 
 .lp-theme-meta {
@@ -1218,12 +1014,6 @@ html.dark .learn-pali {
 }
 
 /* ---------- Badges ---------- */
-
-.lp-badges {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
-	gap: 0.65rem;
-}
 
 .lp-badge {
 	display: flex;
@@ -1792,12 +1582,13 @@ html.lp-focus-mode .learn-pali {
 
 /* ---------- The grove ---------- */
 
-.lp-home.is-grove {
+.lp-home {
 	max-width: 1400px;
+	margin: 0 auto;
+	overflow-wrap: anywhere;
 }
 
-.lp-home.is-grove > :is(.lp-mast, .lp-nav),
-.lp-home.is-grove .lp-stack > :not(.lp-field) {
+.lp-home > :not(.lp-field, .lp-sr-only) {
 	width: 100%;
 	max-width: 1080px;
 	margin-inline: auto;
@@ -1857,6 +1648,13 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	border-radius: 10px;
 	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 	pointer-events: none;
+}
+
+/* On a phone the buttons fill the first row. */
+@media (max-width: 640px) {
+	.lp-field-mini {
+		top: 72px;
+	}
 }
 
 .lp-field-mini[hidden] {
@@ -2374,10 +2172,6 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 .lp-whole p {
 	margin: 0.1rem 0 0.4rem;
 	color: var(--lp-muted);
-}
-
-.lp-guide-card.is-waiting {
-	border-style: dashed;
 }
 
 .lp-earned {
@@ -2923,77 +2717,6 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 }
 
 /* ---------- Focused grammar guide reader ---------- */
-
-.lp-grammar-shelf {
-	display: flex;
-	flex-direction: column;
-	gap: 0.65rem;
-	margin-top: 0.35rem;
-	padding-top: 0.9rem;
-	border-top: 1px solid var(--lp-border);
-}
-
-.lp-guide-shelf {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-	gap: 0.65rem;
-}
-
-.lp-guide-card {
-	appearance: none;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.22rem;
-	min-width: 0;
-	padding: 0.8rem 0.9rem;
-	border: 1px solid var(--lp-border);
-	border-radius: 14px;
-	background: var(--lp-card);
-	color: var(--lp-ink);
-	text-align: left;
-	white-space: normal;
-	cursor: pointer;
-	transition:
-		border-color 0.15s ease,
-		background-color 0.15s ease;
-}
-
-.lp-guide-card:hover {
-	border-color: color-mix(in srgb, var(--lp-accent) 55%, var(--lp-border));
-	background: var(--lp-accent-soft);
-}
-
-.lp-guide-card.is-review {
-	border-color: color-mix(in srgb, var(--lp-water) 45%, var(--lp-border));
-	background:
-		linear-gradient(150deg, var(--lp-water-soft), transparent 64%),
-		var(--lp-card);
-}
-
-.lp-guide-card-order {
-	font-size: calc(0.68rem * var(--lp-font-scale, 1));
-	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--lp-accent);
-	overflow-wrap: anywhere;
-}
-
-.lp-guide-card-title {
-	font-size: calc(0.92rem * var(--lp-font-scale, 1));
-	font-weight: 700;
-	line-height: 1.32;
-	color: var(--lp-ink);
-	overflow-wrap: anywhere;
-}
-
-.lp-guide-card-meta {
-	font-size: calc(0.72rem * var(--lp-font-scale, 1));
-	line-height: 1.4;
-	color: var(--lp-muted);
-	overflow-wrap: anywhere;
-}
 
 .lp-guide-rule-list {
 	display: flex;
@@ -3626,10 +3349,6 @@ html.dark .lp-grove-lantern-glow {
 	.lp-hero {
 		grid-template-columns: 1fr;
 	}
-
-	.lp-path-steps {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
 }
 
 @media (max-width: 700px) {
@@ -3659,23 +3378,9 @@ html.dark .lp-grove-lantern-glow {
 		padding-bottom: 2.5rem;
 	}
 
-	.lp-hud-chip {
-		flex: 1 1 calc(50% - 0.6rem);
-	}
-
-	.lp-hud-tools {
-		flex-basis: 100%;
-		margin-left: 0;
-		justify-content: space-between;
-	}
-
 	.lp-sync-pill {
 		flex: 1 1 auto;
 		justify-content: center;
-	}
-
-	.lp-path-steps {
-		grid-template-columns: 1fr;
 	}
 
 	.lp-seed-grid {
@@ -3696,177 +3401,6 @@ html.dark .lp-grove-lantern-glow {
 	}
 }
 
-/* Learn Pāli home */
-.lp-home {
-	max-width: 1080px;
-	margin: 1.25rem auto 0;
-	overflow-wrap: anywhere;
-}
-
-.lp-mast, .lp-course, .lp-schedule, .lp-nav {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: .6rem 1rem;
-}
-
-.lp-mast, .lp-course {
-	justify-content: space-between;
-}
-
-.lp-mast h1, .lp-course h2, .lp-today h2 {
-	margin: 0;
-	font-family: inherit;
-	line-height: 1.14;
-	color: inherit;
-}
-
-.lp-mast h1 { font-size: 2em; }
-.lp-mast .lp-course-name { margin: 0 0 .35rem; color: var(--lp-accent); font-weight: 600; }
-.lp-mast .lp-course-name a { color: inherit; text-decoration: none; }
-.lp-mast .lp-course-name a:hover { text-decoration: underline; }
-.lp-mast p, .lp-course span, .lp-schedule, .lp-row-meta, .lp-roadmap {
-	color: var(--lp-muted);
-	font-size: .91em;
-}
-.lp-mast p { margin: .25rem 0 0; }
-.lp-home .lp-sync-pill { border: none; padding: 0; }
-.lp-nav {
-	border-bottom: 1px solid var(--lp-border);
-	gap: 0 clamp(.8rem, 3vw, 2rem);
-}
-.lp-nav button, .lp-schedule button.lp-link {
-	background: none;
-	color: var(--lp-muted);
-	border: none;
-	padding: .6rem 0;
-	cursor: pointer;
-}
-.lp-nav button {
-	border-bottom: 3px solid transparent;
-	font-weight: 600;
-}
-.lp-nav button[aria-pressed="true"] { border-color: currentColor; }
-.lp-nav button:hover, .lp-nav button[aria-pressed="true"], .lp-schedule button.lp-link {
-	color: var(--lp-accent);
-}
-.lp-today {
-	padding: clamp(1.5rem, 3.6vw, 2.7rem);
-	color: #fff7e4;
-	border-radius: 1.2rem;
-	background:
-		linear-gradient(90deg, #153734 26%, #153734ed 36%, transparent 66%),
-		url("./pali-dawn.svg") right center / 72% 100% no-repeat #153734;
-}
-.lp-today > div { max-width: 48%; }
-.lp-today h2 {
-	margin: .7rem 0;
-	font-size: clamp(1.7em, 3vw, 2.35em);
-	text-wrap: balance;
-}
-.lp-today .lp-eyebrow { color: #ffda92; }
-.lp-today p:not(.lp-eyebrow) {
-	margin: 0 0 1.3rem;
-	line-height: 1.55;
-	color: #e4eadd;
-	max-width: 41ch;
-	text-wrap: pretty;
-}
-.lp-today .lp-btn {
-	background: #ffe1a4;
-	color: #163632;
-	border: none;
-	font-weight: 700;
-	padding: .8em 1.3em;
-	gap: .85em;
-}
-.lp-today .lp-btn:hover { background: #fff1cb; }
-.lp-schedule { justify-content: space-between; }
-.lp-course { margin-top: .6rem; }
-.lp-course h2 { font-size: 1.35em; }
-.lp-course h2 span { font-weight: 400; }
-.lp-lessons { border-top: 1px solid var(--lp-border); }
-.lp-lesson-row {
-	position: relative;
-	border-bottom: 1px solid var(--lp-border);
-}
-.lp-row-open {
-	display: flex;
-	gap: 1em;
-	width: 100%;
-	align-items: center;
-	padding: 1.1em .75em;
-	min-height: 5.25em;
-	border: 0;
-	background: none;
-	color: inherit;
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
-}
-.lp-row-open:not(:disabled):hover strong, .lp-roadmap summary { color: var(--lp-accent); }
-.lp-lesson-row .lp-stage-art {
-	width: 2.55em;
-	height: 2.55em;
-	flex: none;
-	border-radius: 50%;
-	color: var(--lp-muted);
-}
-.lp-row-meta { display: block; margin-top: .3em; }
-.lp-row-text { flex: 1; min-width: 0; }
-.lp-row-status {
-	flex: none;
-	max-width: 11em;
-	color: var(--lp-muted);
-	font-size: .91em;
-	text-align: right;
-}
-.lp-lesson-row.is-next {
-	border-radius: .8rem;
-	background: var(--lp-accent-soft);
-}
-.lp-lesson-row.is-next .lp-row-status { color: var(--lp-accent); font-weight: 600; }
-.lp-roadmap summary { cursor: pointer; }
-.lp-home :is(.lp-guide-shelf, .lp-badges) {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.lp-home .lp-theme-grid { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
-.lp-home .lp-theme-card { padding: .7em; }
-.lp-home .lp-theme-card p { overflow-wrap: anywhere; }
-.lp-home .lp-theme-card.is-active { border-color: var(--lp-accent); }
-.lp-home .lp-theme-title { font-size: 1em; }
-@media (max-width: 900px) {
-	.lp-today {
-		background-size: 100% 100%, 75% 100%;
-		background-position: center, right bottom;
-		background-image: linear-gradient(90deg, #153734 32%, #153734ed 43%, transparent 69%), url("./pali-dawn.svg");
-	}
-	.lp-home :is(.lp-guide-shelf, .lp-badges) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 700px) {
-	.lp-mast .lp-hud-tools { margin: 0; }
-	.lp-nav { justify-content: space-between; gap: 0 .45rem; font-size: .91em; }
-	.lp-today {
-		padding: 0;
-		background: #153734;
-		overflow: hidden;
-	}
-	.lp-today::after {
-		content: "";
-		display: block;
-		aspect-ratio: 840 / 340;
-		background: linear-gradient(#153734, transparent 35%), url("./pali-dawn.svg") center / cover;
-	}
-	.lp-today > div { max-width: none; padding: 1.4rem 1.2rem 0; }
-	.lp-home .lp-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4em; }
-	.lp-home .lp-theme-card .lp-theme-pali { display: none; }
-	.lp-row-open { gap: .65em; padding-inline: .5em; }
-	.lp-row-status { max-width: 6.5em; }
-	.lp-lesson-row .lp-stage-art { width: 2em; height: 2em; }
-}
-@media (max-width: 500px) {
-	.lp-home :is(.lp-guide-shelf, .lp-badges) { grid-template-columns: 1fr; }
-}
 
 @media (prefers-reduced-motion: reduce) {
 	.learn-pali *,
@@ -3900,49 +3434,15 @@ html.dark .lp-grove-lantern-glow {
 }
 
 /* What is open today and what comes next */
-.lp-today.is-done h2 {
-	font-size: clamp(1.4em, 2.4vw, 1.8em);
-}
 
 .lp-session-rest {
 	color: var(--lp-muted);
 }
 
-.lp-quests {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-	gap: 1rem 2.5rem;
-}
-
-.lp-quests h3 {
-	margin: 0 0 0.35rem;
-	font-size: 1.05em;
-}
-
-.lp-quests p {
-	margin: 0;
-	color: var(--lp-muted);
-}
-
-.lp-quests ul,
 .lp-map ul {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-}
-
-.lp-quests li {
-	display: flex;
-	justify-content: space-between;
-	gap: 1rem;
-	padding: 0.35rem 0;
-}
-
-.lp-quest-grows {
-	flex: none;
-	color: var(--lp-accent);
-	font-size: 0.91em;
-	font-weight: 600;
 }
 
 /* The map of places */
@@ -4044,13 +3544,6 @@ html.dark .lp-grove-lantern-glow {
 	overflow: hidden;
 }
 
-/* On a phone the bar reaches almost from side to side, so they stand above it. */
-@media (max-width: 640px) {
-	.lp-field-zoom {
-		bottom: 104px;
-	}
-}
-
 .lp-field-zoom button {
 	display: grid;
 	place-items: center;
@@ -4061,6 +3554,19 @@ html.dark .lp-grove-lantern-glow {
 	background: none;
 	color: var(--lp-ink);
 	cursor: pointer;
+}
+
+/* On a phone they keep the corner, and the bar stands beside them. */
+@media (max-width: 640px) {
+	.lp-field-zoom {
+		left: 10px;
+		bottom: 10px;
+	}
+
+	.lp-field-zoom button {
+		width: 44px;
+		height: 37px;
+	}
 }
 
 .lp-field-zoom button + button {
@@ -4105,6 +3611,11 @@ html.dark .lp-grove-lantern-glow {
 	font-weight: 600;
 	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.13);
 	cursor: pointer;
+}
+
+.learn-pali .lp-field-course {
+	width: auto;
+	padding: 0 1.15rem 0 0.95rem;
 }
 
 /* The ring fills as more of the story is discovered. */
@@ -4169,6 +3680,22 @@ html.dark .lp-grove-lantern-glow {
 	cursor: pointer;
 }
 
+@media (max-width: 640px) {
+	.lp-bar {
+		left: 62px;
+		right: 10px;
+		bottom: 10px;
+		transform: none;
+		gap: 2px;
+	}
+
+	.lp-bar-button {
+		flex: 1 1 0;
+		min-width: 0;
+		padding-inline: 0.2rem;
+	}
+}
+
 .lp-bar-button:hover {
 	background: rgba(255, 247, 228, 0.12);
 }
@@ -4194,6 +3721,7 @@ html.dark .lp-grove-lantern-glow {
 	font-size: 0.8em;
 	line-height: 1.35rem;
 	text-align: center;
+	white-space: nowrap;
 }
 
 .lp-field-told {
@@ -4212,16 +3740,13 @@ html.dark .lp-grove-lantern-glow {
 	line-height: 1.4;
 }
 
-/* Clear of the zoom buttons */
-@media (max-width: 640px) {
-	.lp-field-told {
-		bottom: 210px;
-	}
-}
-
 /* The menus share the panel of the story */
 .lp-menu-holder {
 	display: contents;
+}
+
+.lp-menu-holder > * {
+	position: absolute;
 }
 
 .lp-menu header > div {
@@ -4308,31 +3833,6 @@ html.dark .lp-grove-lantern-glow {
 	gap: 6px;
 	color: var(--lp-muted);
 	font-size: 0.93em;
-}
-
-.lp-row-open:disabled {
-	cursor: default;
-}
-
-.lp-row-open:disabled :is(strong, .lp-stage-art) {
-	opacity: 0.72;
-}
-
-.lp-row-open:disabled .lp-row-status {
-	max-width: 17em;
-}
-
-@media (max-width: 700px) {
-	.lp-row-open:disabled {
-		flex-wrap: wrap;
-	}
-
-	.lp-row-open:disabled .lp-row-status {
-		flex: 1 0 100%;
-		max-width: none;
-		padding-left: 2.8em;
-		text-align: left;
-	}
 }
 
 .lp-menu-how {
@@ -4450,12 +3950,37 @@ html.dark .lp-grove-lantern-glow {
 
 .lp-story-body {
 	flex: 1;
+	min-height: 0;
 	overflow: auto;
+	overscroll-behavior: contain;
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 	padding: 4px 20px 18px;
 	line-height: 1.5;
+}
+
+/* A fade over the last line while there is more below. At the end it lies on empty space. */
+.lp-story-body::after {
+	content: "";
+	position: sticky;
+	bottom: -18px;
+	flex: none;
+	height: 44px;
+	margin: 0 -20px -18px;
+	background: linear-gradient(transparent, var(--lp-card) 80%);
+	pointer-events: none;
+}
+
+/* The bar always shows where a list goes on, also where the system hides its own. */
+.lp-story-body::-webkit-scrollbar {
+	width: 10px;
+}
+
+.lp-story-body::-webkit-scrollbar-thumb {
+	border: 3px solid var(--lp-card);
+	border-radius: 99px;
+	background: var(--lp-muted);
 }
 
 .lp-story-body > * {
@@ -4467,7 +3992,7 @@ html.dark .lp-grove-lantern-glow {
 	list-style: none;
 }
 
-.lp-story li button {
+.lp-story li > button {
 	display: block;
 	width: 100%;
 	min-height: 48px;
@@ -4481,7 +4006,7 @@ html.dark .lp-grove-lantern-glow {
 	cursor: pointer;
 }
 
-.lp-story li button:hover {
+.lp-story li > button:hover {
 	border-color: #c4933f;
 	color: var(--lp-accent);
 }
@@ -4685,6 +4210,326 @@ html.dark .lp-grove-lantern-glow {
 
 	.lp-story figure img {
 		height: 190px;
+	}
+}
+
+/* The course, open beside the grove */
+.lp-sheet {
+	width: min(480px, calc(100% - 28px));
+}
+
+.lp-sheet header {
+	align-items: center;
+}
+
+.lp-seg {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	border-radius: 16px;
+	background: var(--lp-paper-2);
+}
+
+@media (max-width: 700px) {
+	.lp-sheet header {
+		padding-left: 14px;
+	}
+
+	.learn-pali .lp-seg button {
+		padding-inline: 0.7rem;
+	}
+}
+
+@media (max-width: 380px) {
+	.lp-seg {
+		font-size: 0.9em;
+	}
+
+	.learn-pali .lp-seg button {
+		padding-inline: 0.5rem;
+	}
+}
+
+.lp-seg button {
+	white-space: nowrap;
+	min-height: 44px;
+	padding: 0.3rem 1rem;
+	border: 0;
+	border-radius: 12px;
+	background: none;
+	color: var(--lp-muted);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.lp-seg button:hover {
+	color: var(--lp-accent);
+}
+
+.lp-seg [aria-pressed="true"] {
+	background: var(--lp-card);
+	color: var(--lp-accent);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.lp-sheet .lp-notice {
+	min-height: 0;
+}
+
+.lp-sheet .lp-notice:empty {
+	display: none;
+}
+
+.lp-sheet footer > div:first-child {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 1rem;
+	font-size: 0.88em;
+}
+
+.lp-sheet .lp-sync-pill {
+	justify-content: flex-start;
+	padding: 0;
+	border: 0;
+}
+
+.lp-sheet .lp-font-controls {
+	flex: none;
+}
+
+.lp-sheet .lp-font-btn {
+	min-width: 44px;
+	height: 44px;
+	white-space: nowrap;
+}
+
+.lp-now {
+	padding: 1rem 1.15rem 1.1rem;
+	border-radius: 16px;
+	background: var(--lp-accent-soft);
+}
+
+.lp-now h3 {
+	margin: 0.1rem 0 0.3rem;
+	font-size: 1.25em;
+	line-height: 1.2;
+}
+
+.lp-now .lp-btn {
+	margin-top: 0.8rem;
+}
+
+.lp-now-words {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.lp-now-words .lp-btn {
+	flex: none;
+	margin: 0;
+}
+
+/* The practice of words */
+.lp-practice footer:empty {
+	display: none;
+}
+
+.lp-word-dots {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+.lp-word-dots span {
+	width: 17px;
+	height: 12px;
+	border: 2px solid var(--lp-border);
+	border-radius: 50% 45% 40% 45%;
+}
+
+.lp-word-dots .is-now {
+	border-color: var(--lp-accent);
+}
+
+.lp-word-dots .is-right {
+	border-color: var(--lp-accent);
+	background: var(--lp-accent);
+}
+
+.lp-word-dots .is-missed {
+	border-color: var(--lp-rust);
+}
+
+.lp-word-big {
+	color: var(--lp-accent);
+	font-size: 2.1em;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.lp-word-line {
+	color: var(--lp-accent);
+	font-size: 1.3em;
+	line-height: 1.5;
+}
+
+.learn-pali :is(.lp-word-big, .lp-word-line) mark {
+	padding: 0 0.12em;
+	border-radius: 0.2em;
+	background: #ffe1a4;
+	color: #163632;
+}
+
+.lp-story .lp-word-ask {
+	font-size: 1.12em;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+/* Every word, with how well it is known */
+.lp-words {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+.lp-words li {
+	padding: 0.25rem 0.75rem;
+	border-radius: 14px;
+	background: var(--lp-paper-2);
+	line-height: 1.35;
+}
+
+.lp-story .lp-words b {
+	display: inline;
+	color: var(--lp-accent);
+}
+
+.lp-word-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 1rem;
+	color: var(--lp-muted);
+	font-size: 0.88em;
+}
+
+:is(.lp-words li, .lp-word-key span)::before {
+	content: "";
+	display: inline-block;
+	width: 0.6em;
+	height: 0.6em;
+	margin-right: 0.45em;
+	border: 2px solid var(--lp-muted);
+	border-radius: 50%;
+}
+
+:is(.lp-words, .lp-word-key) .is-known::before {
+	border-color: var(--lp-accent);
+	background: var(--lp-accent);
+}
+
+:is(.lp-words, .lp-word-key) .is-due::before {
+	border-color: var(--lp-rust);
+}
+
+.lp-rows-head {
+	margin-top: 10px;
+}
+
+.lp-rows-head small {
+	display: block;
+}
+
+.lp-sheet .lp-rows li {
+	border-top: 1px solid var(--lp-border);
+}
+
+.lp-sheet .lp-rows li > button {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0 0.8rem;
+	padding: 0.65rem 0.2rem;
+	border: 0;
+}
+
+.lp-rows li > button :is(b, small) {
+	grid-column: 1;
+}
+
+.lp-rows .lp-row-status {
+	grid-column: 2;
+	grid-row: 1 / 3;
+	align-self: center;
+	max-width: 9em;
+	color: var(--lp-muted);
+	font-size: 0.88em;
+	line-height: 1.3;
+	text-align: right;
+}
+
+.lp-rows .is-next .lp-row-status {
+	color: var(--lp-accent);
+	font-weight: 600;
+}
+
+.lp-row-more {
+	display: grid;
+	gap: 0.6rem;
+	justify-items: start;
+	padding: 0 0.2rem 1rem;
+}
+
+.lp-row-pali {
+	color: var(--lp-accent);
+	font-size: 1.12em;
+}
+
+.lp-sheet .lp-link {
+	padding: 0;
+	border-width: 0 0 1px;
+	background: none;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.lp-map-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-top: 1rem;
+}
+
+.lp-map-head h1 {
+	margin: 0;
+	font-family: inherit;
+	font-size: 1.7em;
+}
+
+.lp-map-head h1:focus {
+	outline: none;
+}
+
+/* The bar stays in what is left of the grove beside a menu. */
+@media (min-width: 701px) {
+	.lp-field.has-menu .lp-bar {
+		left: max(150px, calc((100% - 414px) / 2));
+	}
+
+	.lp-field.has-menu:has(.lp-sheet) .lp-bar {
+		left: max(150px, calc((100% - 494px) / 2));
+	}
+}
+
+@media (max-width: 700px) {
+	.lp-story.lp-sheet {
+		top: 70px;
+		height: auto;
 	}
 }
 

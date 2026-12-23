@@ -5,11 +5,13 @@ import { PLACES, placeOfSeed } from "../../data/learnPali/places";
 import { hourOf, orbAt } from "./groveGround";
 import { rng } from "./groveTrees";
 import { newMemory } from "./memory";
+import { wallOf } from "./vocabulary";
 import {
 	blockedAt,
 	importTryoutGrove,
 	deerVisit,
 	gateAt,
+	roadY,
 	growWildflower,
 	landAt,
 	lookIn,
@@ -108,7 +110,7 @@ const visit = (away: number, value: SeedProgress, at = INSIDE, days: string[] = 
 		place,
 		land,
 		now,
-	).trees["craving-arising"].hurt;
+	).grove.trees["craving-arising"].hurt;
 /** The share of many different days on which they came. */
 const share = (away: number, make: (now: number) => SeedProgress, at = INSIDE) =>
 	Array.from({ length: 400 }, (_, i) => NOW + i * DAY_MS).filter((now) => visit(away, make(now), at, [], now))
@@ -141,6 +143,42 @@ test("the longer nobody looks in, the likelier they are, by chance", () => {
 	assert.ok(thirty > 0.99, String(thirty));
 	const once = saved(2, NOW - 40 * DAY_MS);
 	assert.deepEqual(visit(30, once), visit(30, once), "looking again changes nothing");
+});
+
+/** A wall where every word has this many stones and is overdue. */
+const wallWith = (stones: number) =>
+	Object.fromEntries(
+		wallOf(place.id).map(({ wordId }) => [
+			wordId,
+			{ memory: newMemory(), dueAt: NOW - 50 * DAY_MS, lastAt: NOW - 60 * DAY_MS, asked: stones, stones },
+		]),
+	);
+const away30 = (stones: number) =>
+	lookIn(
+		{
+			...base,
+			vocabulary: wallWith(stones),
+			seeds: { "craving-arising": saved(2, NOW - 40 * DAY_MS) },
+			grove: {
+				...emptyGrove(),
+				trees: { "craving-arising": tree(INSIDE) },
+				seenAt: NOW - 30 * DAY_MS,
+			},
+		},
+		place,
+		land,
+		NOW,
+	);
+
+test("elephants knock stones loose once after a long time away, and stay outside a finished wall", () => {
+	const open = away30(2);
+	const words = wallOf(place.id).length;
+	assert.equal(open.knocked.length, Math.ceil(words / 2));
+	assert.ok(open.knocked.every((id) => open.vocabulary[id].stones === 1));
+	assert.ok(open.grove.trees["craving-arising"].hurt);
+	const closed = away30(3);
+	assert.deepEqual(closed.knocked, []);
+	assert.equal(closed.grove.trees["craving-arising"].hurt, undefined);
 });
 
 test("they want branches, and inside the grove only what was waiting", () => {
@@ -311,7 +349,7 @@ test("wildflowers come up on wild ground, clear of everything, and are never los
 	for (const { x, y } of flowers) {
 		assert.ok(!isCleared(small, x, y), `${x}, ${y} is in the clearing`);
 		assert.equal(blockedAt(place, progress.grove, x, y), null);
-		assert.ok(x < gate.x - 40 || Math.abs(y - gate.y - 4) >= 48, "on the road");
+		assert.ok(x <= gate.x - 45 || Math.abs(y - roadY(gate, x)) >= 48, "on the road");
 	}
 	const known = { seed: () => true, place: () => true };
 	const saved = sanitizeGrove(JSON.parse(JSON.stringify(progress.grove)), known);

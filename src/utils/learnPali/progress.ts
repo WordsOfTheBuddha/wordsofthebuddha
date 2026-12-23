@@ -18,6 +18,7 @@ import type {
 import { PLACES } from "../../data/learnPali/places";
 import { sanitizeDayKey } from "../learningActivity";
 import { READINGS } from "../../data/learnPali/readings";
+import { mergeVocabulary, sanitizeVocabulary, type VocabularyProgress } from "./vocabulary";
 import { emptyGrove, mergeGroves, mergeWith, sanitizeGrove, type GroveState } from "./groveState";
 import {
 	DAY_MS,
@@ -128,6 +129,8 @@ export type LearnPaliProgress = {
 	readings: Record<string, number>;
 	/** What the learner wrote, by question id. The newest answer to each is kept. */
 	words: Record<string, OwnWords>;
+	/** By dictionary form: how well each Pāli word is known outside its passage. */
+	vocabulary: VocabularyProgress;
 	/** Trees and seats the learner has placed. */
 	grove: GroveState;
 	/** Local changes waiting for an optional signed-in sync. */
@@ -160,6 +163,7 @@ export function emptyLearnPaliProgress(): LearnPaliProgress {
 		grammarRules: {},
 		readings: {},
 		words: {},
+		vocabulary: {},
 		grove: emptyGrove(),
 		pendingSync: false,
 		lastSyncedAt: null,
@@ -479,6 +483,7 @@ export function sanitizeLearnPaliProgress(
 		grammarRules,
 		readings: sanitizeTimes(record.readings, READINGS.map(({ id }) => id)) as Record<string, number>,
 		words: sanitizeWords(record.words),
+		vocabulary: sanitizeVocabulary(record.vocabulary),
 		grove: sanitizeGrove(record.grove, {
 			seed: (id) => Boolean(getSeed(id)),
 			place: (id) => PLACES.some((place) => place.id === id),
@@ -1068,6 +1073,7 @@ export function mergeLearnPaliProgress(
 		grammarRules,
 		readings: mergeWith(local.readings, remote.readings, Math.min),
 		words: mergeWords(local.words, remote.words),
+		vocabulary: mergeVocabulary(local.vocabulary, remote.vocabulary),
 		grove: mergeGroves(local.grove, remote.grove),
 		pendingSync: local.pendingSync,
 		lastSyncedAt: Math.max(

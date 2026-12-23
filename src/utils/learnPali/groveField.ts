@@ -5,6 +5,7 @@ import { DeerHerd, FlowerVisitor, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawPrints } from "./groveElephant";
 import { drawClearing, hourOf, orbAt, paintGround, paintSkyAbove } from "./groveGround";
 import { drawLotus, drawStone } from "./groveItems";
+import { drawRingWord, ringSpots, type RingSpot, type RingWord } from "./groveRing";
 import { readerPanel } from "./groveReader";
 import {
 	addPanel,
@@ -87,6 +88,12 @@ export type FieldView = {
 	questReady: boolean;
 	/** Stones laid between the clearing and the gate. */
 	stones: number;
+	/** The words of this grove in order, each with its place in the wall round the clearing. */
+	ring: RingWord[];
+	/** Every word has all its stones, so elephants stay outside. */
+	ringDone: boolean;
+	/** Words that elephants knocked a stone from since the last look. */
+	knocked: string[];
 	/** From 0, bare, to 1, green all over. */
 	green: number;
 	deer: DeerVisit;
@@ -112,6 +119,10 @@ export type FieldEvents = {
 	go: (itemId: string) => void;
 	/** Back to the map. */
 	map: () => void;
+	/** The passages, words and grammar of the course, to open beside the grove. */
+	course: () => HTMLElement;
+	/** Today's practice of words, or null when there is none. Then the course opens on its words. */
+	words: () => HTMLElement | null;
 	/** A link to a sutta. */
 	suttaHref: (suttaId: string) => string;
 };
@@ -135,6 +146,9 @@ const BLOCKED: Record<Blocked, string> = {
 const RAIN_MS = 3200;
 const GROW_MS = 1100;
 const ARRIVE_MS = 7000;
+/** How long a new stone comes down, and how soon the next one follows. */
+const LAY_MS = 650;
+const LAY_AGAIN_MS = 260;
 /** An elephant walks up, takes a branch at half way, and leaves. */
 const RAID_MS = 11000;
 const SCENE_MS = 1800;
@@ -227,6 +241,10 @@ export class GroveField {
 	private readonly relief = new Image();
 	private drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
 	private frame = 0;
+	private ring: { key: string; spots: RingSpot[] } = { key: "", spots: [] };
+	/** When each new stone starts to come down. */
+	private readonly laidAt = new Map<string, number>();
+	private scrolled = { menu: "", top: 0 };
 
 	constructor(private readonly events: FieldEvents) {
 		this.relief.addEventListener("load", () => this.draw());
@@ -247,6 +265,10 @@ export class GroveField {
 			node.setAttribute("aria-label", name);
 		}
 		this.el.append(this.canvas, this.mini, zoom, this.tools, this.layer, this.status);
+		const course = button([icon("book"), "Course"], "lp-field-tool lp-field-course", () => {
+			if (this.menu === "course") this.closeCard();
+			else this.openMenu("course");
+		});
 		const map = button(icon("map"), "lp-field-tool", () => this.events.map());
 		map.title = "Map";
 		map.setAttribute("aria-label", "Map of the groves");
@@ -257,12 +279,42 @@ export class GroveField {
 		document.addEventListener("fullscreenchange", () => {
 			if (!document.fullscreenElement && this.isFull) this.fill(false);
 		});
-		this.tools.append(map, this.storyTool, this.fullTool);
+		this.tools.append(course, map, this.storyTool, this.fullTool);
 		new ResizeObserver(() => this.resize()).observe(this.el);
 		new MutationObserver(() => this.draw()).observe(document.documentElement, {
 			attributeFilter: ["class"],
 		});
+		// A menu that is drawn again stays where the learner had scrolled to.
+		this.layer.addEventListener(
+			"scroll",
+			({ target }) => {
+				if (target instanceof HTMLElement) this.scrolled = { menu: this.menuKey(), top: target.scrollTop };
+			},
+			true,
+		);
 		this.listen();
+	}
+
+	/** The menu that is open, if any. */
+	get menu(): MenuName | null {
+		return this.open && "menu" in this.open ? this.open.menu : null;
+	}
+
+	/** The practice of words is on screen. */
+	get isShowingWords(): boolean {
+		return this.menu === "words" && Boolean(this.layer.querySelector(".lp-practice"));
+	}
+
+	/** Close whatever is open over the grove. */
+	clear(): void {
+		this.open = null;
+		this.story = null;
+		this.showLayer();
+	}
+
+	/** Which page of a menu is on screen. */
+	private menuKey(): string {
+		return this.menu ? (this.layer.querySelector(".lp-story")?.getAttribute("aria-label") ?? "") : "";
 	}
 
 	update(view: FieldView): void {
@@ -270,7 +322,7 @@ export class GroveField {
 		this.view = view;
 		this.canvas.setAttribute(
 			"aria-label",
-			`${view.place.name} grove, ${view.trees.length} trees. Arrow keys look around, plus and minus zoom. The Lessons tab lists the same passages.`,
+			`${view.place.name} grove, ${view.trees.length} trees. Arrow keys look around, plus and minus zoom. The Course button lists the same passages.`,
 		);
 		const told = view.told.filter(Boolean).length;
 		this.storyTool.style.setProperty(
@@ -288,6 +340,10 @@ export class GroveField {
 			this.lookAt([hurt.x + 120 * this.raidSide(hurt), hurt.y - 110]);
 			const line = this.raidLine(hurt);
 			this.status.textContent = `${line.title}. ${line.text}`;
+		} else if (view.knocked.length) {
+			const spot = this.spotOf(view.knocked[0]);
+			if (spot) this.lookAt([spot.x, spot.y]);
+			this.say(`Elephants came by. ${this.knockedLine(view)}`);
 		}
 		const now = performance.now();
 		this.deer.invite(
@@ -316,7 +372,10 @@ export class GroveField {
 		if (menu === "recall" && due.length < 2) {
 			// One passage needs no choosing.
 			if (due.length) this.events.recall([due[0].id]);
-			else this.say(rest);
+			else {
+				this.open = null;
+				this.say(rest);
+			}
 			return;
 		}
 		this.open = { menu, item };
@@ -423,7 +482,7 @@ export class GroveField {
 		this.camera = { x, y };
 		this.clampCamera();
 		this.zoomChanged();
-		if ((this.open && !("menu" in this.open)) || this.placing?.stage === "chosen") this.showLayer();
+		if ((this.open && !this.menu) || this.placing?.stage === "chosen") this.showLayer();
 	}
 
 	private zoomChanged(): void {
@@ -603,6 +662,11 @@ export class GroveField {
 				draw: () => drawLeaves(g, gate.x, gate.y - GATE.tall * depth(gate.y) - 26),
 			});
 		}
+		items.push(...this.ringStones(g, view, dark, now));
+		for (const [id, at] of this.laidAt) {
+			if (now - at > LAY_MS || this.still) this.laidAt.delete(id);
+			else moving = true;
+		}
 		if (view.lotus) items.push(...this.lotuses(g, view.land, now));
 		const { actors, walking } = this.deer.actors(now, depth);
 		const busy = this.raid || this.story || this.placing;
@@ -676,6 +740,44 @@ export class GroveField {
 		return part < 1 ? 1 - (1 - part) ** 3 * Math.cos(part * 7) : 1;
 	}
 
+	private ringOf({ land, ring }: FieldView): RingSpot[] {
+		const key = `${land} ${ring.length}`;
+		if (this.ring.key !== key) this.ring = { key, spots: ringSpots(land, ring.length) };
+		return this.ring.spots;
+	}
+
+	/** The wall, in front of or behind whatever stands near it. */
+	private ringStones(g: Ctx, view: FieldView, dark: boolean, now: number): { y: number; draw: () => void }[] {
+		return this.ringOf(view).flatMap((spot, n) => {
+			const word = view.ring[n];
+			if (!word.met) return [];
+			const laid = this.laidAt.get(word.id);
+			const part = laid === undefined || this.still ? 1 : Math.min(1, Math.max(0, now - laid) / LAY_MS);
+			const look = { depth: depth(spot.y), dark, lift: (1 - part) ** 2 * 90 };
+			return [{ y: spot.y, draw: () => drawRingWord(g, spot, n, word, look) }];
+		});
+	}
+
+	private spotOf(wordId: string): RingSpot | undefined {
+		const { view } = this;
+		return view ? this.ringOf(view)[view.ring.findIndex(({ id }) => id === wordId)] : undefined;
+	}
+
+	/** New stones come down onto the wall, one after another, beside an open menu. */
+	lay(ids: string[]): void {
+		const at = performance.now() + 300;
+		ids.forEach((id, i) => this.laidAt.set(id, at + i * LAY_AGAIN_MS));
+		const spot = this.spotOf(ids[0]);
+		const beside = this.menu && this.isWide ? 240 / this.scale : 0;
+		if (spot) this.lookAt([spot.x + beside, spot.y]);
+		this.draw();
+	}
+
+	/** There is room to see the grove beside an open menu. */
+	get isWide(): boolean {
+		return this.width > 700;
+	}
+
 	private scaled(g: Ctx, x: number, y: number, by: number, draw: () => void): void {
 		if (by === 1) return draw();
 		g.save();
@@ -692,8 +794,9 @@ export class GroveField {
 		const start = streamX(gate.y) + 95;
 		for (let i = 0; i < stones; i++) {
 			const part = i / (place.planned - 1);
-			const y = gate.y + 8 - Math.sin(part * Math.PI) * 30 + (i % 2 ? 8 : -6);
-			drawStone(g, start + (gate.x - 60 - start) * part, y, i, 0.86 * depth(y));
+			// Round to the back of the gate, where the road goes through.
+			const y = gate.y + 8 - Math.sin(part * Math.PI * 0.72) * 46 + (i % 2 ? 8 : -6) * (1 - part);
+			drawStone(g, start + (gate.x - 8 - start) * part, y, i, 0.86 * depth(y));
 		}
 	}
 
@@ -944,13 +1047,15 @@ export class GroveField {
 			if (placing.stage === "chosen" && !this.blocked(placing.x, placing.y)) this.addConfirm(placing);
 			return;
 		}
-		const { open } = this;
-		const menu = open && "menu" in open ? open.menu : null;
+		const { open, menu } = this;
 		this.el.classList.toggle("has-menu", Boolean(menu));
 		layer.append(menuBar(view.menus, (name) => this.openMenu(name)));
 		if (menu) {
 			const events = {
-				recall: this.events.recall,
+				recall: (ids: string[]) => {
+					this.open = null;
+					this.events.recall(ids);
+				},
 				open: (id: string) => this.showTree(id),
 				plant: (seedId: string, kind: TreeKind) => this.begin({ seedId, kind }),
 				place: (thing: ThingId, look?: SeatLook) => this.begin({ thing, look }),
@@ -960,19 +1065,30 @@ export class GroveField {
 				suttaHref: this.events.suttaHref,
 			};
 			const item = open && "menu" in open ? open.item : undefined;
-			layer.append(
-				menu === "recall"
-					? recallPanel(view.menus, events)
-					: menu === "plant"
-						? plantPanel(view.menus, item ?? null, events)
-						: menu === "writings"
-							? writingsPanel(view.menus, events)
-							: addPanel(view.menus, item ?? null, events),
-			);
+			const panels: Record<MenuName, () => HTMLElement> = {
+				recall: () => recallPanel(view.menus, events),
+				plant: () => plantPanel(view.menus, item ?? null, events),
+				add: () => addPanel(view.menus, item ?? null, events),
+				writings: () => writingsPanel(view.menus, events),
+				words: () => this.pagePanel(this.events.words() ?? this.events.course()),
+				course: () => this.pagePanel(this.events.course()),
+			};
+			layer.append(panels[menu]());
+			const body = layer.querySelector(".lp-story-body");
+			if (body && this.scrolled.menu === this.menuKey()) body.scrollTop = this.scrolled.top;
 			return;
 		}
 		if (this.told) layer.append(make("p", "lp-field-told", this.told.message));
 		if (open) this.addCard();
+	}
+
+	/** A panel that the page draws itself. */
+	private pagePanel(panel: HTMLElement): HTMLElement {
+		panel.querySelector("header")?.append(closeButton(() => this.closeCard()));
+		panel.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") this.closeCard();
+		});
+		return panel;
 	}
 
 	/** Look at a tree, with its card open. */
@@ -986,11 +1102,18 @@ export class GroveField {
 		this.draw();
 	}
 
+	private knockedLine({ knocked }: FieldView): string {
+		return knocked.length === 1
+			? "They knocked a stone off the wall. Its word puts it back."
+			: `They knocked ${knocked.length} stones off the wall. Their words put them back.`;
+	}
+
 	private raidLine(tree: FieldTree): Message {
 		const what = tree.state.size === 1 ? "They ate it down to a sprout." : "They broke some branches.";
+		const { knocked } = this.view as FieldView;
 		return {
 			title: `Elephants came to “${tree.title}”`,
-			text: `${what} What you learned is safe, and one clear recall grows it back.`,
+			text: `${what} What you learned is safe, and one clear recall grows it back.${knocked.length ? ` ${this.knockedLine(this.view as FieldView)}` : ""}`,
 		};
 	}
 
@@ -1486,7 +1609,7 @@ export class GroveField {
 				if (Math.hypot(dx, dy) > 7) drag.moved = true;
 				if (!drag.moved) return;
 				this.lookAt([drag.cx - dx / this.scale, drag.cy - dy / this.scale]);
-				if (this.open || placing?.stage === "chosen") this.showLayer();
+				if ((this.open && !this.menu) || placing?.stage === "chosen") this.showLayer();
 				this.draw();
 			} else if (placing && placing.stage !== "chosen" && event.pointerType === "mouse") {
 				[placing.x, placing.y] = this.toField(event.offsetX, event.offsetY);
@@ -1566,9 +1689,23 @@ export class GroveField {
 			const atGate =
 				Math.abs(x - gate.x) < GATE.wide + slack && y < gate.y + 16 && y > gate.y - GATE.tall - 40;
 			this.open = hit ? { tree: hit.id } : thing || atGate ? { thing: thing ? thing[0] : "gate" } : null;
+			if (!this.open) this.tapRing(view, x, y, slack);
 		}
 		this.showLayer();
 		this.draw();
+	}
+
+	/** Says which passage a stretch of the wall comes from. */
+	private tapRing(view: FieldView, x: number, y: number, slack: number): void {
+		const near = this.ringOf(view)
+			.map((spot, n) => ({ far: Math.hypot(spot.x - x, spot.y - 10 - y), word: view.ring[n] }))
+			.filter(({ far, word }) => far < 28 + slack && word.met)
+			.sort((a, b) => a.far - b.far)[0];
+		if (!near) return;
+		if (view.ringDone) return this.say("The wall is finished. Elephants stay outside.");
+		const words = view.ring.filter(({ from }) => from === near.word.from);
+		const stones = words.reduce((sum, word) => sum + word.stones, 0);
+		this.say(`Words from “${near.word.from}”: ${stones} of ${words.length * 3} stones.`);
 	}
 
 	private key(event: KeyboardEvent): void {

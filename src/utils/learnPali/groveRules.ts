@@ -5,6 +5,7 @@ import type { LearnPaliSeed } from "../../data/learnPali/types";
 import { EVERGREEN, growthOf } from "./growth";
 import { DAY_MS, dayNumber } from "./memory";
 import { isLearned, isSeedDue, type LearnPaliProgress, type SeedProgress } from "./progress";
+import { isWallFinished, knockStones, type VocabularyProgress } from "./vocabulary";
 import {
 	CLEARINGS,
 	FIELD,
@@ -76,6 +77,12 @@ export function gateAt([x, y, rx, ry]: Land): { x: number; y: number } {
 	return { x: x + rx * 0.945, y: y + ry * 0.28 };
 }
 
+/** The middle of the road at a given `x` from the gate on: out through the gate towards us, then east. */
+export function roadY(gate: { x: number; y: number }, x: number): number {
+	const turn = Math.min(1, Math.max(0, (x - gate.x) / 95));
+	return gate.y + 66 * Math.sqrt(1 - (1 - turn) ** 2) + Math.sin(Math.max(0, x - gate.x - 95) / 90) * 7;
+}
+
 /** The middle of the stream at a given height. Its course is there from the start. */
 export const streamX = (y: number) => 700 + Math.sin(y / 95) * 46;
 
@@ -136,7 +143,7 @@ export function wildSpot(
 		const x = Math.round(cx + Math.cos(turn) * rx * out);
 		// The ground has a thick edge on the near side.
 		const y = Math.round(cy + Math.sin(turn) * ry * out + (Math.sin(turn) > 0 ? 34 : 0));
-		const onRoad = x > gate.x - 40 && Math.abs(y - gate.y - 4) < 48;
+		const onRoad = x > gate.x - 45 && Math.abs(y - roadY(gate, x)) < 48;
 		const close = (grove.wild[place.id] ?? []).some((flower) => Math.hypot(flower.x - x, flower.y - y) < 24);
 		if (y > 275 && y < WILD_LOWEST && !onRoad && !close && !blockedAt(place, grove, x, y)) return { x, y };
 	}
@@ -258,20 +265,24 @@ export function deerVisit(
 /**
  * Looking in on the grove. Elephants may have come on days when nobody did.
  * Inside, they go for a passage that was waiting to be recalled; outside, for
- * any tree with branches. One that is already set back is left alone.
+ * any tree with branches. One that is already set back is left alone. The last
+ * visit inside also knocks stones off the wall, for words that are overdue.
+ * Nothing comes in once the wall is finished.
  */
 export function lookIn(
 	progress: LearnPaliProgress,
 	place: LearnPaliPlace,
 	land: Land,
 	now: number,
-): GroveState {
-	const { grove } = progress;
+): { grove: GroveState; vocabulary: VocabularyProgress; knocked: string[] } {
+	const { grove, vocabulary } = progress;
 	const settings = GROVE_SETTINGS;
 	const today = dayNumber(now);
 	const last = dayNumber(grove.seenAt);
-	if (grove.seenAt && last >= today) return grove;
+	if (grove.seenAt && last >= today) return { grove, vocabulary, knocked: [] };
 	const trees = { ...grove.trees };
+	const isClosed = isWallFinished(vocabulary, place.id);
+	let lastVisit = 0;
 	if (grove.seenAt) {
 		const practised = new Set(progress.days.map((day) => Date.parse(`${day}T00:00:00Z`) / DAY_MS));
 		const tempting = place.seedIds.filter((id) => {
@@ -306,12 +317,15 @@ export function lookIn(
 				} else if (chanceFor(id, day) < settings.wildVisitChance) take(id);
 			}
 			const chance = settings.visitChance[Math.min(away, settings.visitChance.length) - 1];
-			if (inside.length && chanceFor(place.id, day) < chance) {
+			const came = !isClosed && chanceFor(place.id, day) < chance;
+			if (came) lastVisit = now - (today - day) * DAY_MS;
+			if (came && inside.length) {
 				take(inside[Math.floor(chanceFor(`${place.id} tree`, day) * inside.length)]);
 			}
 		}
 	}
-	return { ...grove, trees, seenAt: now };
+	const wall = lastVisit ? knockStones(vocabulary, place.id, lastVisit) : { saved: vocabulary, knocked: [] };
+	return { grove: { ...grove, trees, seenAt: now }, vocabulary: wall.saved, knocked: wall.knocked };
 }
 
 export function plant(

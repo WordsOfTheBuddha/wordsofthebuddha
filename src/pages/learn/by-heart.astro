@@ -24,9 +24,7 @@ import "../../styles/learn-pali.css";
 
 <script>
 	import {
-		FIELD_DUKKHA,
 		GRAMMAR_GUIDES,
-		PATH_FIELDS,
 		SEEDS,
 		THEMES,
 		allItems,
@@ -150,6 +148,20 @@ import "../../styles/learn-pali.css";
 		type Waits,
 	} from "../../utils/learnPali/groveUnlocks";
 	import { COUNTS, isAny, isCount, isItem, type NeedProgress } from "../../utils/learnPali/unlocks";
+	import {
+		answerWord,
+		STONE_RULES,
+		dueWords,
+		formsIn,
+		getWord,
+		isWallFinished,
+		metWords,
+		todaysRound,
+		wallOf,
+		wordsOfPassage,
+		type LearnedPassages,
+		type WordQuestion,
+	} from "../../utils/learnPali/vocabulary";
 	import { greeting } from "../../utils/learnPali/greeting";
 	import { readNavAuthCache } from "../../utils/navAuthClient";
 	import {
@@ -234,6 +246,23 @@ import "../../styles/learn-pali.css";
 		treeKind: TreeKind;
 	};
 
+	type CourseTab = "passages" | "words" | "grammar";
+
+	/** Today's practice of words. It is asked for once and kept, since answered words drop out. */
+	type WordRound = {
+		day: string;
+		questions: WordQuestion[];
+		cursor: number;
+		ask: Ask;
+		/** How each question so far went. */
+		right: boolean[];
+		/** Words that got a stone, or lost one, in this round. */
+		laid: string[];
+		lost: string[];
+		/** The stones that have not been seen coming down yet. */
+		unseen: string[];
+	};
+
 	const root = document.getElementById("learn-pali-app");
 	if (!root) throw new Error("Missing #learn-pali-app mount");
 
@@ -243,8 +272,11 @@ import "../../styles/learn-pali.css";
 	let guideRound: GuideRound | null = null;
 	let notice = "";
 	let noticeTimer: number | null = null;
-	/** Grammar and grove are local views, not synced course preferences. */
-	let extraView: "grammar" | "grove" | null = null;
+	/** The page of the course that opens beside the grove. It is not a synced preference. */
+	let courseTab: CourseTab = "passages";
+	/** The passage that is open in the list. */
+	let openRow = "";
+	let wordRound: WordRound | null = null;
 	/** The lesson list shows one theme, or every passage. */
 	let listTheme = "";
 	let activeGuideId: string | null = null;
@@ -264,6 +296,8 @@ import "../../styles/learn-pali.css";
 			}, durationMs);
 		}
 		renderNotice();
+		// Over the grove it is said there, unless the course is open and shows it.
+		if (message && field?.el.isConnected && field.menu !== "course") field.say(message);
 	}
 
 	function renderNotice(): void {
@@ -604,7 +638,7 @@ import "../../styles/learn-pali.css";
 	}
 
 	/** `isNext` marks the passages that the button above the list opens. */
-	function renderSeedCard(seed: LearnPaliSeed, now: number, index: number, isNext = false): string {
+	function renderSeedRow(seed: LearnPaliSeed, now: number, isNext = false): string {
 		const sp = progress.seeds[seed.id];
 		const due = Boolean(sp && isSeedDue(sp, now));
 		const step = sp ? nextStep(seed, sp, now) : null;
@@ -627,20 +661,32 @@ import "../../styles/learn-pali.css";
 					: step && (step.open || step.inDays <= dueInDays(sp, now))
 						? `${stepLabel(seed, step.id)}${step.open ? "" : ` ${dayLabel(step.inDays)}`}`
 						: `Recall ${dayLabel(dueInDays(sp, now))}`;
+		const isOpen = openRow === seed.id;
 		return `
-			<article class="lp-lesson-row ${isNext ? "is-next" : ""}">
-				<button type="button" class="lp-row-open" data-action="${due ? "start-review-one" : "start-lesson"}" data-seed-id="${esc(seed.id)}" ${waits ? "disabled" : ""}>
-					<span class="lp-stage-art ${sp ? "is-planted" : ""}" aria-hidden="true">
-						${sp ? plantStageSvg(growth, true) : String(index + 1).padStart(2, "0")}
-					</span>
-					<span class="lp-row-text">
-						<strong class="lp-seed-title">${esc(seed.title)}</strong>
-						<span class="lp-row-meta">${esc(seed.passageLabel)} · ${esc(meta)}</span>
-					</span>
-					<span class="lp-row-status">${esc(status)}</span>
+			<li class="${isNext ? "is-next" : ""}">
+				<button type="button" data-action="open-row" data-seed-id="${esc(seed.id)}" aria-expanded="${isOpen}">
+					<b>${esc(seed.title)}</b>
+					<small>${esc(seed.passageLabel)}. ${esc(meta)}</small>
+					${waits ? "" : `<span class="lp-row-status">${esc(status)}</span>`}
 				</button>
-			</article>
+				${isOpen ? renderOpenRow(seed, sp, { due, waits }) : ""}
+			</li>
 		`;
+	}
+
+	/** What a passage is, with its guides and the one thing to do with it. */
+	function renderOpenRow(seed: LearnPaliSeed, sp: SeedProgress | undefined, { due, waits }: { due: boolean; waits: Waits | null }): string {
+		const guides = [...new Map(grammarGuidanceForSeed(seed.id).map(({ guide }) => [guide.id, guide])).values()];
+		return `
+			<div class="lp-row-more">
+				${waits ? `<p>${esc(waitsLine(waits))}</p>` : due ? "<p>The line stays hidden until you have recalled it.</p>" : `
+					<p class="lp-row-pali" lang="pi">${esc(seed.pali)}</p>
+					<p>${esc(seed.english)}</p>`}
+				${waits ? "" : `<button type="button" class="lp-btn lp-btn-small lp-btn-primary is-picked" data-action="${due ? "start-review-one" : "start-lesson"}" data-seed-id="${esc(seed.id)}">${due ? "Recall" : !sp ? "Begin" : isLearned(sp) ? "Open" : "Continue"}</button>`}
+				${sp && isLearned(sp) && !due ? wordChips(wordsOfPassage(seed.id)) : ""}
+				${guides.length ? `
+					<p>Its grammar: ${guides.map(({ id, title }) => `<button type="button" class="lp-link" data-action="open-grammar" data-grammar-id="${esc(id)}">${esc(title)}</button>`).join(", ")}</p>` : ""}
+			</div>`;
 	}
 
 	/** One grove for now. More places open with the map. */
@@ -661,6 +707,8 @@ import "../../styles/learn-pali.css";
 
 	/** Trees that elephants reached since the last look, until that has been shown. */
 	let raided = new Set<string>();
+	/** Words that lost a stone to elephants, until that has been shown. */
+	let knocked: string[] = [];
 
 	/** A planted passage as the grove shows it, whether or not it is learned yet. */
 	function groveTree(id: string, { land }: Unlocked, now: number): FieldTree[] {
@@ -669,7 +717,9 @@ import "../../styles/learn-pali.css";
 		if (!seed || !tree) return [];
 		const sp = progress.seeds[id];
 		const { hurt, ...unhurt } = tree;
-		const state = treeState(land, seed, tree, sp, now);
+		const found = treeState(land, seed, tree, sp, now);
+		const isSafe = !found.wild && isWallFinished(progress.vocabulary, place.id);
+		const state = isSafe ? { ...found, atRisk: false } : found;
 		const before = treeState(land, seed, unhurt, sp, now);
 		const at = { id, title: seed.title, kind: tree.kind, x: tree.x, y: tree.y, state };
 		if (!sp) {
@@ -721,6 +771,8 @@ import "../../styles/learn-pali.css";
 			gateOpen: open.has("gate"),
 			questReady: questOpen(now),
 			stones: stonesLaid(),
+			...wallView(),
+			knocked,
 			green: Math.min(1, learned / 8),
 			deer: deerVisit(progress, open.has("deer"), water, now),
 			told: place.events.map((event) => isTold(progress, place, event)),
@@ -786,6 +838,7 @@ import "../../styles/learn-pali.css";
 				title: seed.title,
 				note: `${seed.passageLabel}. ${GROWTH[growthOf(seed, seeds[seed.id])]}.`,
 			})),
+			words: wordsLeft(now),
 			rest: resting
 				? `Nothing needs water now. ${capital(dayLabel(resting.inDays))}: ${questLine(resting)}.`
 				: "Nothing needs water now. Plant a seed to begin.",
@@ -933,6 +986,7 @@ import "../../styles/learn-pali.css";
 	}
 
 	let field: GroveField | null = null;
+	let isGreeted = false;
 
 	function openField(): GroveField {
 		field ??= new GroveField({
@@ -947,7 +1001,10 @@ import "../../styles/learn-pali.css";
 			map: () => {
 				groveShows = "map";
 				render();
+				root?.querySelector<HTMLElement>(".lp-map-head h1")?.focus({ preventScroll: true });
 			},
+			course: courseSheet,
+			words: wordsPanel,
 			tree: (id) => {
 				const sp = progress.seeds[id];
 				const now = Date.now();
@@ -980,7 +1037,9 @@ import "../../styles/learn-pali.css";
 		if (!slot) return;
 		const now = Date.now();
 		const before = progress.grove.trees;
-		saveGrove(lookIn(progress, place, openGrove(now).land, now));
+		const seen = lookIn(progress, place, openGrove(now).land, now);
+		if (seen.grove !== progress.grove) persistProgress({ ...progress, grove: seen.grove, vocabulary: seen.vocabulary });
+		knocked = seen.knocked;
 		raided = new Set(
 			Object.entries(progress.grove.trees)
 				.filter(([id, tree]) => tree.hurt && tree.hurt.at !== before[id]?.hurt?.at)
@@ -989,7 +1048,10 @@ import "../../styles/learn-pali.css";
 		const view = openField();
 		slot.replaceWith(view.el);
 		view.update(groveView(now));
+		// A greeting would cover what the elephants did.
+		if (raided.size || knocked.length) isGreeted = true;
 		raided.clear();
+		knocked = [];
 	}
 
 	/** The grove opens on the field; the map is one step back. */
@@ -1011,47 +1073,269 @@ import "../../styles/learn-pali.css";
 	function showGrove(): void {
 		session = null;
 		activeGuideId = null;
-		extraView = "grove";
+		groveShows = "field";
+		field?.clear();
 		render();
 		window.scrollTo({ top: 0 });
 	}
 
-	function renderGrammarShelf(): string {
-		const cards = GRAMMAR_GUIDES.map((guide) => {
+	/** The lessons of this course that use a guide. */
+	const usedIn = (guideId: string) =>
+		SEEDS.filter(({ id }) => grammarGuidanceForSeed(id).some(({ guide }) => guide.id === guideId)).map(({ title }) => title);
+
+	function renderGrammarPage(): string {
+		const finished = GRAMMAR_GUIDES.filter(({ id }) => isGuideDone(progress, id)).length;
+		const rows = GRAMMAR_GUIDES.map((guide) => {
 			const gp = progress.grammarGuides[guide.id];
-			const needsReview = guide.rules.some(
-				(rule) => progress.grammarRules[rule.id]?.needsReview,
-			);
-			const meta = [
-				gp?.finishedAt ? "Finished" : isGuideResting(progress, guide.id, Date.now()) ? "Questions open again tomorrow" : gp?.viewed ? "Read. Questions still to answer" : "New",
-				needsReview ? "Review suggested" : "",
-			]
-				.filter(Boolean)
-				.join(" · ");
+			const used = usedIn(guide.id);
+			const review = guide.rules.some((rule) => progress.grammarRules[rule.id]?.needsReview);
+			const status = review
+				? "Review suggested"
+				: isGuideDone(progress, guide.id)
+					? "Finished"
+					: isGuideResting(progress, guide.id, Date.now())
+						? "Questions open tomorrow"
+						: gp?.viewed ? "Questions left" : "New";
 			return `
-				<button
-					type="button"
-					class="lp-guide-card${needsReview ? " is-review" : ""}"
-					data-action="open-grammar"
-					data-grammar-id="${esc(guide.id)}"
-					aria-label="${esc(`Open grammar guide ${guide.order}: ${guide.title}. ${meta}.`)}"
-				>
-					<span class="lp-guide-card-order">Guide ${guide.order}${guide.paliTerm ? ` · ${esc(guide.paliTerm)}` : ""}</span>
-					<span class="lp-guide-card-title">${esc(guide.title)}</span>
-					<span class="lp-guide-card-meta">${esc(meta)}</span>
-				</button>
-			`;
+				<li>
+					<button type="button" data-action="open-grammar" data-grammar-id="${esc(guide.id)}">
+						<b>${esc(guide.title)}</b>
+						<small>${esc([guide.paliTerm, used.length ? `Used in ${used.slice(0, 2).map((title) => `“${title}”`).join(", ")}${used.length > 2 ? ` and ${used.length - 2} more` : ""}` : ""].filter(Boolean).join(". "))}</small>
+						<span class="lp-row-status">${status}</span>
+					</button>
+				</li>`;
 		}).join("");
 		return `
-			<section class="lp-grammar-shelf" aria-label="Grammar guides">
-				<div class="lp-section-head">
-					<h3>Grammar guides</h3>
-					<p>Read the patterns, then answer the questions. Each guide you finish brings something to your grove.</p>
+			<p>${finished} of ${GRAMMAR_GUIDES.length} guides finished. Each one brings something to your grove.</p>
+			<ol class="lp-rows">${rows}</ol>
+			${renderReadingShelf()}`;
+	}
+
+	/* ---------- words ---------- */
+
+	/** Every learned passage of the course, with when that was. */
+	const learnedPassages = (): LearnedPassages =>
+		Object.fromEntries(Object.entries(progress.seeds).flatMap(([id, { learnedAt }]) => (learnedAt === undefined ? [] : [[id, learnedAt]])));
+
+	/** The wall of this grove: one place for each of its words. */
+	function wallView() {
+		const met = metWords(learnedPassages());
+		const { vocabulary } = progress;
+		return {
+			ring: wallOf(place.id).map(({ wordId, passageId }) => ({
+				id: wordId,
+				from: getSeed(passageId)?.title ?? "",
+				met: met.has(wordId),
+				stones: vocabulary[wordId]?.stones ?? 0,
+				loose: vocabulary[wordId]?.knockedAt !== undefined,
+			})),
+			ringDone: isWallFinished(vocabulary, place.id),
+		};
+	}
+
+	/** A round that was begun today and is not finished. */
+	const openRound = (now: number) =>
+		wordRound && wordRound.day === localDayKey(new Date(now)) && wordRound.cursor < wordRound.questions.length ? wordRound : null;
+
+	/** How many words are left to practise today. */
+	function wordsLeft(now: number): number {
+		const open = openRound(now);
+		return open ? open.questions.length - open.right.length : todaysRound(learnedPassages(), progress.vocabulary, now).length;
+	}
+
+	function wordsPanel(): HTMLElement | null {
+		const now = Date.now();
+		const day = localDayKey(new Date(now));
+		if (wordRound?.day !== day) {
+			const questions = todaysRound(learnedPassages(), progress.vocabulary, now);
+			wordRound = questions.length ? { day, questions, cursor: 0, ask: newAsk(questions[0].item), right: [], laid: [], lost: [], unseen: [] } : null;
+		}
+		if (!wordRound) {
+			courseTab = "words";
+			return null;
+		}
+		return renderPractice(wordRound);
+	}
+
+	/** A word, or a line, with the part that is asked about lit up. */
+	function shownPali({ show }: WordQuestion): string {
+		if (!show) return "";
+		const { pali, focus, passageId } = show;
+		const lit = (text: string) => `<mark>${esc(text)}</mark>`;
+		const seed = passageId ? getSeed(passageId) : undefined;
+		if (seed && focus) {
+			const line = pali.split(/(\s+)/).map((part) => (formsIn(part).includes(focus) ? lit(part) : esc(part))).join("");
+			return `<p class="lp-word-line" lang="pi">${line}</p><p class="lp-question-sub">${esc(seed.passageLabel)}</p>`;
+		}
+		const at = focus ? pali.indexOf(focus) : -1;
+		const word = focus && at >= 0 ? `${esc(pali.slice(0, at))}${lit(focus)}${esc(pali.slice(at + focus.length))}` : esc(pali);
+		return `<p class="lp-word-big" lang="pi">${word}</p>`;
+	}
+
+	function renderPractice(round: WordRound): HTMLElement {
+		const { questions, cursor, ask, right, lost } = round;
+		const total = questions.length;
+		const question = questions[cursor];
+		const dots = questions.map((_, i) => `<span class="${right[i] === undefined ? (i === cursor ? "is-now" : "") : right[i] ? "is-right" : "is-missed"}"></span>`).join("");
+		const good = question && isItemCorrect(question.item, ask.selection);
+		const panel = document.createElement("section");
+		panel.className = "lp-story lp-menu lp-sheet lp-practice";
+		panel.setAttribute("aria-label", question ? `Words: ${cursor + 1} of ${total}` : "Words: done for today");
+		panel.innerHTML = `
+			<header>
+				<h2 class="lp-sr-only" tabindex="-1">${question ? `Word ${cursor + 1} of ${total}` : "Done for today"}</h2>
+				<div class="lp-word-dots" aria-hidden="true">${dots}</div>
+			</header>
+			<div class="lp-story-body">
+				${question ? `
+					${shownPali(question)}
+					<p class="lp-word-ask">${esc(question.item.prompt)}</p>
+					${questionBody(question.item, ask)}
+					${ask.checked ? `
+						<div class="lp-feedback ${good ? "is-correct" : "is-wrong"}" role="status" aria-live="polite">
+							<p class="lp-feedback-title">${good ? "Right" : "Not quite"}</p>
+							${good ? "" : answerLine(question.item, ask.selection)}
+							<p>${esc(question.item.explanation)}</p>
+							${lost.includes(question.wordId) ? `<p class="lp-feedback-meta">A stone of this word came loose. The next right answer puts one back.</p>` : ""}
+						</div>` : ""}` : renderWordsDone(round)}
+			</div>
+			<footer>${!question
+					? `<button type="button" class="lp-btn" data-action="see-words">All your words</button><button type="button" class="lp-btn lp-btn-primary" data-action="end-words">Back to the grove</button>`
+					: ask.checked
+						? `<span></span><button type="button" class="lp-btn lp-btn-primary" data-action="next-guide-question">${cursor + 1 < total ? "Next word" : "Finish"} →</button>`
+						: question.item.kind === "single"
+							? ""
+							: `<span></span><button type="button" class="lp-btn lp-btn-primary" data-action="check-guide-answer" ${isAnswerReady(question.item, ask.selection) ? "" : "disabled"}>Check answer</button>`}</footer>`;
+		return panel;
+	}
+
+	function renderWordsDone({ questions, right, laid }: WordRound): string {
+		const missed = questions.filter((_, i) => !right[i]).map(({ wordId }) => wordId);
+		return `
+			<h3 class="lp-word-ask">${missed.length ? `${questions.length - missed.length} of ${questions.length} words came back to you` : `All ${questions.length} words came back to you`}</h3>
+			<p>${missed.length ? "These come again tomorrow:" : "They come again after a rest, each a little later than the last time."}</p>
+			${missed.length ? wordChips(missed) : ""}
+			${laid.length ? `<p>${isWallFinished(progress.vocabulary, place.id) ? "The wall round your grove is finished. Elephants stay outside now." : `Your wall has ${laid.length === 1 ? "one new stone" : `${laid.length} new stones`}.`}</p>` : ""}`;
+	}
+
+	/** Draws the practice again, with the same thing in focus. */
+	function drawPractice(focus: string): void {
+		field?.openMenu("words");
+		root?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+	}
+
+	function answerPractice(round: WordRound): void {
+		const { wordId, item } = round.questions[round.cursor];
+		if (round.ask.checked || !isAnswerReady(item, round.ask.selection)) return;
+		round.ask.checked = true;
+		const right = isItemCorrect(item, round.ask.selection);
+		round.right.push(right);
+		const vocabulary = answerWord(progress.vocabulary, learnedPassages(), wordId, right, Date.now());
+		const gained = (vocabulary[wordId]?.stones ?? 0) - (progress.vocabulary[wordId]?.stones ?? 0);
+		persistProgress({ ...progress, vocabulary, pendingSync: true });
+		field?.update(groveView(Date.now()));
+		if (gained < 0) round.lost.push(wordId);
+		if (gained > 0) {
+			round.laid.push(wordId);
+			round.unseen.push(wordId);
+			if (field?.isWide) layStones(round);
+		}
+		drawPractice('[data-action="next-guide-question"]');
+		root?.querySelector(".lp-practice .lp-feedback")?.scrollIntoView({ block: "nearest" });
+	}
+
+	/** Lets the learner see the stones that came since the last time. Words of other groves have none here. */
+	function layStones(round: WordRound): void {
+		const here = new Set(wallOf(place.id).map(({ wordId }) => wordId));
+		const stones = round.unseen.filter((id) => here.has(id));
+		round.unseen = [];
+		if (stones.length) field?.lay(stones);
+	}
+
+	function nextWord(round: WordRound): void {
+		if (!round.ask.checked) return;
+		round.cursor += 1;
+		round.ask = newAsk(round.questions[round.cursor]?.item);
+		drawPractice(".lp-practice h2");
+	}
+
+	/** known: its last answers were right. due: it waits for its turn, at most ten a day. */
+	function wordState(id: string, due: Set<string>): "known" | "due" | "new" {
+		return due.has(id) ? "due" : progress.vocabulary[id]?.stones ? "known" : "new";
+	}
+
+	const WORD_STATES = { known: "known", due: "waiting to be practised", new: "still learning" };
+
+	function wordChips(ids: string[]): string {
+		const due = new Set(dueWords(learnedPassages(), progress.vocabulary, Date.now()));
+		return `<ul class="lp-words">${ids.flatMap((id) => {
+			const word = getWord(id);
+			if (!word) return [];
+			const state = wordState(id, due);
+			return [`<li class="is-${state}"><b lang="pi">${esc(id)}</b> ${esc(word.meaning)}<span class="lp-sr-only">, ${WORD_STATES[state]}</span></li>`];
+		}).join("")}</ul>`;
+	}
+
+	/** Words that share a part, such as every word with “bhava” in it. The rest come last. */
+	function wordFamilies(ids: string[]): Array<{ part: string; meaning: string; ids: string[] }> {
+		const families = new Map<string, { part: string; meaning: string; ids: string[] }>();
+		for (const id of ids) {
+			for (const [part, meaning] of getWord(id)?.pieces ?? []) {
+				const name = part === "an" ? "a" : part;
+				const family = families.get(name) ?? { part: name === "a" ? "a-, an-" : name, meaning, ids: [] };
+				family.ids.push(id);
+				families.set(name, family);
+			}
+		}
+		const taken = new Set<string>();
+		return [...families.values()]
+			.sort((a, b) => b.ids.length - a.ids.length)
+			.flatMap((family) => {
+				const own = family.ids.filter((id) => !taken.has(id));
+				if (own.length < 3) return [];
+				own.forEach((id) => taken.add(id));
+				return [{ ...family, ids: own }];
+			});
+	}
+
+	function renderWordsCard(now: number): string {
+		const left = wordsLeft(now);
+		return `
+			<div class="lp-now lp-now-words">
+				<div>
+					<h3>${left === 1 ? "One word" : `${left} words`}</h3>
+					<p>A minute or two, without their passages.</p>
 				</div>
-				<div class="lp-guide-shelf">${cards}</div>
-				${renderReadingShelf()}
-			</section>
-		`;
+				<button type="button" class="lp-btn lp-btn-primary" data-action="practise-words">${openRound(now)?.right.length ? "Go on" : "Begin"}</button>
+			</div>`;
+	}
+
+	/** How far the wall is, and what it is for. */
+	function renderWallLine(): string {
+		const wall = wallOf(place.id);
+		if (isWallFinished(progress.vocabulary, place.id)) return "<p>The wall round your grove is finished. Elephants stay outside.</p>";
+		const stones = wall.reduce((sum, { wordId }) => sum + (progress.vocabulary[wordId]?.stones ?? 0), 0);
+		return `
+			<p>A right answer lays a stone in the wall round your grove, up to ${STONE_RULES.high} for each word. Once the wall is finished, elephants can’t come in.</p>
+			<div class="lp-story-told"><span>${stones} of ${wall.length * STONE_RULES.high} stones</span><progress max="${wall.length * STONE_RULES.high}" value="${stones}" aria-hidden="true"></progress></div>`;
+	}
+
+	function renderWordsPage(): string {
+		const now = Date.now();
+		const met = [...metWords(learnedPassages()).keys()];
+		if (!met.length) return "<p>The words of a passage gather here once you have learned it. From the next day, you can practise them on their own.</p>";
+		const known = met.filter((id) => progress.vocabulary[id]?.stones).length;
+		const families = wordFamilies(met);
+		const others = met.filter((id) => !families.some(({ ids }) => ids.includes(id)));
+		return `
+			${wordsLeft(now)
+				? renderWordsCard(now)
+				: `<p>Nothing more to practise today.${met.some((id) => !progress.vocabulary[id]) ? " The other words come in turn, up to ten a day, from the day after you learn their passage." : ""}</p>`}
+			<p><b>You know ${known} of the ${met.length} words you have met.</b></p>
+			${renderWallLine()}
+			<p class="lp-word-key">${Object.entries(WORD_STATES).map(([state, label]) => `<span class="is-${state}">${capital(label)}</span>`).join("")}</p>
+			${families.map(({ part, meaning, ids }) => `<h3><span lang="pi">${esc(part)}</span>, “${esc(meaning)}”</h3>${wordChips(ids)}`).join("")}
+			${others.length ? `${families.length ? "<h3>All the others</h3>" : ""}${wordChips(others)}` : ""}`;
 	}
 
 	const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -1072,37 +1356,13 @@ import "../../styles/learn-pali.css";
 			: `${label.charAt(0).toLowerCase()}${label.slice(1)}, for “${seed.title}”`;
 	}
 
-	/** What is open today, what opens next, and where it leads. */
-	function renderQuests(today: Quest[], later: Quest[]): string {
-		const row = (quest: Quest) => `
-			<li>
-				<span>${esc(capital(questLine(quest)))}</span>
-				${quest.grows ? `<span class="lp-quest-grows">${esc(quest.grows)}</span>` : ""}
-			</li>`;
-		const group = (title: string, quests: Quest[], none: string) => `
-			<div>
-				<h3>${esc(title)}</h3>
-				${quests.length ? `<ul>${quests.map(row).join("")}</ul>` : `<p>${none}</p>`}
-			</div>`;
-		const soonest = later[0]?.inDays ?? 0;
-		return `
-			<section class="lp-quests" aria-label="Quest log">
-				${group("Today", today, "Nothing more is waiting.")}
-				${soonest ? group(capital(dayLabel(soonest)), later.filter((quest) => quest.inDays === soonest), "") : ""}
-			</section>
-		`;
-	}
-
-	function renderPathView(now: number): string {
+	/** What to do now, and every passage of the course. */
+	function renderPassages(now: number): string {
 		const here = place.seedIds.flatMap((id) => getSeed(id) ?? []);
 		const truths = here.filter(({ id }) => CORE_SEEDS.includes(id));
 		const others = here.filter((seed) => !truths.includes(seed));
 		const elsewhere = SEEDS.filter((seed) => !here.includes(seed));
 		const inOrder = [...truths, ...others, ...elsewhere];
-		const grown = inOrder.flatMap((seed) => {
-			const sp = progress.seeds[seed.id];
-			return sp ? [growthOf(seed, sp)] : [];
-		});
 		const next = inOrder.find((seed) => !progress.seeds[seed.id] && !passageWaits(progress, seed.id, now));
 		const log = questLog(progress, SEEDS, now);
 		const { due, ready, resting } = {
@@ -1165,27 +1425,15 @@ import "../../styles/learn-pali.css";
 							};
 		const focusIds = due ? due.seeds.map((seed) => seed.id) : main.button?.seed ? [main.button.seed] : [];
 
-		const steps = PATH_FIELDS.map((field) => {
-			const isActive = field.status === "pilot";
-			return `
-				<li class="lp-path-step ${isActive ? "is-active" : "is-planned"}">
-					<span class="lp-path-step-number">Grove ${field.order}</span>
-					<span class="lp-path-step-title">${esc(field.title)}</span>
-					<span class="lp-path-step-truth">${esc(field.truth)}</span>
-					<span class="lp-path-step-badge">${isActive ? "Available" : "Coming later"}</span>
-				</li>
-			`;
-		}).join("");
-
 		const theme = listTheme ? getTheme(listTheme) : null;
 		const rows = (seeds: LearnPaliSeed[]) => `
-			<div class="lp-lessons">
-				${seeds.map((seed) => renderSeedCard(seed, now, inOrder.indexOf(seed), focusIds.includes(seed.id))).join("")}
-			</div>`;
+			<ul class="lp-rows">
+				${seeds.map((seed) => renderSeedRow(seed, now, focusIds.includes(seed.id))).join("")}
+			</ul>`;
 		const heading = (title: string, about: string, seeds: LearnPaliSeed[]) => `
-			<div class="lp-course">
-				<h2>${esc(title)}${about === title ? "" : ` <span>· ${esc(about)}</span>`}</h2>
-				<span>${seeds.filter(({ id }) => progress.seeds[id] && isLearned(progress.seeds[id])).length} of ${seeds.length} learned</span>
+			<div class="lp-rows-head">
+				<h3>${esc(title)}</h3>
+				<small>${about === title ? "" : `${esc(about)}. `}${seeds.filter(({ id }) => progress.seeds[id] && isLearned(progress.seeds[id])).length} of ${seeds.length} learned</small>
 			</div>`;
 		const filter = `
 			<label class="lp-theme-filter">
@@ -1205,29 +1453,20 @@ import "../../styles/learn-pali.css";
 				].join("");
 
 		return `
-			<section class="lp-stack" aria-label="Lessons">
-				<div class="lp-today ${log.done ? "is-done" : ""}">
-					<div>
-						<p class="lp-eyebrow">${esc(main.eyebrow)}</p>
-						<h2>${esc(main.heading)}</h2>
-						<p>${main.text}</p>
-						${main.button ? `<button type="button" class="lp-btn" data-action="${main.button.action}" ${main.button.seed ? `data-seed-id="${esc(main.button.seed)}"` : ""}>${main.button.label} <span aria-hidden="true">→</span></button>` : ""}
-					</div>
-				</div>
-				${grown.length ? renderQuests(log.today, log.later) : ""}
-				${filter}
-				${list}
-				<details class="lp-roadmap">
-					<summary>About the Four Noble Truths course</summary>
-					<p>${esc(FIELD_DUKKHA.description)}</p>
-					<ol class="lp-path-steps">${steps}</ol>
-				</details>
-			</section>
+			<div class="lp-now">
+				<p class="lp-eyebrow">${esc(main.eyebrow)}</p>
+				<h3>${esc(main.heading)}</h3>
+				<p>${main.text}</p>
+				${main.button ? `<button type="button" class="lp-btn lp-btn-primary" data-action="${main.button.action}" ${main.button.seed ? `data-seed-id="${esc(main.button.seed)}"` : ""}>${main.button.label}</button>` : ""}
+			</div>
+			${wordsLeft(now) ? renderWordsCard(now) : ""}
+			${filter}
+			${list}
 		`;
 	}
 
 	/** Every screen, panel and card closes with the same cross. */
-	function closeButton(action: "exit-session" | "close-guide"): string {
+	function closeButton(action: "exit-session" | "close-guide" | "show-grove"): string {
 		return `
 			<button type="button" class="lp-icon-btn" data-action="${action}" aria-label="Close" title="Close">
 				<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -1425,44 +1664,52 @@ import "../../styles/learn-pali.css";
 		`;
 	}
 
-	function renderProgress(): string {
-		if (groveShows === "map") {
-			return `
-				<section class="lp-stack" aria-label="Map">
-					<div data-lp-map></div>
-				</section>`;
-		}
-		return `<section class="lp-stack" aria-label="${esc(place.name)}"><div data-lp-field></div></section>`;
-	}
-
-	function renderGarden(): string {
-		const now = Date.now();
-		const account = readNavAuthCache();
-		const view = extraView ?? "path";
-		const views = { path: "Lessons", grammar: "Grammar", grove: "My grove" };
+	/** The grove is the home of the course. The map is one step back from it. */
+	function renderHome(): string {
 		return `
-			<div class="lp-stack lp-home ${view === "grove" ? "is-grove" : ""}">
+			<div class="lp-stack lp-home is-grove">
 				<span class="lp-sr-only" role="status" aria-live="polite" data-lp-font-status>Text size ${fontSizePercent(progress.fontSizeStep)}%</span>
-				${view === "grove" ? `<h1 class="lp-sr-only">${esc(place.name)}</h1>` : `
-				<header class="lp-mast">
-					<div>
-						<p class="lp-course-name"><a href="/learn">The Buddha’s Words, by Heart</a></p>
-						<h1>${esc(greeting(now, account?.signedIn ? account.displayName : undefined))}</h1>
-						<p>Learn Pāli one passage at a time.</p>
-					</div>
-					<div class="lp-hud-tools">${syncPillMarkup()}</div>
-				</header>`}
-				<p class="lp-notice" role="status" aria-live="polite" data-lp-notice>${esc(notice)}</p>
-					<nav class="lp-nav" aria-label="The Buddha’s Words, by Heart">
-						${Object.entries(views).map(([key, name]) => `
-							<button type="button" data-action="switch-view" data-view="${key}" aria-pressed="${view === key}">${name}</button>
-						`).join("")}
-					</nav>
-					${view === "grove" ? renderProgress()
-						: view === "grammar" ? renderGrammarSuggestions({ context: "field", limit: 2 }) + renderGrammarShelf()
-						: renderPathView(now)}
+				${groveShows === "map"
+					? `<header class="lp-map-head">
+							<h1 tabindex="-1">The groves</h1>
+							${closeButton("show-grove")}
+						</header>
+						<div data-lp-map></div>`
+					: `<h1 class="lp-sr-only">The Buddha’s Words, by Heart: ${esc(place.name)}</h1>
+						<div data-lp-field></div>`}
 			</div>
 		`;
+	}
+
+	/* ---------- the course, beside the grove ---------- */
+
+	/** Draws the open page of the course again, and goes back to where the learner was in it. */
+	function showCourse(focus: string): void {
+		field?.openMenu("course");
+		root?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+	}
+
+	function courseSheet(): HTMLElement {
+		const tabs: Record<CourseTab, string> = { passages: "Passages", words: "Words", grammar: "Grammar" };
+		const sheet = document.createElement("section");
+		sheet.className = "lp-story lp-menu lp-sheet";
+		sheet.setAttribute("aria-label", `The course: ${tabs[courseTab]}`);
+		sheet.innerHTML = `
+			<header>
+				<h2 class="lp-sr-only" tabindex="-1">The course</h2>
+				<div class="lp-seg" role="group" aria-label="The course">
+					${Object.entries(tabs).map(([tab, name]) => `<button type="button" data-action="course-tab" data-tab="${tab}" aria-pressed="${tab === courseTab}">${name}</button>`).join("")}
+				</div>
+			</header>
+			<div class="lp-story-body">
+				<p class="lp-notice" role="status" aria-live="polite" data-lp-notice>${esc(notice)}</p>
+				${courseTab === "grammar" ? renderGrammarSuggestions({ context: "field", limit: 2 }) + renderGrammarPage() : courseTab === "words" ? renderWordsPage() : renderPassages(Date.now())}
+			</div>
+			<footer>
+				<div>${syncPillMarkup()}<a class="lp-link" href="/learn">About the course</a></div>
+				${renderFontSizeControls()}
+			</footer>`;
+		return sheet;
 	}
 
 	function renderIntroGrammar(seed: LearnPaliSeed): string {
@@ -2044,7 +2291,7 @@ import "../../styles/learn-pali.css";
 			? renderSession(session)
 			: guide
 				? renderFocusedGuideView(guide)
-				: renderGarden();
+				: renderHome();
 		mountField();
 		mountPlaces();
 		root.querySelectorAll<HTMLCanvasElement>("canvas[data-tree-kind]").forEach((canvas) => {
@@ -2305,18 +2552,17 @@ import "../../styles/learn-pali.css";
 					: `Open. ${reading.lines.length} lines`;
 			const action = next ? `data-action="open-grammar" data-grammar-id="${esc(next.id)}"` : `data-action="start-reading" data-reading-id="${esc(reading.id)}"`;
 			return `
-				<button type="button" class="lp-guide-card ${next ? "is-waiting" : ""}" ${action}>
-					<span class="lp-guide-card-order">${esc(reading.passageLabel)}</span>
-					<span class="lp-guide-card-title">${esc(reading.title)}</span>
-					<span class="lp-guide-card-meta">${esc(meta)}</span>
-				</button>`;
+				<li>
+					<button type="button" ${action}>
+						<b>${esc(reading.title)}</b>
+						<small>${esc(reading.passageLabel)}. ${esc(meta)}</small>
+					</button>
+				</li>`;
 		});
 		return `
-			<div class="lp-section-head">
-				<h3>Longer readings</h3>
-				<p>A passage you haven’t met, where the patterns come together.</p>
-			</div>
-			<div class="lp-guide-shelf">${cards.join("")}</div>`;
+			<h3>Longer readings</h3>
+			<p>A passage you haven’t met, where the patterns come together.</p>
+			<ul class="lp-rows">${cards.join("")}</ul>`;
 	}
 
 	const canRecite = () =>
@@ -2442,6 +2688,22 @@ import "../../styles/learn-pali.css";
 				};
 			}
 		}
+		const round = !session && !activeGuideId && field?.isShowingWords ? wordRound : null;
+		const asked = round?.questions[round.cursor];
+		if (round && asked) {
+			return {
+				item: asked.item,
+				ask: round.ask,
+				answer: (change: Pick<Ask, "selection" | "matchRow">) => {
+					const { action, value } = (document.activeElement as HTMLElement | null)?.dataset ?? {};
+					Object.assign(round.ask, change);
+					if (asked.item.kind === "single") answerPractice(round);
+					else drawPractice(`[data-action="${action}"][data-value="${value}"]`);
+				},
+				check: () => answerPractice(round),
+				next: () => nextWord(round),
+			};
+		}
 		const opening = session?.phase === "opening-ask" ? session.grammar : undefined;
 		if (session && opening) {
 			const state = session;
@@ -2459,14 +2721,14 @@ import "../../styles/learn-pali.css";
 		}
 		const guide = getGrammarGuide(session?.guideId ?? activeGuideId ?? "");
 		const shown = session ? session.phase === "grammar-check" : guideStep === "check";
-		const round = guide && shown ? roundOf(guide) : null;
-		const item = round?.items[round.cursor];
-		if (!guide || !round || !item) return null;
+		const questions = guide && shown ? roundOf(guide) : null;
+		const item = questions?.items[questions.cursor];
+		if (!guide || !questions || !item) return null;
 		return {
 			item,
-			ask: round.ask,
+			ask: questions.ask,
 			answer: (change: Pick<Ask, "selection" | "matchRow">) => {
-				Object.assign(round.ask, change);
+				Object.assign(questions.ask, change);
 				// A choice of one is answered with the tap.
 				if (item.kind === "single") answerGuide(guide);
 				else render();
@@ -2617,7 +2879,7 @@ import "../../styles/learn-pali.css";
 		if (!guide) return;
 		if (!activeGuideId) {
 			guideReturnScroll = window.scrollY;
-			guideFrom = !session && extraView === "grove" ? "grove" : "course";
+			guideFrom = !session && field?.menu !== "course" ? "grove" : "course";
 		}
 		activeGuideId = guide.id;
 		guideStep = "patterns";
@@ -2634,12 +2896,40 @@ import "../../styles/learn-pali.css";
 		if (!target) return;
 		const action = target.dataset.action;
 
-		if (action === "switch-view") {
-			const view = target.dataset.view;
-			extraView = view === "grammar" || view === "grove" ? view : null;
+		if (action === "course-tab") {
+			courseTab = target.dataset.tab as CourseTab;
+			showCourse('.lp-seg [aria-pressed="true"]');
+			return;
+		}
+
+		if (action === "open-row") {
+			const id = target.dataset.seedId ?? "";
+			openRow = openRow === id ? "" : id;
+			showCourse(`[data-action="open-row"][data-seed-id="${id}"]`);
+			return;
+		}
+
+		if (action === "practise-words") {
+			field?.openMenu("words");
+			return;
+		}
+
+		if (action === "see-words" || action === "end-words") {
+			const round = wordRound;
+			wordRound = null;
+			if (action === "end-words") {
+				field?.clear();
+				if (round) layStones(round);
+			} else {
+				courseTab = "words";
+				showCourse('.lp-seg [aria-pressed="true"]');
+			}
+			return;
+		}
+
+		if (action === "show-grove") {
 			groveShows = "field";
 			render();
-			root.querySelector<HTMLButtonElement>('.lp-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
 			return;
 		}
 
@@ -2670,7 +2960,7 @@ import "../../styles/learn-pali.css";
 
 		if (action === "start-lesson") {
 			const seedId = target.dataset.seedId;
-			if (seedId) startLesson(seedId, target.classList.contains("lp-row-open"));
+			if (seedId) startLesson(seedId, target.classList.contains("is-picked"));
 			return;
 		}
 
@@ -2846,8 +3136,7 @@ import "../../styles/learn-pali.css";
 		if (!target) return;
 		if (target.dataset.action === "filter-theme") {
 			listTheme = target.value;
-			render();
-			root.querySelector<HTMLSelectElement>(".lp-theme-filter select")?.focus({ preventScroll: true });
+			showCourse(".lp-theme-filter select");
 		}
 	});
 
@@ -2897,5 +3186,14 @@ import "../../styles/learn-pali.css";
 	}
 
 	render();
+	if (!initialGuideId && !isGreeted) {
+		const account = readNavAuthCache();
+		const due = dueSeedIds(progress, Date.now()).length;
+		const hello = greeting(Date.now(), account?.signedIn ? account.displayName : undefined);
+		const next = due
+			? `${due === 1 ? "One passage is" : `${due} passages are`} ready to recall.`
+			: Object.keys(progress.seeds).length ? "" : "Plant a seed to begin.";
+		openField().say(`${hello}. ${next}`.trim());
+	}
 	void runSync(true);
 </script>
