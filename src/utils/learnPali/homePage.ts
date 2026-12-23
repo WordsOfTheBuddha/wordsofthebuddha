@@ -1,3 +1,5 @@
+import "../../styles/recite.css";
+
 /** The film on the course homepage, its lesson, the carousel and the five causes. */
 type Row = [name: string, passages: [string, number][]];
 const LINE = "saṅkhittena pañcupādānakkhandhā dukkhā", MEANING = "“In summary, the five aggregates of clinging are suffering.”";
@@ -157,27 +159,94 @@ if (reflecting) {
 	}));
 }
 
-/** The recitation goes round by itself while it is on screen: said with a word missing, then said again in full. */
+/**
+ * Reciting: the visitor says the line, and sees where the course heard something else.
+ * When that can't be checked, an example goes round instead, with a sentence that says why.
+ */
 const recital = document.querySelector<HTMLElement>("[data-bh-recite]");
 if (recital) {
+	const find = <T extends HTMLElement>(what: string) => recital.querySelector<T>(what)!;
+	const mine = find("[data-bh-mine]"), badge = find(".bh-try"), why = find(".bh-why span"), retry = find(".bh-why button"), panel = recital.closest<HTMLElement>("[role=tabpanel]")!;
 	const list = [...document.querySelectorAll(".bh-turns li")];
-	/** What the card shows, which line of the list it belongs to, and for how long. */
-	const TURNS: [card: number, line: number, lasts: number][] = [[0, 0, 4000], [1, 1, 6500], [0, 2, 4000], [2, 2, 4500]];
+	const light = (line: number) => list.forEach((el, i) => el.classList.toggle("is-now", i === line));
+	light(0);
+	let reciter: { element: HTMLElement; stop: () => void } | null = null;
+	let ready = false, onScreen = false, timer = 0;
+
+	/** What the example shows, which line of the list it belongs to, and for how long. */
+	const TURNS: [card: number, line: number, lasts: number][] = [[0, 0, 4000], [1, 1, 7000], [0, 2, 4000], [2, 2, 6000]];
 	const turn = (n: number) => {
 		recital.dataset.turn = String(TURNS[n][0]);
-		list.forEach((el, i) => el.classList.toggle("is-now", i === TURNS[n][1]));
+		light(TURNS[n][1]);
+		if (!still) timer = window.setTimeout(turn, TURNS[n][2], (n + 1) % TURNS.length);
 	};
-	if (still) turn(1);
-	else {
-		let timer = 0;
-		const run = (n: number) => { turn(n); timer = window.setTimeout(run, TURNS[n][2], (n + 1) % TURNS.length); };
-		const panel = recital.closest<HTMLElement>("[role=tabpanel]")!;
-		let seen = false;
-		const start = () => { clearTimeout(timer); if (seen && !panel.inert) run(0); };
-		new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; start(); }, { threshold: 0.3 }).observe(recital);
-		// Opening the tab starts it from the beginning.
-		new MutationObserver(start).observe(panel, { attributeFilter: ["inert"] });
+	const halt = () => {
+		clearTimeout(timer);
+		reciter?.stop();
+		reciter = null;
+		mine.replaceChildren();
+		light(0);
+	};
+	const show = (way: "try" | "example") => {
+		recital.dataset.way = way;
+		badge.textContent = way === "try" ? "Try it" : "Example";
+	};
+	const example = (reason: string, again: boolean) => {
+		halt();
+		show("example");
+		why.textContent = reason;
+		retry.hidden = !again;
+		if (onScreen) turn(still ? 1 : 0);
+	};
+	async function begin(): Promise<void> {
+		halt();
+		show("try");
+		mine.textContent = "One moment…";
+		const [{ createReciter, visitorChecksLeft }, { VISITOR_PASSAGE }] = await Promise.all([import("./reciter"), import("./reciteLimit")]);
+		const left = await visitorChecksLeft();
+		// Another step may have been opened, or this one opened twice, while waiting.
+		if (panel.inert || reciter) return;
+		if (!left) return example(left === 0 ? "That’s all the tries for today." : "You can’t record yourself here just now.", false);
+		reciter = createReciter({
+			seedId: VISITOR_PASSAGE,
+			line: find("[lang=pi]").textContent!,
+			onSettled: (all) => {
+				light(2);
+				const note = document.createElement("p"), row = document.createElement("p"), next = document.createElement("button");
+				note.setAttribute("role", "status");
+				note.textContent = all ? "You said the whole line." : "Each time you say it, more of it stays.";
+				next.type = "button";
+				next.className = "lp-btn lp-btn-primary";
+				next.textContent = "Say it again";
+				next.addEventListener("click", over);
+				row.append(next);
+				mine.append(note, row);
+			},
+			visitor: { onLeave: (reason, message) => example(message, reason !== "limit") },
+		});
+		const { element } = reciter;
+		new MutationObserver(() => {
+			if (element.dataset.step === "compared") light(element.querySelector("mark") ? 1 : 2);
+			else if (element.dataset.step !== "settled") light(0);
+		}).observe(element, { attributeFilter: ["data-step"] });
+		mine.replaceChildren(element);
 	}
+	/** Whatever goes wrong while it is made ready, the example is there. */
+	const open = () => begin().catch(() => example("You can’t record yourself here just now.", true));
+	const over = () => void open().then(() => mine.querySelector("button")?.focus({ preventScroll: true }));
+	retry.addEventListener("click", over);
+
+	// It is made ready when the step first comes on screen. Opening another step turns the microphone off.
+	const look = () => {
+		if (panel.inert) { halt(); ready = false; }
+		else if (onScreen && !ready) { ready = true; void open(); }
+		else if (recital.dataset.way === "example") {
+			clearTimeout(timer);
+			if (onScreen) turn(still ? 1 : 0);
+		}
+	};
+	new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; look(); }, { threshold: 0.3 }).observe(recital);
+	new MutationObserver(look).observe(panel, { attributeFilter: ["inert"] });
 }
 
 for (const form of document.querySelectorAll<HTMLFormElement>("[data-bh-notify]")) {

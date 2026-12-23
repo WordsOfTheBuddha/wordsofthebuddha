@@ -4,6 +4,7 @@
  * that draws itself again only has to put the element back.
  */
 import { hear, type Hearing } from "./recite";
+import { VISITOR_SECONDS, VISITOR_WAIT } from "./reciteLimit";
 import { LongRecording, MAX_SECONDS, recordSound, wavOf } from "./reciteSound";
 
 export type Reciter = {
@@ -13,6 +14,8 @@ export type Reciter = {
 };
 
 type Open = { open: boolean; signedIn?: boolean; unconfirmed?: boolean; left?: number };
+/** Why a visitor can’t go on: no tries left, no microphone, or a check that failed. */
+export type Leaving = "limit" | "microphone" | "failed";
 type Step = "ready" | "asking" | "recording" | "kept" | "checking" | "compared" | "settled";
 
 const BARS = 48;
@@ -53,18 +56,38 @@ export function barsOf(levels: number[], count = BARS): number[] {
 /** Google allows the check only for adults, so it is asked once in each browser. */
 const ADULT_KEY = "learn-pali-check-adult";
 const saysAdult = () => localStorage.getItem(ADULT_KEY) === "1";
+const FOR_ADULTS = " By Google’s rules, it is only for people aged 18 or over.";
+const SENT = "The check sends this recording through OpenRouter to Google’s Gemini, with the instruction not to keep it. We don’t keep it either.";
+
+/** For the homepage: how many checks this visitor has left today, or null when checking is off or can't be reached. */
+export const visitorChecksLeft = (): Promise<number | null> =>
+	fetch("/api/learning/recite?visitor=1")
+		.then(async (response) => {
+			const answer: Open = response.ok ? await response.json() : { open: false };
+			return answer.open ? (answer.left ?? 0) : null;
+		})
+		.catch(() => null);
 
 export function createReciter({
 	seedId,
 	line,
 	onSettled,
+	visitor,
 }: {
 	seedId: string;
 	/** What the learner is asked to say: the whole passage, or one part of it. */
 	line: string;
 	/** Called once, after the learner has seen the line. True when it was recalled. */
 	onSettled: (recalled: boolean) => void;
+	/**
+	 * For trying it on the homepage, where no account is needed and only
+	 * VISITOR_PASSAGE is checked. “onLeave” is called once if it can't go on,
+	 * with a sentence that says why. The recorder is already stopped by then.
+	 */
+	visitor?: { onLeave: (reason: Leaving, message: string) => void };
 }): Reciter {
+	const address = `/api/learning/recite?${visitor ? "visitor=1" : `passage=${encodeURIComponent(seedId)}`}`;
+	const mayAsk = () => Boolean(open.open && (visitor || open.signedIn) && open.left);
 	const element = make("section", "rc");
 	element.setAttribute("aria-label", "Say it aloud");
 	const player = new Audio();
@@ -86,6 +109,25 @@ export function createReciter({
 		draw();
 	};
 
+	function stop(): void {
+		gone = true;
+		document.removeEventListener("visibilitychange", lookAgain);
+		window.clearTimeout(limit);
+		void running?.stop();
+		running = null;
+		player.pause();
+		URL.revokeObjectURL(player.src);
+	}
+	/** Ends a visitor's try. Returns false for a learner, who can go on without the check. */
+	function leave(reason: Leaving, message: string): boolean {
+		if (!visitor || gone) return Boolean(visitor);
+		stop();
+		visitor.onLeave(reason, message);
+		return true;
+	}
+	const NONE_LEFT = "That’s all the tries for today. Please come back tomorrow.";
+	const FAILED = "The check didn’t work just now.";
+
 	async function record(): Promise<void> {
 		if (step === "asking" || step === "recording") return;
 		player.pause();
@@ -99,10 +141,11 @@ export function createReciter({
 			running = started;
 		} catch (error) {
 			const refused = error instanceof DOMException && error.name === "NotAllowedError";
+			if (leave("microphone", refused ? "The microphone is turned off for this site. You can allow it in the browser’s site settings." : "No microphone was found.")) return;
 			return go("ready", refused ? "The microphone is turned off for this site. You can allow it in the browser’s site settings, or type the line." : "No microphone was found. You can type the line instead.");
 		}
 		began = performance.now();
-		limit = window.setTimeout(finish, MAX_SECONDS * 1000 - 500);
+		limit = window.setTimeout(finish, (visitor ? VISITOR_SECONDS : MAX_SECONDS) * 1000 - 500);
 		go("recording");
 		element.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
 	}
@@ -135,16 +178,24 @@ export function createReciter({
 		player.pause();
 		go("checking");
 		try {
-			const response = await fetch(`/api/learning/recite?passage=${encodeURIComponent(seedId)}`, {
+			const response = await fetch(address, {
 				method: "POST",
 				headers: { "Content-Type": "audio/wav" },
 				body: await wavOf(sound),
+				// A little longer than the server waits, so that its own answer comes first.
+				signal: visitor ? AbortSignal.timeout(VISITOR_WAIT + 4_000) : undefined,
 			});
 			const data = (await response.json().catch(() => ({}))) as { heard?: string; left?: number; error?: string };
 			if (gone) return;
 			if (response.status === 401) open = { ...open, signedIn: false };
-			if (response.status === 429) open = { ...open, left: 0 };
-			if (!response.ok) return go("kept", data.error ?? "The check didn’t work just now. Please try again.");
+			if (response.status === 429) {
+				if (leave("limit", NONE_LEFT)) return;
+				open = { ...open, left: 0 };
+			}
+			if (!response.ok) {
+				if (leave("failed", FAILED)) return;
+				return go("kept", data.error ?? "The check didn’t work just now. Please try again.");
+			}
 			open = { ...open, left: data.left };
 			const result = hear(line, data.heard ?? "");
 			if (result.verdict === "unclear") {
@@ -153,7 +204,9 @@ export function createReciter({
 			hearing = result;
 			go("compared");
 		} catch (error) {
-			if (!gone) go("kept", error instanceof LongRecording ? error.message : "The check didn’t work. Are you online?");
+			const long = error instanceof LongRecording;
+			if (gone || (!long && leave("failed", FAILED))) return;
+			go("kept", long ? error.message : "The check didn’t work. Are you online?");
 		}
 	}
 
@@ -230,28 +283,30 @@ export function createReciter({
 	}
 
 	const readOpen = () =>
-		fetch("/api/learning/recite")
+		fetch(address)
 			.then((response) => (response.ok ? (response.json() as Promise<Open>) : { open: false }))
 			.catch(() => ({ open: false }))
 			.then((answer) => {
 				open = answer;
+				// A visitor's recording is of no use without a check. One that is already made can still be compared.
+				if (!sound && !mayAsk() && leave("limit", open.open ? NONE_LEFT : "The check isn’t available just now.")) return;
 				if (step === "kept" && !gone) draw();
 			});
 	/** Back from signing in, in the other tab. */
 	const lookAgain = () => {
-		if (!document.hidden && step === "kept" && open.open && !open.signedIn) void readOpen();
+		if (!document.hidden && step === "kept" && open.open && !open.signedIn && !visitor) void readOpen();
 	};
 	document.addEventListener("visibilitychange", lookAgain);
 
 	function checkOffer(): Node[] {
-		const compare = button("Compare it myself", () => go("compared"), open.open && open.signedIn && open.left ? "" : "lp-btn-primary");
+		const compare = button("Compare it myself", () => go("compared"), mayAsk() ? "" : "lp-btn-primary");
 		if (!open.open) return [compare];
 		const words = make("p", "lp-question-sub");
 		if (open.unconfirmed) {
 			words.textContent = "Confirm your email address to have recordings checked.";
 			return [compare, words];
 		}
-		if (!open.signedIn) {
+		if (!open.signedIn && !visitor) {
 			const link = make("a", "lp-link", "Sign in");
 			link.href = `/signin?returnTo=${encodeURIComponent(location.pathname + location.search)}`;
 			// In a new tab, so that the recording and the lesson stay.
@@ -265,7 +320,7 @@ export function createReciter({
 			return [compare, words];
 		}
 		const adult = saysAdult();
-		words.textContent = `The check sends this recording through OpenRouter to Google’s Gemini, with the instruction not to keep it. We don’t keep it either.${adult ? "" : " By Google’s rules, it is only for people aged 18 or over."}${open.left <= 5 ? ` ${open.left} left today.` : ""}`;
+		words.textContent = `${SENT}${adult ? "" : FOR_ADULTS}${open.left <= 5 ? ` ${open.left} left today.` : ""}`;
 		const send = () => {
 			localStorage.setItem(ADULT_KEY, "1");
 			void check();
@@ -284,9 +339,15 @@ export function createReciter({
 			return node;
 		};
 		if (step === "ready" || step === "asking") {
-			const start = button("Say it aloud", () => void record(), "", "mic");
+			const adult = !visitor || saysAdult();
+			const start = button(adult ? "Say it aloud" : "I’m 18 or over, say it aloud", () => {
+				if (visitor) localStorage.setItem(ADULT_KEY, "1");
+				void record();
+			}, visitor ? "lp-btn-primary" : "", "mic");
 			start.disabled = step === "asking";
-			parts.push(row(start, make("span", "lp-question-sub", step === "asking" ? "Waiting for the microphone…" : "in place of typing")), say);
+			// A visitor is told everything before the microphone opens.
+			if (visitor) parts.push(make("p", "lp-question-sub", `You record yourself first, and nothing is sent until you ask for a check. ${SENT.replace("this", "the")}${adult ? "" : FOR_ADULTS}`));
+			parts.push(row(start, make("span", "lp-question-sub", step === "asking" ? "Waiting for the microphone…" : visitor ? "" : "in place of typing")), say);
 		} else if (step === "recording") {
 			const stop = make("button", "rc-round is-recording");
 			stop.type = "button";
@@ -311,7 +372,7 @@ export function createReciter({
 			parts.push(heardAll
 				? row(button("Continue", () => settle(true), "lp-btn-primary"))
 				: row(button("Yes, I said it all", () => settle(true)), button("No, I missed something", () => settle(false))));
-			if (heardAll) {
+			if (heardAll && !visitor) {
 				const gift = make("p", "lp-question-sub", "Each check costs a little to run. If it helps you, you can ");
 				const link = make("a", "lp-link", "support the site");
 				link.href = "/support";
@@ -328,16 +389,5 @@ export function createReciter({
 	}
 
 	draw();
-	return {
-		element,
-		stop: () => {
-			gone = true;
-			document.removeEventListener("visibilitychange", lookAgain);
-			window.clearTimeout(limit);
-			void running?.stop();
-			running = null;
-			player.pause();
-			URL.revokeObjectURL(player.src);
-		},
-	};
+	return { element, stop };
 }

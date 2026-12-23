@@ -57,8 +57,8 @@ const causes = [
 	},
 	{
 		name: "Reciting",
-		text: "Say each passage aloud from memory. The course recognizes what you say, and shows you any word it didn’t hear.",
-		short: "Say it aloud from memory.",
+		text: "Say each passage aloud from memory. The course recognizes what you say, and shows you where it heard something else.",
+		short: "Say the Buddha’s words aloud.",
 		icon: "M4 20h40v10H4zM10 25h18M32 25h6M8 14h32M8 36h32M15 20v10M33 20v10",
 	},
 	{
@@ -83,7 +83,7 @@ const FIRST = 2;
 /** What the course asks and answers for the first passage, SN 56.11. The words match its screens. */
 const line = "saṅkhittena pañcupādānakkhandhā dukkhā.";
 const meaning = "In summary, the five aggregates subject to clinging are suffering.";
-const reciting = ["Say it from memory", "See the word it didn’t hear", "Say it again, until every word is there"];
+const reciting = ["Say it aloud", "See the word it heard differently", "Say it again, until every word is there"];
 const words = [
 	["saṅkhittena", "in brief, in summary"],
 	["pañcupādānakkhandhā", "the five aggregates subject to clinging", "pañca (five) + upādāna (clinging) + khandha (aggregate)"],
@@ -107,7 +107,7 @@ const counts = [
 	...[1, 2].map((n) => `${n} of ${points.length}. The rest is what to look for next time.`),
 	"That’s all three. You could explain this line to a friend.",
 ];
-/** How loud each moment of the recording is, from 0 to 1. */
+/** How loud each moment of the example's recording is, from 0 to 1. */
 const sound = Array.from({ length: 40 }, (_, i) => (0.3 + 0.6 * Math.abs(Math.sin(i * 0.42) * Math.cos(i * 0.13 + 0.4))) * (i % 13 === 12 ? 0.2 : 1));
 
 const steps = [
@@ -223,10 +223,17 @@ const outcomes = [
 								</div></Fragment>
 							)}
 							{name === "Reciting" && (
-								<div class="bh-demo" data-bh-recite data-turn="1" aria-hidden="true">
-									<p class="bh-kick">Recall<span class="bh-try">Example</span></p>
-									<p class="bh-ask">Say this from memory: “{meaning.slice(0, -1)}”</p>
-									<div class="bh-voice">
+								<div class="bh-demo" data-bh-recite data-way="try" data-turn="1">
+									<p class="bh-kick">Recall<span class="bh-try">Try it</span></p>
+									<div class="bh-line-said">
+										<p class="bh-ask">Say this line aloud.</p>
+										<p lang="pi">{line}</p>
+										<p class="bh-from bh-long">{meaning}</p>
+									</div>
+									<div class="bh-mine"><div data-bh-mine></div></div>
+									{/* Shown only when the visitor's own recording can't be checked. */}
+									<p class="bh-why"><span role="status">&nbsp;</span> <button type="button" hidden>Try it again</button></p>
+									<div class="bh-voice" aria-hidden="true">
 										<div class="bh-sound">
 											<b><svg viewBox="0 0 24 24"><path class="bh-stop" d="M8 8h8v8H8z" /><path class="bh-play" d="M8.5 5.5v13l10-6.5z" /></svg></b>
 											<div>{sound.map((loud, i) => <i style={`--loud:${loud.toFixed(2)};--n:${i}`} />)}</div>
@@ -236,12 +243,12 @@ const outcomes = [
 											<p class="bh-from">Listening. Say the line, then stop.</p>
 										</div>
 										<div class="bh-turn">
-											<p>I didn’t catch one word. I can mishear, so listen back: did you say it?</p>
-											<p class="bh-said" lang="pi"><mark>{words[0][0]}</mark> {line.split(" ").slice(1).join(" ")}</p>
+											<p>Where the line has “dukkhā”, I heard “sukhā”. I can mishear, so listen back: did you say it?</p>
+											<p class="bh-said" lang="pi">{words[0][0]} {words[1][0]} <mark>{words[2][0]}</mark></p>
 											<p class="bh-picks"><b>Yes, I said it all</b><b>No, I missed something</b></p>
 										</div>
 										<div class="bh-turn">
-											<p>I heard every word.</p>
+											<p>I heard every word, as far as I can tell. Listen back for the endings and the short vowels.</p>
 											<p class="bh-said" lang="pi">{line}</p>
 											<p class="bh-picks"><b class="is-main">Continue</b></p>
 										</div>

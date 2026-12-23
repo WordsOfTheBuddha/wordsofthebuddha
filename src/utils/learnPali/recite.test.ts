@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEEDS, getSeed, recallItems } from "../../data/learnPali";
 import { hear, soundsOf, toRoman } from "./recite";
-import { ALL_DAILY_CHECKS, DAILY_CHECKS, mayCheck } from "./reciteLimit";
+import { LEARNERS, VISITORS, VISITOR_PASSAGE, leftOf } from "./reciteLimit";
 
 const PATH =
 	"Ayameva ariyo aṭṭhaṅgiko maggo, seyyathidaṁ— sammādiṭṭhi sammāsaṅkappo sammāvācā sammākammanto sammāājīvo sammāvāyāmo sammāsati sammāsamādhi.";
@@ -83,10 +83,13 @@ test("a small change is not let through", () => {
 });
 
 test("checks stop at a person's limit, and at the limit for everyone", () => {
-	assert.equal(mayCheck({ own: 0, all: 0 }), true);
-	assert.equal(mayCheck({ own: DAILY_CHECKS - 1, all: 0 }), true);
-	assert.equal(mayCheck({ own: DAILY_CHECKS, all: 0 }), false);
-	assert.equal(mayCheck({ own: 0, all: ALL_DAILY_CHECKS }), false);
+	for (const limits of [LEARNERS, VISITORS]) {
+		assert.equal(leftOf({ own: 0, all: 0 }, limits), limits.own);
+		assert.equal(leftOf({ own: limits.own, all: limits.own }, limits), 0);
+		assert.equal(leftOf({ own: 0, all: limits.all - 1 }, limits), 1);
+		assert.equal(leftOf({ own: 0, all: limits.all + 1 }, limits), 0);
+	}
+	assert.ok(getSeed(VISITOR_PASSAGE));
 });
 
 test("every line the course asks for can be told apart from its passage", () => {
