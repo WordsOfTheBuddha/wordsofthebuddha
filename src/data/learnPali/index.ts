@@ -4,6 +4,7 @@ import { GRAMMAR_GUIDES as ALL_GUIDES } from "./grammar";
 import { GROVE_GUIDES } from "./groveGuides";
 import { NEXT_STEPS } from "./nextSteps";
 import { PLACES, WRITTEN_PLACES, type LearnPaliPlace } from "./places";
+import { READING_QUESTIONS } from "./readingQuestions";
 import { SEEDS as PASSAGES } from "./seeds";
 import { THEMES as ALL_THEMES } from "./themes";
 import type {
@@ -29,7 +30,11 @@ export function courseWith(places: LearnPaliPlace[]) {
 	});
 	return {
 		seeds: PASSAGES.filter(({ id }) => !waiting.has(id)).map(
-			(seed): LearnPaliSeed => ({ ...seed, ...NEXT_STEPS[seed.id] }),
+			(seed): LearnPaliSeed => ({
+				...seed,
+				...NEXT_STEPS[seed.id],
+				reading: READING_QUESTIONS[seed.id],
+			}),
 		),
 		guides: ALL_GUIDES.filter(
 			(guide) => !GROVE_GUIDES.includes(guide) || guide.seedIds.some((id) => !waiting.has(id)),
@@ -71,7 +76,7 @@ for (const seed of SEEDS) {
 	}
 }
 
-/** Every question a passage has: its reviews, its parts, recall and further steps. */
+/** Every question a passage has: its reviews, its parts, recall, further steps and reading. */
 export function allItems(seed: LearnPaliSeed): LearnPaliItem[] {
 	return [
 		...seed.items,
@@ -80,6 +85,7 @@ export function allItems(seed: LearnPaliSeed): LearnPaliItem[] {
 		...(seed.newLine?.items ?? []),
 		...(seed.ownWords ? [seed.ownWords] : []),
 		...(seed.dailyLife ?? []),
+		...(seed.reading ?? []),
 	];
 }
 

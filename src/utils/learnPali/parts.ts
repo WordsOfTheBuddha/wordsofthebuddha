@@ -54,6 +54,24 @@ export function reviewItemsFor(
 	saved: SeedProgress,
 	mixed: boolean,
 ): LearnPaliItem[] {
+	return withReading(seed, usualReview(seed, saved, mixed), saved.reviewCount);
+}
+
+/**
+ * Puts a question about reading a whole line in place of one of the others, so that a
+ * review stays as long as it was. Where there is only one other, they take turns.
+ */
+function withReading({ reading }: LearnPaliSeed, items: LearnPaliItem[], n: number): LearnPaliItem[] {
+	const others = items.filter(({ kind }) => kind !== "cloze" && kind !== "recall");
+	if (!reading?.length || !others.length) return items;
+	const single = others.length === 1;
+	if (single && n % 2 === 0) return items;
+	const replaced = others[n % others.length];
+	const asked = reading[(single ? (n - 1) / 2 : n) % reading.length];
+	return items.map((item) => (item === replaced ? asked : item));
+}
+
+function usualReview(seed: LearnPaliSeed, saved: SeedProgress, mixed: boolean): LearnPaliItem[] {
 	const n = saved.reviewCount;
 	const recalls = recallItems(seed);
 	const recall = recalls[n % recalls.length];

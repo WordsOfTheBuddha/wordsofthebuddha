@@ -101,6 +101,35 @@ export type LearnPaliItem =
 	| RecallItem
 	| OwnWordsItem;
 
+/** What a question about reading a whole line asks for. */
+export type ReadingSkill =
+	/** Who does what, to whom or to what. */
+	| "who-what-whom"
+	/** Which of its jobs an ending has here. */
+	| "same-ending"
+	/** Which words go together, even when they stand apart. */
+	| "belongs-together"
+	/** What the words so far tell you to expect. */
+	| "what-comes"
+	/** Where speech or thought ends, and whose it is. */
+	| "where-speech-ends"
+	/** What “this”, “that” or “here” points to. */
+	| "points-to"
+	/** Which of a word's meanings fits. */
+	| "dictionary-sense"
+	/** What one changed ending or piece does. */
+	| "one-change"
+	/** What a line says that the learner has not met. */
+	| "new-line";
+
+/** A question about reading a whole line. Reviews ask it, lessons don't. */
+export type ReadingQuestion = LearnPaliItem & {
+	asks: ReadingSkill;
+	/** The line it reads, word for word, and the sutta that has it. */
+	line: string;
+	from: string;
+};
+
 /** One day's share of a longer passage. */
 export type LearnPaliPart = {
 	id: string;
@@ -209,6 +238,8 @@ export type PaliKey = {
 };
 
 export type LearnPaliSeed = NextSteps & {
+	/** Asked now and then when the passage is recalled. */
+	reading?: ReadingQuestion[];
 	id: string;
 	title: string;
 	/** The sutta file slug used for the canonical source link. */
