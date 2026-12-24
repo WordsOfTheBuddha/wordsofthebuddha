@@ -164,3 +164,51 @@ test("what another tab saved during a sync still waits to be sent", async () => 
 	assert.ok(a.progress.seeds["craving-arising"]);
 	assert.ok(inStorage().pendingSync);
 });
+
+test("a damaged save is put aside before anything is saved over it", async () => {
+	const damaged = `{"seeds":{"dukkha-in-brief":{"plantedAt":17`;
+	saved.set(KEY, damaged);
+	const tab = await openTab();
+	const [first, second] = tab.client.DAMAGED_KEYS ?? ["none", "none"];
+	assert.equal(saved.get(first), damaged, "as soon as it is read");
+	tab.save(() => ({}));
+	assert.deepEqual(inStorage().seeds, {});
+	await openTab();
+	assert.equal(saved.get(first), damaged);
+	for (const text of ["[1]", `{"seeds":4}`, "null", `"more"`]) {
+		saved.set(KEY, text);
+		await openTab();
+	}
+	assert.deepEqual([saved.get(first), saved.get(second)], [damaged, "[1]"], "the first ones stay");
+});
+
+test("a save that is damaged while a tab is open doesn't reach its progress", async () => {
+	const tab = await openTab();
+	tab.save(learn("dukkha-in-brief"));
+	saved.set(KEY, "{");
+	tab.told();
+	tab.save(learn("craving-arising"));
+	assert.equal(Object.keys(inStorage().seeds).length, 2);
+	assert.equal(saved.get(tab.client.DAMAGED_KEYS[0]), "{");
+});
+
+test("when the storage is full, the page knows, and saves again once there is room", async () => {
+	const tab = await openTab();
+	assert.equal(tab.client.isSavedHere(), true);
+	room = 10;
+	tab.save(learn("dukkha-in-brief"));
+	assert.equal(tab.client.isSavedHere(), false);
+	assert.ok(tab.progress.seeds["dukkha-in-brief"], "it lasts for this visit");
+	room = Infinity;
+	tab.save(learn("craving-arising"));
+	assert.equal(tab.client.isSavedHere(), true);
+	assert.equal(Object.keys(inStorage().seeds).length, 2);
+});
+
+test("damaged text is not written over while there is no room to keep it", async () => {
+	saved.set(KEY, "{ damaged");
+	room = 9;
+	const tab = await openTab();
+	tab.save(() => ({}));
+	assert.deepEqual([saved.get(KEY), tab.client.isSavedHere()], ["{ damaged", false]);
+});

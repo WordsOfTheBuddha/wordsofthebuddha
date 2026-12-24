@@ -1,4 +1,5 @@
 import { combineProgress } from "./combine";
+import { isPlain, type Extra } from "./unrecognized";
 import {
 	mergeLearnPaliProgress,
 	sanitizeLearnPaliProgress,
@@ -20,13 +21,41 @@ function storage(): Storage | null {
 /** The saved text as this page last read or wrote it. Another text means that another tab saved. */
 let seenText: string | null = null;
 
-function progressIn(text: string | null, now: number): LearnPaliProgress {
+/** Saved text that nothing can be read from is kept here, beside the progress, and never written over. */
+export const DAMAGED_KEYS = [1, 2, 3].map((number) => `learn-pali-damaged-${number}`);
+
+/** What was saved, or null when the text is damaged. */
+function rawIn(text: string): Extra | null {
 	try {
-		return sanitizeLearnPaliProgress(text ? JSON.parse(text) : null, now);
+		const raw: unknown = JSON.parse(text);
+		return isPlain(raw) && (raw.seeds === undefined || isPlain(raw.seeds)) ? raw : null;
 	} catch {
-		return sanitizeLearnPaliProgress(null, now);
+		return null;
 	}
 }
+
+function progressIn(text: string | null, now: number): LearnPaliProgress {
+	return sanitizeLearnPaliProgress(text ? rawIn(text) : null, now);
+}
+
+/** Puts damaged text aside before anything is saved over it. False when there is no room for it. */
+function keepDamaged(text: string | null): boolean {
+	if (!text || rawIn(text)) return true;
+	try {
+		const store = storage();
+		if (DAMAGED_KEYS.some((key) => store?.getItem(key) === text)) return true;
+		const free = DAMAGED_KEYS.find((key) => store?.getItem(key) === null);
+		// After three, the first ones matter most.
+		if (free) store?.setItem(free, text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+let isSaved = true;
+/** Whether the last change was saved on this device. It isn't when the storage is full or blocked. */
+export const isSavedHere = (): boolean => isSaved;
 
 function readText(): string | null {
 	try {
@@ -38,7 +67,7 @@ function readText(): string | null {
 
 /** `mine` with what another tab saved since, or null when none did. */
 function withOtherTabs(mine: LearnPaliProgress, text: string | null, now: number): LearnPaliProgress | null {
-	if (!text || text === seenText) return null;
+	if (!text || text === seenText || !rawIn(text)) return null;
 	return combineProgress(progressIn(seenText, now), mine, progressIn(text, now), now);
 }
 
@@ -46,6 +75,7 @@ export function readLocalLearnPaliProgress(
 	now: number = Date.now(),
 ): LearnPaliProgress {
 	seenText = readText();
+	keepDamaged(seenText);
 	return progressIn(seenText, now);
 }
 
@@ -59,11 +89,16 @@ export function writeLocalLearnPaliProgress(
 	// What the other tab saved may not have been sent to the account yet.
 	const next = joined ? { ...joined, pendingSync: progress.pendingSync || progressIn(text, now).pendingSync } : progress;
 	const nextText = JSON.stringify(next);
+	const store = storage();
+	isSaved = false;
 	try {
-		storage()?.setItem(LEARN_PALI_PROGRESS_KEY, nextText);
-		seenText = nextText;
+		if (store && keepDamaged(text)) {
+			store.setItem(LEARN_PALI_PROGRESS_KEY, nextText);
+			seenText = nextText;
+			isSaved = true;
+		}
 	} catch {
-		/* quota / private mode: progress still lives in memory for this visit */
+		/* Full or blocked: progress still lives in memory for this visit, and the page says so. */
 	}
 	return next;
 }

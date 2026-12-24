@@ -115,6 +115,7 @@ import "../../styles/learn-pali.css";
 		type Quest,
 	} from "../../utils/learnPali/growth";
 	import {
+		isSavedHere,
 		readLocalLearnPaliProgress,
 		saveLocalLearnPaliProgress,
 		watchOtherTabs,
@@ -343,8 +344,13 @@ import "../../styles/learn-pali.css";
 		return whole.id === itemId ? whole : allItems(seed).find((item) => item.id === itemId);
 	}
 
+	const NOT_SAVED = "Your progress isn’t being saved on this device, because the browser’s storage is full or blocked.";
+
 	function persistProgress(next: LearnPaliProgress): void {
+		const wasSaved = isSavedHere();
 		progress = saveLocalLearnPaliProgress(next);
+		if (wasSaved && !isSavedHere()) setNotice(NOT_SAVED, 0);
+		if (!wasSaved && isSavedHere() && notice === NOT_SAVED) setNotice("");
 		if (syncState === "synced") {
 			void runSync(true);
 		}
@@ -373,6 +379,7 @@ import "../../styles/learn-pali.css";
 	}
 
 	function syncPillMarkup(): string {
+		if (!isSavedHere()) return `<span class="lp-sync-pill" data-lp-sync>${NOT_SAVED}</span>`;
 		// The navbar shows who is signed in, so only what isn't synced needs saying.
 		if (syncState === "checking" || syncState === "synced") return `<span data-lp-sync hidden></span>`;
 		if (syncState === "error") {
