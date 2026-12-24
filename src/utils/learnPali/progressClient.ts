@@ -1,4 +1,5 @@
 import { combineProgress } from "./combine";
+import { recordEarned } from "./earned";
 import { isPlain, type Extra } from "./unrecognized";
 import {
 	mergeLearnPaliProgress,
@@ -99,7 +100,8 @@ export function readLocalLearnPaliProgress(
 	keepDamaged(seenText);
 	const progress = progressFrom(seenText, now);
 	seenAs = JSON.stringify(progress);
-	return progress;
+	const earned = withEarned(progress, now);
+	return earned === progress ? progress : saveLocalLearnPaliProgress(earned, now);
 }
 
 function drop(key: string): void {
@@ -133,7 +135,8 @@ export function writeLocalLearnPaliProgress(
 	const text = readText();
 	const joined = withOtherTabs(progress, text, now);
 	// What the other tab saved may not have been sent to the account yet.
-	const next = joined ? { ...joined, pendingSync: progress.pendingSync || progressFrom(text, now).pendingSync } : progress;
+	let next = joined ? { ...joined, pendingSync: progress.pendingSync || progressFrom(text, now).pendingSync } : progress;
+	next = withEarned(next, now);
 	const nextText = JSON.stringify(next);
 	isSaved = keepDamaged(text) && put(LEARN_PALI_PROGRESS_KEY, nextText);
 	if (isSaved) {
@@ -150,6 +153,13 @@ export function saveLocalLearnPaliProgress(
 	now: number = Date.now(),
 ): LearnPaliProgress {
 	return writeLocalLearnPaliProgress({ ...progress, pendingSync: true }, now);
+}
+
+/** On other hosts the rules may be drafts, and what they give must not reach anyone's real progress. */
+function withEarned(progress: LearnPaliProgress, now: number): LearnPaliProgress {
+	const isRealSite =
+		import.meta.env?.PROD === true && window.location.host.replace("www.", "") === new URL(import.meta.env.SITE).host.replace("www.", "");
+	return isRealSite ? recordEarned(progress, now) : progress;
 }
 
 /** Tells this page what another tab saved. It never saves, so that two tabs can't answer each other forever. */

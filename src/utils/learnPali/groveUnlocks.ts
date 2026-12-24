@@ -21,6 +21,7 @@ import {
 	belongsTo,
 	isCount,
 	itemsById,
+	keptAs,
 	unlockState,
 	type CountId,
 	type CountNeed,
@@ -31,7 +32,6 @@ import {
 } from "./unlocks";
 
 export const UNLOCKS = rules as UnlockRules;
-const BY_ID = itemsById(UNLOCKS);
 
 /** The passages that hold the four truths, in order. They are the core of the Deer Park. */
 export const CORE_SEEDS = ["dukkha-in-brief", "craving-arising", "cessation-truth", "eightfold-path"];
@@ -206,7 +206,8 @@ export function questState(progress: LearnPaliProgress, placeId: string, now: nu
 	};
 }
 
-export function groveFacts(progress: LearnPaliProgress, now: number): LearnerFacts {
+export function groveFacts(progress: LearnPaliProgress, now: number, rules: UnlockRules = UNLOCKS): LearnerFacts {
+	const byId = itemsById(rules);
 	const { trees, things, kept } = progress.grove;
 	/** Items being worked out, so that none can wait for itself. */
 	const asked = new Set<string>();
@@ -214,7 +215,7 @@ export function groveFacts(progress: LearnPaliProgress, now: number): LearnerFac
 		now,
 		count: (need, placeId) => countFor(progress, need, placeId),
 		openedAt: (id, placeId) => {
-			const item = BY_ID.get(id);
+			const item = byId.get(id);
 			if (!item) return null;
 			const stands = Object.entries(things)
 				.filter(([place]) => item.scope === "all" || place === placeId)
@@ -223,13 +224,19 @@ export function groveFacts(progress: LearnPaliProgress, now: number): LearnerFac
 			const planted = Object.values(trees).filter(({ kind }) => id === `tree-${kind}`);
 			const times = [...stands, ...planted.map(({ at }) => at)];
 			if (times.length) return Math.min(...times);
-			if (kept[id] !== undefined) return kept[id];
 			// What the learner places is theirs once it stands. The rest is there as soon as it is earned.
-			if (item.gives === "place" || asked.has(id)) return null;
+			if (item.gives === "place") return null;
+			const earned = kept[keptAs(item, placeId)];
+			if (earned !== undefined) return earned;
+			if (asked.has(id)) return null;
 			asked.add(id);
-			const { state } = unlockState(UNLOCKS, item, facts, placeId);
+			const { state } = unlockState(rules, item, facts, placeId);
 			asked.delete(id);
 			return state === "open" ? 0 : null;
+		},
+		earnedAt: (id, placeId) => {
+			const item = byId.get(id);
+			return (item && kept[keptAs(item, placeId)]) ?? null;
 		},
 		isClear: () => !Object.values(progress.seeds).some((saved) => isSeedDue(saved, now)),
 		daysBetween: (from, to) => dayNumber(to) - dayNumber(from),

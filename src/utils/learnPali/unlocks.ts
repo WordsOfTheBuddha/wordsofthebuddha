@@ -129,6 +129,8 @@ export type LearnerFacts = {
 	count(need: CountNeed, placeId: string): Count;
 	/** When the learner got it, or null. */
 	openedAt(itemId: string, placeId: string): number | null;
+	/** When it was written down as earned, or null. Then it stays earned, whatever the rules say now. */
+	earnedAt?(itemId: string, placeId: string): number | null;
 	/** Nothing is waiting to be recalled today. */
 	isClear(): boolean;
 	/** Whole days between two times, by the learner's calendar. */
@@ -151,6 +153,9 @@ export const itemsById = (rules: UnlockRules) => new Map(rules.items.map((item) 
 /** Whether an item can be earned in this grove. */
 export const belongsTo = (item: UnlockItem, placeId: string) =>
 	!item.places || item.places.includes(placeId);
+
+/** The name an earned item is kept under. What is earned again in each grove has the grove in it. */
+export const keptAs = ({ id, scope }: UnlockItem, placeId: string) => (scope === "grove" ? `${placeId}/${id}` : id);
 
 function measure(need: SimpleNeed, facts: LearnerFacts, placeId: string): NeedProgress {
 	if (isItem(need)) {
@@ -186,7 +191,7 @@ export function unlockState(
 	const progress = item.needs.map((need) =>
 		isAny(need) ? measureAny(need, facts, placeId) : measure(need, facts, placeId),
 	);
-	const had = !item.while && facts.openedAt(item.id, placeId) !== null;
+	const had = !item.while && (facts.openedAt(item.id, placeId) ?? facts.earnedAt?.(item.id, placeId) ?? null) !== null;
 	const left = progress.filter(({ met }) => !met);
 	const missing = (ids: string[]) => ids.some((id) => facts.openedAt(id, placeId) === null);
 	const closed = missing(groveOf(rules, item));

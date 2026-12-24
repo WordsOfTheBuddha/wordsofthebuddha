@@ -75,8 +75,9 @@ export type GroveState = {
 	/** By place id: when its quest was first done. */
 	quests: Record<string, number>;
 	/**
-	 * By item id: when something was earned under a rule that has changed since. It stays the learner's.
-	 * Worked out once, for a grove saved without this.
+	 * When each thing was earned, by item id, or by place and item for what each grove earns
+	 * again, such as "deer-park/gate". It stays the learner's when the rules change. What was
+	 * earned under the first rules is worked out once, for a grove saved without this.
 	 */
 	kept: Record<string, number>;
 	/** By place id: small flowers that came up in the wild ground. They are only there to be seen. */
