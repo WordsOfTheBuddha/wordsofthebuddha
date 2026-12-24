@@ -777,15 +777,15 @@
 			"note": "In a later grove the days count from when its first tree was planted."
 		},
 		{
-			"id": "well-dug",
-			"title": "A place for a well",
+			"id": "well",
+			"title": "A well",
 			"kind": "ground",
 			"status": "live",
 			"scope": "grove",
 			"places": [
 				"kesamutta"
 			],
-			"gives": "itself",
+			"gives": "place",
 			"group": "well",
 			"needs": [
 				{
@@ -795,7 +795,7 @@
 				}
 			],
 			"how": "Practise on 3 days in this grove.",
-			"note": "From Siddharth on 24 December: Kesamutta has a well in place of a stream. Its steps take as many days as those of the stream."
+			"note": "From Siddharth on 24 December: Kesamutta has a well in place of a stream. Its steps take as many days as those of the stream. The learner puts it wherever they like."
 		},
 		{
 			"id": "well-wall",
@@ -813,9 +813,12 @@
 					"count": "days",
 					"of": "here",
 					"atLeast": 6
+				},
+				{
+					"item": "well"
 				}
 			],
-			"how": "Practise on 6 days in this grove."
+			"how": "Practise on 6 days in this grove, once the well has its place."
 		},
 		{
 			"id": "well-water",
@@ -833,9 +836,12 @@
 					"count": "days",
 					"of": "here",
 					"atLeast": 12
+				},
+				{
+					"item": "well-wall"
 				}
 			],
-			"how": "Practise on 12 days in this grove.",
+			"how": "Practise on 12 days in this grove, once the wall is there.",
 			"source": {
 				"label": "SN 1.47"
 			},

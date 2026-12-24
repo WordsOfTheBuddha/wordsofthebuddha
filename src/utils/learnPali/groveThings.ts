@@ -30,7 +30,7 @@ import {
 	type Ctx,
 } from "./groveTrees";
 
-type Look = { lamps?: boolean; garland?: boolean; relief?: HTMLImageElement; placeId?: string };
+type Look = { lamps?: boolean; garland?: boolean; relief?: HTMLImageElement; placeId?: string; well?: number };
 
 type Art = {
 	/** Half its width and its height, for a tap. */
@@ -69,6 +69,7 @@ export const THING_ART: Record<ThingId, Art> = {
 	},
 	wheel: { wide: 46, tall: 122, room: [50, 130, 25], draw: (g) => drawWheel(g, 0, 0) },
 	hut: { wide: 95, tall: 135, room: [130, 150, 40], draw: (g, { lamps }) => drawHut(g, 0, 0, lamps) },
+	well: { wide: 60, tall: 125, room: [100, 135, 36], draw: (g, { well = 1 }) => drawWell(g, 0, 0, well) },
 	hall: { wide: 90, tall: 160, room: [100, 175, 40], draw: (g) => drawHall(g, 0, 0) },
 	"flower-jasmine": flower("jasmine"),
 	"flower-flax": flower("flax"),
@@ -106,7 +107,7 @@ function still(
 export function drawThing(g: Ctx, id: ThingId, x: number, y: number, look: Look = {}): void {
 	const { room, draw } = THING_ART[id];
 	const loaded = !look.relief || look.relief.complete;
-	const key = [id, look.lamps, look.garland, loaded, look.relief && look.placeId].join();
+	const key = [id, look.lamps, look.garland, loaded, look.relief && look.placeId, look.well].join();
 	still(g, key, [x, y], room, (painter) => draw(painter, look));
 }
 
@@ -167,7 +168,6 @@ const OTHERS: Record<string, (g: Ctx) => void> = {
 	"stream-path": (g) => water(g, 1),
 	"stream-trickle": (g) => water(g, 2),
 	"stream-water": (g) => water(g, 3),
-	"well-dug": (g) => well(g, 1),
 	"well-wall": (g) => well(g, 2),
 	"well-water": (g) => well(g, 3),
 	"well-jars": (g) => {

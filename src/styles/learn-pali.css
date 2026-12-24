@@ -1123,16 +1123,21 @@ html.lp-focus-mode .learn-pali {
 
 .lp-session-top {
 	flex: 0 0 auto;
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: start;
-	gap: 0.6rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
 	padding-bottom: 0.75rem;
 	border-bottom: 1px solid var(--lp-border);
 }
 
 .lp-session-heading {
 	min-width: 0;
+}
+
+/* The progress line takes the place of the rule under the title. */
+.lp-session-top:has(+ .lp-session-progress) {
+	padding-bottom: 0;
+	border-bottom: 0;
 }
 
 /* A bonus question says so beside the title, or above it on a phone, where nothing scrolls over it. */
@@ -1229,11 +1234,8 @@ html.lp-focus-mode .learn-pali {
 
 .lp-session-tools {
 	display: flex;
-	flex-wrap: nowrap;
 	align-items: center;
-	justify-content: flex-end;
-	gap: 0.35rem;
-	align-self: start;
+	justify-content: space-between;
 }
 
 .lp-icon-btn {
@@ -1278,16 +1280,29 @@ html.lp-focus-mode .learn-pali {
 .lp-progress-track {
 	flex: 1;
 	height: 7px;
+	display: flex;
+	gap: 5px;
+}
+
+/* One piece for each step of a lesson. */
+.lp-progress-track > span {
+	flex: 1;
 	border-radius: 999px;
 	background: var(--lp-paper-2);
 	border: 1px solid var(--lp-border);
 	overflow: hidden;
 }
 
-.lp-progress-fill {
+.lp-progress-track > .is-current {
+	border-color: var(--lp-accent);
+	background: var(--lp-accent-soft);
+}
+
+.lp-progress-track i {
+	display: block;
 	height: 100%;
 	border-radius: inherit;
-	background: linear-gradient(90deg, var(--lp-accent), var(--lp-water));
+	background: var(--lp-accent);
 	transition: width 0.25s ease;
 }
 
@@ -1837,6 +1852,23 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	padding-right: 2.2rem;
 }
 
+/* What was planted, beside the name of its passage */
+.lp-field-plant {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.lp-field-plant canvas {
+	flex: none;
+	width: 46px;
+	height: auto;
+}
+
+.lp-field-plant h3 {
+	margin: 0;
+}
+
 .lp-field-card > :is(h3, p) {
 	margin: 0;
 }
@@ -1857,62 +1889,6 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 }
 
 /* ---------- Passages learned in parts ---------- */
-
-.lp-preview-title {
-	margin: 0.6rem 0 0;
-	font-size: calc(1.15rem * var(--lp-font-scale, 1));
-}
-
-/* A road from one step to the next. Nothing on it can be tapped, so nothing looks like a button. */
-.lp-parts {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	font-size: calc(1rem * var(--lp-font-scale, 1));
-}
-
-.lp-parts li {
-	position: relative;
-	display: flex;
-	align-items: baseline;
-	gap: 0.85rem;
-	padding-bottom: 0.95rem;
-	color: var(--lp-muted);
-}
-
-.lp-parts li:not(:last-child)::before {
-	content: "";
-	position: absolute;
-	top: 1.5rem;
-	bottom: -0.1rem;
-	left: calc(0.75rem - 1px);
-	width: 2px;
-	background: var(--lp-border);
-}
-
-.lp-parts li.is-done::before {
-	background: var(--lp-accent);
-}
-
-.lp-parts li.is-done {
-	color: var(--lp-ink);
-}
-
-.lp-parts li.is-current {
-	color: var(--lp-ink);
-	font-weight: 600;
-}
-
-.lp-part-mark {
-	flex: none;
-	width: 1.5rem;
-	text-align: center;
-	font-weight: 600;
-}
-
-.lp-parts :is(.is-done, .is-current) .lp-part-mark {
-	color: var(--lp-accent);
-}
 
 .lp-before {
 	margin: 0;
@@ -3610,20 +3586,28 @@ html.dark .lp-grove-lantern-glow {
 	color: var(--lp-muted);
 }
 
+/* Groves that are still to come stand back from the ones to choose from. */
+.lp-map li:not(.is-open, .is-next) button {
+	opacity: 0.68;
+}
+
 .lp-map button:hover strong,
 .lp-map button:focus-visible strong {
 	background: #ffe1a4;
 	color: #163632;
 }
 
-/* What is coming to a place, once it is tapped */
+[data-lp-map] {
+	position: relative;
+}
+
+/* What is open and what opens the rest, or what is coming to a place that was tapped */
 .lp-map-about {
 	position: absolute;
-	left: 50%;
+	left: 14px;
 	bottom: 14px;
-	transform: translateX(-50%);
 	width: max-content;
-	max-width: min(560px, calc(100% - 28px));
+	max-width: min(500px, calc(100% - 28px));
 	margin: 0;
 	padding: 0.55rem 1rem;
 	border-radius: 18px;
@@ -3631,7 +3615,6 @@ html.dark .lp-grove-lantern-glow {
 	color: var(--lp-ink);
 	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 	line-height: 1.4;
-	text-align: center;
 }
 
 .lp-map-about:empty {
@@ -4370,7 +4353,16 @@ html.dark .lp-grove-lantern-glow {
 		font-size: 0.86em;
 	}
 
-	.lp-map li:not(.is-open) small {
+	/* Below the map, where it covers no place. */
+	.lp-map-about {
+		position: static;
+		width: auto;
+		max-width: none;
+		margin-top: 0.8rem;
+		box-shadow: none;
+	}
+
+	.lp-map li:not(.is-open, .is-next) small {
 		display: none;
 	}
 

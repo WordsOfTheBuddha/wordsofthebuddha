@@ -117,21 +117,9 @@ export const poolAt = ([, cy, , ry]: Land): { x: number; y: number } => {
 	return { x: streamX(y), y };
 };
 
-/** The well of a grove without a stream, towards the back of the clearing. */
-export const wellAt = ({ land: [x, y] }: Pick<LearnPaliPlace, "land">): { x: number; y: number } => ({
-	x,
-	y: y - 66,
-});
-
-/** The ground kept for the water, whether it is there yet or not. */
-function isWater(place: LearnPaliPlace, x: number, y: number, room: number): boolean {
-	if (place.water !== "well") {
-		return Math.abs(x - streamX(y)) < 62 + room && y < poolAt(place.land).y + 40;
-	}
-	const well = wellAt(place);
-	// Nothing tall stands right in front of it, so that it can be seen.
-	return Math.abs(x - well.x) < 130 + room && y > well.y - 70 - room && y < well.y + 215 + room;
-}
+/** The ground kept for the stream, whether it runs there yet or not. A well stands wherever the learner puts it. */
+const isWater = (place: LearnPaliPlace, x: number, y: number, room: number): boolean =>
+	place.water !== "well" && Math.abs(x - streamX(y)) < 62 + room && y < poolAt(place.land).y + 40;
 
 export type Blocked = "edge" | "water" | "taken" | "wild";
 
@@ -143,6 +131,7 @@ const THING_ROOM: Record<ThingId, number> = {
 	wheel: 100,
 	hut: 150,
 	hall: 140,
+	well: 140,
 	"seat-wayside": 120,
 	"seat-bodhi": 115,
 	"flower-jasmine": 70,

@@ -14,7 +14,6 @@ import {
 	importTryoutGrove,
 	deerVisit,
 	passingDeer,
-	wellAt,
 	fullnessOf,
 	gateAt,
 	roadY,
@@ -505,8 +504,10 @@ test("recalls and longer passages make a tree fuller, and nothing takes that awa
 test("Kesamutta has a well and no deer, and one deer passes through Gayā on a few days", () => {
 	const at = (id: string) => WRITTEN_PLACES.find((one) => one.id === id) as (typeof WRITTEN_PLACES)[number];
 	const [kesamutta, gaya] = [at("kesamutta"), at("gaya")];
-	const well = wellAt(kesamutta);
-	assert.equal(blockedAt(kesamutta, emptyGrove(), well.x, well.y), "water");
+	const [x, y] = kesamutta.land;
+	assert.equal(blockedAt(kesamutta, emptyGrove(), x, y), null, "no ground is kept for the well");
+	const withWell = { ...emptyGrove(), things: { kesamutta: { well: { x, y, at: 1 } } } };
+	assert.equal(blockedAt(kesamutta, withWell, x + 60, y), "taken");
 	assert.equal(blockedAt(kesamutta, emptyGrove(), streamX(850), 850), null, "no stream runs here");
 	assert.equal(blockedAt(gaya, emptyGrove(), streamX(850), 850), "water");
 	const days = Array.from({ length: 210 }, (_, i) => NOW + i * DAY_MS);

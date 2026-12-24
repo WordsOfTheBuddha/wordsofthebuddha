@@ -14,7 +14,7 @@ import {
 } from "./groveGround";
 import { bite, eatenOf, saveBrowsed, savedBrowsed } from "./groveBrowsed";
 import { IMAGE_TALL, buddhaOf } from "./groveImages";
-import { drawJars, drawLotus, drawStone, drawWell, isPlant } from "./groveItems";
+import { drawJars, drawLotus, drawStone, isPlant } from "./groveItems";
 import { drawRingWord, ringSpots, type RingSpot, type RingWord } from "./groveRing";
 import { readerPanel } from "./groveReader";
 import {
@@ -38,7 +38,6 @@ import {
 	gateAt,
 	gateSize,
 	streamX,
-	wellAt,
 	thingBlockedAt,
 	type Blocked,
 	type DeerVisit,
@@ -47,6 +46,7 @@ import {
 } from "./groveRules";
 import {
 	FIELD,
+	TREE_KINDS,
 	isCleared,
 	thingOf,
 	type GroveState,
@@ -54,7 +54,7 @@ import {
 	type ThingId,
 	type TreeKind,
 } from "./groveState";
-import { THING_ART, drawTheGate, drawThing } from "./groveThings";
+import { THING_ART, drawTheGate, drawThing, paintTreePicture } from "./groveThings";
 import { SPRITE, dot, drawBuddha, drawMonk, oval, rng, treeSprite, type Ctx } from "./groveTrees";
 import { grownFrom, lifeOf, momentOf, noteSeen, shapeOf, type Life, type SeenTrees } from "./groveGrowing";
 import { GrowingTree } from "./groveGrowingTree";
@@ -89,7 +89,7 @@ export type FieldView = {
 	trees: FieldTree[];
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
 	stream: number;
-	/** 0 nothing yet, 1 the place for it, 2 its wall, 3 water. */
+	/** 0 none stands here, 1 it is being dug, 2 it has its wall, 3 water. */
 	well: number;
 	/** Pots of water stand beside the well. */
 	jars: boolean;
@@ -993,9 +993,15 @@ export class GroveField {
 							placeId: view.place.id,
 							lamps: lit,
 							garland: view.garland && id === "buddha",
+							well: id === "well" ? view.well : undefined,
 						}),
 					),
 			});
+			if (id === "well" && view.jars) {
+				// They stand on the side where the clearing goes on.
+				const side = { x: x + (x > view.land[0] ? -92 : 92), y: y + 20 };
+				items.push({ y: side.y, draw: () => drawJars(g, side.x, side.y, 0.9 * depth(side.y)) });
+			}
 		}
 		const gate = gateAt(view.land);
 		if (view.gate) {
@@ -1066,17 +1072,8 @@ export class GroveField {
 			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, dark, now) });
 		}
 		const placing = this.placing;
-		if (placing && !view.stream && !view.well) {
+		if (placing && !view.stream && view.place.water !== "well") {
 			items.push({ y: 0, draw: () => this.drawCourse(g, view, dark) });
-		}
-		const { well } = view;
-		if (well && view.begun) {
-			const { x, y } = wellAt(view.place);
-			items.push({ y, draw: () => this.scaled(g, x, y, depth(y), () => drawWell(g, x, y, well)) });
-			const beside = { x: x + 92, y: y + 20 };
-			if (view.jars) {
-				items.push({ y: beside.y, draw: () => drawJars(g, beside.x, beside.y, 0.9 * depth(beside.y)) });
-			}
 		}
 		if (placing && placing.stage !== "none") {
 			items.push({ y: placing.y, draw: () => this.drawPlacing(g, placing, dark) });
@@ -1371,7 +1368,7 @@ export class GroveField {
 	}
 
 	/** Where the water will be one day, shown only while the learner looks for a spot. */
-	private drawCourse(g: Ctx, { land: [cx, cy, rx, ry], place }: FieldView, dark: boolean): void {
+	private drawCourse(g: Ctx, { land: [cx, cy, rx, ry] }: FieldView, dark: boolean): void {
 		g.save();
 		g.beginPath();
 		g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
@@ -1379,21 +1376,14 @@ export class GroveField {
 		g.lineWidth = 60;
 		g.strokeStyle = "rgba(110,170,200,.28)";
 		g.beginPath();
-		const well = place.water === "well" ? wellAt(place) : null;
-		if (well) {
-			g.fillStyle = g.strokeStyle;
-			g.ellipse(well.x, well.y - 8, 84, 34, 0, 0, Math.PI * 2);
-			g.fill();
-		} else {
-			for (let y = cy - ry - 20; y <= cy + ry + 20; y += 10) g.lineTo(streamX(y), y);
-			g.stroke();
-		}
+		for (let y = cy - ry - 20; y <= cy + ry + 20; y += 10) g.lineTo(streamX(y), y);
+		g.stroke();
 		g.restore();
 		// The label stays readable however far the learner has zoomed out.
-		const text = well ? "A well will be dug here" : "A stream will run here";
+		const text = "A stream will run here";
 		const size = 15 / this.scale;
-		const y = well ? well.y - 8 : cy + ry * 0.5;
-		const x = well ? well.x : streamX(y);
+		const y = cy + ry * 0.5;
+		const x = streamX(y);
 		g.font = `600 ${size}px ${getComputedStyle(this.el).fontFamily}`;
 		g.textAlign = "center";
 		g.textBaseline = "middle";
@@ -1420,6 +1410,7 @@ export class GroveField {
 			drawThing(g, what.thing, x, y, {
 				relief: what.thing === "buddha" ? this.relief : undefined,
 				placeId: this.view?.place.id,
+				well: 1,
 			});
 		} else {
 			const state: TreeState = {
@@ -1599,9 +1590,7 @@ export class GroveField {
 		const isTree = "kind" in what;
 		const wild = isTree && stage === "chosen" && !blocked && !isCleared(land, x, y);
 		const title = blocked
-			? blocked === "water" && this.view?.place.water === "well"
-				? "This ground is kept for the well."
-				: BLOCKED[blocked]
+			? BLOCKED[blocked]
 			: wild
 				? "This is wild ground"
 				: isTree
@@ -1715,7 +1704,7 @@ export class GroveField {
 			card = make(
 				"section",
 				"lp-field-card",
-				make("h3", "", tree.title),
+				make("div", "lp-field-plant", this.pictureOf(tree.kind), make("h3", "", tree.title)),
 				...(tree.pali ? [pali(tree.pali)] : []),
 				make("p", "", tree.status),
 				row,
@@ -1734,6 +1723,17 @@ export class GroveField {
 		const { offsetWidth: w, offsetHeight: h } = card;
 		card.style.left = `${Math.min(this.width - w - 12, Math.max(12, sx - w / 2))}px`;
 		card.style.top = `${Math.min(this.height - h - 12, Math.max(12, sy - h))}px`;
+	}
+
+	/** The same picture that the learner chose while planting. */
+	private pictureOf(kind: TreeKind): HTMLCanvasElement {
+		const picture = make("canvas", "");
+		const name = TREE_KINDS.find(({ id }) => id === kind)?.name ?? "";
+		picture.setAttribute("role", "img");
+		picture.setAttribute("aria-label", name);
+		picture.title = name;
+		paintTreePicture(picture, kind);
+		return picture;
 	}
 
 	private closeCard(): void {

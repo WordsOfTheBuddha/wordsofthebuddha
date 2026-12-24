@@ -77,7 +77,13 @@ export type MapPlace = {
 };
 
 /** Fills `box` with the map. Places without a grove yet say so. */
-export function mountMap(box: HTMLElement, open: MapPlace[], onOpen: (id: string) => void): void {
+export function mountMap(
+	box: HTMLElement,
+	open: MapPlace[],
+	/** Said until a place is tapped. */
+	line: string,
+	onOpen: (id: string) => void,
+): void {
 	const canvas = document.createElement("canvas");
 	const height = matchMedia("(max-width: 700px)").matches ? SIZE.tall : SIZE.wide;
 	canvas.width = SIZE.width * 2;
@@ -95,6 +101,7 @@ export function mountMap(box: HTMLElement, open: MapPlace[], onOpen: (id: string
 
 	const about = document.createElement("p");
 	about.className = "lp-map-about";
+	about.textContent = line;
 	about.setAttribute("role", "status");
 	const list = document.createElement("ul");
 	const add = (name: string, note: string, at: readonly [number, number], onClick: () => void, nudge = [0, 0]) => {
@@ -121,7 +128,10 @@ export function mountMap(box: HTMLElement, open: MapPlace[], onOpen: (id: string
 			else onOpen(place.id);
 		};
 		const { item, button } = add(place.name, note, place.at, go, place.nudge);
-		if (closed) continue;
+		if (closed) {
+			item.className = "is-next";
+			continue;
+		}
 		item.className = begun ? "is-open" : "is-open is-new";
 		if (isHere) button.setAttribute("aria-current", "location");
 		if (!begun) continue;
@@ -138,6 +148,6 @@ export function mountMap(box: HTMLElement, open: MapPlace[], onOpen: (id: string
 	}
 	const frame = document.createElement("div");
 	frame.className = "lp-map";
-	frame.append(canvas, list, about);
-	box.replaceChildren(frame);
+	frame.append(canvas, list);
+	box.replaceChildren(frame, about);
 }

@@ -19,6 +19,7 @@ import { dayNumber } from "./memory";
 import { isLearned, isSeedDue, type LearnPaliProgress, type SeedProgress } from "./progress";
 import {
 	belongsTo,
+	isAny,
 	isCount,
 	itemsById,
 	keptAs,
@@ -294,6 +295,13 @@ export function isPlaceOpen(progress: LearnPaliProgress, place: LearnPaliPlace, 
 /** What opens a place, in the rule's own words. */
 export const howToOpen = (placeId: string): string => openerOf(placeId)?.how ?? "";
 
+/** The one place whose quest opens this one, if a single quest does. */
+export function questBefore(placeId: string): string | undefined {
+	const [need, ...more] = openerOf(placeId)?.needs ?? [];
+	if (!need || more.length || isAny(need) || !isCount(need) || need.count !== "quest") return undefined;
+	return Array.isArray(need.of) && need.of.length === 1 ? need.of[0] : undefined;
+}
+
 /** The places that are open and not begun yet: where the road can lead now. */
 export const roadsFrom = (progress: LearnPaliProgress, now: number): LearnPaliPlace[] =>
 	PLACES.filter((place) => !beginning(progress.grove, place).begun && isPlaceOpen(progress, place, now));
@@ -376,7 +384,7 @@ export type Unlocked = {
 	canClear: boolean;
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
 	stream: number;
-	/** 0 nothing yet, 1 the place for it, 2 its wall, 3 water. */
+	/** 0 none stands here, 1 it is being dug, 2 it has its wall, 3 water. */
 	well: number;
 	has: (id: string) => boolean;
 };
@@ -392,7 +400,7 @@ export function unlocked(progress: LearnPaliProgress, place: LearnPaliPlace, ite
 		clearings,
 		canClear: count("ground-2", "ground-3", "ground-4") > clearings,
 		stream: count("stream-path", "stream-trickle", "stream-water"),
-		well: count("well-dug", "well-wall", "well-water"),
+		well: progress.grove.things[place.id]?.well ? 1 + count("well-wall", "well-water") : 0,
 		has: (id) => open.has(id),
 	};
 }
