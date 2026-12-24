@@ -117,6 +117,7 @@ import "../../styles/learn-pali.css";
 	import {
 		readLocalLearnPaliProgress,
 		saveLocalLearnPaliProgress,
+		watchOtherTabs,
 		syncLearnPaliProgress,
 	} from "../../utils/learnPali/progressClient";
 	import {
@@ -361,7 +362,11 @@ import "../../styles/learn-pali.css";
 		} else {
 			syncState = result.error ? "error" : "local";
 		}
-		// Drawing again would take the keyboard away from what the learner is doing.
+		redraw();
+	}
+
+	/** Drawing again would take the keyboard away from what the learner is doing. */
+	function redraw(): void {
 		if (session || activeGuideId || field?.menu === "words") updateSyncPill();
 		else render();
 	}
@@ -3625,5 +3630,9 @@ import "../../styles/learn-pali.css";
 			: Object.keys(progress.seeds).length ? "" : "";
 		openField().say(`${hello}. ${next}`.trim());
 	}
+	watchOtherTabs(() => progress, (next) => {
+		progress = next;
+		redraw();
+	});
 	void runSync(true);
 </script>

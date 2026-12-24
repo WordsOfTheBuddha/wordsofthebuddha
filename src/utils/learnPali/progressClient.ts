@@ -1,3 +1,4 @@
+import { combineProgress } from "./combine";
 import {
 	mergeLearnPaliProgress,
 	sanitizeLearnPaliProgress,
@@ -16,39 +17,72 @@ function storage(): Storage | null {
 	}
 }
 
-export function readLocalLearnPaliProgress(
-	now: number = Date.now(),
-): LearnPaliProgress {
-	const store = storage();
-	if (!store) return sanitizeLearnPaliProgress(null, now);
+/** The saved text as this page last read or wrote it. Another text means that another tab saved. */
+let seenText: string | null = null;
+
+function progressIn(text: string | null, now: number): LearnPaliProgress {
 	try {
-		const raw = store.getItem(LEARN_PALI_PROGRESS_KEY);
-		if (!raw) return sanitizeLearnPaliProgress(null, now);
-		return sanitizeLearnPaliProgress(JSON.parse(raw), now);
+		return sanitizeLearnPaliProgress(text ? JSON.parse(text) : null, now);
 	} catch {
 		return sanitizeLearnPaliProgress(null, now);
 	}
 }
 
+function readText(): string | null {
+	try {
+		return storage()?.getItem(LEARN_PALI_PROGRESS_KEY) ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/** `mine` with what another tab saved since, or null when none did. */
+function withOtherTabs(mine: LearnPaliProgress, text: string | null, now: number): LearnPaliProgress | null {
+	if (!text || text === seenText) return null;
+	return combineProgress(progressIn(seenText, now), mine, progressIn(text, now), now);
+}
+
+export function readLocalLearnPaliProgress(
+	now: number = Date.now(),
+): LearnPaliProgress {
+	seenText = readText();
+	return progressIn(seenText, now);
+}
+
+/** Saves, together with what other tabs saved since. Gives back what is saved now. */
 export function writeLocalLearnPaliProgress(
 	progress: LearnPaliProgress,
-): void {
-	const store = storage();
-	if (!store) return;
+	now: number = Date.now(),
+): LearnPaliProgress {
+	const next = withOtherTabs(progress, readText(), now) ?? progress;
+	const text = JSON.stringify(next);
 	try {
-		store.setItem(LEARN_PALI_PROGRESS_KEY, JSON.stringify(progress));
+		storage()?.setItem(LEARN_PALI_PROGRESS_KEY, text);
+		seenText = text;
 	} catch {
 		/* quota / private mode: progress still lives in memory for this visit */
 	}
+	return next;
 }
 
 /** Save a local mutation and mark it for the next optional account sync. */
 export function saveLocalLearnPaliProgress(
 	progress: LearnPaliProgress,
+	now: number = Date.now(),
 ): LearnPaliProgress {
-	const next: LearnPaliProgress = { ...progress, pendingSync: true };
-	writeLocalLearnPaliProgress(next);
-	return next;
+	return writeLocalLearnPaliProgress({ ...progress, pendingSync: true }, now);
+}
+
+/** Tells this page what another tab saved. It never saves, so that two tabs can't answer each other forever. */
+export function watchOtherTabs(current: () => LearnPaliProgress, show: (next: LearnPaliProgress) => void): void {
+	window.addEventListener("storage", ({ key }) => {
+		if (key !== LEARN_PALI_PROGRESS_KEY) return;
+		const text = readText();
+		const next = withOtherTabs(current(), text, Date.now());
+		if (!next) return;
+		seenText = text;
+		show(next);
+	});
 }
 
 export type LearnPaliSyncResult = {
