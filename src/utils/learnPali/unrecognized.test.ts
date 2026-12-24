@@ -131,3 +131,21 @@ test("junk sent to the server is refused or cut down", () => {
 	const words = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`q-${i}`, { text: "ṁ".repeat(1200), at: i }]));
 	assert.equal(progressToStore({ words }, null, NOW), null, `more than ${MOST_BYTES} bytes`);
 });
+
+test("a passage learned part way isn't learned when its parts have new ids", () => {
+	const half = (over: object) => ({ "dukkha-in-brief": { plantedAt: NOW, dueAt: NOW, recalls: 0, parts: { "old-a": NOW }, ...over } });
+	const once = sanitizeLearnPaliProgress({ seeds: half({}) }, NOW);
+	const saved = sanitizeLearnPaliProgress(json(once), NOW);
+	const merged = mergeLearnPaliProgress(saved, sanitizeLearnPaliProgress({ seeds: half({ parts: { "old-b": NOW } }) }, NOW), NOW);
+	const stored = progressToStore(json(merged), json(saved), NOW);
+	assert.ok(stored);
+	for (const progress of [once, saved, merged, stored]) {
+		assert.ok(!("learnedAt" in progress.seeds["dukkha-in-brief"]));
+	}
+	assert.deepEqual(merged.unrecognized, { seeds: { "dukkha-in-brief": { parts: { "old-a": NOW, "old-b": NOW } } } });
+	// Learned in full, it stays learned under any ids.
+	assert.equal(sanitizeLearnPaliProgress({ seeds: half({ learnedAt: NOW }) }, NOW).seeds["dukkha-in-brief"].learnedAt, NOW);
+	assert.equal(sanitizeLearnPaliProgress({ seeds: half({ recalls: 2 }) }, NOW).seeds["dukkha-in-brief"].learnedAt, NOW);
+	// Learned whole, by a version that had no parts.
+	assert.equal(sanitizeLearnPaliProgress({ seeds: half({ parts: undefined }) }, NOW).seeds["dukkha-in-brief"].learnedAt, NOW);
+});

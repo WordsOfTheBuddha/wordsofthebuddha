@@ -235,7 +235,8 @@ function sanitizeMemory(raw: unknown): Memory | null {
 		: null;
 }
 
-function sanitizeSeedProgress(seedId: string, raw: unknown, now: number): SeedProgress | null {
+/** `exact`: a version that always notes when a passage was learned wrote it, so no note means not learned. */
+function sanitizeSeedProgress(seedId: string, raw: unknown, now: number, exact: boolean): SeedProgress | null {
 	if (!raw || typeof raw !== "object") return null;
 	const record = raw as Record<string, unknown>;
 	const plantedAt = safeTimestamp(record.plantedAt) ?? now;
@@ -255,8 +256,9 @@ function sanitizeSeedProgress(seedId: string, raw: unknown, now: number): SeedPr
 	let learnedAt = safeTimestamp(record.learnedAt);
 	if (learnedAt === null) {
 		if (partTimes.length && partTimes.length === partIds.length) learnedAt = Math.max(...partTimes);
-		// Learned whole, or before it was split into parts.
-		else if (!partTimes.length || recalls > 0) learnedAt = plantedAt;
+		// Learned whole, or before it was split into parts. Parts with ids this version
+		// doesn't know are parts too, so the passage was learned only part way.
+		else if (recalls > 0 || (!exact && !Object.keys(record.parts ?? {}).length)) learnedAt = plantedAt;
 	}
 	const dueAt = safeTimestamp(record.dueAt) ?? (learnedAt ?? plantedAt) + DAY_MS;
 	const gap = (dueAt - (lastReviewedAt ?? learnedAt ?? plantedAt)) / DAY_MS;
@@ -490,7 +492,7 @@ export function sanitizeLearnPaliProgress(
 			record.seeds as Record<string, unknown>,
 		)) {
 			if (!getSeed(seedId)) continue;
-			const seed = sanitizeSeedProgress(seedId, value, now);
+			const seed = sanitizeSeedProgress(seedId, value, now, record.keepsAll === true);
 			if (seed) seeds[seedId] = seed;
 		}
 	}
@@ -1061,7 +1063,7 @@ export function mergeLearnPaliProgress(
 		const remoteSeed = remote.seeds[seedId];
 		// Cleaned again: two devices may have finished different parts of one passage.
 		seeds[seedId] = remoteSeed
-			? (sanitizeSeedProgress(seedId, mergeSeed(localSeed, remoteSeed), now) ?? localSeed)
+			? (sanitizeSeedProgress(seedId, mergeSeed(localSeed, remoteSeed), now, true) ?? localSeed)
 			: localSeed;
 	}
 	const days = [...new Set([...local.days, ...remote.days])].sort();
