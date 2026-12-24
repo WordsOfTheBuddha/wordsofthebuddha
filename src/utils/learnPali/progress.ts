@@ -18,6 +18,7 @@ import type {
 import { PLACES } from "../../data/learnPali/places";
 import { sanitizeDayKey } from "../learningActivity";
 import { READINGS } from "../../data/learnPali/readings";
+import { withPresentIds } from "./renamedIds";
 import { fillIn, isPlain, mergeExtra, setAside, type Extra, type Shape } from "./unrecognized";
 import { getWord, mergeVocabulary, sanitizeVocabulary, type VocabularyProgress } from "./vocabulary";
 import { GROVE_SHAPE, emptyGrove, mergeGroves, mergeWith, sanitizeGrove, type GroveState } from "./groveState";
@@ -479,7 +480,7 @@ export function sanitizeLearnPaliProgress(
 ): LearnPaliProgress {
 	const base = emptyLearnPaliProgress();
 	if (!isPlain(raw)) return base;
-	const record = fillIn(raw, raw.unrecognized) as Record<string, unknown>;
+	const record = withPresentIds(fillIn(raw, raw.unrecognized) as Extra);
 	const badgesAside = unknownBadges(record.badges);
 	const unrecognized = mergeExtra(
 		setAside(record, PROGRESS_SHAPE),
