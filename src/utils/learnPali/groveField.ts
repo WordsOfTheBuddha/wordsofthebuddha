@@ -1,5 +1,5 @@
 /** The grove as a wide field: drag to look around, tap to open a tree or to plant. */
-import { calledOf, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
+import { calledOf, savedAs, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
 import { DeerHerd, FlowerVisitor, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawFootprint, drawPrints } from "./groveElephant";
@@ -13,6 +13,7 @@ import {
 	paintSkyAbove,
 } from "./groveGround";
 import { bite, eatenOf, saveBrowsed, savedBrowsed } from "./groveBrowsed";
+import { IMAGE_TALL, buddhaOf } from "./groveImages";
 import { drawLotus, drawStone, isPlant } from "./groveItems";
 import { drawRingWord, ringSpots, type RingSpot, type RingWord } from "./groveRing";
 import { readerPanel } from "./groveReader";
@@ -53,19 +54,7 @@ import {
 	type TreeKind,
 } from "./groveState";
 import { THING_ART, drawTheGate, drawThing } from "./groveThings";
-import {
-	RELIEF_CREDIT,
-	RELIEF_SIZE,
-	RELIEF_SRC,
-	SPRITE,
-	dot,
-	drawBuddha,
-	drawMonk,
-	oval,
-	rng,
-	treeSprite,
-	type Ctx,
-} from "./groveTrees";
+import { SPRITE, dot, drawBuddha, drawMonk, oval, rng, treeSprite, type Ctx } from "./groveTrees";
 import { grownFrom, lifeOf, momentOf, noteSeen, shapeOf, type Life, type SeenTrees } from "./groveGrowing";
 import { GrowingTree } from "./groveGrowingTree";
 import { TreePainter } from "./groveTreePainter";
@@ -101,6 +90,8 @@ export type FieldView = {
 	stream: number;
 	lotus: boolean;
 	garland: boolean;
+	/** The rice round this grove is ripe, and the town has its lamps. */
+	ripe: boolean;
 	/** Some ground is cleared. Before that, there is nothing else to do. */
 	begun: boolean;
 	/** The gate comes with the wall, or when its quest is ready. */
@@ -229,20 +220,14 @@ const GATE = { wide: 70, tall: 110 };
 type Look = { x: number; y: number; zoom: number; covered: number };
 
 /** What the photo's licence asks for beside the Buddha image. */
-function reliefCredit(): (Node | string)[] {
-	const { carving, photographer, photo, license, licenseUrl } = RELIEF_CREDIT;
+function reliefCredit(placeId: string): (Node | string)[] {
+	const { carving, photographer, photo, license, licenseUrl, changes } = buddhaOf(placeId).credit;
 	const link = (text: string, href: string) => {
 		const a = make("a", "", text);
 		Object.assign(a, { href, target: "_blank", rel: "noopener noreferrer" });
 		return a;
 	};
-	return [
-		`${carving} Photo: `,
-		link(photographer, photo),
-		", ",
-		link(license, licenseUrl),
-		", cut out and recoloured.",
-	];
+	return [`${carving} Photo: `, link(photographer, photo), ", ", link(license, licenseUrl), `, ${changes}.`];
 }
 
 /** The learner's own zoom, kept on this device for the next visit. */
@@ -266,7 +251,7 @@ function saveZoom(zoom: number): void {
 }
 
 /** The stage each tree was last seen at on this device. */
-const SEEN_KEY = "learn-pali-trees-seen";
+const SEEN_KEY = savedAs("trees-seen");
 
 function savedTrees(): SeenTrees {
 	try {
@@ -351,7 +336,8 @@ export class GroveField {
 	private readonly fullTool: HTMLButtonElement;
 	private readonly zoomIn = button(icon("in"), "", () => this.zoomBy(ZOOM_STEP));
 	private readonly zoomOut = button(icon("out"), "", () => this.zoomBy(1 / ZOOM_STEP));
-	private readonly relief = new Image();
+	/** By place id: the image of the Buddha that belongs there. */
+	private readonly reliefs = new Map<string, HTMLImageElement>();
 	private drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
 	private frame = 0;
 	private ring: { key: string; spots: RingSpot[] } = { key: "", spots: [] };
@@ -360,9 +346,6 @@ export class GroveField {
 	private scrolled = { menu: "", top: 0 };
 
 	constructor(private readonly events: FieldEvents) {
-		this.relief.addEventListener("load", () => this.draw());
-		this.relief.src = RELIEF_SRC;
-		useRelief(this.relief);
 		this.canvas.tabIndex = 0;
 		this.canvas.setAttribute("role", "application");
 		this.mini.width = 208;
@@ -446,6 +429,7 @@ export class GroveField {
 	update(view: FieldView): void {
 		const first = !this.view;
 		this.view = view;
+		useRelief(this.relief, view.place.id);
 		this.canvas.setAttribute(
 			"aria-label",
 			`${view.place.name} grove, ${view.trees.length} trees. Arrow keys look around, plus and minus zoom. The Course button lists the same passages.`,
@@ -842,13 +826,25 @@ export class GroveField {
 		return grove.wild[place.id] ?? [];
 	}
 
+	private get relief(): HTMLImageElement {
+		const id = this.view?.place.id ?? "";
+		let image = this.reliefs.get(id);
+		if (!image) {
+			image = new Image();
+			image.addEventListener("load", () => this.draw());
+			image.src = buddhaOf(id).src;
+			this.reliefs.set(id, image);
+		}
+		return image;
+	}
+
 	private isInSight = ({ x, y }: { x: number; y: number }): boolean =>
 		(x - this.camera.x) * this.scale > 30 - this.width / 2 &&
 		(x - this.camera.x) * this.scale < this.width / 2 - this.covered - 30 &&
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
 
 	private groundImage(dark: boolean): HTMLCanvasElement {
-		const { place, land, begun, gate, road, stream, green, ringDone } = this.view as FieldView;
+		const { place, land, begun, gate, road, stream, green, ringDone, ripe } = this.view as FieldView;
 		const { scene } = place;
 		const pool = ringDone && stream >= 3;
 		const now = Date.now();
@@ -862,6 +858,7 @@ export class GroveField {
 			stream,
 			pool,
 			green,
+			ripe,
 			wild.length,
 			wild.at(-1)?.at,
 			dark,
@@ -879,6 +876,7 @@ export class GroveField {
 					stream,
 					pool,
 					green,
+					ripe,
 					wild,
 					eaten,
 					dark,
@@ -967,7 +965,11 @@ export class GroveField {
 					y,
 					draw: () => {
 						g.globalAlpha = Math.min(1, arriving * 4);
-						drawBuddha(g, this.relief, x, y, { light: 1 - arriving, lamps });
+						drawBuddha(g, this.relief, x, y, {
+							...buddhaOf(view.place.id),
+							light: 1 - arriving,
+							lamps,
+						});
 						g.globalAlpha = 1;
 					},
 				});
@@ -981,7 +983,12 @@ export class GroveField {
 				y,
 				draw: () =>
 					this.scaled(g, x, y, grow, () =>
-						drawThing(g, id, x, y, { relief, lamps: lit, garland: view.garland && id === "buddha" }),
+						drawThing(g, id, x, y, {
+							relief,
+							placeId: view.place.id,
+							lamps: lit,
+							garland: view.garland && id === "buddha",
+						}),
 					),
 			});
 		}
@@ -1387,6 +1394,7 @@ export class GroveField {
 		if ("thing" in what) {
 			drawThing(g, what.thing, x, y, {
 				relief: what.thing === "buddha" ? this.relief : undefined,
+				placeId: this.view?.place.id,
 			});
 		} else {
 			const state: TreeState = {
@@ -1476,11 +1484,6 @@ export class GroveField {
 			return;
 		}
 		const { open, menu } = this;
-		if (!view.begun && !menu && view.place.draft) {
-			const text = "Its passages are still being written. Nobody can come here yet.";
-			layer.append(this.message({ title: view.place.name, text }));
-			return;
-		}
 		if (!view.begun && !menu) {
 			const clear = button("Clear the ground", "lp-btn lp-field-gold", () => this.events.clear());
 			const text = `This is ${calledOf(view.place)}, and all of it is still wild. Clear a little ground, and plant your first passage there.`;
@@ -1647,8 +1650,8 @@ export class GroveField {
 				? [button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id))]
 				: [];
 			const picture = make("img", "lp-field-relief");
-			picture.src = RELIEF_SRC;
-			picture.alt = "The Buddha seated cross-legged, hands raised in the teaching gesture";
+			const { src, alt, title, text } = buddhaOf(place.id);
+			Object.assign(picture, { src, alt });
 			card = make(
 				"section",
 				"lp-field-card is-wide",
@@ -1656,18 +1659,14 @@ export class GroveField {
 				make(
 					"div",
 					"",
-					make("h3", "", "The first teaching"),
-					make(
-						"p",
-						"",
-						"The Buddha’s hands turn the wheel of Dhamma, as he taught the four noble truths to the group of five.",
-					),
-					make("p", "lp-field-credit", ...reliefCredit()),
+					make("h3", "", title),
+					make("p", "", text),
+					make("p", "lp-field-credit", ...reliefCredit(place.id)),
 					make("div", "lp-field-row", ...teaches, story(place.events.findIndex((event) => event.relief))),
 				),
 			);
 			x = thing.x;
-			y = thing.y - RELIEF_SIZE.height - 30;
+			y = thing.y - IMAGE_TALL - 30;
 		} else if (thing) {
 			const { title, text, action } = (this.view as FieldView).about(id);
 			const row = make("div", "lp-field-row");
@@ -1898,9 +1897,9 @@ export class GroveField {
 		);
 		if (event.relief) {
 			const picture = make("img", "");
-			picture.src = RELIEF_SRC;
-			picture.alt = "The Buddha seated cross-legged, hands raised in the teaching gesture";
-			body.append(make("figure", "", picture, make("figcaption", "", ...reliefCredit())));
+			const { src, alt } = buddhaOf(place.id);
+			Object.assign(picture, { src, alt });
+			body.append(make("figure", "", picture, make("figcaption", "", ...reliefCredit(place.id))));
 		}
 		body.append(make("p", "", event.text));
 		if (event.pali) {

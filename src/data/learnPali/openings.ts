@@ -1,3 +1,5 @@
+import { GAYA_OPENINGS } from "./gayaNext";
+import { KESAMUTTA_OPENINGS } from "./kesamuttaNext";
 import type { GuideOpening } from "./types";
 
 /**
@@ -6,6 +8,8 @@ import type { GuideOpening } from "./types";
  * with the whole guide one tap away.
  */
 export const OPENINGS: Record<string, GuideOpening[]> = {
+	...KESAMUTTA_OPENINGS,
+	...GAYA_OPENINGS,
 	"dukkha-in-brief": [
 		{
 			guide: "gender-nominative",

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { GRAMMAR_GUIDES, SEEDS, getGrammarGuide, getSeed, grammarGuidesForSeed } from "../../data/learnPali";
 import course from "../../data/learnPali/course.json";
 import { GROUNDWORK } from "../../data/learnPali/groundwork";
+import { SEEDS as WRITTEN_SEEDS } from "../../data/learnPali/seeds";
 import { OPENINGS } from "../../data/learnPali/openings";
 import { COMING_PLACES, PLACES, WRITTEN_PLACES } from "../../data/learnPali/places";
 import { onMap } from "./groveMap";
@@ -422,4 +423,22 @@ test("the next groves open with the quest of the Deer Park, and stay open", () =
 		assert.ok(next.road, next.id);
 	}
 	for (const next of roadsFrom(quest, NOW)) assert.ok(!next.draft);
+});
+
+test("a part with a guide of its own opens with it, and falls back to nothing when there is none", () => {
+	for (const seed of WRITTEN_SEEDS) {
+		for (const part of seed.parts ?? []) {
+			if (part.guide)
+				assert.ok(
+					OPENINGS[seed.id]?.some(({ guide }) => guide === part.guide),
+					`${seed.id} ${part.id}`,
+				);
+		}
+	}
+});
+
+test("only Kesamutta has rice that ripens, and its quest does it", () => {
+	const harvest = UNLOCKS.items.find(({ id }) => id === "harvest");
+	assert.deepEqual(harvest?.places, ["kesamutta"]);
+	assert.ok(!today(knowing(CORE_SEEDS)).has("harvest"));
 });

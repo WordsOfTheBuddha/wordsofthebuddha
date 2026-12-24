@@ -1,11 +1,12 @@
 /** The plants around the grove that elephants ate from. It is kept on this device only, and they grow back. */
+import { savedAs } from "../../data/learnPali/places";
 import { DAY_MS } from "./memory";
 
 type Spot = { x: number; y: number };
 /** For each plant, how often it was bitten, and when last. */
 export type Browsed = Record<string, { bites: number; at: number }>;
 
-const KEY = "learn-pali-grove-browsed";
+const KEY = savedAs("grove-browsed");
 const nameOf = ({ x, y }: Spot) => `${Math.round(x)},${Math.round(y)}`;
 
 /** How much is missing now. Each day, a plant grows back what was taken in one bite. */

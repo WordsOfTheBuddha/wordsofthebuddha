@@ -102,7 +102,7 @@
 			"id": "tree-bodhi",
 			"title": "Bodhi tree",
 			"kind": "tree",
-			"status": "next",
+			"status": "live",
 			"scope": "all",
 			"places": [
 				"gaya"
@@ -112,17 +112,17 @@
 				{
 					"count": "own",
 					"of": [
-						"what-he-reveres"
+						"when-things-become-clear"
 					],
 					"atLeast": 1
 				}
 			],
-			"how": "Say “What he himself reveres” in your own words.",
+			"how": "Say “When things become clear” in your own words.",
 			"source": {
 				"suttaId": "ud1.1",
 				"label": "Ud 1.1"
 			},
-			"note": "Anyone who planted one before keeps it and can go on planting that kind. The passage tells what he looked up to just after his awakening. “When things become clear” would fit the tree even better, but it waits for Sāvatthī."
+			"note": "Anyone who planted one before keeps it and can go on planting that kind. The Buddha spoke this verse at the foot of the Bodhi tree, in Ud 1.1."
 		},
 		{
 			"id": "tree-bamboo",
@@ -546,6 +546,23 @@
 			"note": "It clears grass, brings water and drinks from the stream without breaking anything. Planned after the core works well."
 		},
 		{
+			"id": "harvest",
+			"title": "Ripe rice, and lamps in the town",
+			"kind": "growing",
+			"status": "live",
+			"scope": "grove",
+			"places": ["kesamutta"],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of this grove.",
+			"note": "Kesamutta has no image of the Buddha, so its quest changes the land: the rice of the Kālāmas ripens, and their town lights its lamps after dark."
+		},
+		{
 			"id": "ground-2",
 			"title": "More ground",
 			"kind": "ground",
@@ -891,7 +908,7 @@
 			"id": "seat-bodhi",
 			"title": "Seat under the tree",
 			"kind": "dwelling",
-			"status": "next",
+			"status": "live",
 			"scope": "all",
 			"places": [
 				"gaya"
@@ -929,7 +946,7 @@
 			"id": "seat-wayside",
 			"title": "Wayside seat",
 			"kind": "dwelling",
-			"status": "next",
+			"status": "live",
 			"scope": "all",
 			"places": [
 				"kesamutta"
@@ -1401,17 +1418,14 @@
 			"gives": "itself",
 			"needs": [
 				{
-					"item": "place-savatthi"
-				},
-				{
 					"count": "recalled",
 					"of": [
-						"when-this-is"
+						"what-kondanna-saw"
 					],
 					"atLeast": 1
 				}
 			],
-			"how": "Recall “When this is, that is” from memory.",
+			"how": "Recall “What Koṇḍañña saw” from memory.",
 			"passages": [
 				"when-things-become-clear"
 			],

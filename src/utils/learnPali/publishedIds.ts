@@ -3,17 +3,17 @@
  * src/data/learnPali/publishedIds.json for good: the course still has it, or
  * renamedIds.json says what it is called now, or `retired` says why it is gone.
  * `yarn course:ids` adds new ones. A grove that is still a draft is not in PLACES, so
- * its ids join when it is released.
+ * its ids, and those of everything that only it uses, join when it is released.
  */
-import { SEEDS } from "../../data/learnPali";
-import { GRAMMAR_GUIDES } from "../../data/learnPali/grammar";
-import { PLACES } from "../../data/learnPali/places";
+import { courseWith } from "../../data/learnPali";
+import { PLACES, type LearnPaliPlace } from "../../data/learnPali/places";
 import { QUESTS } from "../../data/learnPali/quests";
 import { questItems } from "./parts";
-import { READINGS } from "../../data/learnPali/readings";
+import { readingsOf } from "../../data/learnPali/readings";
 import { isRecorded } from "./earned";
 import { THINGS, TREE_KINDS } from "./groveState";
 import { UNLOCKS } from "./groveUnlocks";
+import { belongsTo, type UnlockItem } from "./unlocks";
 import { presentId, type IdKind, type RenamedIds } from "./renamedIds";
 
 export type PublishedIds = {
@@ -23,21 +23,25 @@ export type PublishedIds = {
 };
 
 /** Which ids the course has today. Things and kinds of tree are items too. */
-export function idsToday(): Record<IdKind, string[]> {
+export function idsToday(places: LearnPaliPlace[] = PLACES): Record<IdKind, string[]> {
+	const { seeds, guides } = courseWith(places);
+	const isOpen = (item: UnlockItem) => places.some(({ id }) => belongsTo(item, id));
+	const items = UNLOCKS.items.filter(isOpen);
+	const waiting = new Set(UNLOCKS.items.filter((item) => !isOpen(item)).map(({ id }) => id));
 	const ids: Record<IdKind, string[]> = {
-		passages: SEEDS.map(({ id }) => id),
-		parts: SEEDS.flatMap(({ id, parts = [] }) => parts.map((part) => `${id}/${part.id}`)),
+		passages: seeds.map(({ id }) => id),
+		parts: seeds.flatMap(({ id, parts = [] }) => parts.map((part) => `${id}/${part.id}`)),
 		answers: [
-			...SEEDS.flatMap(({ ownWords, dailyLife = [] }) => [ownWords, ...dailyLife].flatMap((one) => (one?.kind === "own" ? one.id : []))),
-			...Object.values(QUESTS).flatMap((quest) => questItems(quest).flatMap(({ kind, id }) => (kind === "own" ? id : []))),
+			...seeds.flatMap(({ ownWords, dailyLife = [] }) => [ownWords, ...dailyLife].flatMap((one) => (one?.kind === "own" ? one.id : []))),
+			...places.flatMap(({ id }) => questItems(QUESTS[id]).flatMap(({ kind, id }) => (kind === "own" ? id : []))),
 		],
-		groves: PLACES.map(({ id }) => id),
-		guides: GRAMMAR_GUIDES.map(({ id }) => id),
-		rules: GRAMMAR_GUIDES.flatMap(({ rules }) => rules.map(({ id }) => id)),
-		readings: READINGS.map(({ id }) => id),
+		groves: places.map(({ id }) => id),
+		guides: guides.map(({ id }) => id),
+		rules: guides.flatMap(({ rules }) => rules.map(({ id }) => id)),
+		readings: readingsOf(places).map(({ id }) => id),
 		items: [
-			...UNLOCKS.items.filter(isRecorded).map(({ id }) => id),
-			...Object.keys(THINGS),
+			...items.filter(isRecorded).map(({ id }) => id),
+			...Object.keys(THINGS).filter((id) => !waiting.has(id)),
 			...TREE_KINDS.map(({ id }) => `tree-${id}`),
 		],
 	};

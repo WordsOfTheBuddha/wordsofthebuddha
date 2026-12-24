@@ -10,11 +10,14 @@ import {
 	drawLotus,
 	drawScrub,
 	drawStone,
+	drawTreeSeat,
+	drawWaysideSeat,
 } from "./groveItems";
+import { paintTown } from "./groveHorizon";
+import { IMAGE_TALL, buddhaOf } from "./groveImages";
 import { streamX } from "./groveRules";
 import { TREE_KINDS, isThing, type ThingId, type TreeKind } from "./groveState";
 import {
-	RELIEF_SIZE,
 	SPRITE,
 	drawBuddha,
 	drawHall,
@@ -25,7 +28,7 @@ import {
 	type Ctx,
 } from "./groveTrees";
 
-type Look = { lamps?: boolean; garland?: boolean; relief?: HTMLImageElement };
+type Look = { lamps?: boolean; garland?: boolean; relief?: HTMLImageElement; placeId?: string };
 
 type Art = {
 	/** Half its width and its height, for a tap. */
@@ -46,12 +49,19 @@ const flower = (kind: (typeof FLOWERS)[number]): Art => ({
 export const THING_ART: Record<ThingId, Art> = {
 	seat: { wide: 62, tall: 45, room: [80, 50, 30], draw: (g) => drawStoneSeat(g, 0, 0) },
 	bench: { wide: 62, tall: 45, room: [80, 50, 30], draw: (g) => drawBench(g, 0, 0) },
+	"seat-wayside": {
+		wide: 78,
+		tall: 118,
+		room: [110, 130, 36],
+		draw: (g) => drawWaysideSeat(g, 0, 0),
+	},
+	"seat-bodhi": { wide: 78, tall: 52, room: [100, 64, 34], draw: (g) => drawTreeSeat(g, 0, 0) },
 	buddha: {
 		wide: 90,
-		tall: RELIEF_SIZE.height + 20,
+		tall: IMAGE_TALL + 20,
 		room: [180, 260, 60],
-		draw: (g, { relief, lamps, garland }) => {
-			if (relief) drawBuddha(g, relief, 0, 0, { lamps });
+		draw: (g, { relief, lamps, garland, placeId = "" }) => {
+			if (relief) drawBuddha(g, relief, 0, 0, { ...buddhaOf(placeId), lamps });
 			if (garland) drawGarland(g, 0, -44, 146, 20);
 		},
 	},
@@ -94,7 +104,7 @@ function still(
 export function drawThing(g: Ctx, id: ThingId, x: number, y: number, look: Look = {}): void {
 	const { room, draw } = THING_ART[id];
 	const loaded = !look.relief || look.relief.complete;
-	const key = [id, look.lamps, look.garland, loaded].join();
+	const key = [id, look.lamps, look.garland, loaded, look.relief && look.placeId].join();
 	still(g, key, [x, y], room, (painter) => draw(painter, look));
 }
 
@@ -153,6 +163,7 @@ const OTHERS: Record<string, (g: Ctx) => void> = {
 		drawLotus(g, 68, foot + 1, "blue", 1.05);
 	},
 	garland: (g) => drawGarland(g, middle, 34, 104, 36),
+	harvest: (g) => paintTown(g, PICTURE.width, PICTURE.height),
 	path: (g) => {
 		patch(g, 60);
 		[

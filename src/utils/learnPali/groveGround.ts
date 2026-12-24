@@ -1,6 +1,6 @@
 /** The sky and the land of a grove, painted once and reused until something changes. */
 import { FIELD, type Placed } from "./groveState";
-import { SCENE_GRASS, paintHorizon, sceneSeed, type Scene } from "./groveHorizon";
+import { SCENE_GRASS, paintHorizon, paintLamps, sceneSeed, type Scene } from "./groveHorizon";
 import { GATE_SLANT, drawScrub } from "./groveItems";
 import { gateAt, gateSize, poolAt, roadY, streamX, type Land } from "./groveRules";
 import { dot, oval, rng, type Ctx } from "./groveTrees";
@@ -152,6 +152,8 @@ function drawMoon(g: Ctx, now: number, x: number, y: number, r: number, lit: str
 export type GroundLook = {
 	/** What lies at the foot of the sky. */
 	scene?: Scene;
+	/** The rice is ripe, and the town lights its lamps after dark. */
+	ripe?: boolean;
 	/** Some ground is cleared. Before that, all of it is wild. */
 	begun: boolean;
 	/** The gate stands, and the road beyond it is clear. */
@@ -346,7 +348,7 @@ export function paintView(canvas: HTMLCanvasElement, scene: Scene, dark: boolean
 }
 
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
-	const { scene, begun, gate, road, stream, pool, green, wild, eaten, dark, now } = options;
+	const { scene, ripe, begun, gate, road, stream, pool, green, wild, eaten, dark, now } = options;
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
 	canvas.height = FIELD.height * SHARP;
@@ -386,7 +388,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		g.fill();
 	};
 	roll(192, 26, 190, 1, land.far);
-	paintHorizon(g, scene, dark);
+	paintHorizon(g, scene, { dark, ripe });
 	roll(270, 24, 230, 2.6, land.near);
 	if (!begun) {
 		paintBushes(g, wildBushes(), dark, () => 0);
@@ -457,5 +459,6 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	}
 	tintAll(g, sky.tint);
 	if (hour === "night") paintMoonlight(g, dark, now);
+	if (scene === "fields" && ripe && (hour === "night" || hour === "dusk")) paintLamps(g);
 	return canvas;
 }

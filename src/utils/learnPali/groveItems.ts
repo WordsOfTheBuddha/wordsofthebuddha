@@ -117,6 +117,35 @@ export function drawBench(g: Ctx, x: number, y: number): void {
 	});
 }
 
+/** A stone slab by the road, under a small roof of palm leaf. */
+export function drawWaysideSeat(g: Ctx, x: number, y: number): void {
+	oval(g, x + 6, y + 4, 84, 20, SHADOW);
+	at(g, x, y, 1, 1, () => {
+		line(g, "#6d4a30", 5, "M-56 -92 L-56 -2 M56 -92 L56 -2");
+		shape(g, "#8f8a7c", "M-46 -24 L46 -24 L44 2 L-44 2 Z");
+		shape(g, "#c4beae", "M-52 -34 L-40 -44 L42 -44 L52 -34 Z");
+		shape(g, "#a9a394", "M-52 -34 L52 -34 L52 -25 L-52 -25 Z");
+		line(g, "rgba(80,74,60,.45)", 1.4, "M-14 -24 L-16 2 M20 -24 L22 2 M-30 -39 L4 -39");
+		line(g, "#7a5636", 5, "M-64 -92 L64 -92");
+		shape(g, "#b8935c", "M-78 -84 C-46 -96 -26 -116 0 -118 C26 -116 46 -96 78 -84 C50 -90 -50 -90 -78 -84 Z");
+		line(g, "rgba(100,68,36,.5)", 1.6, "M-52 -90 L-22 -110 M-24 -90 L-8 -115 M6 -90 L4 -116 M34 -90 L16 -113 M58 -88 L30 -106");
+		line(g, "rgba(255,232,190,.6)", 1.8, "M-60 -92 C-34 -102 -20 -114 0 -115");
+	});
+}
+
+/** A low slab of red sandstone, strewn with fresh grass, as under the tree at Uruvelā. */
+export function drawTreeSeat(g: Ctx, x: number, y: number): void {
+	oval(g, x + 5, y + 5, 84, 20, SHADOW);
+	at(g, x, y, 1, 1, () => {
+		shape(g, "#8d4f39", "M-66 -20 L66 -20 L62 4 L-62 4 Z");
+		shape(g, "#a9634a", "M-72 -28 L72 -28 L72 -18 L-72 -18 Z");
+		shape(g, "#c98567", "M-72 -28 L-54 -44 L54 -44 L72 -28 Z");
+		line(g, "rgba(70,30,18,.4)", 1.4, "M-40 -18 L-38 4 M-6 -18 L-6 4 M30 -18 L29 4");
+		line(g, "#8fae5c", 3, "M-48 -34 L-30 -40 M-34 -32 L-12 -39 M-16 -32 L8 -41 M2 -33 L24 -39 M18 -32 L42 -40 M32 -33 L50 -37");
+		line(g, "#c3d087", 2, "M-42 -38 L-22 -34 M-24 -40 L-2 -34 M-4 -40 L16 -34 M16 -41 L36 -34 M34 -41 L52 -35");
+	});
+}
+
 function panel(g: Ctx, points: readonly (readonly [number, number])[], color: string): void {
 	g.beginPath();
 	for (const [px, py] of points) g.lineTo(px, py);

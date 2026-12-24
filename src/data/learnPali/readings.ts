@@ -1,10 +1,19 @@
+import { PLACES, type LearnPaliPlace } from "./places";
+import { GAYA_UNSEEN } from "./gayaUnseen";
+import { KESAMUTTA_UNSEEN } from "./kesamuttaUnseen";
+import { GAYA_READING } from "./gayaNext";
+import { KESAMUTTA_READING } from "./kesamuttaNext";
 import type { LongReading } from "./types";
 
 /**
  * Longer passages that bring a grove's grammar together, one line at a time.
  * The learner has not met them. Each opens once its guides are finished.
  */
-export const READINGS: LongReading[] = [
+const ALL_READINGS: LongReading[] = [
+	KESAMUTTA_READING,
+	KESAMUTTA_UNSEEN,
+	GAYA_READING,
+	GAYA_UNSEEN,
 	{
 		id: "deer-park-reading",
 		place: "deer-park",
@@ -228,3 +237,9 @@ export const READINGS: LongReading[] = [
 		],
 	},
 ];
+
+/** A draft place keeps its readings back. */
+export const readingsOf = (places: LearnPaliPlace[]) =>
+	ALL_READINGS.filter((reading) => places.some(({ id }) => id === reading.place));
+
+export const READINGS = readingsOf(PLACES);

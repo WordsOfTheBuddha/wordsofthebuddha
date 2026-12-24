@@ -134,15 +134,14 @@ export function closeButton(onClick: () => void): HTMLButtonElement {
 
 const picture = (id: string): HTMLCanvasElement => {
 	const canvas = make("canvas", "");
-	paintItemPicture(canvas, id, { relief: relief() });
+	paintItemPicture(canvas, id, stone);
 	return canvas;
 };
 
-let stone: HTMLImageElement | undefined;
-/** The carved image, once the field has loaded it. */
-const relief = () => stone;
-export const useRelief = (image: HTMLImageElement): void => {
-	stone = image;
+let stone: { relief: HTMLImageElement; placeId: string } | undefined;
+/** The carved image of this grove, once the field has loaded it. */
+export const useRelief = (relief: HTMLImageElement, placeId: string): void => {
+	stone = { relief, placeId };
 };
 
 /* ---------- the bar ---------- */

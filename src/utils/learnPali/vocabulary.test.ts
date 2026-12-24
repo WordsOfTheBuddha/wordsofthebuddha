@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEEDS, getSeed } from "../../data/learnPali";
 import { PLACES } from "../../data/learnPali/places";
+import { SEEDS as WRITTEN } from "../../data/learnPali/seeds";
 import { CLOSE, FORMS, LOOKALIKES, NEW_WORDS, SENSES, WORDS } from "../../data/learnPali/vocabulary";
 import { DAY_MS } from "./memory";
 import { isItemCorrect } from "./normalize";
@@ -39,7 +40,7 @@ const pieces = new Set(WORDS.flatMap((entry) => [entry.id, ...(entry.pieces ?? [
 
 test("every word of every passage is in the list, and every listed word is in a passage", () => {
 	const used = new Set<string>();
-	for (const seed of SEEDS) {
+	for (const seed of WRITTEN) {
 		for (const form of formsIn(seed.pali)) {
 			const ids = wordsOfForm(form);
 			assert.ok(ids.length || FORMS.has(form), `${form} in ${seed.id}`);
@@ -51,7 +52,7 @@ test("every word of every passage is in the list, and every listed word is in a 
 	}
 	assert.deepEqual(WORDS.filter(({ id }) => !used.has(id)).map(({ id }) => id), []);
 	assert.equal(new Set(WORDS.map(({ id }) => id)).size, WORDS.length);
-	const forms = new Set(SEEDS.flatMap(({ pali }) => formsIn(pali)));
+	const forms = new Set(WRITTEN.flatMap(({ pali }) => formsIn(pali)));
 	assert.deepEqual([...FORMS.keys()].filter((form) => !forms.has(form)), []);
 });
 

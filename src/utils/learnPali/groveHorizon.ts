@@ -131,18 +131,44 @@ function house(g: Ctx, x: number, y: number, size: number, [wall, roof, door]: s
 	g.fill();
 }
 
+type Look = { dark: boolean; ripe?: boolean };
+
+/** Where the rice begins, at the foot of the town. */
+const RICE_TOP = 206;
+
+/** Every palm and house of the town, from back to front. */
+const TOWN = (() => {
+	const random = rng(21);
+	const palms = Array.from({ length: 17 }, () => [
+		250 + random() * 880,
+		200 + random() * 8,
+		44 + random() * 34,
+	]);
+	const houses = Array.from({ length: 11 }, (_, i) => [
+		360 + i * 66 + random() * 26,
+		200 + random() * 14,
+		0.72 + random() * 0.36,
+	]);
+	return { palms, houses: houses.sort((a, b) => a[1] - b[1]) };
+})();
+
+/** The rice while it grows, and when it is ripe. */
+const RICE = {
+	light: { green: ["#b9d58a", "#a6cb80", "#c9dc95"], ripe: ["#ecd280", "#e2c169", "#f1de98"] },
+	dark: { green: ["#2f5c46", "#3d6a48", "#386349"], ripe: ["#6f6a3e", "#7d7545", "#625f3a"] },
+};
+
 /** The town of the Kālāmas behind its rice fields. */
-function paintFields(g: Ctx, dark: boolean): void {
-	const crops = dark ? ["#2f5c46", "#3d6a48", "#4b7247"] : ["#d6dc93", "#bfd68a", "#e6dc9a"];
+function paintFields(g: Ctx, { dark, ripe }: Look): void {
+	const crops = RICE[dark ? "dark" : "light"][ripe ? "ripe" : "green"];
 	const bank = dark ? "#1f443a" : "#a9bd7d";
 	const palms = dark ? ["#4a4a3a", "#2f5f49"] : ["#a08a66", "#7fa468"];
 	const walls = dark ? ["#6d6450", "#4e4a36", "#2c2a22"] : ["#e9d6ae", "#b8935c", "#8b6b45"];
-	const random = rng(21);
-	for (let i = 0; i < 17; i++) palm(g, 250 + random() * 880, 200 + random() * 8, 44 + random() * 34, palms);
-	const row = Array.from({ length: 11 }, (_, i) => [360 + i * 66 + random() * 26, 200 + random() * 14]);
-	for (const [x, y] of row.sort((a, b) => a[1] - b[1])) house(g, x, y, 0.72 + random() * 0.36, walls);
+	for (const [x, y, tall] of TOWN.palms) palm(g, x, y, tall, palms);
+	for (const [x, y, size] of TOWN.houses) house(g, x, y, size, walls);
+	const random = rng(5);
 	for (let line = 0; line < 3; line++) {
-		const [top, low] = [206 + line * 20, 227 + line * 24];
+		const [top, low] = [RICE_TOP + line * 20, 227 + line * 24];
 		const lean = 46;
 		for (let x = FIELD.left - 80, i = line; x < FIELD.right + 80; i++) {
 			const wide = 120 + random() * 110;
@@ -163,7 +189,36 @@ function paintFields(g: Ctx, dark: boolean): void {
 	for (const x of [-310, -240, 1300, 1390, 1640]) palm(g, x, 224, 74, palms);
 }
 
-export function paintHorizon(g: Ctx, scene: Scene, dark: boolean): void {
-	if (scene === "ridge") paintRidge(g, dark);
-	if (scene === "fields") paintFields(g, dark);
+export function paintHorizon(g: Ctx, scene: Scene, look: Look): void {
+	if (scene === "ridge") paintRidge(g, look.dark);
+	if (scene === "fields") paintFields(g, look);
+}
+
+/** The lamps of the town. They are painted over the dark, so that they shine. */
+export function paintLamps(g: Ctx): void {
+	for (const [x, y, size] of TOWN.houses) {
+		const middle = Math.min(y - 6 * size, RICE_TOP - 4);
+		const glow = g.createRadialGradient(x, middle, 1, x, middle, 40 * size);
+		glow.addColorStop(0, "rgba(255,200,100,.75)");
+		glow.addColorStop(0.35, "rgba(255,200,100,.28)");
+		glow.addColorStop(1, "rgba(255,200,100,0)");
+		g.fillStyle = glow;
+		g.fillRect(x - 40 * size, middle - 40 * size, 80 * size, 80 * size);
+		const top = y - 12 * size;
+		g.fillStyle = "#ffe3a0";
+		g.fillRect(x - 4 * size, top, 8 * size, Math.min(12 * size, RICE_TOP - top));
+	}
+}
+
+/** The ripe fields and the lamps of the town, for a menu. */
+export function paintTown(g: Ctx, width: number, height: number): void {
+	const scale = width / 330;
+	g.save();
+	g.fillStyle = "#3d5f6e";
+	g.fillRect(0, 0, width, height);
+	g.scale(scale, scale);
+	g.translate(-420, height / scale - 262);
+	paintFields(g, { dark: false, ripe: true });
+	paintLamps(g);
+	g.restore();
 }

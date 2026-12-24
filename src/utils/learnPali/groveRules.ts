@@ -125,6 +125,8 @@ const THING_ROOM: Record<ThingId, number> = {
 	wheel: 100,
 	hut: 150,
 	hall: 140,
+	"seat-wayside": 120,
+	"seat-bodhi": 115,
 	"flower-jasmine": 70,
 	"flower-flax": 70,
 	"flower-noon": 70,

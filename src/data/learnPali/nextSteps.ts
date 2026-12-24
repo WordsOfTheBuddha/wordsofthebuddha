@@ -1,3 +1,5 @@
+import { GAYA_NEXT } from "./gayaNext";
+import { KESAMUTTA_NEXT } from "./kesamuttaNext";
 import type { NextSteps } from "./types";
 
 /**
@@ -5,6 +7,8 @@ import type { NextSteps } from "./types";
  * to read, the passage in the learner's own words, and a daily-life question.
  */
 export const NEXT_STEPS: Record<string, NextSteps> = {
+	...KESAMUTTA_NEXT,
+	...GAYA_NEXT,
 	"dukkha-in-brief": {
 		newLine: {
 			pali: "yampicchaṁ na labhati tampi dukkhaṁ",

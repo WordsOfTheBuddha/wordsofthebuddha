@@ -1,3 +1,4 @@
+import { GROVE_GUIDES } from "./groveGuides";
 import type { LearnPaliGrammarGuide } from "./types";
 
 /**
@@ -220,6 +221,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"appamada-deathless",
 			"appamada-nibbana",
 			"putting-down-the-burden",
+			"where-they-spring-from",
 		],
 		checks: [
 			{
@@ -373,6 +375,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"what-kondanna-saw",
 			"putting-down-the-burden",
 			"good-friends",
+			"compassion-joy-equanimity",
 		],
 		checks: [
 			{
@@ -533,6 +536,14 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"craving-and-sorrow",
 			"foremost-path",
 			"safe-refuge",
+			"what-not-to-go-by",
+			"for-good-or-harm",
+			"heart-without-borders",
+			"compassion-joy-equanimity",
+			"first-assurance",
+			"second-assurance",
+			"not-clean-by-water",
+			"the-empty-world",
 		],
 		checks: [
 			{
@@ -677,6 +688,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"what-you-often-think",
 			"craving-and-sorrow",
 			"safe-refuge",
+			"turning-away",
+			"when-things-become-clear",
 		],
 		checks: [
 			{
@@ -832,6 +845,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"appamada-deathless",
 			"good-friends",
 			"what-you-often-think",
+			"when-things-become-clear",
 		],
 		checks: [
 			{
@@ -978,6 +992,9 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 		seedIds: [
 			"the-deathless",
 			"not-mine",
+			"first-assurance",
+			"second-assurance",
+			"only-the-seen",
 		],
 		checks: [
 			{
@@ -1116,6 +1133,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 		],
 		seedIds: [
 			"what-kondanna-saw",
+			"not-clean-by-water",
 		],
 		checks: [
 			{
@@ -1256,9 +1274,28 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 					paragraph: 2,
 				},
 			},
+			{
+				id: "to-do-tum",
+				pattern: "-tuṁ",
+				role: "“to do”",
+				phrase: {
+					segments: [
+						{ text: "Alañhi vo, kālāmā, " },
+						{ text: "kaṅkhituṁ", focus: true },
+					],
+					gloss:
+						"it is fitting for you to be perplexed, Kālāmas",
+					suttaId: "an3.65",
+					passageLabel: "AN 3.65",
+					paragraph: 5,
+				},
+			},
 		],
 		seedIds: [
 			"noble-search",
+			"right-to-doubt",
+			"heart-without-borders",
+			"what-he-reveres",
 		],
 		checks: [
 			{
@@ -1403,8 +1440,30 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 					paragraph: 3,
 				},
 			},
+			{
+				id: "you-do-tha",
+				pattern: "-tha",
+				role: "“you do”, several people. The same ending as “do this”, so the sentence decides",
+				phrase: {
+					segments: [
+						{ text: "Taṁ kiṁ " },
+						{ text: "maññatha", focus: true },
+						{ text: ", kālāmā" },
+					],
+					gloss:
+						"what do you think, Kālāmas?",
+					suttaId: "an3.65",
+					passageLabel: "AN 3.65",
+					paragraph: 7,
+				},
+			},
 		],
-		seedIds: [],
+		seedIds: [
+			"right-to-doubt",
+			"what-not-to-go-by",
+			"for-good-or-harm",
+			"know-for-yourselves",
+		],
 		checks: [
 			{
 				id: "the-call",
@@ -1534,9 +1593,29 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 					paragraph: 471,
 				},
 			},
+			{
+				id: "is-said-vuccati",
+				pattern: "vuccati",
+				role: "“is said, is called”, without telling by whom",
+				phrase: {
+					segments: [
+						{ text: "suñño lokoti " },
+						{ text: "vuccati", focus: true },
+					],
+					gloss:
+						"it is said, ‘empty is the world’",
+					suttaId: "sn35.85",
+					passageLabel: "SN 35.85",
+					paragraph: 3,
+				},
+			},
 		],
 		seedIds: [
 			"maras-snare",
+			"all-ablaze",
+			"what-he-reveres",
+			"only-the-seen",
+			"the-empty-world",
 		],
 		checks: [
 			{
@@ -1682,6 +1761,9 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 		],
 		seedIds: [
 			"maras-snare",
+			"turning-away",
+			"where-they-spring-from",
+			"the-empty-world",
 		],
 		checks: [
 			{
@@ -1827,7 +1909,9 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 				},
 			},
 		],
-		seedIds: [],
+		seedIds: [
+			"six-animals",
+		],
 		checks: [
 			{
 				id: "and-or",
@@ -2160,4 +2244,5 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			},
 		],
 	},
+	...GROVE_GUIDES,
 ];

@@ -1,8 +1,10 @@
+import { savedAs } from "../../data/learnPali/places";
+
 /**
  * Where the learner is in the course, so that a reload brings them back there.
  * It is kept for this tab only, and not for long, so that nothing old opens by surprise.
  */
-const KEY = "learn-pali-place-v1";
+const KEY = savedAs("place-v1");
 
 /** After this long away, the grove opens as usual. */
 export const PLACE_KEPT_MS = 3 * 60 * 60 * 1000;

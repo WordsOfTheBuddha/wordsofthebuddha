@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import file from "../../data/learnPali/publishedIds.json";
+import { PLACES, WRITTEN_PLACES } from "../../data/learnPali/places";
 import { idProblems, idsToday, type PublishedIds } from "./publishedIds";
-import { RENAMED, withPresentIds, type RenamedIds } from "./renamedIds";
+import { RENAMED, withPresentIds, type IdKind, type RenamedIds } from "./renamedIds";
 
 const list = file as PublishedIds;
 const none: RenamedIds = { passages: {}, parts: {}, answers: {}, groves: {}, guides: {}, rules: {}, readings: {}, items: {} };
@@ -10,6 +11,22 @@ const none: RenamedIds = { passages: {}, parts: {}, answers: {}, groves: {}, gui
 test("every id that learners may have saved is still there, renamed or retired", () => {
 	assert.deepEqual(idProblems(list, RENAMED), []);
 	for (const [kind, ids] of Object.entries(idsToday())) assert.ok(ids.length, kind);
+});
+
+test("a draft’s ids can still change, and are asked for once it is released", () => {
+	const drafts = WRITTEN_PLACES.filter(({ draft }) => draft);
+	const today = idsToday();
+	for (const draft of drafts) {
+		const released = idsToday([...PLACES, draft]);
+		const joining = Object.entries(released).flatMap(([kind, ids]) =>
+			ids.filter((id) => !today[kind as IdKind].includes(id)).map((id) => ({ kind: kind as IdKind, id })),
+		);
+		const kinds = new Set(joining.map(({ kind }) => kind));
+		for (const kind of ["passages", "answers", "groves", "guides", "rules", "readings"] as const) assert.ok(kinds.has(kind), `${draft.id}: ${kind}`);
+		for (const { kind, id } of joining) assert.ok(!list.published[kind].includes(id), `${kind}: ${id}`);
+		const problems = idProblems(list, RENAMED, released);
+		for (const { id } of joining) assert.ok(problems.some((problem) => problem.includes(`“${id}” is new`)), id);
+	}
 });
 
 test("an id that disappears is noticed", () => {

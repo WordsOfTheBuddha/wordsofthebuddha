@@ -24,6 +24,8 @@ export const THINGS = {
 	wheel: 1,
 	hut: 1,
 	hall: 1,
+	"seat-wayside": 1,
+	"seat-bodhi": 1,
 	"flower-jasmine": 4,
 	"flower-flax": 4,
 	"flower-noon": 4,

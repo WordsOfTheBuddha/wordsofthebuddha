@@ -258,20 +258,6 @@ export function drawHall(g: Ctx, x: number, y: number): void {
 	dot(g, x, y - 152, 8, "#e8b84a");
 }
 
-/**
- * The Buddha teaching, a carving from Sarnath of about 475. Made from a photo by Tevaprapas, recoloured and
- * cut out, and shared under the photo's own licence, CC BY-SA 3.0. Wherever it shows large, credit it.
- */
-export const RELIEF_SRC = "/images/learn-pali/buddha-sarnath.webp";
-export const RELIEF_CREDIT = {
-	carving: "The Buddha teaching, Sarnath, about 475 CE. Sarnath Museum.",
-	photographer: "Tevaprapas",
-	photo: "https://commons.wikimedia.org/wiki/File:Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg",
-	license: "CC BY-SA 3.0",
-	licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
-};
-export const RELIEF_SIZE = { width: 158, height: 214 };
-
 /** The Buddha on a stone base. The lamps at his feet are lit after dark. */
 export function drawBuddha(
 	g: Ctx,
@@ -283,8 +269,8 @@ export function drawBuddha(
 		lamps = false,
 		width = 150,
 		height = 192,
-		round = width / 2,
-	}: { light?: number; lamps?: boolean; width?: number; height?: number; round?: number } = {},
+		slab: hasSlab = true,
+	}: { light?: number; lamps?: boolean; width?: number; height?: number; slab?: boolean } = {},
 ): void {
 	const foot = y - 26;
 	if (light > 0) {
@@ -303,6 +289,7 @@ export function drawBuddha(
 	oval(g, x, y - 22, 95, 23, "#eddcb8");
 	oval(g, x + 5, foot + 2, 80, 13, "rgba(90,60,35,.35)");
 	/* the side of the slab, so it stands in the round */
+	const round = width / 2;
 	const slab = (dx: number, fill: string) => {
 		g.fillStyle = fill;
 		g.beginPath();
@@ -313,8 +300,10 @@ export function drawBuddha(
 		g.closePath();
 		g.fill();
 	};
-	slab(8, "#a98459");
-	slab(4, "#c39d6d");
+	if (hasSlab) {
+		slab(8, "#a98459");
+		slab(4, "#c39d6d");
+	}
 	if (image.complete && image.naturalWidth) g.drawImage(image, x - width / 2, foot - height, width, height);
 	/* moss along the foot of the slab */
 	const random = rng(77);

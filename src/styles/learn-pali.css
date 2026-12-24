@@ -4733,6 +4733,56 @@ html.dark .lp-grove-lantern-glow {
 	border-color: var(--lp-rust);
 }
 
+.lp-side-wait {
+	display: grid;
+	padding: 0.65rem 0.2rem;
+	color: var(--lp-muted);
+}
+
+.lp-side summary {
+	display: grid;
+	padding: 0.65rem 0.2rem;
+	cursor: pointer;
+}
+
+.lp-side summary::-webkit-details-marker {
+	display: none;
+}
+
+.lp-side summary small {
+	color: var(--lp-muted);
+}
+
+.lp-side[open] {
+	padding-bottom: 1rem;
+}
+
+.lp-side h4 {
+	margin: 1.1rem 0 0.3rem;
+}
+
+.lp-side dl {
+	margin: 0;
+}
+
+.lp-side dl > div {
+	padding: 0.45rem 0;
+	border-top: 1px solid var(--lp-border);
+}
+
+.lp-side dt b {
+	color: var(--lp-accent);
+}
+
+.lp-side dd {
+	margin: 0;
+	color: var(--lp-muted);
+}
+
+.lp-side dd [lang="pi"] {
+	font-style: italic;
+}
+
 .lp-rows-head {
 	margin-top: 10px;
 }

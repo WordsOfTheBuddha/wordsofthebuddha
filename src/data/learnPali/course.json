@@ -1,6 +1,6 @@
 {
- "status": "plan reviewed by Siddharth on 23 December 2026; Dhp 216, 273 and 190–191 were added after that, and the count may still change",
- "version": 4,
+ "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. The count may still change",
+ "version": 5,
  "kinds": {
   "trust": "saddhā: confidence, stories of the Buddha, why to go on",
   "conduct": "sīla: what I do and say",
@@ -40,14 +40,15 @@
     "deer-park"
    ],
    "quest": "Test one belief you hold by the Buddha's questions to the Kālāmas.",
-   "passages": 4,
+   "passages": 8,
    "kinds": {
+    "trust": 3,
     "wisdom": 2,
-    "kindness": 1,
-    "trust": 1
+    "conduct": 1,
+    "kindness": 2
    },
    "depths": {
-    "1": 4
+    "1": 8
    }
   },
   {
@@ -660,6 +661,24 @@
    ]
   },
   {
+   "id": "right-to-doubt",
+   "title": "It is right to doubt",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Alañhi vo, kālāmā, kaṅkhituṁ alaṁ vicikicchituṁ. Kaṅkhanīyeva pana vo ṭhāne vicikicchā uppannā.",
+   "words": 12,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "speaking-to"
+   ],
+   "wordsFrom": []
+  },
+  {
    "id": "what-not-to-go-by",
    "title": "What not to go by",
    "source": "AN 3.65",
@@ -673,7 +692,27 @@
    "core": true,
    "buildsOn": [],
    "guides": [
-    "speaking-to"
+    "speaking-to",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "for-good-or-harm",
+   "title": "For good, or for harm?",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Taṁ kiṁ maññatha, kālāmā, lobho purisassa ajjhattaṁ uppajjamāno uppajjati hitāya vā ahitāya vā",
+   "words": 13,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-what",
+    "case-endings"
    ],
    "wordsFrom": []
   },
@@ -685,14 +724,14 @@
    "taughtAt": "Kesamutta",
    "commentaryPlace": false,
    "line": "Yadā tumhe, kālāmā, attanāva jāneyyātha: ‘ime dhammā kusalā, ime dhammā anavajjā, ime dhammā viññuppasatthā, ime dhammā samattā samādinnā hitāya sukhāya saṁvattantī’ti, atha tumhe, kālāmā, upasampajja vihareyyātha",
-   "words": 26,
+   "words": 27,
    "kind": "wisdom",
    "depth": 1,
    "core": true,
    "buildsOn": [],
    "guides": [
-    "verbs-moods",
-    "speaking-to"
+    "speaking-to",
+    "this-all-other"
    ],
    "wordsFrom": [
     "what-not-to-go-by"
@@ -712,27 +751,71 @@
    "core": true,
    "buildsOn": [],
    "guides": [
-    "case-endings"
+    "case-endings",
+    "having-done"
    ],
    "wordsFrom": []
   },
   {
-   "id": "four-assurances",
-   "title": "Four assurances",
+   "id": "compassion-joy-equanimity",
+   "title": "Compassion, joy, equanimity",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Karuṇāsahagatena cetasā muditāsahagatena cetasā upekkhāsahagatena cetasā ekaṁ disaṁ pharitvā viharati",
+   "words": 10,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "heart-without-borders"
+   ]
+  },
+  {
+   "id": "first-assurance",
+   "title": "If there is another world",
    "source": "AN 3.65",
    "place": "kesamutta",
    "taughtAt": "Kesamutta",
    "commentaryPlace": false,
    "line": "Sace kho pana atthi paro loko, atthi sukatadukkaṭānaṁ kammānaṁ phalaṁ vipāko, athāhaṁ kāyassa bhedā paraṁ maraṇā sugatiṁ saggaṁ lokaṁ upapajjissāmī’ti, ayamassa paṭhamo assāso adhigato hoti",
-   "words": 25,
+   "words": 26,
    "kind": "trust",
    "depth": 1,
    "core": true,
    "buildsOn": [],
    "guides": [
-    "i-we-future"
+    "if-it-is-so",
+    "case-endings"
    ],
    "wordsFrom": []
+  },
+  {
+   "id": "second-assurance",
+   "title": "And if there is not",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Sace kho pana natthi paro loko, natthi sukatadukkaṭānaṁ kammānaṁ phalaṁ vipāko, athāhaṁ diṭṭheva dhamme averaṁ abyāpajjhaṁ anīghaṁ sukhiṁ attānaṁ pariharāmī’ti, ayamassa dutiyo assāso adhigato hoti",
+   "words": 26,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "if-it-is-so",
+    "i-we-future"
+   ],
+   "wordsFrom": [
+    "first-assurance"
+   ]
   },
   {
    "id": "all-ablaze",
@@ -741,8 +824,8 @@
    "place": "gaya",
    "taughtAt": "Gayā's Head",
    "commentaryPlace": false,
-   "line": "sabbaṁ, bhikkhave, ādittaṁ. Kiñca, bhikkhave, sabbaṁ ādittaṁ? Cakkhu, bhikkhave, ādittaṁ, rūpā ādittā, cakkhuviññāṇaṁ ādittaṁ, cakkhusamphasso āditto. Yampidaṁ cakkhusamphassapaccayā uppajjati vedayitaṁ sukhaṁ vā dukkhaṁ vā adukkhamasukhaṁ vā tampi ādittaṁ. Kena ādittaṁ? ‘Rāgagginā, dosagginā, mohagginā",
-   "words": 33,
+   "line": "sabbaṁ, bhikkhave, ādittaṁ. Kiñca, bhikkhave, sabbaṁ ādittaṁ? Cakkhu, bhikkhave, ādittaṁ, rūpā ādittā, cakkhuviññāṇaṁ ādittaṁ, cakkhusamphasso āditto. Yampidaṁ cakkhusamphassapaccayā uppajjati vedayitaṁ sukhaṁ vā dukkhaṁ vā adukkhamasukhaṁ vā tampi ādittaṁ. Kena ādittaṁ? ‘Rāgagginā, dosagginā, mohagginā ādittaṁ",
+   "words": 34,
    "kind": "wisdom",
    "depth": 2,
    "core": true,
@@ -766,7 +849,7 @@
    "core": true,
    "buildsOn": [],
    "guides": [
-    "verbs-moods"
+    "in-on-when"
    ],
    "wordsFrom": [
     "all-ablaze"
@@ -786,7 +869,6 @@
    "core": false,
    "buildsOn": [],
    "guides": [
-    "case-endings",
     "who-that"
    ],
    "wordsFrom": []
@@ -823,11 +905,11 @@
    "depth": 3,
    "core": false,
    "buildsOn": [
-    "when-this-is"
+    "what-kondanna-saw"
    ],
    "guides": [
-    "verbs-moods",
-    "indeclinables-frames"
+    "indeclinables-frames",
+    "bhikkhu-aggi"
    ],
    "wordsFrom": []
   },
@@ -845,9 +927,8 @@
    "core": false,
    "buildsOn": [],
    "guides": [
-    "having-done",
-    "i-we-future",
-    "done-to"
+    "done-to",
+    "if-it-is-so"
    ],
    "wordsFrom": []
   },
@@ -858,7 +939,7 @@
    "place": "gaya",
    "taughtAt": "Jeta's Grove",
    "commentaryPlace": false,
-   "line": "diṭṭhe diṭṭhamattaṁ bhavissati, sute sutamattaṁ bhavissati, mute mutamattaṁ bhavissati, viññāte viññātamattaṁ bhavissat",
+   "line": "diṭṭhe diṭṭhamattaṁ bhavissati, sute sutamattaṁ bhavissati, mute mutamattaṁ bhavissati, viññāte viññātamattaṁ bhavissati",
    "words": 12,
    "kind": "mind",
    "depth": 3,
@@ -868,7 +949,7 @@
     "aggregates-not-self"
    ],
    "guides": [
-    "done-to",
+    "in-on-when",
     "i-we-future"
    ],
    "wordsFrom": []
@@ -902,7 +983,7 @@
    "taughtAt": null,
    "commentaryPlace": false,
    "line": "‘Daḷhe khīle vā thambhe vā’ti kho, bhikkhave, kāyagatāya satiyā etaṁ adhivacanaṁ",
-   "words": 11,
+   "words": 12,
    "kind": "mind",
    "depth": 1,
    "core": true,
@@ -2543,6 +2624,31 @@
   {
    "id": "the-past",
    "title": "The past, and how a discourse opens",
+   "onSite": true
+  },
+  {
+   "id": "this-all-other",
+   "title": "This, all, other",
+   "onSite": true
+  },
+  {
+   "id": "who-what",
+   "title": "Who, what, by what",
+   "onSite": true
+  },
+  {
+   "id": "if-it-is-so",
+   "title": "If it is so, one would",
+   "onSite": true
+  },
+  {
+   "id": "in-on-when",
+   "title": "In, on, when",
+   "onSite": true
+  },
+  {
+   "id": "bhikkhu-aggi",
+   "title": "Words in -u and -i: bhikkhu, aggi",
    "onSite": true
   }
  ],

@@ -1,3 +1,5 @@
+import { GAYA_QUEST } from "./gayaNext";
+import { KESAMUTTA_QUEST } from "./kesamuttaNext";
 import type { Quest } from "./types";
 
 /**
@@ -5,6 +7,8 @@ import type { Quest } from "./types";
  * passages it needs are in the learner's own words.
  */
 export const QUESTS: Record<string, Quest> = {
+	kesamutta: KESAMUTTA_QUEST,
+	gaya: GAYA_QUEST,
 	"deer-park": {
 		title: "The four truths as one",
 		needs: ["dukkha-in-brief", "craving-arising", "cessation-truth", "eightfold-path"],

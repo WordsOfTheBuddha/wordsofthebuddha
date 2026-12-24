@@ -1,3 +1,5 @@
+import { GAYA_THEMES } from "./gayaPlace";
+import { KESAMUTTA_THEMES } from "./kesamuttaPlace";
 import type { LearnPaliTheme } from "./types";
 
 /**
@@ -5,6 +7,8 @@ import type { LearnPaliTheme } from "./types";
  * always live on a seed, never on a theme.
  */
 export const THEMES: LearnPaliTheme[] = [
+	...KESAMUTTA_THEMES,
+	...GAYA_THEMES,
 	{
 		id: "four-noble-truths",
 		title: "Four Noble Truths",
@@ -56,7 +60,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"Each aggregate is not-self; all things are not-self. Three passages turn that seeing into the path to purification.",
-		seedIds: ["aggregates-not-self", "three-characteristics", "not-mine"],
+		seedIds: ["aggregates-not-self", "three-characteristics", "not-mine", "only-the-seen", "the-empty-world"],
 	},
 	{
 		id: "three-characteristics",
@@ -74,7 +78,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"Mindfulness while breathing in and out, and recollection of peace: two one-thing practices from AN 1.296–305.",
-		seedIds: ["anapanassati", "upasamanussati"],
+		seedIds: ["anapanassati", "upasamanussati", "six-animals"],
 	},
 	{
 		id: "loving-kindness",
@@ -83,7 +87,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"Loving-kindness that outshines limited merit, and the mother’s protection that measures a boundless heart.",
-		seedIds: ["metta-verse", "metta-mother"],
+		seedIds: ["metta-verse", "metta-mother", "heart-without-borders"],
 	},
 	{
 		id: "heedfulness",
@@ -101,12 +105,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"The end of craving, called the deathless: what the Buddha looked for, found, and said can be seen in this life.",
-		seedIds: [
-			"the-deathless",
-			"noble-search",
-			"nibbana-you-can-see",
-			"maras-snare",
-		],
+		seedIds: ["the-deathless", "noble-search", "nibbana-you-can-see", "maras-snare", "turning-away", "what-he-reveres"],
 	},
 	{
 		id: "mind",
@@ -115,6 +114,6 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"How the mind meets pain, and how it leans toward what one often thinks about.",
-		seedIds: ["second-dart", "what-you-often-think"],
+		seedIds: ["second-dart", "what-you-often-think", "all-ablaze", "turning-away", "not-clean-by-water", "where-they-spring-from", "when-things-become-clear", "only-the-seen"],
 	},
 ];

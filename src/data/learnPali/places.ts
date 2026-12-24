@@ -1,3 +1,5 @@
+import { GAYA_EVENTS, GAYA_PLACE } from "./gayaPlace";
+import { KESAMUTTA_EVENTS, KESAMUTTA_PLACE } from "./kesamuttaPlace";
 /** Something that happened at a place, as the suttas tell it. */
 export type PlaceEvent = {
 	title: string;
@@ -51,8 +53,6 @@ export type LearnPaliPlace = {
 		themes: string;
 		pali: string;
 		english: string;
-		/** How long it takes beside the others. */
-		length: string;
 	};
 	/** Still being written. The course shows it as coming soon, and leaves out its passages and guides. */
 	draft?: true;
@@ -175,11 +175,11 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 	{
 		id: "kesamutta",
 		name: "Kesamutta",
-		about: "How to judge a teaching for yourself.",
-		story: "Here the Kālāmas told the Buddha that they were in doubt about whom to believe.",
-		events: [],
-		seedIds: [],
-		planned: 7,
+		about: "A market town of the Kālāmas, in Kosala.",
+		story: "Here the Kālāmas asked the Buddha which teachers to believe, and he told them how to find out.",
+		events: KESAMUTTA_EVENTS,
+		seedIds: KESAMUTTA_PLACE.seedIds,
+		planned: 8,
 		land: [700, 590, 860, 385],
 		at: [84.86, 26.33],
 		nudge: [-26, -8],
@@ -189,17 +189,16 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 			themes: "Doubt, testing a teaching, loving-kindness",
 			pali: "attanāva jāneyyātha",
 			english: "when you know for yourselves",
-			length: "The shorter road",
 		},
 		draft: true,
 	},
 	{
 		id: "gaya",
 		name: "Gayā",
-		about: "The senses ablaze, and what purity is.",
-		story: "Here the Buddha taught a thousand bhikkhus that all is ablaze.",
-		events: [],
-		seedIds: [],
+		about: "Gayā’s Head, a hill near the town, and Uruvelā by the river Nerañjarā.",
+		story: "Here the Buddha told a thousand former fire-worshippers that everything they sense is on fire.",
+		events: GAYA_EVENTS,
+		seedIds: GAYA_PLACE.seedIds,
 		planned: 9,
 		land: [700, 590, 860, 385],
 		at: [85.0, 24.78],
@@ -209,18 +208,20 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 			question: "Where does it burn?",
 			themes: "The senses, turning away, what makes one clean",
 			pali: "sabbaṁ, bhikkhave, ādittaṁ",
-			english: "all is ablaze",
-			length: "The longer road",
+			english: "all is blazing",
 		},
 		draft: true,
 	},
 ];
 
-/** Only in development, `/learn/by-heart?groves` shows the drafts too. They can be looked at, and nothing is kept. */
-const showsDrafts =
+/** Only in development, `/learn/by-heart?groves` shows the drafts too. Its own copy of the progress is in groveTrial.ts. */
+export const showsDrafts =
 	Boolean(import.meta.env?.DEV) &&
 	typeof location !== "undefined" &&
 	new URLSearchParams(location.search).has("groves");
+
+/** The name something is saved under. A trial of the drafts leaves what the learner's own grove saved alone. */
+export const savedAs = (name: string): string => `learn-pali-${showsDrafts ? "trial-" : ""}${name}`;
 
 /** The places a learner can come to. */
 export const PLACES = WRITTEN_PLACES.filter(({ draft }) => !draft || showsDrafts);

@@ -1,3 +1,5 @@
+import { GAYA_GROUNDWORK } from "./gayaPlace";
+import { KESAMUTTA_GROUNDWORK } from "./kesamuttaPlace";
 /**
  * What a passage takes for granted, by passage id, as course.json has it. Only the
  * passages on the site are here, because the whole course is too big to send to the
@@ -11,6 +13,8 @@ export type Groundwork = {
 };
 
 export const GROUNDWORK: Record<string, Groundwork> = {
+	...KESAMUTTA_GROUNDWORK,
+	...GAYA_GROUNDWORK,
 	"dukkha-in-brief": { guides: ["gender-nominative"] },
 	"eightfold-path": { guides: ["gender-nominative", "agreement-plurals"] },
 	"craving-arising": { wordsFrom: ["dukkha-in-brief"], guides: ["gender-nominative", "compounds"] },

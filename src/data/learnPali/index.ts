@@ -1,10 +1,11 @@
 import { BADGES } from "./badges";
 import { FIELD_DUKKHA, FIELDS, PATH_FIELDS } from "./fields";
 import { GRAMMAR_GUIDES as ALL_GUIDES } from "./grammar";
+import { GROVE_GUIDES } from "./groveGuides";
 import { NEXT_STEPS } from "./nextSteps";
-import { WRITTEN_PLACES } from "./places";
+import { PLACES, WRITTEN_PLACES, type LearnPaliPlace } from "./places";
 import { SEEDS as PASSAGES } from "./seeds";
-import { THEMES } from "./themes";
+import { THEMES as ALL_THEMES } from "./themes";
 import type {
 	GrammarPhrase,
 	GrammarRule,
@@ -16,14 +17,28 @@ import type {
 	RecallItem,
 } from "./types";
 
-/** Passages of places that are still being written. Guides that only those use wait with them. */
-const waiting = new Set(WRITTEN_PLACES.flatMap(({ draft, seedIds }) => (draft ? seedIds : [])));
+/** What the course has when these places are open. Guides written for the other places wait with them. */
+export function courseWith(places: LearnPaliPlace[]) {
+	const waiting = new Set(
+		WRITTEN_PLACES.filter((place) => !places.includes(place)).flatMap(({ seedIds }) => seedIds),
+	);
+	/** Without the passages that wait. */
+	const ready = <T extends { seedIds: string[] }>(entry: T): T => ({
+		...entry,
+		seedIds: entry.seedIds.filter((id) => !waiting.has(id)),
+	});
+	return {
+		seeds: PASSAGES.filter(({ id }) => !waiting.has(id)).map(
+			(seed): LearnPaliSeed => ({ ...seed, ...NEXT_STEPS[seed.id] }),
+		),
+		guides: ALL_GUIDES.filter(
+			(guide) => !GROVE_GUIDES.includes(guide) || guide.seedIds.some((id) => !waiting.has(id)),
+		).map(ready),
+		themes: ALL_THEMES.map(ready).filter(({ seedIds }) => seedIds.length),
+	};
+}
 
-const SEEDS: LearnPaliSeed[] = PASSAGES.filter(({ id }) => !waiting.has(id)).map((seed) => ({
-	...seed,
-	...NEXT_STEPS[seed.id],
-}));
-const GRAMMAR_GUIDES = ALL_GUIDES.filter(({ seedIds }) => !seedIds.length || seedIds.some((id) => !waiting.has(id)));
+const { seeds: SEEDS, guides: GRAMMAR_GUIDES, themes: THEMES } = courseWith(PLACES);
 
 export {
 	BADGES,
