@@ -18,8 +18,17 @@ function storage(): Storage | null {
 	}
 }
 
+/**
+ * A copy of every save, under a key that versions before `keepsAll` never touch. When
+ * one of them has saved since, in an old tab or after a rollback, what it dropped
+ * comes back from here. It also stands in for a save that is damaged.
+ */
+export const COPY_KEY = "learn-pali-progress-copy-v1";
+
 /** The saved text as this page last read or wrote it. Another text means that another tab saved. */
 let seenText: string | null = null;
+/** The progress it stood for, as text. */
+let seenAs: string | null = null;
 
 /** Saved text that nothing can be read from is kept here, beside the progress, and never written over. */
 export const DAMAGED_KEYS = [1, 2, 3].map((number) => `learn-pali-damaged-${number}`);
@@ -36,6 +45,18 @@ function rawIn(text: string): Extra | null {
 
 function progressIn(text: string | null, now: number): LearnPaliProgress {
 	return sanitizeLearnPaliProgress(text ? rawIn(text) : null, now);
+}
+
+/** The progress that saved text stands for, with whatever only the copy still has. */
+function progressFrom(text: string | null, now: number): LearnPaliProgress {
+	const raw = text ? rawIn(text) : null;
+	if (!text || raw?.keepsAll === true) return sanitizeLearnPaliProgress(raw, now);
+	const copyText = readText(COPY_KEY);
+	const copy = copyText ? rawIn(copyText) : null;
+	if (!raw || !copy) return sanitizeLearnPaliProgress(raw ?? copy, now);
+	// What was earned under older rules was worked out once, before the copy was made.
+	const grove = isPlain(raw.grove) && isPlain(copy.grove) && copy.grove.kept ? { ...raw.grove, kept: copy.grove.kept } : raw.grove;
+	return { ...mergeLearnPaliProgress({ ...raw, grove }, copy, now), pendingSync: true };
 }
 
 /** Puts damaged text aside before anything is saved over it. False when there is no room for it. */
@@ -57,9 +78,9 @@ let isSaved = true;
 /** Whether the last change was saved on this device. It isn't when the storage is full or blocked. */
 export const isSavedHere = (): boolean => isSaved;
 
-function readText(): string | null {
+function readText(key: string = LEARN_PALI_PROGRESS_KEY): string | null {
 	try {
-		return storage()?.getItem(LEARN_PALI_PROGRESS_KEY) ?? null;
+		return storage()?.getItem(key) ?? null;
 	} catch {
 		return null;
 	}
@@ -68,7 +89,7 @@ function readText(): string | null {
 /** `mine` with what another tab saved since, or null when none did. */
 function withOtherTabs(mine: LearnPaliProgress, text: string | null, now: number): LearnPaliProgress | null {
 	if (!text || text === seenText || !rawIn(text)) return null;
-	return combineProgress(progressIn(seenText, now), mine, progressIn(text, now), now);
+	return combineProgress(progressIn(seenAs, now), mine, progressFrom(text, now), now);
 }
 
 export function readLocalLearnPaliProgress(
@@ -76,7 +97,32 @@ export function readLocalLearnPaliProgress(
 ): LearnPaliProgress {
 	seenText = readText();
 	keepDamaged(seenText);
-	return progressIn(seenText, now);
+	const progress = progressFrom(seenText, now);
+	seenAs = JSON.stringify(progress);
+	return progress;
+}
+
+function drop(key: string): void {
+	try {
+		storage()?.removeItem(key);
+	} catch {
+		/* Blocked. */
+	}
+}
+
+/** Whether it was saved. The copy makes room for the progress itself. */
+function put(key: string, text: string): boolean {
+	for (const makeRoom of [false, true]) {
+		if (makeRoom && key !== COPY_KEY) drop(COPY_KEY);
+		try {
+			const store = storage();
+			store?.setItem(key, text);
+			return Boolean(store);
+		} catch {
+			/* Full or blocked. Progress still lives in memory for this visit, and the page says so. */
+		}
+	}
+	return false;
 }
 
 /** Saves, together with what other tabs saved since. Gives back what is saved now. */
@@ -87,18 +133,13 @@ export function writeLocalLearnPaliProgress(
 	const text = readText();
 	const joined = withOtherTabs(progress, text, now);
 	// What the other tab saved may not have been sent to the account yet.
-	const next = joined ? { ...joined, pendingSync: progress.pendingSync || progressIn(text, now).pendingSync } : progress;
+	const next = joined ? { ...joined, pendingSync: progress.pendingSync || progressFrom(text, now).pendingSync } : progress;
 	const nextText = JSON.stringify(next);
-	const store = storage();
-	isSaved = false;
-	try {
-		if (store && keepDamaged(text)) {
-			store.setItem(LEARN_PALI_PROGRESS_KEY, nextText);
-			seenText = nextText;
-			isSaved = true;
-		}
-	} catch {
-		/* Full or blocked: progress still lives in memory for this visit, and the page says so. */
+	isSaved = keepDamaged(text) && put(LEARN_PALI_PROGRESS_KEY, nextText);
+	if (isSaved) {
+		seenText = seenAs = nextText;
+		// An outdated copy is worse than none.
+		if (!put(COPY_KEY, nextText)) drop(COPY_KEY);
 	}
 	return next;
 }
@@ -119,6 +160,7 @@ export function watchOtherTabs(current: () => LearnPaliProgress, show: (next: Le
 		const next = withOtherTabs(current(), text, Date.now());
 		if (!next) return;
 		seenText = text;
+		seenAs = JSON.stringify(progressFrom(text, Date.now()));
 		show(next);
 	});
 }

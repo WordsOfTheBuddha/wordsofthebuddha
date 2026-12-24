@@ -165,6 +165,58 @@ test("what another tab saved during a sync still waits to be sent", async () => 
 	assert.ok(inStorage().pendingSync);
 });
 
+/** What the version before this one leaves of a save: it knows no bench, no `kept` and no `unrecognized`. */
+function savedByAnOlderVersion(change: (raw: any) => void): void {
+	const raw = JSON.parse(saved.get(KEY)!);
+	delete raw.keepsAll;
+	delete raw.unrecognized;
+	delete raw.grove.kept;
+	for (const things of Object.values(raw.grove.things) as Record<string, unknown>[]) delete things.bench;
+	change(raw);
+	saved.set(KEY, JSON.stringify(raw));
+}
+
+test("what an older version drops comes back, with what was done there", async () => {
+	const tab = await openTab();
+	tab.save(() => ({
+		...learn("dukkha-in-brief")(tab.progress),
+		grove: { ...tab.progress.grove, things: { "deer-park": { bench: spot(NOW) } }, quests: { "deer-park": NOW }, kept: { bench: 5 } },
+		unrecognized: { seeds: { "all-ablaze": seed() } },
+	}));
+	savedByAnOlderVersion((raw) => {
+		raw.seeds["craving-arising"] = seed();
+		raw.fontSizeStep = 2;
+	});
+	const later = await openTab();
+	const check = (progress: LearnPaliProgress) => {
+		assert.deepEqual(Object.keys(progress.seeds).sort(), ["craving-arising", "dukkha-in-brief"]);
+		assert.deepEqual(progress.grove.things, { "deer-park": { bench: spot(NOW) } });
+		assert.deepEqual([progress.grove.kept, progress.fontSizeStep], [{ bench: 5 }, 2], "not worked out again");
+		assert.ok((progress.unrecognized as any).seeds["all-ablaze"]);
+		assert.ok(progress.pendingSync);
+	};
+	check(later.progress);
+	// The other tab was open all the time.
+	tab.told();
+	check(tab.progress);
+	later.save(learn("eightfold-path"));
+	tab.save(learn("cessation-truth"));
+	assert.equal(Object.keys(inStorage().seeds).length, 4);
+});
+
+test("the copy stands in for a damaged save, and makes room when there is little", async () => {
+	const tab = await openTab();
+	tab.save(learn("dukkha-in-brief"));
+	saved.set(KEY, saved.get(KEY)!.slice(0, 90));
+	assert.ok((await openTab()).progress.seeds["dukkha-in-brief"]);
+	tab.save(learn("craving-arising"));
+	saved.delete(tab.client.DAMAGED_KEYS[0]);
+	room = saved.get(KEY)!.length * 1.6;
+	tab.save(learn("eightfold-path"));
+	assert.equal(tab.client.isSavedHere(), true);
+	assert.deepEqual([Object.keys(inStorage().seeds).length, saved.size], [3, 1]);
+});
+
 test("a damaged save is put aside before anything is saved over it", async () => {
 	const damaged = `{"seeds":{"dukkha-in-brief":{"plantedAt":17`;
 	saved.set(KEY, damaged);
