@@ -1,7 +1,8 @@
 import { BADGES } from "./badges";
 import { FIELD_DUKKHA, FIELDS, PATH_FIELDS } from "./fields";
-import { GRAMMAR_GUIDES } from "./grammar";
+import { GRAMMAR_GUIDES as ALL_GUIDES } from "./grammar";
 import { NEXT_STEPS } from "./nextSteps";
+import { WRITTEN_PLACES } from "./places";
 import { SEEDS as PASSAGES } from "./seeds";
 import { THEMES } from "./themes";
 import type {
@@ -15,7 +16,14 @@ import type {
 	RecallItem,
 } from "./types";
 
-const SEEDS: LearnPaliSeed[] = PASSAGES.map((seed) => ({ ...seed, ...NEXT_STEPS[seed.id] }));
+/** Passages of places that are still being written. Guides that only those use wait with them. */
+const waiting = new Set(WRITTEN_PLACES.flatMap(({ draft, seedIds }) => (draft ? seedIds : [])));
+
+const SEEDS: LearnPaliSeed[] = PASSAGES.filter(({ id }) => !waiting.has(id)).map((seed) => ({
+	...seed,
+	...NEXT_STEPS[seed.id],
+}));
+const GRAMMAR_GUIDES = ALL_GUIDES.filter(({ seedIds }) => !seedIds.length || seedIds.some((id) => !waiting.has(id)));
 
 export {
 	BADGES,

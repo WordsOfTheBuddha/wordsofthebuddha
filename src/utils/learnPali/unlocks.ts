@@ -63,7 +63,8 @@ export type CountNeed = {
 	/**
 	 * Which passages: those of this grove, its core ones, or any. A list names
 	 * passages, or for "tasks", "quest" and "recited", places, or for "answered", the
-	 * items that are visitors. Left out, it means "here".
+	 * items that are visitors. Left out, it means "here". For "days" it is only
+	 * ever "here", the days since the grove's first tree, or left out for all days.
 	 */
 	of?: "here" | "core" | "any" | string[];
 	/** With "here" or "core", another grove than the learner's own. */
@@ -314,7 +315,7 @@ const ruleKey = (needs: Need[]): string =>
 		.map((need) => {
 			if (isAny(need)) return `any(${ruleKey(need.any)})`;
 			if (!isCount(need)) return JSON.stringify(isItem(need) ? [need.item, need.daysAfter ?? 0] : ["clear"]);
-			const { count, of = "here", at, dhamma, depth, times = 1, atLeast } = need;
+			const { count, of = count === "days" ? "any" : "here", at, dhamma, depth, times = 1, atLeast } = need;
 			return JSON.stringify([count, Array.isArray(of) ? [...of].sort() : of, at, dhamma, depth, times, atLeast]);
 		})
 		.sort()

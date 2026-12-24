@@ -1,6 +1,6 @@
 /** What the grove can still become: the rules in unlocks.json, answered from the learner's progress. */
 import { GRAMMAR_GUIDES, getGrammarGuide, getSeed, grammarGuidesForSeed } from "../../data/learnPali";
-import { PLACES, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
+import { PLACES, placeOfSeed, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import type {
 	GuideOpening,
 	LearnPaliGrammarGuide,
@@ -12,7 +12,7 @@ import { OPENINGS } from "../../data/learnPali/openings";
 import { QUESTS } from "../../data/learnPali/quests";
 import rules from "../../data/learnPali/unlocks.json";
 import { localDayKey } from "../learningActivity";
-import { landAt, type Land } from "./groveRules";
+import { beginning, landAt, type Land } from "./groveRules";
 import { CLEARINGS, TREE_KINDS, thingOf } from "./groveState";
 import { EVERGREEN, growthOf } from "./growth";
 import { dayNumber } from "./memory";
@@ -33,9 +33,8 @@ import {
 
 export const UNLOCKS = rules as UnlockRules;
 
-/** The passages that hold the four truths, in order. They are the core of the Deer Park. */
-export const CORE_SEEDS = ["dukkha-in-brief", "craving-arising", "cessation-truth", "eightfold-path"];
-const CORE: Record<string, string[]> = { "deer-park": CORE_SEEDS };
+/** The core passages of a place, in order. Its quest connects them. */
+export const coreOf = (placeId: string): string[] => QUESTS[placeId]?.needs ?? [];
 
 type SeedTest = {
 	done: (seed: LearnPaliSeed, saved: SeedProgress, times: number) => boolean;
@@ -131,14 +130,26 @@ export function tasksState(progress: LearnPaliProgress, placeId: string): TasksS
 	return { learned, of: quest.needs.length, open: !done && learned === quest.needs.length, done };
 }
 
+/** Days of practice since something was first planted at a place. For the first grove, all of them. */
+function daysAt({ days, grove }: LearnPaliProgress, placeId: string): number {
+	if (!openerOf(placeId)?.needs.length) return days.length;
+	const planted = PLACES.find(({ id }) => id === placeId)?.seedIds.flatMap((id) => grove.trees[id]?.at ?? []);
+	if (!planted?.length) return 0;
+	const first = localDayKey(new Date(Math.min(...planted)));
+	return days.filter((day) => day >= first).length;
+}
+
 function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
 	const { grove, seeds } = progress;
 	const { count, of = "here", at = here, times = 1 } = need;
-	if (count === "days") return { done: progress.days.length, of: progress.days.length };
+	if (count === "days") {
+		const days = need.of === "here" ? daysAt(progress, at) : progress.days.length;
+		return { done: days, of: days };
+	}
 	if (count === "guides") return { done: guidesDone(progress), of: GRAMMAR_GUIDES.length };
 	if (count === "recited") {
 		const places = Array.isArray(of) ? of : [at];
-		const ready = places.every((id) => CORE[id]);
+		const ready = places.every((id) => coreOf(id).length);
 		return { done: places.filter((id) => grove.recited[id] !== undefined).length, of: places.length, ready };
 	}
 	if (count === "tasks") {
@@ -167,7 +178,7 @@ function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
 		: of === "any"
 			? PLACES.flatMap(({ seedIds }) => seedIds)
 			: of === "core"
-				? (CORE[at] ?? [])
+				? coreOf(at)
 				: inPlace;
 	const found = ids.flatMap((id) => getSeed(id) ?? []);
 	const wanted = need.atLeast === "all" ? ids.length : need.atLeast;
@@ -263,6 +274,26 @@ export function groveItems(progress: LearnPaliProgress, place: LearnPaliPlace, n
 		}));
 }
 
+const openerOf = (placeId: string) => UNLOCKS.items.find(({ opens }) => opens === placeId);
+
+/** Whether the learner can go to a place. One where they have begun stays open. */
+export function isPlaceOpen(progress: LearnPaliProgress, place: LearnPaliPlace, now: number): boolean {
+	const rule = openerOf(place.id);
+	return (
+		!rule ||
+		(place.draft && PLACES.includes(place)) ||
+		beginning(progress.grove, place).begun ||
+		unlockState(UNLOCKS, rule, groveFacts(progress, now), place.id).state === "open"
+	);
+}
+
+/** What opens a place, in the rule's own words. */
+export const howToOpen = (placeId: string): string => openerOf(placeId)?.how ?? "";
+
+/** The places that are open and not begun yet: where the road can lead now. */
+export const roadsFrom = (progress: LearnPaliProgress, now: number): LearnPaliPlace[] =>
+	PLACES.filter((place) => !beginning(progress.grove, place).begun && isPlaceOpen(progress, place, now));
+
 /** What comes before a passage: others to learn or to recall, and guides to finish. */
 export type Waits = {
 	learn: string[];
@@ -284,7 +315,10 @@ export function passageWaits(progress: LearnPaliProgress, seedId: string, now: n
 		read: unread.slice(0, -1),
 	};
 	const rule = UNLOCKS.items.find(({ status, passages }) => status !== "idea" && passages?.includes(seedId));
-	const placeId = PLACES.find(({ seedIds }) => seedIds.includes(seedId))?.id;
+	const place = placeOfSeed(seedId);
+	const placeId = place?.id;
+	if (place && !isPlaceOpen(progress, place, now))
+		return { ...waits, learn: [], read: [], how: howToOpen(place.id) };
 	let open = true;
 	if (rule && placeId) {
 		const { state, progress: needs } = unlockState(UNLOCKS, rule, groveFacts(progress, now), placeId);

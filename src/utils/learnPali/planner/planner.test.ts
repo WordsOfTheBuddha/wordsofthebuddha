@@ -47,6 +47,8 @@ test("rules read as plain words", () => {
 	assert.equal(say({ count: "learned", atLeast: 3 }), "Learn 3 passages");
 	assert.equal(say({ count: "recalled", of: "core", times: 2, atLeast: "all" }), "Recall every core passage twice");
 	assert.equal(say({ count: "learned", of: "any", depth: 3, atLeast: 4 }), "Learn 4 deep passages in any grove");
+	assert.equal(say({ count: "days", atLeast: 30 }), "Practise on 30 days");
+	assert.equal(say({ count: "days", of: "here", atLeast: 3 }), "Practise on 3 days in this grove");
 	assert.equal(say({ item: "buddha", daysAfter: 1 }), "A day after “The Buddha teaching”");
 	assert.equal(say({ any: [{ item: "hut" }, { item: "seat" }] }), "After “The leaf hut” or “A stone seat”");
 });

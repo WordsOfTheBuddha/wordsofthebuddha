@@ -1,5 +1,5 @@
 /** The map of the places where the Buddha taught, drawn like the groves. */
-import { COMING_PLACES, PLACES, type LearnPaliPlace } from "../../data/learnPali/places";
+import { COMING_PLACES, type LearnPaliPlace } from "../../data/learnPali/places";
 import { SPRITE, oval, rng, treeSprite, type Ctx } from "./groveTrees";
 
 /** A phone gets a taller map, so that the names have room. */
@@ -65,7 +65,16 @@ function paintLand(g: Ctx, height: number, dark: boolean): void {
 	}
 }
 
-export type MapPlace = { place: LearnPaliPlace; note: string };
+export type MapPlace = {
+	place: LearnPaliPlace;
+	note: string;
+	/** Something grows there. */
+	begun: boolean;
+	/** What opens it, while the learner can't go there yet. */
+	closed?: string;
+	/** The grove that the learner came from. */
+	isHere: boolean;
+};
 
 /** Fills `box` with the map. Places without a grove yet say so. */
 export function mountMap(box: HTMLElement, open: MapPlace[], onOpen: (id: string) => void): void {
@@ -106,9 +115,16 @@ export function mountMap(box: HTMLElement, open: MapPlace[], onOpen: (id: string
 		list.append(item);
 		return { item, button };
 	};
-	for (const { place, note } of open.filter((entry) => PLACES.includes(entry.place))) {
-		const { item, button } = add(place.name, note, place.at, () => onOpen(place.id));
-		item.className = "is-open";
+	for (const { place, note, begun, closed, isHere } of open) {
+		const go = () => {
+			if (closed) about.textContent = `${place.name}: ${closed}`;
+			else onOpen(place.id);
+		};
+		const { item, button } = add(place.name, note, place.at, go, place.nudge);
+		if (closed) continue;
+		item.className = begun ? "is-open" : "is-open is-new";
+		if (isHere) button.setAttribute("aria-current", "location");
+		if (!begun) continue;
 		const picture = document.createElement("canvas");
 		picture.width = SPRITE.width / 3;
 		picture.height = SPRITE.height / 3;

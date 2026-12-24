@@ -8,8 +8,16 @@ export const QUESTS: Record<string, Quest> = {
 	"deer-park": {
 		title: "The four truths as one",
 		needs: ["dukkha-in-brief", "craving-arising", "cessation-truth", "eightfold-path"],
+		core: { title: "The four truths", from: "The first discourse" },
+		about: "What connects the passages you have put in your own words. When it is done, the Buddha comes to your grove.",
 		tasks: {
 			title: "A task for each truth",
+			about: "Match each of the four truths with what the Buddha asks you to do about it. When it is done, the gate of your grove opens.",
+			intro: "You have learned the four truths. The Buddha also said what to do about each of them. Read the four once more, then match each one with its task.",
+			closed: "It opens when you have learned the four truths and matched each one with its task.",
+			ready: "Match the four truths with their tasks to open it.",
+			learned: "Passages of the four truths learned",
+			done: "The four truths matched with their tasks",
 			items: [
 				{
 					id: "deer-park-quest-tasks",

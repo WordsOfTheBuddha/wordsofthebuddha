@@ -39,14 +39,33 @@ export type LearnPaliPlace = {
 	land: [x: number, y: number, rx: number, ry: number];
 	/** Longitude and latitude. */
 	at: [east: number, north: number];
+	/** Pixels to move the name on the map, where two would touch. */
+	nudge?: [number, number];
+	/** The name inside a sentence, such as “the Deer Park”. Left out, it is the name. */
+	called?: string;
+	/** What lies at the foot of the sky. Left out, low hills. */
+	scene?: "fields" | "ridge";
+	/** What the learner sees of it at a fork in the road, before going there. */
+	road?: {
+		question: string;
+		themes: string;
+		pali: string;
+		english: string;
+		/** How long it takes beside the others. */
+		length: string;
+	};
+	/** Still being written. The course shows it as coming soon, and leaves out its passages and guides. */
+	draft?: true;
 };
 
 const TRUTHS = ["dukkha-in-brief", "craving-arising", "cessation-truth", "eightfold-path"];
 
-export const PLACES: LearnPaliPlace[] = [
+/** Every place that is written or being written. The course goes by `PLACES`. */
+export const WRITTEN_PLACES: LearnPaliPlace[] = [
 	{
 		id: "deer-park",
 		name: "Deer Park",
+		called: "the Deer Park",
 		about: "Isipatana, near Varanasi. Known today as Sarnath.",
 		story: "Here the Buddha found the five who had left him, and taught for the first time.",
 		events: [
@@ -153,16 +172,65 @@ export const PLACES: LearnPaliPlace[] = [
 		land: [700, 590, 860, 385],
 		at: [83.02, 25.38],
 	},
+	{
+		id: "kesamutta",
+		name: "Kesamutta",
+		about: "How to judge a teaching for yourself.",
+		story: "Here the Kālāmas told the Buddha that they were in doubt about whom to believe.",
+		events: [],
+		seedIds: [],
+		planned: 7,
+		land: [700, 590, 860, 385],
+		at: [84.86, 26.33],
+		nudge: [-26, -8],
+		scene: "fields",
+		road: {
+			question: "How do I know what is true?",
+			themes: "Doubt, testing a teaching, loving-kindness",
+			pali: "attanāva jāneyyātha",
+			english: "when you know for yourselves",
+			length: "The shorter road",
+		},
+		draft: true,
+	},
+	{
+		id: "gaya",
+		name: "Gayā",
+		about: "The senses ablaze, and what purity is.",
+		story: "Here the Buddha taught a thousand bhikkhus that all is ablaze.",
+		events: [],
+		seedIds: [],
+		planned: 9,
+		land: [700, 590, 860, 385],
+		at: [85.0, 24.78],
+		nudge: [-20, 10],
+		scene: "ridge",
+		road: {
+			question: "Where does it burn?",
+			themes: "The senses, turning away, what makes one clean",
+			pali: "sabbaṁ, bhikkhave, ādittaṁ",
+			english: "all is ablaze",
+			length: "The longer road",
+		},
+		draft: true,
+	},
 ];
 
+/** Only in development, `/learn/by-heart?groves` shows the drafts too. They can be looked at, and nothing is kept. */
+const showsDrafts =
+	Boolean(import.meta.env?.DEV) &&
+	typeof location !== "undefined" &&
+	new URLSearchParams(location.search).has("groves");
+
+/** The places a learner can come to. */
+export const PLACES = WRITTEN_PLACES.filter(({ draft }) => !draft || showsDrafts);
+
+/** The name inside a sentence. */
+export const calledOf = ({ name, called }: LearnPaliPlace): string => called ?? name;
+
 /** Places still to be written, so the map shows where the course is going. */
-export const COMING_PLACES: {
-	name: string;
-	about: string;
-	at: [east: number, north: number];
-	/** Pixels to move the name, where two would touch. */ nudge?: [number, number];
-}[] = [
-	{ name: "Gayā", about: "The senses ablaze, and what purity is.", at: [85.0, 24.78], nudge: [-20, 10] },
+export const COMING_PLACES: Pick<LearnPaliPlace, "name" | "about" | "at" | "nudge">[] = [
+	...WRITTEN_PLACES.filter((place) => !PLACES.includes(place)),
 	{
 		name: "Rājagaha",
 		about: "Reflecting before you act, and the heartwood of the teaching.",
@@ -176,7 +244,6 @@ export const COMING_PLACES: {
 		at: [81.39, 25.34],
 	},
 	{ name: "Vesālī", about: "How to know what is Dhamma.", at: [85.13, 25.99], nudge: [22, 6] },
-	{ name: "Kesamutta", about: "How to judge a teaching for yourself.", at: [84.86, 26.33], nudge: [-26, -8] },
 	{ name: "Kusinārā", about: "The last teachings.", at: [83.89, 26.74] },
 ];
 
