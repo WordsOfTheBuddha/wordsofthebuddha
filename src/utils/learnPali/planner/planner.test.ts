@@ -48,7 +48,7 @@ test("rules read as plain words", () => {
 	assert.equal(say({ count: "recalled", of: "core", times: 2, atLeast: "all" }), "Recall every core passage twice");
 	assert.equal(say({ count: "learned", of: "any", depth: 3, atLeast: 4 }), "Learn 4 deep passages in any grove");
 	assert.equal(say({ item: "buddha", daysAfter: 1 }), "A day after “The Buddha teaching”");
-	assert.equal(say({ any: [{ item: "hut" }, { item: "seat" }] }), "After “The leaf hut” or “A seat”");
+	assert.equal(say({ any: [{ item: "hut" }, { item: "seat" }] }), "After “The leaf hut” or “A stone seat”");
 });
 
 test("the words, guides and first passages of every passage exist", () => {
@@ -92,6 +92,12 @@ test("the gate opens with the tasks, before the quest brings the image", () => {
 	assert.ok(tasks.has("gate") && !tasks.has("buddha"));
 	const quest = opened({ learned: 4, quest: true });
 	assert.ok(quest.has("gate") && quest.has("buddha"));
+});
+
+test("the flame tree comes with daily life, not with the image", () => {
+	const quest = opened({ learned: 4, recalled: 4, own: 4, quest: true });
+	assert.ok(quest.has("buddha") && !quest.has("tree-flame"));
+	assert.ok(opened({ learned: 4, life: 4 }).has("tree-flame"));
 });
 
 test("every core passage can be learned in its own grove", () => {

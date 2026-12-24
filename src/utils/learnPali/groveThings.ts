@@ -12,7 +12,7 @@ import {
 	drawStone,
 } from "./groveItems";
 import { streamX } from "./groveRules";
-import { TREE_KINDS, isThing, type SeatLook, type ThingId, type TreeKind } from "./groveState";
+import { TREE_KINDS, isThing, type ThingId, type TreeKind } from "./groveState";
 import {
 	RELIEF_SIZE,
 	SPRITE,
@@ -25,7 +25,7 @@ import {
 	type Ctx,
 } from "./groveTrees";
 
-type Look = { lamps?: boolean; garland?: boolean; relief?: HTMLImageElement; look?: SeatLook };
+type Look = { lamps?: boolean; garland?: boolean; relief?: HTMLImageElement };
 
 type Art = {
 	/** Half its width and its height, for a tap. */
@@ -44,12 +44,8 @@ const flower = (kind: (typeof FLOWERS)[number]): Art => ({
 });
 
 export const THING_ART: Record<ThingId, Art> = {
-	seat: {
-		wide: 62,
-		tall: 45,
-		room: [80, 50, 30],
-		draw: (g, { look }) => (look === "wood" ? drawBench(g, 0, 0) : drawStoneSeat(g, 0, 0)),
-	},
+	seat: { wide: 62, tall: 45, room: [80, 50, 30], draw: (g) => drawStoneSeat(g, 0, 0) },
+	bench: { wide: 62, tall: 45, room: [80, 50, 30], draw: (g) => drawBench(g, 0, 0) },
 	buddha: {
 		wide: 90,
 		tall: RELIEF_SIZE.height + 20,
@@ -98,7 +94,7 @@ function still(
 export function drawThing(g: Ctx, id: ThingId, x: number, y: number, look: Look = {}): void {
 	const { room, draw } = THING_ART[id];
 	const loaded = !look.relief || look.relief.complete;
-	const key = [id, look.look, look.lamps, look.garland, loaded].join();
+	const key = [id, look.lamps, look.garland, loaded].join();
 	still(g, key, [x, y], room, (painter) => draw(painter, look));
 }
 

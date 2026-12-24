@@ -18,6 +18,7 @@ export type TreeKind = (typeof TREE_KINDS)[number]["id"];
 /** Things the learner chooses a spot for, and how many of each a grove can hold. */
 export const THINGS = {
 	seat: 1,
+	bench: 1,
 	buddha: 1,
 	wheel: 1,
 	hut: 1,
@@ -41,10 +42,8 @@ export function nextKey(id: ThingId, things: Things = {}): string | null {
 	);
 	return key ?? null;
 }
-export type SeatLook = "stone" | "wood";
 
 export type Placed = { x: number; y: number; at: number };
-export type PlacedThing = Placed & { look?: SeatLook };
 
 export type Hurt = { at: number; by: 1 | 2 };
 
@@ -55,7 +54,7 @@ export type PlantedTree = Placed & {
 };
 
 /** By thing id, with a number after it from the second one on. */
-export type Things = Record<string, PlacedThing>;
+export type Things = Record<string, Placed>;
 
 export type GroveState = {
 	/** By passage id. A planted tree never moves, and may stand there before its passage is learned. */
@@ -74,6 +73,11 @@ export type GroveState = {
 	tasks: Record<string, number>;
 	/** By place id: when its quest was first done. */
 	quests: Record<string, number>;
+	/**
+	 * By item id: when something was earned under a rule that has changed since. It stays the learner's.
+	 * Worked out once, for a grove saved without this.
+	 */
+	kept: Record<string, number>;
 	/** By place id: small flowers that came up in the wild ground. They are only there to be seen. */
 	wild: Record<string, Placed[]>;
 	/** When the learner last looked in on the grove. */
@@ -95,6 +99,7 @@ export const emptyGrove = (): GroveState => ({
 	slipped: {},
 	tasks: {},
 	quests: {},
+	kept: {},
 	wild: {},
 	seenAt: 0,
 });
@@ -161,6 +166,15 @@ function keepGrownGround(grove: GroveState, learnedIn: (placeId: string) => numb
 	return { ...grove, ground: mergeWith(grove.ground, Object.fromEntries(grown), Math.max) };
 }
 
+/** The flame of the forest came with the quest of the Deer Park, and the bench with the seat. */
+function earnedBefore(quests: GroveState["quests"], saidAt: number | undefined): GroveState["kept"] {
+	const flame = quests["deer-park"];
+	return {
+		...(flame === undefined ? {} : { "tree-flame": flame }),
+		...(saidAt === undefined ? {} : { bench: saidAt }),
+	};
+}
+
 /** Keeps only well-formed entries, so damaged saved data can't break the page. */
 export function sanitizeGrove(
 	raw: unknown,
@@ -169,6 +183,8 @@ export function sanitizeGrove(
 		place: (id: string) => boolean;
 		/** How many passages of a place are learned. */
 		learnedIn: (placeId: string) => number;
+		/** When a passage was first said in the learner's own words. */
+		saidAt: number | undefined;
 	},
 ): GroveState {
 	const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -183,11 +199,9 @@ export function sanitizeGrove(
 	const place = (placeId: string, key: string, value: unknown) => {
 		const placed = sanitizePlaced(value);
 		if (!placed || !known.place(placeId)) return;
-		const { look } = value as PlacedThing;
-		grove.things[placeId] = {
-			...grove.things[placeId],
-			[key]: { ...placed, ...(look === "stone" || look === "wood" ? { look } : {}) },
-		};
+		// The wooden bench used to be one of two looks of the seat.
+		const id = key === "seat" && (value as { look?: unknown }).look === "wood" ? "bench" : key;
+		grove.things[placeId] = mergeEarliest(grove.things[placeId] ?? {}, { [id]: placed });
 	};
 	for (const [placeId, things] of entriesOf(data.things)) {
 		for (const [key, value] of entriesOf(things)) {
@@ -211,6 +225,9 @@ export function sanitizeGrove(
 	for (const [placeId, at] of entriesOf(data.quests)) {
 		if (known.place(placeId) && isTime(at)) grove.quests[placeId] = at;
 	}
+	grove.kept = data.kept
+		? Object.fromEntries(entriesOf(data.kept).filter((entry): entry is [string, number] => isTime(entry[1])))
+		: earnedBefore(grove.quests, known.saidAt);
 	for (const [placeId, flowers] of entriesOf(data.wild)) {
 		if (!known.place(placeId) || !Array.isArray(flowers)) continue;
 		const kept = flowers.flatMap((flower) => sanitizePlaced(flower) ?? []);
@@ -278,6 +295,7 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 		slipped: mergeWith(a.slipped, b.slipped, Math.max),
 		tasks: mergeWith(a.tasks, b.tasks, Math.min),
 		quests: mergeWith(a.quests, b.quests, Math.min),
+		kept: mergeWith(a.kept, b.kept, Math.min),
 		wild: Object.fromEntries(
 			[...new Set([...Object.keys(a.wild), ...Object.keys(b.wild)])].map((id) => [
 				id,

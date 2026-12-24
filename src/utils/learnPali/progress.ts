@@ -505,6 +505,9 @@ export function sanitizeLearnPaliProgress(
 			learnedIn: (id) =>
 				PLACES.find((place) => place.id === id)?.seedIds.filter((seedId) => seeds[seedId] && isLearned(seeds[seedId]))
 					.length ?? 0,
+			saidAt: Object.values(seeds)
+				.flatMap(({ steps }) => steps?.own ?? [])
+				.sort((a, b) => a - b)[0],
 		}),
 		pendingSync: record.pendingSync === true,
 		lastSyncedAt: safeTimestamp(record.lastSyncedAt),

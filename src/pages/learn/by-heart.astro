@@ -831,7 +831,7 @@ import "../../styles/learn-pali.css";
 	function questWait(now: number): string {
 		const state = questState(progress, place.id, now);
 		if (!state || state.done || !quest) return "";
-		if (state.inDays === null) return `The quest is “${quest.title}”. It opens the day after its ${state.of} passages are in your own words.`;
+		if (state.inDays === null) return `The quest is “${quest.title}”. It opens the day after you explain its ${state.of} passages in your own words.`;
 		if (!state.tasksDone) return `The quest is “${quest.title}”. Open the gate first.`;
 		return `The quest is “${quest.title}”. It ${state.inDays ? `opens ${dayLabel(state.inDays)}` : "is open"}.`;
 	}
@@ -956,8 +956,10 @@ import "../../styles/learn-pali.css";
 			const forQuest = !here && needs.some(({ need, met }) => !met && isCount(need) && need.count === "quest" && !need.of);
 			// The path is laid one stone at a time, so it goes on after the first.
 			const laying = id === "path" && here && stonesLaid() < place.planned;
-			const how =
-				id !== "path" || !here
+			const before = progress.grove.kept[id] !== undefined && needs.some(({ met }) => !met);
+			const how = before
+				? "You earned this earlier, before its quest changed."
+				: id !== "path" || !here
 					? item.how
 					: laying
 						? `Read a new line to lay the next stone. You have laid ${stonesLaid()} of ${place.planned}.`
@@ -975,7 +977,7 @@ import "../../styles/learn-pali.css";
 				noRoom: isThing(id) && (more || (!here && entry.state === "open")) ? roomNote(items, open, id) : undefined,
 				state: here ? "here" : entry.state === "open" ? "ready" : entry.state,
 				needs: needs.map((need) => needBar(need)),
-				action: clearing ? "Clear more ground" : laying ? stepAction("read")?.label : here ? undefined : itemAction(entry)?.label,
+				action: clearing ? "Clear more ground" : laying ? stepAction("read")?.label : here || before ? undefined : itemAction(entry)?.label,
 			}];
 		});
 	}
@@ -1038,17 +1040,20 @@ import "../../styles/learn-pali.css";
 		const isGateOpen = Boolean(tasksState(progress, place.id)?.done);
 		const texts: Record<string, string> = {
 			seat: "A place to sit down, and to read again what you wrote.",
+			bench: "Room for two, and for reading again what you wrote.",
 			gate: isGateOpen ? "Open, for whoever comes along the road." : tasksOpen() ? "Match the four truths with their tasks to open it." : "It opens when you have learned the four truths and matched each one with its task.",
 			hall: "Open on all sides, and empty for now.",
 			hut: "An empty hut, for saying the teachings by heart.",
 		};
+		const toRead = writings().length ? "Read what you wrote" : undefined;
 		const teaching = getSeed((id === "buddha" && buddhaTeaches(progress, place, Date.now())) || "");
 		return {
 			title: id === "gate" && !isGateOpen ? "The closed gate" : (item?.title ?? ""),
 			text: line ? `“${line}” ${label}` : (texts[id] ?? (label ? `It is named in ${label}.` : "")),
 			action: {
 				hut: "Recite the four truths",
-				seat: writings().length ? "Read what you wrote" : undefined,
+				seat: toRead,
+				bench: toRead,
 				gate: tasksOpen() ? "Match them" : questOpen(Date.now()) ? "Begin the quest" : undefined,
 				buddha: teaching && `Learn “${teaching.title}”`,
 			}[id],
@@ -1064,8 +1069,8 @@ import "../../styles/learn-pali.css";
 				saveGrove(plant(progress.grove, seedId, { kind, x, y }, Date.now()));
 				field?.update(groveView(Date.now()));
 			},
-			place: (id, x, y, look) => {
-				saveGrove(placeThing(progress.grove, place.id, id, { x, y, look }, Date.now()));
+			place: (id, x, y) => {
+				saveGrove(placeThing(progress.grove, place.id, id, { x, y }, Date.now()));
 				field?.update(groveView(Date.now()));
 			},
 			clear: () => {
@@ -1093,7 +1098,7 @@ import "../../styles/learn-pali.css";
 			guide: openGuide,
 			go: (id) => {
 				if (id === "hut" && progress.grove.recited[place.id]) startRecital();
-				else if (id === "seat" && progress.grove.things[place.id]?.seat) field?.openMenu("writings");
+				else if ((id === "seat" || id === "bench") && progress.grove.things[place.id]?.[id]) field?.openMenu("writings");
 				else if (id === "gate") (tasksOpen() ? startTasks : startQuest)();
 				else if (id === "buddha" && progress.grove.things[place.id]?.buddha) field?.openMenu("plant", buddhaTeaches(progress, place, Date.now()));
 				else if (id === "path") stepAction("read")?.run();

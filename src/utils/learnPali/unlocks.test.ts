@@ -3,6 +3,7 @@ import { test } from "node:test";
 import rules from "../../data/learnPali/unlocks.json";
 import {
 	findProblems,
+	findSharedQuests,
 	isUnlockRules,
 	itemsNeeded,
 	unlockState,
@@ -105,6 +106,15 @@ test("rules nobody could finish are found", () => {
 	assert.match(texts(item("a"), item("a")), /same id/);
 	assert.match(texts(item("a", [{ count: "learned", of: ["x"], atLeast: 2 }])), /2 from a list of 1/);
 	assert.match(texts(item("a", [{ count: "quest", of: ["nowhere"], atLeast: 1 }])), /no place “nowhere”/);
+});
+
+test("things in one grove with the same quest are found", () => {
+	const quest: Need[] = [{ count: "quest", atLeast: 1 }];
+	const shared = (...items: UnlockItem[]) => findSharedQuests(rulesOf(...items)).map((found) => found.map(({ id }) => id));
+	assert.deepEqual(shared(item("a", quest), item("b", [{ atLeast: 1, of: "here", count: "quest" }]), item("c")), [["a", "b"]]);
+	assert.deepEqual(shared(item("a", quest, { places: ["one"] }), item("b", quest, { places: ["two"] })), []);
+	assert.deepEqual(shared(item("a", quest), item("b", quest, { opens: "two" })), []);
+	assert.deepEqual(findSharedQuests(rules as unknown as UnlockRules), []);
 });
 
 test("data that isn’t rules is refused", () => {

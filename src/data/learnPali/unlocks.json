@@ -85,17 +85,18 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
-					"atLeast": 1
+					"count": "life",
+					"of": "core",
+					"atLeast": "all"
 				}
 			],
-			"how": "Finish the quest of Deer Park.",
+			"how": "Use each of the four truths in daily life.",
 			"source": {
 				"suttaId": "sn56.32",
 				"label": "SN 56.32",
 				"line": "I will make a container out of lotus leaves, or butea leaves"
 			},
-			"note": "Butea is the flame of the forest. A cup of its leaves holds water, as fully understanding the four truths can end suffering."
+			"note": "Butea is the flame of the forest. A cup of its leaves holds water, as fully understanding the four truths can end suffering. The cup only holds water when it is made of the right leaves, and the truths only help when they are used. Its own quest since 24 December, when Siddharth asked for a different one for each thing. Until then it came with the Buddha, and whoever earned it that way keeps it."
 		},
 		{
 			"id": "tree-bodhi",
@@ -109,16 +110,19 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "own",
+					"of": [
+						"what-he-reveres"
+					],
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Gayā and Uruvelā.",
+			"how": "Say “What he himself reveres” in your own words.",
 			"source": {
 				"suttaId": "ud1.1",
 				"label": "Ud 1.1"
 			},
-			"note": "Anyone who planted one before keeps it and can go on planting that kind."
+			"note": "Anyone who planted one before keeps it and can go on planting that kind. The passage tells what he looked up to just after his awakening. “When things become clear” would fit the tree even better, but it waits for Sāvatthī."
 		},
 		{
 			"id": "tree-bamboo",
@@ -132,15 +136,19 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "life",
+					"of": [
+						"look-before"
+					],
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Rājagaha.",
+			"how": "Use “Look before, during and after” in daily life.",
 			"source": {
 				"suttaId": "mn61",
 				"label": "MN 61"
-			}
+			},
+			"note": "The Buddha was staying in the Bamboo Grove when he went to Rāhula and taught it."
 		},
 		{
 			"id": "tree-karira",
@@ -154,11 +162,12 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
-					"atLeast": 1
+					"count": "learned",
+					"dhamma": "kindness",
+					"atLeast": 3
 				}
 			],
-			"how": "Finish the quest of Jeta’s Grove.",
+			"how": "Learn three passages on kindness in Jeta’s Grove.",
 			"source": {
 				"suttaId": "ud3.8",
 				"label": "Ud 3.8",
@@ -177,11 +186,15 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "recalled",
+					"of": [
+						"the-great-tree"
+					],
+					"times": 3,
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Sāvatthī.",
+			"how": "Recall “The great tree and its roots” three times.",
 			"source": {
 				"suttaId": "sn12.55",
 				"label": "SN 12.55"
@@ -200,11 +213,14 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "life",
+					"of": [
+						"direct-path"
+					],
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Kammāsadhamma.",
+			"how": "Use “The direct path” in daily life.",
 			"note": "To be chosen. MN 10 names no kind of tree."
 		},
 		{
@@ -219,11 +235,14 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "own",
+					"of": [
+						"handful-of-leaves"
+					],
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Kosambī.",
+			"how": "Say “A handful of leaves” in your own words.",
 			"source": {
 				"suttaId": "sn56.31",
 				"label": "SN 56.31"
@@ -242,16 +261,19 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "own",
+					"of": [
+						"why-we-wandered"
+					],
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Vesālī.",
+			"how": "Say “Why we have wandered so long” in your own words.",
 			"source": {
 				"suttaId": "mn36",
 				"label": "MN 36"
 			},
-			"note": "Its simile is the palm that can’t grow again once its crown is cut."
+			"note": "Its simile is the palm that can’t grow again once its crown is cut. That passage tells what ends the wandering."
 		},
 		{
 			"id": "tree-sal",
@@ -265,11 +287,15 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "recalled",
+					"of": [
+						"last-words"
+					],
+					"times": 3,
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Kusinārā.",
+			"how": "Recall “His last words” three times.",
 			"source": {
 				"suttaId": "dn16",
 				"label": "DN 16"
@@ -476,11 +502,14 @@
 			"gives": "kind",
 			"needs": [
 				{
-					"count": "quest",
+					"count": "life",
+					"of": [
+						"breathing-in"
+					],
 					"atLeast": 1
 				}
 			],
-			"how": "Finish the quest of Eastern Park.",
+			"how": "Use “Breathing in, breathing out” in daily life.",
 			"source": {
 				"suttaId": "mn118",
 				"label": "MN 118"
@@ -496,11 +525,18 @@
 			"gives": "itself",
 			"needs": [
 				{
-					"count": "evergreen",
-					"atLeast": "all"
+					"item": "place-jetas-grove"
+				},
+				{
+					"count": "recalled",
+					"of": [
+						"tamed-mind"
+					],
+					"times": 3,
+					"atLeast": 1
 				}
 			],
-			"how": "Make every tree in the grove evergreen.",
+			"how": "Recall “A tamed mind brings happiness” three times.",
 			"source": {
 				"suttaId": "ud4.5",
 				"label": "Ud 4.5",
@@ -676,12 +712,18 @@
 			"gives": "itself",
 			"needs": [
 				{
-					"count": "days",
-					"atLeast": 12
+					"count": "learned",
+					"of": "any",
+					"dhamma": "mind",
+					"atLeast": 6
 				}
 			],
-			"how": "Practise on 12 days in all.",
-			"note": "From Siddharth on 23 December: some places could have a pond in place of a stream, where animals come to drink. The two places are only a first guess."
+			"how": "Learn six passages on the mind.",
+			"source": {
+				"suttaId": "an1.41-50",
+				"label": "AN 1.46"
+			},
+			"note": "From Siddharth on 23 December: some places could have a pond in place of a stream, where animals come to drink. The two places are only a first guess. In AN 1.46 a clear mind is like a clear lake, where one sees the shells and the fish."
 		},
 		{
 			"id": "buddha",
@@ -763,7 +805,7 @@
 		},
 		{
 			"id": "seat",
-			"title": "A seat",
+			"title": "A stone seat",
 			"kind": "dwelling",
 			"status": "live",
 			"scope": "all",
@@ -776,7 +818,31 @@
 				}
 			],
 			"how": "Say a passage in your own words.",
-			"note": "Stone or wood. Everything the learner has written is kept here to read back."
+			"note": "Everything the learner has written is kept here to read back. Until 24 December the seat could be of stone or wood."
+		},
+		{
+			"id": "bench",
+			"title": "A wooden bench",
+			"kind": "dwelling",
+			"status": "live",
+			"scope": "all",
+			"gives": "place",
+			"needs": [
+				{
+					"count": "learned",
+					"of": [
+						"good-friends"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Learn the passage “Good friends”.",
+			"source": {
+				"suttaId": "sn45.2",
+				"label": "SN 45.2",
+				"line": "This is the entire spiritual life, Ānanda, that is, good friendship, good companionship, and good association."
+			},
+			"note": "It has room for two. From Siddharth on 24 December: the stone seat and the bench are two things to earn. A bench that was placed as a seat stays, and whoever had earned a seat may still add a bench."
 		},
 		{
 			"id": "hall",
@@ -997,7 +1063,14 @@
 					"atLeast": 1
 				},
 				{
-					"item": "seat"
+					"any": [
+						{
+							"item": "seat"
+						},
+						{
+							"item": "bench"
+						}
+					]
 				}
 			],
 			"how": "Learn the passage on what giving does, and have a seat to offer.",
@@ -2218,7 +2291,14 @@
 					"atLeast": 1
 				},
 				{
-					"item": "seat"
+					"any": [
+						{
+							"item": "seat"
+						},
+						{
+							"item": "bench"
+						}
+					]
 				}
 			],
 			"how": "Have one tree in fruit, and a seat to offer.",
@@ -2450,14 +2530,24 @@
 				},
 				{
 					"item": "nearby-gosinga"
+				},
+				{
+					"item": "place-kammasadhamma"
+				},
+				{
+					"count": "learned",
+					"of": [
+						"direct-path"
+					],
+					"atLeast": 1
 				}
 			],
-			"how": "Meet Anuruddha, then invite him once there is a kitchen.",
+			"how": "Meet Anuruddha, learn “The direct path”, then invite him once there is a kitchen.",
 			"source": {
 				"suttaId": "an1.188-197",
 				"label": "AN 1.192"
 			},
-			"note": "The foremost of those with the divine eye."
+			"note": "The foremost of those with the divine eye. The quest is a suggestion from Claude."
 		},
 		{
 			"id": "visit-kaccana",
@@ -2472,15 +2562,22 @@
 					"item": "kitchen"
 				},
 				{
-					"item": "nearby"
+					"item": "place-eastern-park"
+				},
+				{
+					"count": "own",
+					"of": [
+						"do-not-chase"
+					],
+					"atLeast": 1
 				}
 			],
-			"how": "Hear something nearby, then invite him once there is a kitchen.",
+			"how": "Say “Do not chase the past” in your own words, then invite him once there is a kitchen.",
 			"source": {
 				"suttaId": "an1.188-197",
 				"label": "AN 1.197"
 			},
-			"note": "A suggestion from Claude. The foremost of those who explain the meaning of what has been said in brief, as he does in MN 18."
+			"note": "A suggestion from Claude. The foremost of those who explain the meaning of what has been said in brief, as he does in MN 18. In MN 133 he explains the verses of that passage in full. The quest is a suggestion from Claude."
 		},
 		{
 			"id": "visit-dhammadinna",
@@ -2495,15 +2592,16 @@
 					"item": "kitchen"
 				},
 				{
-					"item": "nearby"
+					"count": "answered",
+					"atLeast": 4
 				}
 			],
-			"how": "Hear something nearby, then invite her once there is a kitchen.",
+			"how": "Answer four visitors, then invite her once there is a kitchen.",
 			"source": {
 				"suttaId": "an1.235-247",
 				"label": "AN 1.239"
 			},
-			"note": "A suggestion from Claude. The foremost of the bhikkhunīs who speak on the Dhamma. The Buddha says of her answers in MN 44 that he would have given the same ones."
+			"note": "A suggestion from Claude. The foremost of the bhikkhunīs who speak on the Dhamma. The Buddha says of her answers in MN 44 that he would have given the same ones. She answers Visākha question after question. The quest is a suggestion from Claude."
 		},
 		{
 			"id": "visit-revata",
@@ -2541,15 +2639,17 @@
 					"item": "kitchen"
 				},
 				{
-					"item": "quality-trust"
+					"count": "recited",
+					"of": "any",
+					"atLeast": 2
 				}
 			],
-			"how": "Let confidence grow, then invite him once there is a kitchen.",
+			"how": "Recite two groves, each in one sitting, then invite him once there is a kitchen.",
 			"source": {
 				"suttaId": "an1.198-208",
 				"label": "AN 1.206"
 			},
-			"note": "A suggestion from Claude. The foremost of those who speak eloquently. In Ud 5.6 he recites sixteen discourses to the Buddha."
+			"note": "A suggestion from Claude. The foremost of those who speak eloquently. In Ud 5.6 he recites sixteen discourses to the Buddha. The quest is a suggestion from Claude."
 		},
 		{
 			"id": "visit-vakkali",
@@ -2564,15 +2664,19 @@
 					"item": "kitchen"
 				},
 				{
-					"item": "quality-trust"
+					"count": "learned",
+					"of": [
+						"whoever-sees-me"
+					],
+					"atLeast": 1
 				}
 			],
-			"how": "Let confidence grow, then invite him once there is a kitchen.",
+			"how": "Learn “Whoever sees the Dhamma sees me”, then invite him once there is a kitchen.",
 			"source": {
 				"suttaId": "an1.198-208",
 				"label": "AN 1.208"
 			},
-			"note": "A suggestion from Claude. The foremost of those unwavering in confidence."
+			"note": "A suggestion from Claude. The foremost of those unwavering in confidence. The Buddha said it to Vakkali, in SN 22.87. The quest is a suggestion from Claude."
 		},
 		{
 			"id": "visit-rahula",
@@ -2961,6 +3065,57 @@
 			],
 			"how": "Share how your learning goes.",
 			"note": "From Siddharth on 22 and 23 December: see where you are beside others who are learning, so that nobody feels alone in it. Whether it should also open for people who don’t share is still to be decided."
+		},
+		{
+			"id": "sit",
+			"title": "Sit in the grove",
+			"kind": "ability",
+			"status": "idea",
+			"scope": "all",
+			"gives": "choice",
+			"needs": [
+				{
+					"item": "place-eastern-park"
+				},
+				{
+					"any": [
+						{
+							"item": "seat"
+						},
+						{
+							"item": "bench"
+						}
+					]
+				},
+				{
+					"count": "own",
+					"of": [
+						"breathing-in"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Say “Breathing in, breathing out” in your own words, and have a seat.",
+			"source": {
+				"suttaId": "mn118",
+				"label": "MN 118"
+			},
+			"note": "From Siddharth on 24 December, for later. No timer. It teaches what the discourses mean, so that the learner comes to practise by themselves. Right view comes first. The rule is a first guess."
+		},
+		{
+			"id": "own-grove",
+			"title": "A grove of your own",
+			"kind": "place",
+			"status": "idea",
+			"scope": "all",
+			"gives": "choice",
+			"needs": [
+				{
+					"item": "finale"
+				}
+			],
+			"how": "Finish the course, then plant the passages you love most.",
+			"note": "From Siddharth on 24 December, for later, perhaps at the very end: the learner picks their favourite passages and grows them in one grove. The rule is a first guess."
 		}
 	]
 }

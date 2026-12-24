@@ -1,5 +1,5 @@
 /** The menus over the grove: what to recall, what to plant, and what else can come. */
-import type { SeatLook, ThingId, TreeKind } from "./groveState";
+import type { ThingId, TreeKind } from "./groveState";
 import { paintItemPicture } from "./groveThings";
 
 export type PassageChoice = {
@@ -66,7 +66,7 @@ export type MenuEvents = {
 	open: (seedId: string) => void;
 	/** A passage and its kind of tree were chosen. */
 	plant: (seedId: string, kind: TreeKind) => void;
-	place: (id: ThingId, look?: SeatLook) => void;
+	place: (id: ThingId) => void;
 	/** Open a grammar guide. */
 	guide: (guideId: string) => void;
 	/** Do what an item asks for. */
@@ -132,9 +132,9 @@ export function closeButton(onClick: () => void): HTMLButtonElement {
 	return node;
 }
 
-const picture = (id: string, look?: SeatLook): HTMLCanvasElement => {
+const picture = (id: string): HTMLCanvasElement => {
 	const canvas = make("canvas", "");
-	paintItemPicture(canvas, id, { look, relief: relief() });
+	paintItemPicture(canvas, id, { relief: relief() });
 	return canvas;
 };
 
@@ -147,7 +147,7 @@ export const useRelief = (image: HTMLImageElement): void => {
 
 /* ---------- the bar ---------- */
 
-/** The writings open from the seat, the course from its own button, and the others from the bar. */
+/** The writings open from a seat, the course from its own button, and the others from the bar. */
 export type MenuName = "recall" | "words" | "plant" | "add" | "writings" | "course";
 
 /** The things a learner can always do here. The one that matters most now stands out. */
@@ -259,7 +259,7 @@ export function practicePanel({ known, rest }: GroveMenus, events: MenuEvents): 
 	return node;
 }
 
-/** What the learner wrote, to read again at the seat. */
+/** What the learner wrote, to read again at a seat. */
 export function writingsPanel({ writings }: GroveMenus, events: MenuEvents): HTMLElement {
 	const { node, body } = panel(
 		"In your own words",
@@ -355,15 +355,14 @@ const clearButton = (id: string, events: MenuEvents) =>
 	button("Clear more ground", "lp-btn lp-btn-small lp-btn-primary", () => events.go(id));
 
 const ITEM_GROUPS: [string, ItemChoice["state"][]][] = [
-	["Yours to add", ["ready"]],
+	["Available to add", ["ready"]],
 	["Within reach", ["near"]],
 	["Farther off", ["far", "soon"]],
 	["In your grove", ["here"]],
 ];
 
-/** Tapping it is enough to go and place it. A seat comes in two kinds, so it asks first. */
-const canPlace = ({ id, state, action, noRoom }: ItemChoice) =>
-	state === "ready" && id !== "seat" && !action && !noRoom;
+/** Tapping it is enough to go and place it. */
+const canPlace = ({ state, action, noRoom }: ItemChoice) => state === "ready" && !action && !noRoom;
 
 /** Everything that can come to the grove. An earned thing goes straight to its place. Any other shows what it asks for. */
 export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuEvents): HTMLElement {
@@ -419,13 +418,6 @@ export function addPanel(menus: GroveMenus, chosen: string | null, events: MenuE
 		if (item.noRoom) {
 			detail.append(make("p", "", item.noRoom.text));
 			if (item.noRoom.clear) row.append(clearButton(item.noRoom.clear, events));
-		} else if (item.state === "ready" && item.id === "seat") {
-			row.append(
-				button("Place a stone seat", "lp-btn lp-btn-small lp-btn-primary", () =>
-					events.place("seat", "stone"),
-				),
-				button("Place a wooden bench", "lp-btn lp-btn-small", () => events.place("seat", "wood")),
-			);
 		} else if (item.more) {
 			row.append(
 				button("Place another", "lp-btn lp-btn-small lp-btn-primary", () => events.place(item.id as ThingId)),

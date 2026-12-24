@@ -207,7 +207,7 @@ export function questState(progress: LearnPaliProgress, placeId: string, now: nu
 }
 
 export function groveFacts(progress: LearnPaliProgress, now: number): LearnerFacts {
-	const { trees, things } = progress.grove;
+	const { trees, things, kept } = progress.grove;
 	/** Items being worked out, so that none can wait for itself. */
 	const asked = new Set<string>();
 	const facts: LearnerFacts = {
@@ -223,6 +223,7 @@ export function groveFacts(progress: LearnPaliProgress, now: number): LearnerFac
 			const planted = Object.values(trees).filter(({ kind }) => id === `tree-${kind}`);
 			const times = [...stands, ...planted.map(({ at }) => at)];
 			if (times.length) return Math.min(...times);
+			if (kept[id] !== undefined) return kept[id];
 			// What the learner places is theirs once it stands. The rest is there as soon as it is earned.
 			if (item.gives === "place" || asked.has(id)) return null;
 			asked.add(id);

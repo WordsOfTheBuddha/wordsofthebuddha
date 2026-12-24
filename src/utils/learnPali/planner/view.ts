@@ -7,6 +7,7 @@ import {
 	belongsTo,
 	countsPlaces,
 	findProblems,
+	findSharedQuests,
 	isAny,
 	isCount,
 	isItem,
@@ -87,6 +88,12 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 		onPassages ? passagesAfter(rules, passages, id) : itemsOpened(rules, id).map((item) => item.id);
 	const problems = () => [
 		...findProblems(rules),
+		...findSharedQuests(rules).flatMap((items) =>
+			items.map((item) => ({
+				itemId: item.id,
+				text: `It has the same quest as ${items.filter((other) => other !== item).map(({ title }) => `“${title}”`).join(", ")}, so they come together.`,
+			})),
+		),
 		...findStuckPassages(rules, passages, (id) => grovesBefore(rules, id)).map(({ title, place }) => ({
 			itemId: rules.items.find(({ opens }) => opens === place)?.id ?? "",
 			text: `“${title}” is a core passage of ${placeName(place)}, but something it waits for comes later.`,
@@ -369,7 +376,7 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 	function itemHtml(): string {
 		const item = find(chosen);
 		if (!item) {
-			return `<div class="up-hint"><h2>Choose an item</h2><p>Click a card to see everything it needs and everything it leads to, and to change its rules here.</p><p>The lines run from what comes first to what it opens. Cards in the first column need only practice.</p></div>`;
+			return `<div class="up-hint"><h2>Choose an item</h2><p>Click a card to see everything it needs and everything it leads to, and to change its rules here. Press Save, and the grove follows the new rules.</p><p>What is marked “In the grove” or “To build” counts for learners. A later idea is only a plan. A new thing must also be drawn before it can appear.</p><p>The lines run from what comes first to what it opens. Cards in the first column need only practice.</p></div>`;
 		}
 		const text = (name: string, label: string, value = "", rows = 0, hint = "") =>
 			`<label class="up-field"><span>${label}</span>${
@@ -493,7 +500,7 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 
 	function problemsHtml(): string {
 		const found = problems();
-		if (!found.length) return `<div class="up-hint"><h2>No problems</h2><p>Every item can be reached, nothing waits for itself, nothing being built depends on an idea, and every core passage can be learned in its own grove.</p></div>`;
+		if (!found.length) return `<div class="up-hint"><h2>No problems</h2><p>Every item can be reached, nothing waits for itself, nothing being built depends on an idea, no two things in a grove share a quest, and every core passage can be learned in its own grove.</p></div>`;
 		return `<h2>${plural(found.length, "problem")}</h2><ul class="up-next">${found.map(({ itemId, text }) =>
 			`<li><button type="button" class="up-link" data-do="go" data-id="${esc(itemId)}">${esc(find(itemId)?.title || itemId)}</button> <span class="up-quiet">${esc(text)}</span></li>`).join("")}</ul>`;
 	}

@@ -286,6 +286,35 @@ export function findProblems(rules: UnlockRules): Problem[] {
 	return problems;
 }
 
+/**
+ * Things in one grove with the very same rule, which would all come at once. A grove
+ * or a passage may open together with others, because the learner then has a choice.
+ */
+export function findSharedQuests(rules: UnlockRules): UnlockItem[][] {
+	const things = rules.items.filter(({ needs, opens, passages }) => needs.length && !opens && !passages);
+	const inOneGrove = (a: UnlockItem, b: UnlockItem) => !a.places || !b.places || a.places.some((id) => belongsTo(b, id));
+	const same = (a: UnlockItem, b: UnlockItem) => ruleKey(a.needs) === ruleKey(b.needs) && inOneGrove(a, b);
+	const seen = new Set<UnlockItem>();
+	return things.flatMap((item) => {
+		if (seen.has(item)) return [];
+		const together = things.filter((other) => other === item || same(item, other));
+		for (const one of together) seen.add(one);
+		return together.length > 1 ? [together] : [];
+	});
+}
+
+/** The same text for the same rule, whatever the order it was written in. */
+const ruleKey = (needs: Need[]): string =>
+	needs
+		.map((need) => {
+			if (isAny(need)) return `any(${ruleKey(need.any)})`;
+			if (!isCount(need)) return JSON.stringify(isItem(need) ? [need.item, need.daysAfter ?? 0] : ["clear"]);
+			const { count, of = "here", at, dhamma, depth, times = 1, atLeast } = need;
+			return JSON.stringify([count, Array.isArray(of) ? [...of].sort() : of, at, dhamma, depth, times, atLeast]);
+		})
+		.sort()
+		.join("&");
+
 /** Items that wait for themselves. Each loop is given once. */
 function findLoops(rules: UnlockRules): string[][] {
 	const byId = itemsById(rules);

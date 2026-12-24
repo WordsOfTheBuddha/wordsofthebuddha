@@ -49,7 +49,6 @@ import {
 	thingOf,
 	type GroveState,
 	type Placed,
-	type SeatLook,
 	type ThingId,
 	type TreeKind,
 } from "./groveState";
@@ -133,7 +132,7 @@ export type FieldView = {
 
 export type FieldEvents = {
 	plant: (seedId: string, kind: TreeKind, x: number, y: number) => void;
-	place: (id: ThingId, x: number, y: number, look?: SeatLook) => void;
+	place: (id: ThingId, x: number, y: number) => void;
 	/** The button on a tree's card. */
 	tree: (id: string) => void;
 	/** Say a passage from memory before it is due. */
@@ -157,7 +156,7 @@ export type FieldEvents = {
 };
 
 type Placing = {
-	what: { seedId: string; kind: TreeKind } | { thing: ThingId; look?: SeatLook };
+	what: { seedId: string; kind: TreeKind } | { thing: ThingId };
 	x: number;
 	y: number;
 	/** Shown under the pointer, or waiting to be confirmed. */
@@ -931,7 +930,7 @@ export class GroveField {
 		const arriving = this.still || !this.arrivedAt ? 1 : Math.min(1, (now - this.arrivedAt) / ARRIVE_MS);
 		const hour = hourOf(Date.now());
 		const lamps = hour === "night" || hour === "dusk";
-		for (const [key, { x, y, look }] of Object.entries(things)) {
+		for (const [key, { x, y }] of Object.entries(things)) {
 			const id = thingOf(key) as ThingId;
 			if (id === "buddha" && arriving < 1) {
 				items.push({
@@ -952,7 +951,7 @@ export class GroveField {
 				y,
 				draw: () =>
 					this.scaled(g, x, y, grow, () =>
-						drawThing(g, id, x, y, { look, relief, lamps: lit, garland: view.garland && id === "buddha" }),
+						drawThing(g, id, x, y, { relief, lamps: lit, garland: view.garland && id === "buddha" }),
 					),
 			});
 		}
@@ -1357,7 +1356,6 @@ export class GroveField {
 		g.globalAlpha = open ? 0.85 : 0.4;
 		if ("thing" in what) {
 			drawThing(g, what.thing, x, y, {
-				look: what.look,
 				relief: what.thing === "buddha" ? this.relief : undefined,
 			});
 		} else {
@@ -1469,7 +1467,7 @@ export class GroveField {
 				},
 				open: (id: string) => this.showTree(id),
 				plant: (seedId: string, kind: TreeKind) => this.begin({ seedId, kind }),
-				place: (thing: ThingId, look?: SeatLook) => this.begin({ thing, look }),
+				place: (thing: ThingId) => this.begin({ thing }),
 				guide: this.events.guide,
 				go: this.events.go,
 				close: () => this.closeCard(),
@@ -1963,7 +1961,7 @@ export class GroveField {
 				this.lookAt([x, y - 110]);
 			}
 			const before = Object.keys(this.view?.grove.things[this.view.place.id] ?? {});
-			this.events.place(what.thing, x, y, what.look);
+			this.events.place(what.thing, x, y);
 			const key = Object.keys(this.view?.grove.things[this.view.place.id] ?? {}).find(
 				(name) => !before.includes(name),
 			);

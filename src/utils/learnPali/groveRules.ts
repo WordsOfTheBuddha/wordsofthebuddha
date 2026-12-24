@@ -16,7 +16,7 @@ import {
 	nextKey,
 	thingOf,
 	type GroveState,
-	type PlacedThing,
+	type Placed,
 	type PlantedTree,
 	type ThingId,
 	type TreeKind,
@@ -120,6 +120,7 @@ export type Blocked = "edge" | "water" | "taken" | "wild";
 /** How far from its middle each thing keeps others away. */
 const THING_ROOM: Record<ThingId, number> = {
 	seat: 105,
+	bench: 105,
 	buddha: 170,
 	wheel: 100,
 	hut: 150,
@@ -448,13 +449,13 @@ export function placeThing(
 	grove: GroveState,
 	placeId: string,
 	id: ThingId,
-	{ x, y, look }: Pick<PlacedThing, "x" | "y" | "look">,
+	{ x, y }: Pick<Placed, "x" | "y">,
 	now: number,
 ): GroveState {
 	const things = grove.things[placeId] ?? {};
 	const key = nextKey(id, things);
 	if (!key) return grove;
-	const thing = { x: Math.round(x), y: Math.round(y), at: now, ...(look ? { look } : {}) };
+	const thing = { x: Math.round(x), y: Math.round(y), at: now };
 	return { ...grove, things: { ...grove.things, [placeId]: { ...things, [key]: thing } } };
 }
 

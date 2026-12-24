@@ -169,11 +169,19 @@ test("reading, own words and the quest bring what was waiting for them", () => {
 	const said = knowing(CORE_SEEDS, { recalls: 1, steps: { read: 1, own: 2 } });
 	assert.equal(stateOf(said, "seat"), "open");
 
-	const gifts = ["buddha", "tree-flame"];
-	for (const id of gifts) assert.equal(stateOf(said, id), "near", id);
+	for (const id of ["buddha", "tree-flame", "bench"]) assert.equal(stateOf(said, id), "near", id);
 	const done = applyQuestOutcome(said, place.id, { now: NOW - DAY_MS, dayKey: "2026-12-21" });
-	for (const id of [...gifts, "gate"]) assert.equal(stateOf(done, id), "open", id);
-	assert.ok(unlocked(done, place, items(done)).kinds.some(({ id }) => id === "flame"));
+	for (const id of ["buddha", "gate"]) assert.equal(stateOf(done, id), "open", id);
+	const hasFlame = (progress: LearnPaliProgress) =>
+		unlocked(progress, place, items(progress)).kinds.some(({ id }) => id === "flame");
+	assert.equal(hasFlame(done), false);
+	assert.ok(hasFlame(knowing(CORE_SEEDS, { recalls: 1, steps: { read: 1, own: 2, life: 3 } })));
+	assert.equal(stateOf(knowing(["good-friends"]), "bench"), "open");
+	// Both came with something else before, and whoever had them keeps them.
+	const { kept: _, ...old } = done.grove;
+	const before = sanitizeLearnPaliProgress(JSON.parse(JSON.stringify({ ...done, grove: old })));
+	assert.ok(hasFlame(before));
+	assert.equal(stateOf(before, "bench"), "open");
 
 	// The wheel waits for a later day than the image, and a second recall of each truth.
 	assert.notEqual(stateOf(done, "wheel"), "open");

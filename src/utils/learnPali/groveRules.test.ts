@@ -301,8 +301,32 @@ test("a grove from before clearings keeps its ground, seats and images", () => {
 	assert.deepEqual(sanitizeLearnPaliProgress({ ...base, grove }, NOW).grove, grove, "and only once");
 });
 
+test("a wooden seat from before becomes the bench, and leaves the stone seat free", () => {
+	const known = { seed: () => true, place: () => true, learnedIn: () => 0, saidAt: undefined };
+	const spot = { x: 700, y: 600, at: 5 };
+	const wooden = { ...emptyGrove(), things: { [place.id]: { seat: { ...spot, look: "wood" } } } };
+	const moved = sanitizeGrove(wooden, known);
+	assert.deepEqual(moved.things[place.id], { bench: spot });
+	assert.equal(nextKey("seat", moved.things[place.id]), "seat");
+	const both = placeThing(moved, place.id, "seat", { x: 900, y: 600 }, 9);
+	const synced = mergeGroves(sanitizeGrove(wooden, known), sanitizeGrove(both, known));
+	assert.deepEqual(synced.things, both.things, "another device still has the old record");
+	const stone = { ...emptyGrove(), things: { [place.id]: { seat: { ...spot, look: "stone" } } } };
+	assert.deepEqual(sanitizeGrove(stone, known).things[place.id], { seat: spot });
+});
+
+test("what was earned under an older rule is kept, and only from before", () => {
+	const known = { seed: () => true, place: () => true, learnedIn: () => 0, saidAt: 7 };
+	const { kept: _, ...before } = { ...emptyGrove(), quests: { [place.id]: 9 } };
+	assert.deepEqual(sanitizeGrove(before, known).kept, { "tree-flame": 9, bench: 7 });
+	const since = { ...emptyGrove(), quests: { [place.id]: 9 } };
+	assert.deepEqual(sanitizeGrove(since, known).kept, {}, "earned since, by the new rules");
+	const merged = mergeGroves(sanitizeGrove(before, known), sanitizeGrove(since, known));
+	assert.deepEqual(merged.kept, { "tree-flame": 9, bench: 7 });
+});
+
 test("ground that grew by itself stays, and from then on the learner chooses", () => {
-	const known = { seed: () => true, place: () => true, learnedIn: () => 7 };
+	const known = { seed: () => true, place: () => true, learnedIn: () => 7, saidAt: undefined };
 	const { groundChosen: _, ...before } = emptyGrove();
 	assert.equal(sanitizeGrove(before, known).ground[place.id], 2);
 	assert.equal(sanitizeGrove({ ...before, ground: { [place.id]: 3 } }, known).ground[place.id], 3);
@@ -433,7 +457,7 @@ test("wildflowers come up on wild ground, clear of everything, and are never los
 		assert.equal(blockedAt(place, progress.grove, x, y), null);
 		assert.ok(x <= gate.x - 45 || Math.abs(y - roadY(gate, x)) >= 48, "on the road");
 	}
-	const known = { seed: () => true, place: () => true, learnedIn: () => 0 };
+	const known = { seed: () => true, place: () => true, learnedIn: () => 0, saidAt: undefined };
 	const saved = sanitizeGrove(JSON.parse(JSON.stringify(progress.grove)), known);
 	assert.deepEqual(saved.wild, progress.grove.wild);
 	const [one, two] = [flowers.slice(0, 60), flowers.slice(40)].map((some) => ({
