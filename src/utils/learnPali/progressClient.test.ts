@@ -89,3 +89,78 @@ test("a recall that went wrong in one tab is not undone by the other", async () 
 	b.save(learn("craving-arising"));
 	assert.equal(inStorage().seeds["dukkha-in-brief"].recalls, 1);
 });
+
+/** An account, and what happens while its first answer is on the way. */
+function account(record: object | null, meanwhile: () => void, isSignedIn = true) {
+	const state = { record: record as LearnPaliProgress | null, posts: 0, isDown: false };
+	let first = true;
+	Object.assign(globalThis, {
+		fetch: async (_: string, init?: { method?: string; body?: string }) => {
+			if (first) meanwhile();
+			first = false;
+			if (state.isDown && init?.method === "POST") throw new TypeError("offline");
+			if (init?.method === "POST") {
+				state.posts += 1;
+				state.record = JSON.parse(init.body!).progress;
+			}
+			return new Response(JSON.stringify({ success: true, signedIn: isSignedIn, progress: isSignedIn ? state.record : null }));
+		},
+	});
+	return state;
+}
+type Tab = Awaited<ReturnType<typeof openTab>>;
+const sync = (tab: Tab) => tab.client.syncLearnPaliProgress(() => tab.progress, (next) => { tab.progress = next; }, NOW);
+
+test("what is learned while the first sync runs is kept, signed out and signed in", async () => {
+	for (const isSignedIn of [false, true]) {
+		saved.clear();
+		const tab = await openTab();
+		const server = account({ seeds: { "eightfold-path": seed() } }, () => tab.save(learn("dukkha-in-brief")), isSignedIn);
+		const result = await sync(tab);
+		assert.equal(result.signedIn, isSignedIn);
+		const all = isSignedIn ? ["dukkha-in-brief", "eightfold-path"] : ["dukkha-in-brief"];
+		assert.deepEqual(Object.keys(tab.progress.seeds).sort(), all);
+		assert.deepEqual(Object.keys(inStorage().seeds).sort(), all);
+		assert.equal(inStorage().pendingSync, !isSignedIn, "it is only done once the account has it");
+		if (isSignedIn) assert.deepEqual(Object.keys(server.record!.seeds).sort(), all);
+	}
+});
+
+test("a change made while saving to the account is sent as well", async () => {
+	const tab = await openTab();
+	tab.save(learn("dukkha-in-brief"));
+	const server = account(null, () => {});
+	const send = globalThis.fetch;
+	let isFirst = true;
+	globalThis.fetch = async (url, init) => {
+		const answer = await send(url, init);
+		if (init?.method === "POST" && isFirst) {
+			isFirst = false;
+			tab.save(learn("craving-arising"));
+		}
+		return answer;
+	};
+	await sync(tab);
+	assert.deepEqual([server.posts, Object.keys(server.record!.seeds).length], [2, 2]);
+	assert.equal(tab.progress.pendingSync, false);
+});
+
+test("when the account can't be reached, nothing is lost and it is tried again", async () => {
+	const tab = await openTab();
+	const server = account({ seeds: { "eightfold-path": seed() } }, () => tab.save(learn("dukkha-in-brief")));
+	server.isDown = true;
+	assert.ok((await sync(tab)).error);
+	assert.deepEqual(Object.keys(inStorage().seeds).sort(), ["dukkha-in-brief", "eightfold-path"]);
+	assert.ok(inStorage().pendingSync);
+	server.isDown = false;
+	assert.ok((await sync(tab)).synced);
+	assert.equal(Object.keys(server.record!.seeds).length, 2);
+});
+
+test("what another tab saved during a sync still waits to be sent", async () => {
+	const [a, b] = [await openTab(), await openTab()];
+	account(null, () => b.save(learn("craving-arising")));
+	await sync(a);
+	assert.ok(a.progress.seeds["craving-arising"]);
+	assert.ok(inStorage().pendingSync);
+});

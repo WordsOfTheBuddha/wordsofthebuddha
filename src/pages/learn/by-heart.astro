@@ -355,8 +355,9 @@ import "../../styles/learn-pali.css";
 			syncState = "checking";
 			render();
 		}
-		const result = await syncLearnPaliProgress();
-		progress = result.progress;
+		const result = await syncLearnPaliProgress(() => progress, (next) => {
+			progress = next;
+		});
 		if (result.signedIn) {
 			syncState = result.synced ? "synced" : result.error ? "error" : "local";
 		} else {

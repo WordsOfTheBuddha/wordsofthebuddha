@@ -54,11 +54,14 @@ export function writeLocalLearnPaliProgress(
 	progress: LearnPaliProgress,
 	now: number = Date.now(),
 ): LearnPaliProgress {
-	const next = withOtherTabs(progress, readText(), now) ?? progress;
-	const text = JSON.stringify(next);
+	const text = readText();
+	const joined = withOtherTabs(progress, text, now);
+	// What the other tab saved may not have been sent to the account yet.
+	const next = joined ? { ...joined, pendingSync: progress.pendingSync || progressIn(text, now).pendingSync } : progress;
+	const nextText = JSON.stringify(next);
 	try {
-		storage()?.setItem(LEARN_PALI_PROGRESS_KEY, text);
-		seenText = text;
+		storage()?.setItem(LEARN_PALI_PROGRESS_KEY, nextText);
+		seenText = nextText;
 	} catch {
 		/* quota / private mode: progress still lives in memory for this visit */
 	}
@@ -88,7 +91,6 @@ export function watchOtherTabs(current: () => LearnPaliProgress, show: (next: Le
 export type LearnPaliSyncResult = {
 	signedIn: boolean;
 	synced: boolean;
-	progress: LearnPaliProgress;
 	error?: boolean;
 };
 
@@ -107,81 +109,63 @@ async function readPayload(response: Response): Promise<ApiPayload | null> {
 	}
 }
 
+const recordIn = (data: ApiPayload): unknown => (data.progress && typeof data.progress === "object" ? data.progress : null);
+
+let running: Promise<LearnPaliSyncResult> | null = null;
+
 /**
  * Optional signed-in sync. Local progress always wins as the source of truth
  * for this device; the server merge only ever adds progress.
+ *
+ * The learner goes on while this runs, so the page's progress is read again after
+ * every answer, and `show` gets that together with what the account had.
  */
-export async function syncLearnPaliProgress(
+export function syncLearnPaliProgress(
+	current: () => LearnPaliProgress,
+	show: (next: LearnPaliProgress) => void,
 	now: number = Date.now(),
 ): Promise<LearnPaliSyncResult> {
-	let local = readLocalLearnPaliProgress(now);
+	running ??= sync(current, show, now).finally(() => {
+		running = null;
+	});
+	return running;
+}
+
+async function sync(
+	current: () => LearnPaliProgress,
+	show: (next: LearnPaliProgress) => void,
+	now: number,
+): Promise<LearnPaliSyncResult> {
+	/** What the account has, once it is known. */
+	let remote: unknown = null;
+	const joined = () => (remote ? mergeLearnPaliProgress(current(), remote, now) : current());
+	const failed = (signedIn: boolean): LearnPaliSyncResult => {
+		if (remote) show(writeLocalLearnPaliProgress(joined(), now));
+		return { signedIn, synced: false, error: true };
+	};
 	try {
-		const response = await fetch(LEARN_PALI_API, {
-			credentials: "same-origin",
-		});
-		const data = await readPayload(response);
-		if (!data?.success || !data.signedIn) {
-			return { signedIn: false, synced: false, progress: local };
-		}
+		const data = await readPayload(await fetch(LEARN_PALI_API, { credentials: "same-origin" }));
+		if (!data?.success || !data.signedIn) return { signedIn: false, synced: false };
+		remote = recordIn(data);
 
-		const remoteRaw =
-			data.progress && typeof data.progress === "object"
-				? data.progress
-				: null;
-		if (remoteRaw) {
-			local = mergeLearnPaliProgress(local, remoteRaw, now);
+		// Whatever changes while the account saves is sent in the next round.
+		let sent: LearnPaliProgress | null = null;
+		while (current().pendingSync && current() !== sent) {
+			sent = current();
+			const answer = await readPayload(
+				await fetch(LEARN_PALI_API, {
+					method: "POST",
+					credentials: "same-origin",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ progress: joined() }),
+				}),
+			);
+			if (!answer?.success || !answer.signedIn) return failed(true);
+			remote = recordIn(answer) ?? remote;
 		}
-
-		if (local.pendingSync) {
-			const postResponse = await fetch(LEARN_PALI_API, {
-				method: "POST",
-				credentials: "same-origin",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ progress: local }),
-			});
-			const postData = await readPayload(postResponse);
-			if (!postData?.success || !postData.signedIn) {
-				writeLocalLearnPaliProgress(local);
-				return {
-					signedIn: true,
-					synced: false,
-					progress: local,
-					error: true,
-				};
-			}
-			const serverRemote =
-				postData.progress && typeof postData.progress === "object"
-					? postData.progress
-					: null;
-			const merged = serverRemote
-				? mergeLearnPaliProgress(
-						{ ...local, pendingSync: false },
-						serverRemote,
-						now,
-					)
-				: local;
-			const next: LearnPaliProgress = {
-				...merged,
-				pendingSync: false,
-				lastSyncedAt: now,
-			};
-			writeLocalLearnPaliProgress(next);
-			return { signedIn: true, synced: true, progress: next };
-		}
-
-		const next: LearnPaliProgress = {
-			...local,
-			pendingSync: false,
-			lastSyncedAt: now,
-		};
-		writeLocalLearnPaliProgress(next);
-		return { signedIn: true, synced: true, progress: next };
+		show(writeLocalLearnPaliProgress({ ...joined(), pendingSync: false, lastSyncedAt: now }, now));
+		return { signedIn: true, synced: true };
 	} catch {
-		return {
-			signedIn: false,
-			synced: false,
-			progress: local,
-			error: true,
-		};
+		return failed(false);
 	}
 }
