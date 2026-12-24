@@ -1,11 +1,8 @@
 import { FieldValue } from "firebase-admin/firestore";
 import type { UserRecord } from "firebase-admin/auth";
 import { db, isFirebaseInitialized } from "../../service/firebase/server";
-import {
-	mergeLearnPaliProgress,
-	sanitizeLearnPaliProgress,
-	type LearnPaliProgress,
-} from "./progress";
+import { sanitizeLearnPaliProgress, type LearnPaliProgress } from "./progress";
+import { progressToStore } from "./progressStore";
 
 function learnPaliRef(uid: string) {
 	return db!
@@ -29,34 +26,31 @@ export async function loadUserLearnPaliProgress(
 }
 
 /**
- * Merge local progress into the signed-in account.
- * One read + one write, mirroring the learning-activity and listen summaries.
+ * Merge local progress into the signed-in account, in one step, so that two devices
+ * can't write over each other. The record is replaced as a whole: what this version
+ * doesn't know is in it too, under `unrecognized`. Null means it is too large to store.
  */
 export async function mergeUserLearnPaliProgress(
 	user: UserRecord,
 	incomingRaw: unknown,
 	now: number = Date.now(),
-): Promise<LearnPaliProgress> {
-	const incoming = sanitizeLearnPaliProgress(incomingRaw, now);
-	if (!isFirebaseInitialized || !db) {
-		return { ...incoming, pendingSync: false };
-	}
+): Promise<LearnPaliProgress | null> {
+	if (!isFirebaseInitialized || !db) return progressToStore(incomingRaw, null, now);
 
 	const ref = learnPaliRef(user.uid);
-	const snap = await ref.get();
-	const remoteRaw = snap.exists
-		? (snap.data() as { progress?: unknown } | undefined)?.progress
-		: null;
-	const merged = mergeLearnPaliProgress(incoming, remoteRaw, now);
-	const stored: LearnPaliProgress = { ...merged, pendingSync: false };
-
-	await ref.set(
-		{
-			progress: stored,
-			updatedAt: FieldValue.serverTimestamp(),
-		},
-		{ merge: true },
-	);
-
-	return stored;
+	return db.runTransaction(async (tx) => {
+		const snap = await tx.get(ref);
+		const remoteRaw = snap.exists
+			? (snap.data() as { progress?: unknown } | undefined)?.progress
+			: null;
+		const stored = progressToStore(incomingRaw, remoteRaw, now);
+		if (stored) {
+			tx.set(
+				ref,
+				{ progress: stored, updatedAt: FieldValue.serverTimestamp() },
+				{ mergeFields: ["progress", "updatedAt"] },
+			);
+		}
+		return stored;
+	});
 }

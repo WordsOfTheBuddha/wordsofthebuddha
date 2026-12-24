@@ -41,5 +41,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 	}
 
 	const progress = await mergeUserLearnPaliProgress(user, body.progress);
+	if (!progress) return json({ success: false, error: "This is too much progress to store." }, 413);
 	return json({ success: true, signedIn: true, progress });
 };

@@ -18,8 +18,9 @@ import type {
 import { PLACES } from "../../data/learnPali/places";
 import { sanitizeDayKey } from "../learningActivity";
 import { READINGS } from "../../data/learnPali/readings";
-import { mergeVocabulary, sanitizeVocabulary, type VocabularyProgress } from "./vocabulary";
-import { emptyGrove, mergeGroves, mergeWith, sanitizeGrove, type GroveState } from "./groveState";
+import { fillIn, isPlain, mergeExtra, setAside, type Extra, type Shape } from "./unrecognized";
+import { getWord, mergeVocabulary, sanitizeVocabulary, type VocabularyProgress } from "./vocabulary";
+import { GROVE_SHAPE, emptyGrove, mergeGroves, mergeWith, sanitizeGrove, type GroveState } from "./groveState";
 import {
 	DAY_MS,
 	afterRecall,
@@ -136,6 +137,13 @@ export type LearnPaliProgress = {
 	/** Local changes waiting for an optional signed-in sync. */
 	pendingSync: boolean;
 	lastSyncedAt: number | null;
+	/**
+	 * Written by a version that keeps everything, also what it doesn't know. The versions
+	 * before it drop this mark when they save, and so show that they were here.
+	 */
+	keepsAll: true;
+	/** What this version doesn't know. Nothing shows it or counts it. */
+	unrecognized?: Extra;
 };
 
 export type SeedSessionOutcome = {
@@ -167,6 +175,7 @@ export function emptyLearnPaliProgress(): LearnPaliProgress {
 		grove: emptyGrove(),
 		pendingSync: false,
 		lastSyncedAt: null,
+		keepsAll: true,
 	};
 }
 
@@ -418,13 +427,62 @@ function withSyncedBadges(progress: LearnPaliProgress): LearnPaliProgress {
 	return { ...progress, badges };
 }
 
+const known = (...names: string[]): Record<string, null> => Object.fromEntries(names.map((name) => [name, null]));
+
+/** A record of a kind this version knows. A field it doesn't know is set aside. `gone` were given up on purpose. */
+const recordOf = (names: string[], gone: string[] = []): Shape => ({ fields: known(...names, ...gone) });
+
+const seedShape = (seedId: string): Shape => ({
+	fields: {
+		...known("plantedAt", "learnedAt", "dueAt", "recalls", "countedAt", "memory", "lastReviewedAt", "lastIndependentAt"),
+		...known("reviewCount", "independentCount", "hintedCount", "wrongCount"),
+		// Earlier versions of `recalls` and `steps.own`.
+		...known("stage", "wholeAt"),
+		parts: { entries: (id) => (getSeed(seedId)?.parts?.some((part) => part.id === id) ? null : undefined) },
+		steps: { entries: (id) => (NEXT_STEP_IDS.includes(id as NextStepId) ? null : undefined) },
+	},
+});
+const byId = (isKnown: (id: string) => unknown, shape: Shape | null = null): Shape => ({
+	entries: (id) => (isKnown(id) ? shape : undefined),
+});
+
+/** Everything this version knows. Whatever else is saved is kept in `unrecognized`. */
+const PROGRESS_SHAPE: Shape = {
+	fields: {
+		...known(...Object.keys(emptyLearnPaliProgress()), "unrecognized"),
+		// Raindrops were given up, on purpose.
+		...known("drops", "hiddenBonusFound"),
+		seeds: { entries: (id) => (getSeed(id) ? seedShape(id) : undefined) },
+		grammarGuides: byId(getGrammarGuide, recordOf(Object.keys(defaultGrammarGuideProgress()))),
+		grammarRules: byId(getGrammarRule, recordOf(Object.keys(defaultGrammarRuleProgress()))),
+		readings: byId((id) => READINGS.some((reading) => reading.id === id)),
+		vocabulary: byId(getWord, recordOf(["memory", "dueAt", "lastAt", "asked", "stones", "laidAt", "knockedAt", "firm"])),
+		grove: GROVE_SHAPE({
+			seed: (id) => Boolean(getSeed(id)),
+			place: (id) => PLACES.some((place) => place.id === id),
+		}),
+	},
+};
+
+/** Badges are a list, so the shape can't tell them apart. */
+const unknownBadges = (badges: unknown): string[] =>
+	(Array.isArray(badges) ? badges : []).filter(
+		(id): id is string =>
+			typeof id === "string" && /^[a-z0-9-]{1,60}$/.test(id) && id !== "rain-catcher" && !BADGES.some((badge) => badge.id === id),
+	);
+
 export function sanitizeLearnPaliProgress(
 	raw: unknown,
 	now: number = Date.now(),
 ): LearnPaliProgress {
 	const base = emptyLearnPaliProgress();
-	if (!raw || typeof raw !== "object") return base;
-	const record = raw as Record<string, unknown>;
+	if (!isPlain(raw)) return base;
+	const record = fillIn(raw, raw.unrecognized) as Record<string, unknown>;
+	const badgesAside = unknownBadges(record.badges);
+	const unrecognized = mergeExtra(
+		setAside(record, PROGRESS_SHAPE),
+		badgesAside.length ? { badges: badgesAside.slice(0, 100) } : undefined,
+	);
 
 	const seeds: Record<string, SeedProgress> = {};
 	if (record.seeds && typeof record.seeds === "object") {
@@ -511,6 +569,9 @@ export function sanitizeLearnPaliProgress(
 		}),
 		pendingSync: record.pendingSync === true,
 		lastSyncedAt: safeTimestamp(record.lastSyncedAt),
+		keepsAll: true,
+		// Absent rather than undefined: Firestore refuses undefined values.
+		...(unrecognized ? { unrecognized } : {}),
 	};
 	return withSyncedBadges(next);
 }
@@ -1079,6 +1140,7 @@ export function mergeLearnPaliProgress(
 		};
 	}
 
+	const unrecognized = mergeExtra(local.unrecognized, remote.unrecognized);
 	const merged: LearnPaliProgress = {
 		version: PROGRESS_VERSION,
 		seeds,
@@ -1108,6 +1170,8 @@ export function mergeLearnPaliProgress(
 			local.lastSyncedAt ?? 0,
 			remote.lastSyncedAt ?? 0,
 		) || null,
+		keepsAll: true,
+		...(unrecognized ? { unrecognized } : {}),
 	};
 	return withSyncedBadges(merged);
 }

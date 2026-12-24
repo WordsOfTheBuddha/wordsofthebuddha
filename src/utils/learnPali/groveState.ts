@@ -1,5 +1,6 @@
 /** What the learner has chosen to put in the grove. It holds no learning. */
 import { PLACES } from "../../data/learnPali/places";
+import type { Shape } from "./unrecognized";
 
 export const TREE_KINDS = [
 	{ id: "mango", name: "Mango" },
@@ -83,6 +84,10 @@ export type GroveState = {
 	/** When the learner last looked in on the grove. */
 	seenAt: number;
 };
+
+/** An item, or an item of one grove, such as "deer-park/gate". */
+const KEPT_NAME = /^[a-z0-9-]{1,60}(\/[a-z0-9-]{1,60})?$/;
+const KEPT_MOST = 3000;
 
 /** The most small flowers kept for one place. */
 export const WILD_MOST = 400;
@@ -175,6 +180,38 @@ function earnedBefore(quests: GroveState["quests"], saidAt: number | undefined):
 	};
 }
 
+/** Whether a saved name is a thing a grove can hold, and not one too many. */
+function isThingKey(key: string): boolean {
+	const id = thingOf(key);
+	const number = Number(key.split("#")[1] ?? 1);
+	return isThing(id) && number >= 1 && number <= THINGS[id];
+}
+
+/** What this version knows of a saved grove. The rest is set aside in `unrecognized`. */
+export function GROVE_SHAPE(known: { seed: (id: string) => boolean; place: (id: string) => boolean }): Shape {
+	const spot: Shape = { fields: { x: null, y: null, at: null, look: null } };
+	const byPlace = (shape: Shape | null = null): Shape => ({ entries: (id) => (known.place(id) ? shape : undefined) });
+	const isKind = (value: unknown) => TREE_KINDS.some(({ id }) => id === (value as Partial<PlantedTree> | null)?.kind);
+	return {
+		fields: {
+			...Object.fromEntries(Object.keys(emptyGrove()).map((name) => [name, null])),
+			// Where seats, images and wheels were kept before `things`.
+			...{ seats: null, buddhas: null, wheels: null },
+			trees: {
+				entries: (id, value) =>
+					known.seed(id) && isKind(value) ? { fields: { x: null, y: null, at: null, kind: null, hurt: null, brokenAt: null } } : undefined,
+			},
+			things: byPlace({ entries: (key) => (isThingKey(key) ? spot : undefined) }),
+			ground: byPlace(),
+			recited: byPlace(),
+			slipped: byPlace(),
+			tasks: byPlace(),
+			quests: byPlace(),
+			wild: byPlace(),
+		},
+	};
+}
+
 /** Keeps only well-formed entries, so damaged saved data can't break the page. */
 export function sanitizeGrove(
 	raw: unknown,
@@ -205,9 +242,7 @@ export function sanitizeGrove(
 	};
 	for (const [placeId, things] of entriesOf(data.things)) {
 		for (const [key, value] of entriesOf(things)) {
-			const id = thingOf(key);
-			const number = Number(key.split("#")[1] ?? 1);
-			if (isThing(id) && number >= 1 && number <= THINGS[id]) place(placeId, key, value);
+			if (isThingKey(key)) place(placeId, key, value);
 		}
 	}
 	for (const [placeId, step] of entriesOf(data.ground)) {
@@ -226,7 +261,11 @@ export function sanitizeGrove(
 		if (known.place(placeId) && isTime(at)) grove.quests[placeId] = at;
 	}
 	grove.kept = data.kept
-		? Object.fromEntries(entriesOf(data.kept).filter((entry): entry is [string, number] => isTime(entry[1])))
+		? Object.fromEntries(
+				entriesOf(data.kept)
+					.filter((entry): entry is [string, number] => KEPT_NAME.test(entry[0]) && isTime(entry[1]))
+					.slice(0, KEPT_MOST),
+			)
 		: earnedBefore(grove.quests, known.saidAt);
 	for (const [placeId, flowers] of entriesOf(data.wild)) {
 		if (!known.place(placeId) || !Array.isArray(flowers)) continue;
