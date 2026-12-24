@@ -89,6 +89,8 @@ public/audio/*
 # Small 280px fallback thumbnails in public/dhp-art/thumbs/ remain tracked in git.
 public/dhp-art/dhp-*.webp
 public/dhp-art/*.tmp
+# By-heart course films, sound and large pictures (kept in Cloudflare R2 by scripts/course-media-r2.mjs)
+/course-media/
 tmp/
 
 # MCP browser tooling artifacts

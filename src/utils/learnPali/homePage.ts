@@ -1,4 +1,5 @@
 import "../../styles/recite.css";
+import { courseMediaUrl } from "./courseMedia";
 
 /** The film on the course homepage, its lesson, the carousel and the five causes. */
 type Row = [name: string, passages: [string, number][]];
@@ -71,18 +72,18 @@ for (const film of document.querySelectorAll<HTMLElement>("[data-bh-film]")) {
 	video.addEventListener("ended", () => { show(); label(); });
 	video.addEventListener("seeked", show);
 	video.addEventListener("timeupdate", run);
-	/** Phones have a film of their own. Each has its own version number. */
+	/** Phones have a film of their own. The posters have version numbers. The films have new names instead. */
 	const phone = matchMedia("(max-width: 699px)");
-	const file = () => `/images/learn-pali/home/film-${phone.matches ? "tall" : "wide"}`, version = () => (phone.matches ? 11 : 10);
-	const poster = () => { video.poster = `${file()}.webp?v=${version()}`; };
-	const load = () => { if (!video.src) video.src = `${file()}.mp4?v=${version()}`; };
+	const poster = () => { video.poster = `/images/learn-pali/home/film-${phone.matches ? "tall.webp?v=11" : "wide.webp?v=10"}`; };
+	const filmUrl = () => courseMediaUrl(phone.matches ? "home/film-tall.mp4" : "home/film-wide.mp4");
+	const load = () => { if (!video.src) video.src = filmUrl(); };
 	poster();
 	// A window that crosses that width changes film, and carries on from the same moment.
 	phone.addEventListener("change", () => {
 		poster();
 		if (!video.src) return;
 		const { currentTime, paused, ended } = video;
-		video.src = `${file()}.mp4?v=${version()}`;
+		video.src = filmUrl();
 		video.currentTime = currentTime;
 		if (!paused && !ended) video.play().catch(label);
 	});
