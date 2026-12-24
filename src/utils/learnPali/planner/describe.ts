@@ -25,7 +25,7 @@ export const ACTIONS: Record<CountId, string> = {
 	fruit: "Have trees in fruit",
 	evergreen: "Make trees evergreen",
 	guides: "Finish grammar guides",
-	days: "Practise on days in all",
+	days: "Practise on days",
 	tasks: "Match a grove’s teachings with their tasks",
 	quest: "Finish a grove’s quest",
 	recited: "Recite a grove in one sitting",
@@ -55,7 +55,7 @@ function describeCount(need: CountNeed, { rules, passages }: Names): string {
 		if (count === "tasks") return `Match the tasks of ${places}`;
 		return count === "quest" ? `Finish the quest of ${places}` : `Recite ${places} in one sitting`;
 	}
-	if (count === "days") return `Practise on ${one ? "1 day" : `${atLeast} days`}`;
+	if (count === "days") return `Practise on ${one ? "1 day" : `${atLeast} days`}${of === "here" ? " in this grove" : ""}`;
 	if (count === "guides") return `Finish ${one ? "a grammar guide" : `${atLeast} grammar guides`}`;
 	if (count === "answered" && Array.isArray(of)) {
 		const byId = itemsById(rules);

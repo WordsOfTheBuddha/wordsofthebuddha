@@ -1,5 +1,6 @@
 /** The sky and the land of a grove, painted once and reused until something changes. */
 import { FIELD, type Placed } from "./groveState";
+import { SCENE_GRASS, paintHorizon, sceneSeed, type Scene } from "./groveHorizon";
 import { GATE_SLANT, drawScrub } from "./groveItems";
 import { gateAt, gateSize, poolAt, roadY, streamX, type Land } from "./groveRules";
 import { dot, oval, rng, type Ctx } from "./groveTrees";
@@ -149,6 +150,8 @@ function drawMoon(g: Ctx, now: number, x: number, y: number, r: number, lit: str
 }
 
 export type GroundLook = {
+	/** What lies at the foot of the sky. */
+	scene?: Scene;
 	/** Some ground is cleared. Before that, all of it is wild. */
 	begun: boolean;
 	/** The gate stands, and the road beyond it is clear. */
@@ -248,8 +251,14 @@ function paintRoad(g: Ctx, cleared: Land, color: string): void {
 export type Bush = { x: number; y: number; kind: number; size: number };
 
 /** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
-export function bushesAround([cx, cy, rx, ry]: Land, pool: boolean, stands: boolean, road: boolean): Bush[] {
-	const random = rng(4);
+export function bushesAround(
+	[cx, cy, rx, ry]: Land,
+	pool: boolean,
+	stands: boolean,
+	road: boolean,
+	scene?: Scene,
+): Bush[] {
+	const random = rng(sceneSeed(scene));
 	const gate = gateAt([cx, cy, rx, ry]);
 	const bushes: Bush[] = [];
 	for (let i = 0; i < 620; i++) {
@@ -314,8 +323,30 @@ function paintBushes(g: Ctx, bushes: Bush[], dark: boolean, eaten: (bush: Bush) 
 	g.drawImage(canvas, FIELD.left, 0, WIDTH, FIELD.height);
 }
 
+/** The foot of the sky at a place, across the whole of a small picture. */
+export function paintView(canvas: HTMLCanvasElement, scene: Scene, dark: boolean): void {
+	const look = {
+		scene,
+		begun: false,
+		gate: false,
+		road: false,
+		stream: 0,
+		pool: false,
+		green: 1,
+		wild: [],
+		eaten: () => 0,
+	};
+	const land = paintGround([0, 0, 0, 0], { ...look, dark, now: Date.now() });
+	const wide = 1000 * SHARP;
+	const from = (200 - FIELD.left) * SHARP;
+	const { width, height } = canvas;
+	canvas
+		.getContext("2d")
+		?.drawImage(land, from, 20 * SHARP, wide, (wide * height) / width, 0, 0, width, height);
+}
+
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
-	const { begun, gate, road, stream, pool, green, wild, eaten, dark, now } = options;
+	const { scene, begun, gate, road, stream, pool, green, wild, eaten, dark, now } = options;
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
 	canvas.height = FIELD.height * SHARP;
@@ -326,7 +357,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	const theme = dark ? "dark" : "light";
 	const hour = hourOf(now);
 	const sky = SKIES[theme][hour];
-	const land = LAND[theme];
+	const land = scene ? { ...LAND[theme], grass: SCENE_GRASS[scene][theme] } : LAND[theme];
 	const [cx, cy, rx, ry] = cleared;
 	const inside = (x: number, y: number, by = 1) =>
 		((x - cx) / (rx * by)) ** 2 + ((y - cy) / (ry * by)) ** 2 <= 1;
@@ -355,6 +386,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		g.fill();
 	};
 	roll(192, 26, 190, 1, land.far);
+	paintHorizon(g, scene, dark);
 	roll(270, 24, 230, 2.6, land.near);
 	if (!begun) {
 		paintBushes(g, wildBushes(), dark, () => 0);
@@ -419,7 +451,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	g.restore();
 	if (pool) paintPool(g, cleared, land);
 	if (road) paintRoad(g, cleared, land.bank);
-	paintBushes(g, bushesAround(cleared, pool, gate, road), dark, eaten);
+	paintBushes(g, bushesAround(cleared, pool, gate, road, scene), dark, eaten);
 	for (const { x, y, at } of [...wild].sort((a, b) => a.y - b.y)) {
 		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));
 	}

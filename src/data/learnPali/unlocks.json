@@ -481,13 +481,14 @@
 			"needs": [
 				{
 					"count": "days",
+					"of": "here",
 					"atLeast": 24
 				},
 				{
 					"item": "stream-water"
 				}
 			],
-			"how": "Practise on 24 days in all, once there is water.",
+			"how": "Practise on 24 days in this grove, once there is water.",
 			"note": "They take the place of the bank flowers."
 		},
 		{
@@ -659,11 +660,12 @@
 			"needs": [
 				{
 					"count": "days",
+					"of": "here",
 					"atLeast": 3
 				}
 			],
-			"how": "Practise on 3 days in all.",
-			"note": "In a later grove the days count from when the learner begins there."
+			"how": "Practise on 3 days in this grove.",
+			"note": "In a later grove the days count from when its first tree was planted."
 		},
 		{
 			"id": "stream-trickle",
@@ -676,11 +678,12 @@
 			"needs": [
 				{
 					"count": "days",
+					"of": "here",
 					"atLeast": 6
 				}
 			],
-			"how": "Practise on 6 days in all.",
-			"note": "In a later grove the days count from when the learner begins there."
+			"how": "Practise on 6 days in this grove.",
+			"note": "In a later grove the days count from when its first tree was planted."
 		},
 		{
 			"id": "stream-water",
@@ -693,11 +696,12 @@
 			"needs": [
 				{
 					"count": "days",
+					"of": "here",
 					"atLeast": 12
 				}
 			],
-			"how": "Practise on 12 days in all.",
-			"note": "In a later grove the days count from when the learner begins there."
+			"how": "Practise on 12 days in this grove.",
+			"note": "In a later grove the days count from when its first tree was planted."
 		},
 		{
 			"id": "pond",

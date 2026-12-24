@@ -339,6 +339,9 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 							: [["any", "Any visitors"], ["list", "Chosen visitors"]];
 				rows.push(field("of", "Which", `<select>${sets.map(([id, name]) => option(id, name, list ? "list" : by === "visitor" ? "any" : String(of))).join("")}</select>`));
 			}
+			if (count === "days") {
+				rows.push(field("of", "Which", `<select>${option("any", "All days", String(need.of ?? "any"))}${option("here", "Since this grove’s first tree", String(need.of ?? "any"))}</select>`));
+			}
 			if (list) {
 				const title = (id: string) => 
 					by === "place" ? placeName(id) : ((by === "visitor" ? find(id)?.title : passageById.get(id)?.title) ?? id);
@@ -787,7 +790,10 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 			} else if (isCount(need)) {
 				if (field === "of") {
 					delete need.at;
-					if (value === "list") {
+					if (need.count === "days") {
+						if (value === "here") need.of = value;
+						else delete need.of;
+					} else if (value === "list") {
 						need.of = [];
 						delete need.dhamma;
 						delete need.depth;

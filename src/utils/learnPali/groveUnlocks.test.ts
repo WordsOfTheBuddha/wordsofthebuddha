@@ -4,21 +4,24 @@ import { GRAMMAR_GUIDES, SEEDS, getGrammarGuide, getSeed, grammarGuidesForSeed }
 import course from "../../data/learnPali/course.json";
 import { GROUNDWORK } from "../../data/learnPali/groundwork";
 import { OPENINGS } from "../../data/learnPali/openings";
-import { COMING_PLACES, PLACES } from "../../data/learnPali/places";
+import { COMING_PLACES, PLACES, WRITTEN_PLACES } from "../../data/learnPali/places";
 import { onMap } from "./groveMap";
 import { beginGrove, beginning, placeThing, plant } from "./groveRules";
 import { THINGS, TREE_KINDS, emptyGrove } from "./groveState";
 import {
-	CORE_SEEDS,
+	coreOf,
 	UNLOCKS,
 	groveItems,
 	buddhaTeaches,
+	howToOpen,
 	isGuideResting,
+	isPlaceOpen,
 	isTold,
 	lessonGrammar,
 	litWords,
 	passageWaits,
 	questState,
+	roadsFrom,
 	tasksState,
 	unlocked,
 } from "./groveUnlocks";
@@ -38,6 +41,7 @@ import {
 import { isItem } from "./unlocks";
 
 const place = PLACES[0];
+const CORE_SEEDS = coreOf(place.id);
 const NOW = new Date(2026, 11, 22, 12).getTime();
 const base = emptyLearnPaliProgress();
 const learned = (extra: Partial<SeedProgress> = {}): SeedProgress => ({
@@ -398,4 +402,24 @@ test("the Buddha's image teaches Māra's snare once the wheel stands", () => {
 	const planted = having("buddha", "wheel");
 	planted.grove.trees["maras-snare"] = { ...at, kind: "mango" };
 	assert.equal(buddhaTeaches(planted, place, NOW), undefined);
+});
+
+test("a grove still being written stays out of the course", () => {
+	for (const draft of WRITTEN_PLACES.filter(({ draft }) => draft)) {
+		assert.ok(!PLACES.includes(draft));
+		assert.ok(COMING_PLACES.some(({ name }) => name === draft.name));
+		assert.ok(!SEEDS.some(({ id }) => draft.seedIds.includes(id)));
+	}
+});
+
+test("the next groves open with the quest of the Deer Park, and stay open", () => {
+	const quest = { ...knowing(CORE_SEEDS), grove: { ...emptyGrove(), quests: { "deer-park": NOW - DAY_MS } } };
+	assert.ok(isPlaceOpen(base, place, NOW));
+	for (const next of WRITTEN_PLACES.slice(1)) {
+		assert.ok(!isPlaceOpen(base, next, NOW), next.id);
+		assert.ok(isPlaceOpen(quest, next, NOW), next.id);
+		assert.ok(howToOpen(next.id), next.id);
+		assert.ok(next.road, next.id);
+	}
+	for (const next of roadsFrom(quest, NOW)) assert.ok(!next.draft);
 });

@@ -145,7 +145,7 @@ import "../../styles/learn-pali.css";
 	} from "../../utils/learnPali/groveRules";
 	import { hasPicture, paintItemPicture, paintTreePicture } from "../../utils/learnPali/groveThings";
 	import {
-		CORE_SEEDS,
+		coreOf,
 		groveItems,
 		buddhaTeaches,
 		lessonGrammar,
@@ -153,9 +153,12 @@ import "../../styles/learn-pali.css";
 		type LessonGrammar,
 		isGuideDone,
 		isGuideResting,
+		howToOpen,
+		isPlaceOpen,
 		isTold,
 		passageWaits,
 		questState,
+		roadsFrom,
 		tasksState,
 		unlocked,
 		type GroveItem,
@@ -190,8 +193,9 @@ import "../../styles/learn-pali.css";
 		type GroveState,
 		type TreeKind,
 	} from "../../utils/learnPali/groveState";
+	import { paintView } from "../../utils/learnPali/groveGround";
 	import { mountMap } from "../../utils/learnPali/groveMap";
-	import { COMING_PLACES, PLACES, placeOfSeed } from "../../data/learnPali/places";
+	import { COMING_PLACES, PLACES, calledOf, placeOfSeed, type LearnPaliPlace } from "../../data/learnPali/places";
 
 	/**
 	 * A recitation says the core passages of a grove in order, and a quest connects
@@ -721,8 +725,43 @@ import "../../styles/learn-pali.css";
 	/** From memory, whenever the learner likes. It counts for nothing, so it is only offered when nothing is due. */
 	const practiseButton = (id: string, kind = "") => `<button type="button" class="lp-btn ${kind}" data-action="practise" data-seed-id="${esc(id)}">Practise from memory</button>`;
 
-	/** One grove for now. More places open with the map. */
-	const place = PLACES[0];
+	/** The grove the learner is in. It is kept on this device. */
+	const PLACE_KEY = "learn-pali-current-grove";
+	let [place] = PLACES;
+	let placeSeeds = seedsOf(place);
+	/** The quest of this grove. */
+	let quest = QUESTS[place.id];
+
+	function seedsOf({ seedIds }: LearnPaliPlace): LearnPaliSeed[] {
+		return seedIds.flatMap((id) => getSeed(id) ?? []);
+	}
+
+	/** Goes to another grove. Whoever calls it draws the page again. */
+	function enterPlace(next: LearnPaliPlace): void {
+		if (next === place) return;
+		place = next;
+		placeSeeds = seedsOf(next);
+		quest = QUESTS[next.id];
+		field?.leave();
+		if (next.draft) return;
+		try {
+			localStorage.setItem(PLACE_KEY, next.id);
+		} catch {
+			// Without storage, the next visit begins in the first grove.
+		}
+	}
+
+	/** Back to the grove of the last visit, if this learner can go there. */
+	function returnToGrove(): void {
+		let id: string | null = null;
+		try {
+			id = localStorage.getItem(PLACE_KEY);
+		} catch {
+			return;
+		}
+		const last = PLACES.find((entry) => entry.id === id);
+		if (last && isPlaceOpen(progress, last, Date.now())) enterPlace(last);
+	}
 
 	const openGrove = (now: number): Unlocked => unlocked(progress, place, groveItems(progress, place, now));
 
@@ -779,10 +818,6 @@ import "../../styles/learn-pali.css";
 			...(raided.has(id) ? { before } : {}),
 		}];
 	}
-
-	const placeSeeds = place.seedIds
-		.map((id) => getSeed(id))
-		.filter((seed): seed is LearnPaliSeed => Boolean(seed));
 
 	/** Everything the field needs, worked out from what was learned. */
 	function groveView(now: number): FieldView {
@@ -850,7 +885,7 @@ import "../../styles/learn-pali.css";
 
 	function groveMenus(trees: FieldTree[], items: GroveItem[], open: Unlocked, now: number): GroveMenus {
 		const { seeds } = progress;
-		const [resting] = questLog(progress, placeSeeds, now).later;
+		const [resting] = questLog(progress, SEEDS, now).later;
 		const passages = placeSeeds.flatMap((seed): PassageChoice[] => {
 			const sp = seeds[seed.id];
 			const tree = trees.find(({ id }) => id === seed.id);
@@ -874,11 +909,14 @@ import "../../styles/learn-pali.css";
 		const fresh = known.filter(({ id }) => seeds[id].recalls > 0 && !isSeedDue(seeds[id], now)).length;
 		const evergreen = trees.filter(({ state }) => state.evergreen).length;
 		return {
-			due: placeSeeds.filter(({ id }) => seeds[id] && isSeedDue(seeds[id], now)).map((seed) => ({
-				id: seed.id,
-				title: seed.title,
-				note: `${seed.passageLabel}. ${GROWTH[growthOf(seed, seeds[seed.id])]}.`,
-			})),
+			// What is due in the other groves is recalled from here too, after what is due here.
+			due: [...placeSeeds, ...SEEDS.filter((seed) => !placeSeeds.includes(seed))]
+				.filter(({ id }) => seeds[id] && isSeedDue(seeds[id], now))
+				.map((seed) => {
+					const home = placeOfSeed(seed.id);
+					const from = home && home !== place ? `${home.name}, ` : "";
+					return { id: seed.id, title: seed.title, note: `${from}${seed.passageLabel}. ${GROWTH[growthOf(seed, seeds[seed.id])]}.` };
+				}),
 			known: known.map((seed) => ({
 				id: seed.id,
 				title: seed.title,
@@ -994,8 +1032,8 @@ import "../../styles/learn-pali.css";
 		const { need, done, of, met } = entry;
 		const wait = isCount(need) && need.count === "quest" && !need.of && !met ? questState(progress, place.id, Date.now()) : null;
 		const tasks = isCount(need) && need.count === "tasks" && !need.of && !met ? tasksState(progress, place.id) : null;
-		if (tasks?.open) return { label: "The four truths matched with their tasks", done, of };
-		if (tasks) return { label: "Passages of the four truths learned", done: tasks.learned, of: tasks.of };
+		if (tasks?.open) return { label: quest.tasks.done, done, of };
+		if (tasks) return { label: quest.tasks.learned, done: tasks.learned, of: tasks.of };
 		return wait && wait.inDays === null
 			? { label: "Passages said in your own words", done: wait.own, of: wait.of }
 			: { label: needLabel(entry), done, of };
@@ -1033,6 +1071,32 @@ import "../../styles/learn-pali.css";
 		return null;
 	}
 
+	const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+	/** The places other than this one that the learner can go to. */
+	const placesBeyond = () => PLACES.filter((entry) => entry !== place && isPlaceOpen(progress, entry, Date.now()));
+
+	/** What the open gate says about the road. */
+	function roadsText(): string {
+		const names = placesBeyond().map(calledOf);
+		return names.length ? `Open. The road leads to ${names.join(" and ")}.` : "Open, for whoever comes along the road.";
+	}
+
+	const roadsAction = () => (roadsFrom(progress, Date.now()).length ? "See where it leads" : placesBeyond().length ? "Go to another grove" : undefined);
+
+	/** From the gate: to the fork while there is a road that nobody took yet, and to the map after that. */
+	function takeRoad(): void {
+		showPlaces(roadsFrom(progress, Date.now()).length ? "fork" : "map");
+	}
+
+	function showPlaces(shows: "map" | "fork"): void {
+		session = null;
+		groveShows = shows;
+		render();
+		window.scrollTo({ top: 0 });
+		root?.querySelector<HTMLElement>("[data-map-title]")?.focus({ preventScroll: true });
+	}
+
 	/** The card of something that stands in the grove. */
 	function aboutThing(items: GroveItem[], id: string): { title: string; text: string; action?: string } {
 		const item = items.find((entry) => entry.item.id === id)?.item;
@@ -1041,7 +1105,7 @@ import "../../styles/learn-pali.css";
 		const texts: Record<string, string> = {
 			seat: "A place to sit down, and to read again what you wrote.",
 			bench: "Room for two, and for reading again what you wrote.",
-			gate: isGateOpen ? "Open, for whoever comes along the road." : tasksOpen() ? "Match the four truths with their tasks to open it." : "It opens when you have learned the four truths and matched each one with its task.",
+			gate: isGateOpen ? roadsText() : tasksOpen() ? quest.tasks.ready : (quest?.tasks.closed ?? ""),
 			hall: "Open on all sides, and empty for now.",
 			hut: "An empty hut, for saying the teachings by heart.",
 		};
@@ -1051,10 +1115,10 @@ import "../../styles/learn-pali.css";
 			title: id === "gate" && !isGateOpen ? "The closed gate" : (item?.title ?? ""),
 			text: line ? `“${line}” ${label}` : (texts[id] ?? (label ? `It is named in ${label}.` : "")),
 			action: {
-				hut: "Recite the four truths",
+				hut: quest && `Recite ${lower(quest.core.title)}`,
 				seat: toRead,
 				bench: toRead,
-				gate: tasksOpen() ? "Match them" : questOpen(Date.now()) ? "Begin the quest" : undefined,
+				gate: tasksOpen() ? "Match them" : questOpen(Date.now()) ? "Begin the quest" : isGateOpen ? roadsAction() : undefined,
 				buddha: teaching && `Learn “${teaching.title}”`,
 			}[id],
 		};
@@ -1078,11 +1142,7 @@ import "../../styles/learn-pali.css";
 				field?.update(groveView(Date.now()));
 				field?.openMenu("plant");
 			},
-			map: () => {
-				groveShows = "map";
-				render();
-				root?.querySelector<HTMLElement>("[data-map-title]")?.focus({ preventScroll: true });
-			},
+			map: () => showPlaces("map"),
 			course: courseSheet,
 			words: wordsPanel,
 			tree: (id) => {
@@ -1094,12 +1154,12 @@ import "../../styles/learn-pali.css";
 				else startLesson(id);
 			},
 			practise: startPractice,
-			recall: (ids) => startReview(ids, ids.length === 1 ? (getSeed(ids[0])?.title ?? "") : place.name),
+			recall: (ids) => startReview(ids, ids.length === 1 ? (getSeed(ids[0])?.title ?? "") : ids.every((id) => place.seedIds.includes(id)) ? place.name : "Mixed recall"),
 			guide: openGuide,
 			go: (id) => {
 				if (id === "hut" && progress.grove.recited[place.id]) startRecital();
 				else if ((id === "seat" || id === "bench") && progress.grove.things[place.id]?.[id]) field?.openMenu("writings");
-				else if (id === "gate") (tasksOpen() ? startTasks : startQuest)();
+				else if (id === "gate") (tasksOpen() ? startTasks : questOpen(Date.now()) ? startQuest : takeRoad)();
 				else if (id === "buddha" && progress.grove.things[place.id]?.buddha) field?.openMenu("plant", buddhaTeaches(progress, place, Date.now()));
 				else if (id === "path") stepAction("read")?.run();
 				else if (STEPS[0].includes(id) && openGrove(Date.now()).canClear) {
@@ -1125,7 +1185,7 @@ import "../../styles/learn-pali.css";
 		const now = Date.now();
 		const before = progress.grove.trees;
 		const seen = lookIn(progress, place, openGrove(now).land, now);
-		if (seen.grove !== progress.grove) persistProgress({ ...progress, grove: seen.grove, vocabulary: seen.vocabulary });
+		if (seen.grove !== progress.grove && !place.draft) persistProgress({ ...progress, grove: seen.grove, vocabulary: seen.vocabulary });
 		knocked = seen.knocked;
 		raided = new Set(
 			Object.entries(progress.grove.trees)
@@ -1141,19 +1201,66 @@ import "../../styles/learn-pali.css";
 		knocked = [];
 	}
 
-	/** The grove opens on the field; the map is one step back. */
-	let groveShows: "field" | "map" = "field";
+	/** The grove opens on the field; the map is one step back. At the fork, the learner chooses a road. */
+	let groveShows: "field" | "map" | "fork" = "field";
 
 	function mountPlaces(): void {
 		const slot = root?.querySelector<HTMLElement>("[data-lp-map]");
 		if (!slot) return;
-		const open = PLACES.map((entry) => {
+		const now = Date.now();
+		const roads = roadsFrom(progress, now);
+		const places = PLACES.map((entry) => {
 			const growing = entry.seedIds.filter((id) => progress.grove.trees[id]).length;
-			return { place: entry, note: growing ? `${growing} of ${entry.seedIds.length} trees` : "Open" };
+			const closed = isPlaceOpen(progress, entry, now) ? undefined : howToOpen(entry.id);
+			const note = closed ? "Not open yet" : growing ? `${growing} of ${entry.seedIds.length} trees` : "Open";
+			return { place: entry, note, begun: growing > 0 || entry === PLACES[0], closed, isHere: entry === place };
 		});
-		mountMap(slot, open, () => {
-			groveShows = "field";
-			render();
+		mountMap(slot, places, (id) => {
+			// Where nobody has begun, the choice of roads comes first.
+			if (roads.length > 1 && roads.some((entry) => entry.id === id)) return showPlaces("fork");
+			goToPlace(id);
+		});
+	}
+
+	function goToPlace(id: string): void {
+		const next = PLACES.find((entry) => entry.id === id);
+		if (next && isPlaceOpen(progress, next, Date.now())) enterPlace(next);
+		showGrove();
+	}
+
+	/** One card for each road that nobody took yet. */
+	function renderFork(): string {
+		const roads = roadsFrom(progress, Date.now());
+		const [first, second] = roads;
+		const several = Boolean(second);
+		const cards = roads.map(({ id, name, road, planned, seedIds }) => `
+			<li class="lp-road">
+				<canvas data-lp-view="${esc(id)}" width="720" height="300" aria-hidden="true"></canvas>
+				<div>
+					<h2>${esc(name)}</h2>
+					${road ? `
+						<p class="lp-road-question">${esc(road.question)}</p>
+						<p>${esc(road.themes)}.</p>
+						<p class="lp-road-line"><span lang="pi">${esc(road.pali)}</span> “${esc(road.english)}”</p>` : ""}
+					<p class="lp-road-length">${road && several ? `${esc(road.length)}. ` : ""}${Math.max(planned, seedIds.length)} passages</p>
+					<button type="button" class="lp-btn lp-btn-primary" data-action="take-road" data-place-id="${esc(id)}">Go to ${esc(name)}</button>
+				</div>
+			</li>`).join("");
+		return `
+			<div class="lp-map-page lp-fork">
+				<h1 tabindex="-1" data-map-title>${several ? "The road divides" : `The road leads to ${esc(first?.name ?? "")}`}</h1>
+				<p>${several ? "Take the one that asks your question. The other road stays open, and" : "It stays open for you, and"} you can come back to ${esc(calledOf(place))} whenever you like.</p>
+				<ul>${cards}</ul>
+				${closeButton("show-grove")}
+			</div>`;
+	}
+
+	/** The land of each place on its card, as it lies before anything is cleared. */
+	function paintViews(): void {
+		const dark = document.documentElement.classList.contains("dark");
+		root?.querySelectorAll<HTMLCanvasElement>("[data-lp-view]").forEach((canvas) => {
+			const { scene } = PLACES.find(({ id }) => id === canvas.dataset.lpView) ?? {};
+			paintView(canvas, scene, dark);
 		});
 	}
 
@@ -1464,10 +1571,12 @@ import "../../styles/learn-pali.css";
 	/** What to do now, and every passage of the course. */
 	function renderPassages(now: number): string {
 		const here = place.seedIds.flatMap((id) => getSeed(id) ?? []);
-		const truths = here.filter(({ id }) => CORE_SEEDS.includes(id));
+		const core = coreOf(place.id);
+		const truths = here.filter(({ id }) => core.includes(id));
 		const others = here.filter((seed) => !truths.includes(seed));
-		const elsewhere = SEEDS.filter((seed) => !here.includes(seed));
-		const inOrder = [...truths, ...others, ...elsewhere];
+		const beyond = placesBeyond().map((entry) => ({ entry, seeds: seedsOf(entry) }));
+		const elsewhere = SEEDS.filter(({ id }) => !placeOfSeed(id));
+		const inOrder = [...truths, ...others, ...beyond.flatMap(({ seeds }) => seeds), ...elsewhere];
 		const next = inOrder.find((seed) => !progress.seeds[seed.id] && !passageWaits(progress, seed.id, now));
 		const log = questLog(progress, SEEDS, now);
 		const { due, ready, resting } = {
@@ -1484,18 +1593,20 @@ import "../../styles/learn-pali.css";
 		// One thing to do: what is due, then what is open, then something new.
 		const connects = questOpen(now) && quest;
 		const matches = tasksOpen() && quest;
+		// The road goes on once this grove's quest is done.
+		const roads = questState(progress, place.id, now)?.done ? roadsFrom(progress, now).filter((entry) => entry !== place) : [];
 		const main = matches && !due
 			? {
 					eyebrow: "Quest",
 					heading: matches.tasks.title,
-					text: "Match each of the four truths with what the Buddha asks you to do about it. When it is done, the gate of your grove opens.",
+					text: matches.tasks.about,
 					button: { action: "start-tasks", seed: "", label: "Begin" },
 				}
 			: connects && !due
 			? {
 					eyebrow: "Quest",
-					heading: quest.title,
-					text: "What connects the passages you have put in your own words. When it is done, the Buddha comes to your grove.",
+					heading: connects.title,
+					text: connects.about,
 					button: { action: "start-quest", seed: "", label: "Begin" },
 				}
 			: due
@@ -1512,6 +1623,13 @@ import "../../styles/learn-pali.css";
 						text: `From ${esc(ready.seeds[0].passageLabel)}. A few minutes.${ready.grows ? ` ${growsLine(ready.grows)}` : ""}`,
 						button: { action: "start-lesson", seed: ready.seeds[0].id, label: "Continue" },
 					}
+				: roads.length
+					? {
+							eyebrow: "The road",
+							heading: roads.length > 1 ? "The road divides" : `The road leads to ${roads[0].name}`,
+							text: `The gate is open, and the road leads to ${roads.map(({ name }) => esc(name)).join(" and ")}.${roads.length > 1 ? " Take either one. The other stays open." : ""}`,
+							button: { action: "see-roads", seed: "", label: "See where it leads" },
+						}
 				: log.done
 					? {
 							eyebrow: "Done for today",
@@ -1560,8 +1678,9 @@ import "../../styles/learn-pali.css";
 		const list = theme
 			? heading(theme.title, theme.paliTitle, themed) + rows(themed)
 			: [
-					heading("The four truths", "The first discourse", truths) + rows(truths),
+					truths.length ? heading(quest.core.title, quest.core.from, truths) + rows(truths) : "",
 					heading(place.name, "More passages for this grove", others) + rows(others),
+					...beyond.map(({ entry, seeds }) => heading(entry.name, entry.name, seeds) + rows(seeds)),
 					elsewhere.length ? heading("Beyond this grove", "Passages of groves to come", elsewhere) + rows(elsewhere) : "",
 				].join("");
 
@@ -1803,6 +1922,7 @@ import "../../styles/learn-pali.css";
 				${groveShows === "map"
 					? `<h1 class="lp-sr-only" tabindex="-1" data-map-title>The groves</h1>
 						<div class="lp-map-page"><div data-lp-map></div>${closeButton("show-grove")}</div>`
+					: groveShows === "fork" ? renderFork()
 					: `<h1 class="lp-sr-only">The Buddha’s Words, by Heart: ${esc(place.name)}</h1>
 						<div data-lp-field></div>`}
 			</div>
@@ -2495,6 +2615,7 @@ import "../../styles/learn-pali.css";
 				: renderHome();
 		mountField();
 		mountPlaces();
+		paintViews();
 		mountReciter();
 		root.querySelectorAll<HTMLCanvasElement>("canvas[data-tree-kind]").forEach((canvas) => {
 			paintTreePicture(canvas, canvas.dataset.treeKind as TreeKind);
@@ -2620,6 +2741,8 @@ import "../../styles/learn-pali.css";
 	function startLesson(seedId: string, picked = false): void {
 		const seed = getSeed(seedId);
 		if (!seed) return;
+		const home = placeOfSeed(seedId);
+		if (home && isPlaceOpen(progress, home, Date.now())) enterPlace(home);
 		activeGuideId = null;
 		setGuideQuery(null);
 		const step = nextStep(seed, progress.seeds[seed.id], Date.now());
@@ -2761,8 +2884,6 @@ import "../../styles/learn-pali.css";
 
 	/* ---------- the quest of a grove ---------- */
 
-	const quest = QUESTS[place.id];
-
 	function startTasks(): void {
 		if (!quest || !tasksOpen()) return;
 		activeGuideId = null;
@@ -2813,7 +2934,7 @@ import "../../styles/learn-pali.css";
 			<div class="lp-intro">
 				<div class="lp-session-body">
 					<p class="lp-step-kicker">What to do about each</p>
-					<p class="lp-context">You have learned the four truths. The Buddha also said what to do about each of them. Read the four once more, then match each one with its task.</p>
+					<p class="lp-context">${esc(quest.tasks.intro)}</p>
 					<ol class="lp-quest-passages">${rows.join("")}</ol>
 				</div>
 				<div class="lp-session-footer">${beginButton(state)}</div>
@@ -2850,9 +2971,14 @@ import "../../styles/learn-pali.css";
 		render();
 	}
 
+	/** The quest brought the Buddha’s image, and it does not stand in this grove yet. */
+	const hasBuddhaToPlace = () =>
+		!progress.grove.things[place.id]?.buddha &&
+		groveItems(progress, place, Date.now()).some(({ item, state }) => item.id === "buddha" && state === "open");
+
 	function renderQuestSummary({ mode, title, earned = [] }: SessionState): string {
-		const { things } = progress.grove;
-		const toPlace = mode === "quest" && !things[place.id]?.buddha && earned.length > 0;
+		const roads = roadsFrom(progress, Date.now());
+		const toPlace = mode === "quest" && earned.length > 0 && hasBuddhaToPlace();
 		return `
 			<div class="lp-summary">
 				<div class="lp-session-body">
@@ -2862,8 +2988,10 @@ import "../../styles/learn-pali.css";
 						<p>This brings to your grove:</p>
 						<ul class="lp-earned">${earned.map(({ title: name }) => `<li>${esc(name)}</li>`).join("")}</ul>
 						${toPlace ? "<p>Choose where the Buddha sits.</p>" : ""}` : "<p>You can come back to it whenever you like.</p>"}
+					${mode === "quest" && roads.length ? `<p>${esc(`The road from your gate now leads to ${roads.map(({ name }) => name).join(" and ")}.`)}</p>` : ""}
 				</div>
 				<div class="lp-session-footer">
+					${mode === "quest" && roads.length ? `<button type="button" class="lp-btn" data-action="see-roads">See where the road leads</button>` : ""}
 					<button type="button" class="lp-btn lp-btn-primary" data-action="see-grove">To the grove →</button>
 				</div>
 			</div>
@@ -2951,7 +3079,7 @@ import "../../styles/learn-pali.css";
 	}
 
 	const canRecite = () =>
-		CORE_SEEDS.every((id) => progress.seeds[id] && isLearned(progress.seeds[id]));
+		coreOf(place.id).length > 0 && coreOf(place.id).every((id) => progress.seeds[id] && isLearned(progress.seeds[id]));
 
 	/** The learner has seen a line today, so reciting it again today would not show much. */
 	const slippedToday = () => {
@@ -2964,23 +3092,24 @@ import "../../styles/learn-pali.css";
 		saveGrove({ ...progress.grove, slipped: { ...progress.grove.slipped, [place.id]: Date.now() } });
 	}
 
-	/** The four truths in order, each one whole, from memory. */
+	/** The core passages of this grove in order, each one whole, from memory. */
 	function startRecital(): void {
 		if (!canRecite()) return;
+		const core = coreOf(place.id);
 		activeGuideId = null;
 		setGuideQuery(null);
 		session = {
 			mode: "recite",
 			practice: slippedToday() && !progress.grove.recited[place.id],
 			step: null,
-			title: "The four truths, by heart",
-			seedIds: CORE_SEEDS,
+			title: `${quest.core.title}, by heart`,
+			seedIds: core,
 			phase: "question",
-			queue: CORE_SEEDS.flatMap((id) => {
+			queue: core.flatMap((id) => {
 				const seed = getSeed(id);
 				return seed ? [{ seedId: id, itemId: wholeRecall(seed).id, retry: false, bonus: null, order: [] }] : [];
 			}),
-			totalInitial: CORE_SEEDS.length,
+			totalInitial: core.length,
 			completedInitial: 0,
 			cursor: 0,
 			attemptsBySeed: {},
@@ -3031,12 +3160,12 @@ import "../../styles/learn-pali.css";
 				: has
 					? "They stay with you."
 					: "Say them again tomorrow, and the leaf hut is yours."
-			: `${clear} of ${seeds.length} came clearly. ${has ? "Come back to the others whenever you like." : "Recite all four on another day, and the leaf hut is yours."}`;
+			: `${clear} of ${seeds.length} came clearly. ${has ? "Come back to the others whenever you like." : "Recite them all on another day, and the leaf hut is yours."}`;
 		return `
 			<div class="lp-summary">
 				<div class="lp-session-body">
 					<p class="lp-eyebrow">Recital</p>
-					<h2>${all ? "All four truths, by heart" : "Good practice"}</h2>
+					<h2>${all ? `${esc(quest.core.title)}, by heart` : "Good practice"}</h2>
 					<p>${text}</p>
 				</div>
 				<div class="lp-session-footer">
@@ -3327,6 +3456,9 @@ import "../../styles/learn-pali.css";
 			return;
 		}
 
+		if (action === "see-roads") return takeRoad();
+		if (action === "take-road") return goToPlace(target.dataset.placeId ?? "");
+
 		if (action === "show-grove") {
 			groveShows = "field";
 			render();
@@ -3427,7 +3559,7 @@ import "../../styles/learn-pali.css";
 			const { mode, seedIds: ids } = session;
 			showGrove();
 			if (mode === "quest") {
-				if (!progress.grove.things[place.id]?.buddha) field?.openMenu("add", "buddha");
+				if (hasBuddhaToPlace()) field?.openMenu("add", "buddha");
 			} else if (mode === "tasks") field?.say("The gate is open.");
 			else if (mode !== "recite" && mode !== "practise") field?.rain(ids);
 			else if (progress.grove.recited[place.id] && !progress.grove.things[place.id]?.hut) field?.openMenu("add", "hut");
@@ -3603,6 +3735,7 @@ import "../../styles/learn-pali.css";
 		progress = saveLocalLearnPaliProgress(next);
 	}
 
+	returnToGrove();
 	let isBack = false;
 	try {
 		isBack = returnToPlace(initialGuideId);
@@ -3616,6 +3749,7 @@ import "../../styles/learn-pali.css";
 		activeGuideId = initialGuideId;
 	}
 	if (!isBack) render();
+	if (PLACES.some(({ draft }) => draft)) showPlaces("fork");
 	if (!isBack && !initialGuideId && !isGreeted) {
 		const account = readNavAuthCache();
 		const due = dueSeedIds(progress, Date.now()).length;

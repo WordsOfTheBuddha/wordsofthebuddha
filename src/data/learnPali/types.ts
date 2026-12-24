@@ -179,8 +179,24 @@ export type Quest = {
 	title: string;
 	/** The passages it connects. */
 	needs: string[];
+	/** What those passages are called together, such as “The four truths”, and where they are from. */
+	core: { title: string; from: string };
+	/** What it is about and what it brings, for the learner who can begin it. */
+	about: string;
 	/** A shorter quest before it, for the gate: what to do about each truth. It opens once `needs` are learned. */
-	tasks: { title: string; items: LearnPaliItem[] };
+	tasks: {
+		title: string;
+		about: string;
+		/** Read above the passages, before its questions. */
+		intro: string;
+		/** On the closed gate: what opens it, and what is left once the passages are learned. */
+		closed: string;
+		ready: string;
+		/** What is counted until it can begin, and then until it is done. */
+		learned: string;
+		done: string;
+		items: LearnPaliItem[];
+	};
 	items: LearnPaliItem[];
 	/** A line to read at the end. Its questions come after `items`. */
 	newLine?: NewLine;

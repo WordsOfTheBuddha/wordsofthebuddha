@@ -1,5 +1,5 @@
 /** The grove as a wide field: drag to look around, tap to open a tree or to plant. */
-import type { LearnPaliPlace, PlaceEvent } from "../../data/learnPali/places";
+import { calledOf, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
 import { DeerHerd, FlowerVisitor, SneakingElephant } from "./groveAnimals";
 import { drawElephant, drawFootprint, drawPrints } from "./groveElephant";
@@ -339,10 +339,10 @@ export class GroveField {
 	private readonly painter = new TreePainter(() => this.draw());
 	private arrivedAt = 0;
 	private raid: { id: string; at: number } | null = null;
-	private readonly deer = new DeerHerd();
-	private readonly elephant = new SneakingElephant();
+	private deer = new DeerHerd();
+	private elephant = new SneakingElephant();
 	private bushes: { key: string; all: ReturnType<typeof bushesAround> } = { key: "", all: [] };
-	private readonly visitor = new FlowerVisitor();
+	private visitor = new FlowerVisitor();
 	private timer = 0;
 	private told: { message: string; until: number } | null = null;
 	private story: { index: number; at: number; reader?: HTMLElement } | null = null;
@@ -423,6 +423,19 @@ export class GroveField {
 		this.open = null;
 		this.story = null;
 		this.showLayer();
+	}
+
+	/** The learner goes to another grove. Nothing that happens in this one goes on there. */
+	leave(): void {
+		this.growing?.stop();
+		Object.assign(this, { view: null, open: null, story: null, placing: null, growing: null, raid: null });
+		Object.assign(this, { grown: null, told: null, glide: null, before: null, covered: 0 });
+		this.rainOn.clear();
+		this.laidAt.clear();
+		this.deer = new DeerHerd();
+		this.elephant = new SneakingElephant();
+		this.visitor = new FlowerVisitor();
+		this.layer.replaceChildren();
 	}
 
 	/** Which page of a menu is on screen. */
@@ -586,8 +599,10 @@ export class GroveField {
 	/* ---------- camera ---------- */
 
 	private firstLook(): [number, number] {
-		const { trees, place, land } = this.view as FieldView;
+		const { trees, place, land, begun } = this.view as FieldView;
 		const [x, y, rx] = land;
+		// On arriving somewhere new, the learner sees where it is.
+		if (!begun && place.scene) return [x, 0];
 		// A wide screen shows the whole clearing. A narrow one starts at a tree that needs something.
 		if (rx * 2 < this.width / this.scale) return [x + 40, y - 50];
 		const tree = trees.find((entry) => entry.state.due) ?? trees[0];
@@ -806,10 +821,11 @@ export class GroveField {
 		);
 	}
 
-	private bushesOf({ land, gate, road, ringDone, stream }: FieldView): Bush[] {
+	private bushesOf({ place, land, gate, road, ringDone, stream }: FieldView): Bush[] {
 		const pool = ringDone && stream === 3;
-		const key = `${land} ${pool} ${gate} ${road}`;
-		if (this.bushes.key !== key) this.bushes = { key, all: bushesAround(land, pool, gate, road) };
+		const key = `${place.id} ${land} ${pool} ${gate} ${road}`;
+		if (this.bushes.key !== key)
+			this.bushes = { key, all: bushesAround(land, pool, gate, road, place.scene) };
 		return this.bushes.all;
 	}
 
@@ -832,12 +848,14 @@ export class GroveField {
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
 
 	private groundImage(dark: boolean): HTMLCanvasElement {
-		const { land, begun, gate, road, stream, green, ringDone } = this.view as FieldView;
+		const { place, land, begun, gate, road, stream, green, ringDone } = this.view as FieldView;
+		const { scene } = place;
 		const pool = ringDone && stream >= 3;
 		const now = Date.now();
 		const wild = this.wildflowers;
 		const eaten = (bush: Bush) => eatenOf(this.browsed, bush, now);
 		const key = [
+			place.id,
 			land,
 			begun,
 			gate,
@@ -853,7 +871,19 @@ export class GroveField {
 		if (this.ground?.key !== key) {
 			this.ground = {
 				key,
-				image: paintGround(land, { begun, gate, road, stream, pool, green, wild, eaten, dark, now }),
+				image: paintGround(land, {
+					scene,
+					begun,
+					gate,
+					road,
+					stream,
+					pool,
+					green,
+					wild,
+					eaten,
+					dark,
+					now,
+				}),
 			};
 		}
 		return this.ground.image;
@@ -975,7 +1005,7 @@ export class GroveField {
 			if (now - at > LAY_MS + GLOW_MS || this.still) this.laidAt.delete(id);
 			else moving = true;
 		}
-		if (view.lotus) items.push(...this.lotuses(g, view.land, now));
+		if (view.lotus && view.begun) items.push(...this.lotuses(g, view.land, now));
 		const { actors, walking } = this.deer.actors(now, depth);
 		const busy = this.raid || this.story || this.placing;
 		if (this.elephant.isDue(now) && !busy) this.sendElephant(now);
@@ -1446,10 +1476,14 @@ export class GroveField {
 			return;
 		}
 		const { open, menu } = this;
+		if (!view.begun && !menu && view.place.draft) {
+			const text = "Its passages are still being written. Nobody can come here yet.";
+			layer.append(this.message({ title: view.place.name, text }));
+			return;
+		}
 		if (!view.begun && !menu) {
 			const clear = button("Clear the ground", "lp-btn lp-field-gold", () => this.events.clear());
-			const text =
-				"This is the Deer Park, and all of it is still wild. Clear a little ground, and plant your first passage there.";
+			const text = `This is ${calledOf(view.place)}, and all of it is still wild. Clear a little ground, and plant your first passage there.`;
 			layer.append(this.message({ title: "A grove begins here", text }, clear));
 			return;
 		}
@@ -1778,7 +1812,7 @@ export class GroveField {
 	private storyPanel(index: number): HTMLElement {
 		const { place, told, lessons, menus } = this.view as FieldView;
 		const panel = make("section", "lp-story");
-		panel.setAttribute("aria-label", `What happened at the ${place.name}`);
+		panel.setAttribute("aria-label", `What happened at ${calledOf(place)}`);
 		panel.addEventListener("keydown", (event) => {
 			if (event.key === "Escape") this.endStory();
 		});
@@ -1834,7 +1868,7 @@ export class GroveField {
 					make("p", "", place.story),
 					this.discovered(),
 					list(false),
-					make("h3", "", `Also at the ${place.name}`),
+					make("h3", "", `Also at ${calledOf(place)}`),
 					list(true),
 					make("h3", "", "What you learn here"),
 					make(
