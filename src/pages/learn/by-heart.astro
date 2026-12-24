@@ -346,11 +346,18 @@ import "../../styles/learn-pali.css";
 
 	const NOT_SAVED = "Your progress isn’t being saved on this device, because the browser’s storage is full or blocked.";
 
+	let isToldNotSaved = false;
+	/** Says it once, and takes it back when saving works again. */
+	function tellIfNotSaved(): void {
+		if (isToldNotSaved === !isSavedHere()) return;
+		isToldNotSaved = !isSavedHere();
+		if (isToldNotSaved) setNotice(NOT_SAVED, 0);
+		else if (notice === NOT_SAVED) setNotice("");
+	}
+
 	function persistProgress(next: LearnPaliProgress): void {
-		const wasSaved = isSavedHere();
 		progress = saveLocalLearnPaliProgress(next);
-		if (wasSaved && !isSavedHere()) setNotice(NOT_SAVED, 0);
-		if (!wasSaved && isSavedHere() && notice === NOT_SAVED) setNotice("");
+		tellIfNotSaved();
 		if (syncState === "synced") {
 			void runSync(true);
 		}
@@ -3638,6 +3645,7 @@ import "../../styles/learn-pali.css";
 			: Object.keys(progress.seeds).length ? "" : "";
 		openField().say(`${hello}. ${next}`.trim());
 	}
+	tellIfNotSaved();
 	watchOtherTabs(() => progress, (next) => {
 		progress = next;
 		redraw();
