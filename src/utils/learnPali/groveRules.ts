@@ -62,6 +62,8 @@ export const GROVE_SETTINGS = {
 	/** The most deer that come, and how many seconds they graze before there is water to stay for. */
 	deerMost: 7,
 	deerGraze: [35, 70],
+	/** The chance that one passes through a grove where deer are rare, on a day with practice. */
+	passingDeerChance: 1 / 7,
 	/** How many well-recalled passages bring one more. */
 	tendedPerDeer: 3,
 };
@@ -115,6 +117,22 @@ export const poolAt = ([, cy, , ry]: Land): { x: number; y: number } => {
 	return { x: streamX(y), y };
 };
 
+/** The well of a grove without a stream, towards the back of the clearing. */
+export const wellAt = ({ land: [x, y] }: Pick<LearnPaliPlace, "land">): { x: number; y: number } => ({
+	x,
+	y: y - 66,
+});
+
+/** The ground kept for the water, whether it is there yet or not. */
+function isWater(place: LearnPaliPlace, x: number, y: number, room: number): boolean {
+	if (place.water !== "well") {
+		return Math.abs(x - streamX(y)) < 62 + room && y < poolAt(place.land).y + 40;
+	}
+	const well = wellAt(place);
+	// Nothing tall stands right in front of it, so that it can be seen.
+	return Math.abs(x - well.x) < 130 + room && y > well.y - 70 - room && y < well.y + 215 + room;
+}
+
 export type Blocked = "edge" | "water" | "taken" | "wild";
 
 /** How far from its middle each thing keeps others away. */
@@ -145,8 +163,7 @@ export function blockedAt(
 	if (x < FIELD.left + 60 || x > FIELD.right - 60 || y < 225 || y > FIELD.height - 50) {
 		return "edge";
 	}
-	const [, cy, , ry] = place.land;
-	if (Math.abs(x - streamX(y)) < 62 + room && y < poolAt(place.land).y + 40) return "water";
+	if (isWater(place, x, y, room)) return "water";
 	const near = (other: { x: number; y: number }, gap: number) =>
 		Math.hypot(other.x - x, (other.y - y) * 1.6) < gap + room;
 	const taken =
@@ -313,6 +330,26 @@ export type DeerVisit = {
 	stay: boolean;
 };
 
+/** How many passages were practised today. */
+const practisedToday = (progress: LearnPaliProgress, now: number): number =>
+	Object.values(progress.seeds).filter((saved) =>
+		[
+			saved.lastReviewedAt,
+			saved.learnedAt,
+			...Object.values(saved.parts ?? {}),
+			...Object.values(saved.steps ?? {}),
+		].some((at) => typeof at === "number" && dayNumber(at) === dayNumber(now)),
+	).length;
+
+/** Outside the Deer Park, on a few of the days with practice, a single deer passes through. */
+export function passingDeer(progress: LearnPaliProgress, place: LearnPaliPlace, now: number): DeerVisit {
+	const comes =
+		place.deer === "rare" &&
+		chanceFor(`${place.id} deer`, dayNumber(now)) < GROVE_SETTINGS.passingDeerChance &&
+		practisedToday(progress, now) > 0;
+	return { count: comes ? 1 : 0, stay: false };
+}
+
 /**
  * Deer come while someone practises: one for each passage practised today, up to as many as
  * the grove draws. One comes to any grove. Each further one takes passages that are well
@@ -326,14 +363,7 @@ export function deerVisit(
 ): DeerVisit {
 	if (!open) return { count: 0, stay: false };
 	const seeds = Object.values(progress.seeds);
-	const today = seeds.filter((saved) =>
-		[
-			saved.lastReviewedAt,
-			saved.learnedAt,
-			...Object.values(saved.parts ?? {}),
-			...Object.values(saved.steps ?? {}),
-		].some((at) => typeof at === "number" && dayNumber(at) === dayNumber(now)),
-	).length;
+	const today = practisedToday(progress, now);
 	const tended = seeds.filter((saved) => saved.recalls >= 2 && !isSeedDue(saved, now)).length;
 	const herd = Math.min(GROVE_SETTINGS.deerMost, 1 + Math.floor(tended / GROVE_SETTINGS.tendedPerDeer));
 	const some = seeds.some(isLearned);

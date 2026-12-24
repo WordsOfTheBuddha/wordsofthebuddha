@@ -1,6 +1,6 @@
 /** The sky and the land of a grove, painted once and reused until something changes. */
 import { FIELD, type Placed } from "./groveState";
-import { SCENE_GRASS, paintHorizon, paintLamps, sceneSeed, type Scene } from "./groveHorizon";
+import { SCENE_GRASS, RIVER, paintHorizon, paintLamps, sceneSeed, type Scene } from "./groveHorizon";
 import { GATE_SLANT, drawScrub } from "./groveItems";
 import { gateAt, gateSize, poolAt, roadY, streamX, type Land } from "./groveRules";
 import { dot, oval, rng, type Ctx } from "./groveTrees";
@@ -206,6 +206,32 @@ export function paintSkyAbove(g: Ctx, height: number, dark: boolean, now: number
 	g.restore();
 }
 
+/** The stream leaves the bank of the river and runs down to the clearing. */
+function paintInlet(
+	g: Ctx,
+	to: number,
+	stream: number,
+	{ bank, water, shine }: Record<"bank" | "water" | "shine", string>,
+): void {
+	const from = RIVER.low - 8;
+	const end = Math.max(to + 22, from + 14);
+	/** Wide at the river, and as wide as the stream further on. */
+	const course = (width: number, mouth: number, color: string) => {
+		const half = (y: number) => width / 2 + (mouth * Math.max(0, 1 - (y - from) / 34) ** 2) / 2;
+		const steps = Array.from({ length: Math.ceil((end - from) / 4) + 1 }, (_, i) => from + i * 4);
+		g.fillStyle = color;
+		g.beginPath();
+		for (const y of steps) g.lineTo(streamX(y) - half(y), y);
+		for (const y of steps.reverse()) g.lineTo(streamX(y) + half(y), y);
+		g.fill();
+	};
+	course(52, 70, bank);
+	if (stream === 2) course(13, 40, water);
+	if (stream < 3) return;
+	course(36, 74, water);
+	course(8, 30, shine);
+}
+
 /** The last of the stream, out under the wall to a small pool. */
 function paintPool(
 	g: Ctx,
@@ -275,6 +301,8 @@ export function bushesAround(
 		if (y < 262 || y > FIELD.height - 20 || x < FIELD.left || x > FIELD.right) continue;
 		// Room to stand and drink.
 		if (pool && Math.abs(x - 700) < 210 && y > cy && y < poolAt([cx, cy, rx, ry]).y + 66) continue;
+		// The stream comes this way from the river.
+		if (scene === "ridge" && y < cy && Math.abs(x - streamX(y)) < 52) continue;
 		// The road leaves through the gate.
 		if (
 			(stands && Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100) ||
@@ -387,9 +415,11 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		g.lineTo(FIELD.right, FIELD.height);
 		g.fill();
 	};
-	roll(192, 26, 190, 1, land.far);
+	const isRiver = scene === "ridge";
+	if (!isRiver) roll(192, 26, 190, 1, land.far);
 	paintHorizon(g, scene, { dark, ripe });
-	roll(270, 24, 230, 2.6, land.near);
+	if (isRiver) roll(266, 7, 230, 2.6, land.near);
+	else roll(270, 24, 230, 2.6, land.near);
 	if (!begun) {
 		paintBushes(g, wildBushes(), dark, () => 0);
 		tintAll(g, sky.tint);
@@ -451,6 +481,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		g.stroke();
 	}
 	g.restore();
+	if (isRiver && stream) paintInlet(g, cy - ry, stream, land);
 	if (pool) paintPool(g, cleared, land);
 	if (road) paintRoad(g, cleared, land.bank);
 	paintBushes(g, bushesAround(cleared, pool, gate, road, scene), dark, eaten);

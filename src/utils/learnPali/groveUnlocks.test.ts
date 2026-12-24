@@ -442,3 +442,15 @@ test("only Kesamutta has rice that ripens, and its quest does it", () => {
 	assert.deepEqual(harvest?.places, ["kesamutta"]);
 	assert.ok(!today(knowing(CORE_SEEDS)).has("harvest"));
 });
+
+test("every grove has water, from a stream or a well but never both", () => {
+	for (const { id } of UNLOCKS.places) {
+		const has = (itemId: string) => {
+			const item = UNLOCKS.items.find((one) => one.id === itemId);
+			return !item?.places || item.places.includes(id);
+		};
+		assert.notEqual(has("stream-water"), has("well-water"), id);
+		assert.equal(has("lotus"), has("stream-water"), id);
+		assert.equal(has("well-jars"), has("well-water"), id);
+	}
+});

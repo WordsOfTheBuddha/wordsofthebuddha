@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { WRITTEN_PLACES } from "../../data/learnPali/places";
+import { PLACES, WRITTEN_PLACES } from "../../data/learnPali/places";
+import { STAGES, atStage } from "./groveStages";
 import { progressStore, trialFrom } from "./groveTrial";
 import { groveFacts, UNLOCKS, tasksState } from "./groveUnlocks";
-import { emptyLearnPaliProgress } from "./progress";
+import { landAt } from "./groveRules";
+import { isCleared } from "./groveState";
+import { emptyLearnPaliProgress, sanitizeLearnPaliProgress } from "./progress";
 import { COPY_KEY } from "./progressClient";
 import { unlockState } from "./unlocks";
 
@@ -52,4 +55,21 @@ test("a trial writes only to its own copy, and never asks the account", async ()
 	}
 	saved.delete("learn-pali-trial-v1");
 	assert.deepEqual(saved, before);
+});
+
+test("a later stage fills every grove, on open ground, with what belongs there", () => {
+	for (const { id } of STAGES) {
+		const { grove, seeds } = sanitizeLearnPaliProgress(
+			atStage(trialFrom(emptyLearnPaliProgress(), NOW), id, NOW),
+			NOW,
+		);
+		for (const place of PLACES) {
+			const learned = place.seedIds.filter((seedId) => seeds[seedId]);
+			assert.ok(learned.length > 1, `${id}: ${place.id}`);
+			for (const seedId of learned) assert.ok(grove.trees[seedId], `${id}: ${seedId}`);
+			const spots = learned.map((seedId) => grove.trees[seedId]);
+			const land = landAt(place, grove.ground[place.id]);
+			for (const { x, y } of spots) assert.ok(isCleared(land, x, y), `${id}: ${place.id} ${x},${y}`);
+		}
+	}
 });

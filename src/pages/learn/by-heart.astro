@@ -115,7 +115,8 @@ import "../../styles/learn-pali.css";
 		type LearningStep,
 		type Quest,
 	} from "../../utils/learnPali/growth";
-	import { progressStore } from "../../utils/learnPali/groveTrial";
+	import { STAGES } from "../../utils/learnPali/groveStages";
+	import { progressStore, stageAsked } from "../../utils/learnPali/groveTrial";
 	import {
 		pickBonus,
 		isIndependent,
@@ -130,6 +131,7 @@ import "../../styles/learn-pali.css";
 	import {
 		TRYOUT_GROVE_KEY,
 		deerVisit,
+		passingDeer,
 		growWildflower,
 		importTryoutGrove,
 		lookIn,
@@ -297,6 +299,19 @@ import "../../styles/learn-pali.css";
 		watch: watchOtherTabs,
 		isSaved: isSavedHere,
 	} = progressStore(showsDrafts);
+
+	/** Links to the groves as they look later on, above a trial of the drafts. */
+	function stageBar(): HTMLElement {
+		const bar = document.createElement("nav");
+		bar.className = "lp-stages";
+		bar.setAttribute("aria-label", "Stages of the groves");
+		const stages = [{ id: "", name: "Your trial" }, ...STAGES];
+		bar.innerHTML = stages.map(({ id, name }) =>
+			`<a href="?groves${id && `&stage=${id}`}"${(stageAsked() ?? "") === id ? ' aria-current="page"' : ""}>${name}</a>`,
+		).join("");
+		return bar;
+	}
+	if (showsDrafts) root.before(stageBar());
 
 	let progress: LearnPaliProgress = readLocalLearnPaliProgress();
 	let session: SessionState | null = null;
@@ -866,6 +881,8 @@ import "../../styles/learn-pali.css";
 			grove,
 			trees,
 			stream: open.stream,
+			well: open.well,
+			jars: open.has("well-jars"),
 			lotus: open.has("lotus"),
 			garland: open.has("garland"),
 			ripe: open.has("harvest"),
@@ -878,7 +895,7 @@ import "../../styles/learn-pali.css";
 			...wall,
 			knocked,
 			green: Math.min(1, learned / 8),
-			deer: deerVisit(progress, open.has("deer"), water, now),
+			deer: open.has("deer") ? deerVisit(progress, true, water, now) : passingDeer(progress, place, now),
 			told: place.events.map((event) => isTold(progress, place, event)),
 			lessons: placeSeeds.map((seed) => ({ id: seed.id, title: seed.title, learned: Boolean(seeds[seed.id] && isLearned(seeds[seed.id])) })),
 			menus: groveMenus(trees, items, open, now),
@@ -986,6 +1003,7 @@ import "../../styles/learn-pali.css";
 	const STEPS = [
 		["ground-2", "ground-3", "ground-4"],
 		["stream-path", "stream-trickle", "stream-water"],
+		["well-dug", "well-wall", "well-water"],
 		["deer", "deer-stay"],
 	];
 
@@ -1063,6 +1081,7 @@ import "../../styles/learn-pali.css";
 		const one = isAny(need) ? need.any[0] : need;
 		if (isItem(one)) return groveItems(progress, place, Date.now()).find(({ item }) => item.id === one.item)?.item.title ?? "";
 		if (!isCount(one)) return "Everything due is recalled";
+		if (one.count === "days" && one.of === "here" && place !== PLACES[0]) return "Days of practice in this grove";
 		return `${capital(COUNTS[one.count])}${one.times === 2 ? ", twice each" : ""}`;
 	}
 
@@ -2697,6 +2716,7 @@ import "../../styles/learn-pali.css";
 
 	/** What is finished or closed is not kept, so the grove opens. */
 	function rememberPlace(): void {
+		if (showsDrafts && stageAsked()) return;
 		const now = Date.now();
 		const inSession = session?.phase === "summary" ? null : session;
 		const isRead = guideRound !== null && guideRound.guideId === activeGuideId && guideRound.cursor >= guideRound.items.length;
@@ -3816,10 +3836,12 @@ import "../../styles/learn-pali.css";
 		progress = saveLocalLearnPaliProgress(next);
 	}
 
+	const askedGrove = showsDrafts && new URLSearchParams(window.location.search).get("grove");
+	if (askedGrove && PLACES.some(({ id }) => id === askedGrove)) localStorage.setItem(PLACE_KEY, askedGrove);
 	returnToGrove();
 	let isBack = false;
 	try {
-		isBack = returnToPlace(initialGuideId);
+		isBack = !(showsDrafts && stageAsked()) && returnToPlace(initialGuideId);
 	} catch (error) {
 		// Kept by an earlier version of the course, perhaps. The page has to open all the same.
 		console.warn("[learn] Could not go back to the last place:", error);
@@ -3830,7 +3852,7 @@ import "../../styles/learn-pali.css";
 		activeGuideId = initialGuideId;
 	}
 	if (!isBack) render();
-	if (showsDrafts && !isBack && !initialGuideId && place === PLACES[0]) takeRoad();
+	if (showsDrafts && !askedGrove && !isBack && !initialGuideId && place === PLACES[0]) takeRoad();
 	if (!isBack && !initialGuideId && !isGreeted) {
 		const account = readNavAuthCache();
 		const due = dueSeedIds(progress, Date.now()).length;

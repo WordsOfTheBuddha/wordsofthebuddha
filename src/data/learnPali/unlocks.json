@@ -308,6 +308,9 @@
 			"kind": "growing",
 			"status": "live",
 			"scope": "grove",
+			"places": [
+				"deer-park"
+			],
 			"gives": "itself",
 			"group": "deer",
 			"needs": [
@@ -323,7 +326,7 @@
 				"label": "MN 26",
 				"line": "moves freely, stands freely, sits freely, and lies down freely"
 			},
-			"note": "One for each passage practised that day, up to one plus a third of the passages recalled at least twice and not overdue, and never more than seven. Once there is water, they stay, as many as the grove draws. Changed on 23 December, when Siddharth found five deer too many for how the grove was doing. The rule is deerVisit in groveRules.ts."
+			"note": "One for each passage practised that day, up to one plus a third of the passages recalled at least twice and not overdue, and never more than seven. Once there is water, they stay, as many as the grove draws. Changed on 23 December, when Siddharth found five deer too many for how the grove was doing. The rule is deerVisit in groveRules.ts. Only in the Deer Park since 24 December, when Siddharth asked for deer to be rare elsewhere. In Gayā a single one passes by on a few days, without an item."
 		},
 		{
 			"id": "deer-stay",
@@ -331,6 +334,9 @@
 			"kind": "growing",
 			"status": "live",
 			"scope": "grove",
+			"places": [
+				"deer-park"
+			],
 			"gives": "itself",
 			"group": "deer",
 			"needs": [
@@ -476,6 +482,18 @@
 			"kind": "growing",
 			"status": "live",
 			"scope": "grove",
+			"places": [
+				"deer-park",
+				"gaya",
+				"rajagaha",
+				"jetas-grove",
+				"savatthi",
+				"eastern-park",
+				"kammasadhamma",
+				"kosambi",
+				"vesali",
+				"kusinara"
+			],
 			"gives": "itself",
 			"group": "stream",
 			"needs": [
@@ -551,7 +569,9 @@
 			"kind": "growing",
 			"status": "live",
 			"scope": "grove",
-			"places": ["kesamutta"],
+			"places": [
+				"kesamutta"
+			],
 			"gives": "itself",
 			"needs": [
 				{
@@ -672,6 +692,18 @@
 			"kind": "ground",
 			"status": "live",
 			"scope": "grove",
+			"places": [
+				"deer-park",
+				"gaya",
+				"rajagaha",
+				"jetas-grove",
+				"savatthi",
+				"eastern-park",
+				"kammasadhamma",
+				"kosambi",
+				"vesali",
+				"kusinara"
+			],
 			"gives": "itself",
 			"group": "stream",
 			"needs": [
@@ -690,6 +722,18 @@
 			"kind": "ground",
 			"status": "live",
 			"scope": "grove",
+			"places": [
+				"deer-park",
+				"gaya",
+				"rajagaha",
+				"jetas-grove",
+				"savatthi",
+				"eastern-park",
+				"kammasadhamma",
+				"kosambi",
+				"vesali",
+				"kusinara"
+			],
 			"gives": "itself",
 			"group": "stream",
 			"needs": [
@@ -708,6 +752,18 @@
 			"kind": "ground",
 			"status": "live",
 			"scope": "grove",
+			"places": [
+				"deer-park",
+				"gaya",
+				"rajagaha",
+				"jetas-grove",
+				"savatthi",
+				"eastern-park",
+				"kammasadhamma",
+				"kosambi",
+				"vesali",
+				"kusinara"
+			],
 			"gives": "itself",
 			"group": "stream",
 			"needs": [
@@ -719,6 +775,98 @@
 			],
 			"how": "Practise on 12 days in this grove.",
 			"note": "In a later grove the days count from when its first tree was planted."
+		},
+		{
+			"id": "well-dug",
+			"title": "A place for a well",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"places": [
+				"kesamutta"
+			],
+			"gives": "itself",
+			"group": "well",
+			"needs": [
+				{
+					"count": "days",
+					"of": "here",
+					"atLeast": 3
+				}
+			],
+			"how": "Practise on 3 days in this grove.",
+			"note": "From Siddharth on 24 December: Kesamutta has a well in place of a stream. Its steps take as many days as those of the stream."
+		},
+		{
+			"id": "well-wall",
+			"title": "The wall of the well",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"places": [
+				"kesamutta"
+			],
+			"gives": "itself",
+			"group": "well",
+			"needs": [
+				{
+					"count": "days",
+					"of": "here",
+					"atLeast": 6
+				}
+			],
+			"how": "Practise on 6 days in this grove."
+		},
+		{
+			"id": "well-water",
+			"title": "Water in the well",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"places": [
+				"kesamutta"
+			],
+			"gives": "itself",
+			"group": "well",
+			"needs": [
+				{
+					"count": "days",
+					"of": "here",
+					"atLeast": 12
+				}
+			],
+			"how": "Practise on 12 days in this grove.",
+			"source": {
+				"label": "SN 1.47"
+			},
+			"note": "SN 1.47 praises those who plant groves and those who give a place to drink and a well."
+		},
+		{
+			"id": "well-jars",
+			"title": "Water for travellers",
+			"kind": "growing",
+			"status": "live",
+			"scope": "grove",
+			"places": [
+				"kesamutta"
+			],
+			"gives": "itself",
+			"group": "well",
+			"needs": [
+				{
+					"count": "days",
+					"of": "here",
+					"atLeast": 24
+				},
+				{
+					"item": "well-water"
+				}
+			],
+			"how": "Practise on 24 days in this grove, once there is water.",
+			"source": {
+				"label": "SN 1.47"
+			},
+			"note": "It stands where other groves have lotuses."
 		},
 		{
 			"id": "pond",
@@ -2947,6 +3095,9 @@
 			"kind": "ability",
 			"status": "idea",
 			"scope": "all",
+			"places": [
+				"deer-park"
+			],
 			"gives": "itself",
 			"needs": [
 				{

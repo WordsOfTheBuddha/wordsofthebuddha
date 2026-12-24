@@ -29,11 +29,13 @@ function hill(g: Ctx, line: [x: number, y: number][], color: string): void {
 	g.fill();
 }
 
-/** The rocky hill of Gayāsīsa, with others behind it and the wide sand of the river at its foot. */
+/** The rocky hill of Gayāsīsa, with others behind it and the river at its foot. */
 function paintRidge(g: Ctx, dark: boolean): void {
-	const [behind, front, shade, rock, sand, water] = dark
-		? ["#2b4a4b", "#38524a", "#2c443f", "#5b6f63", "#4f5a4a", "#3f7f8b"]
-		: ["#cbd0c0", "#c2b795", "#ab9f7e", "#ded3b4", "#e8dcb8", "#9cc9cf"];
+	const [behind, front, shade, rock] = dark
+		? ["#2b4a4b", "#38524a", "#2c443f", "#5b6f63"]
+		: ["#cbd0c0", "#c2b795", "#ab9f7e", "#ded3b4"];
+	g.save();
+	g.translate(0, -34);
 	hill(
 		g,
 		[
@@ -95,13 +97,49 @@ function paintRidge(g: Ctx, dark: boolean): void {
 		oval(g, x, y, size * 1.5, size * 0.72, shade, -0.12);
 		oval(g, x - 1, y - size * 0.2, size * 1.3, size * 0.5, rock, -0.12);
 	}
-	g.fillStyle = sand;
-	g.fillRect(FIELD.left, 214, FIELD.right - FIELD.left, 90);
-	g.strokeStyle = water;
-	g.lineWidth = 9;
-	g.beginPath();
-	for (let x = FIELD.left; x <= FIELD.right; x += 20) g.lineTo(x, 230 + Math.sin(x / 260) * 5);
-	g.stroke();
+	g.restore();
+	paintRiver(g, dark);
+}
+
+/** Between these heights the Nerañjarā runs along the foot of the hills. */
+export const RIVER = { top: 196, low: 240 };
+
+/** The wide, shallow river, with sand on both its banks and in the middle of it. */
+function paintRiver(g: Ctx, dark: boolean): void {
+	const [sand, wet, water, deep, shine] = dark
+		? ["#5a6350", "#4a5648", "#3f8492", "#2f6d7c", "#7fb6bf"]
+		: ["#eadfbd", "#d6c79c", "#86c0cc", "#69adbd", "#dcf0f1"];
+	const bank = (x: number, by: number) => Math.sin(x / 170 + by) * 4 + Math.sin(x / 61 + by * 2) * 1.6;
+	const band = (top: number, low: number, by: number, color: string) => {
+		g.fillStyle = color;
+		g.beginPath();
+		for (let x = FIELD.left; x <= FIELD.right; x += 12) g.lineTo(x, top + bank(x, by));
+		for (let x = FIELD.right; x >= FIELD.left; x -= 12) g.lineTo(x, low + bank(x, by + 1.7));
+		g.fill();
+	};
+	const { top, low } = RIVER;
+	band(top - 14, 300, 0.4, sand);
+	band(top - 2, low + 3, 1, wet);
+	band(top, low, 1, water);
+	band(top + 13, low - 9, 2.2, deep);
+	const random = rng(31);
+	for (let i = 0; i < 9; i++) {
+		const x = FIELD.left + 90 + i * 245 + random() * 90;
+		const y = top + 11 + random() * 20;
+		oval(g, x, y + 1.6, 62 + random() * 34, 4.6, wet);
+		oval(g, x, y, 58 + random() * 30, 3.8, sand);
+	}
+	g.strokeStyle = shine;
+	g.lineCap = "round";
+	for (let i = 0; i < 74; i++) {
+		const x = FIELD.left + random() * (FIELD.right - FIELD.left);
+		const y = top + 6 + random() * (low - top - 12);
+		g.lineWidth = 1.2 + ((y - top) / (low - top)) * 1.6;
+		g.beginPath();
+		g.moveTo(x, y);
+		g.lineTo(x + 14 + random() * 34, y);
+		g.stroke();
+	}
 }
 
 function palm(g: Ctx, x: number, y: number, tall: number, [trunk, leaf]: string[]): void {

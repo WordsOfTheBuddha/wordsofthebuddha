@@ -5,7 +5,8 @@
  */
 import { QUESTS } from "../../data/learnPali/quests";
 import type { LearnPaliProgress, SeedProgress } from "./progress";
-import { sanitizeLearnPaliProgress } from "./progress";
+import { STAGES, atStage, type StageId } from "./groveStages";
+import { emptyLearnPaliProgress, sanitizeLearnPaliProgress } from "./progress";
 import {
 	isSavedHere,
 	LEARN_PALI_PROGRESS_KEY,
@@ -61,14 +62,25 @@ function savedUnder(key: string): unknown {
 	}
 }
 
+/** The later stage that the address asks for, such as `?groves&stage=full`, or null for the trial itself. */
+export function stageAsked(): StageId | null {
+	if (typeof location === "undefined") return null;
+	const asked = new URLSearchParams(location.search).get("stage");
+	return STAGES.find(({ id }) => id === asked)?.id ?? null;
+}
+
 function readTrial(): LearnPaliProgress {
 	const now = Date.now();
+	const stage = stageAsked();
+	if (stage) return atStage(trialFrom(emptyLearnPaliProgress(), now), stage, now);
 	const saved = savedUnder(TRIAL_KEY);
 	if (saved) return sanitizeLearnPaliProgress(saved, now);
 	return trialFrom(sanitizeLearnPaliProgress(savedUnder(LEARN_PALI_PROGRESS_KEY), now), now);
 }
 
 function saveTrial(progress: LearnPaliProgress): LearnPaliProgress {
+	// A stage is only for looking at.
+	if (stageAsked()) return progress;
 	try {
 		localStorage.setItem(TRIAL_KEY, JSON.stringify(progress));
 	} catch {

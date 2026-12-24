@@ -4995,3 +4995,24 @@ html.dark .lp-grove-lantern-glow {
 		display: none;
 	}
 }
+
+/* Only in development, while the drafts are tried out. */
+.lp-stages {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0 0.8rem;
+	padding: 0.4rem 0.5rem;
+	font-size: 0.8125rem;
+}
+
+.lp-stages a {
+	padding: 0.35rem 0.2rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.lp-stages a[aria-current] {
+	font-weight: 600;
+	box-shadow: inset 0 -2px currentColor;
+}

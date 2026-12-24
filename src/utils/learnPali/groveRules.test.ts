@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getSeed } from "../../data/learnPali";
-import { PLACES, placeOfSeed } from "../../data/learnPali/places";
+import { PLACES, WRITTEN_PLACES, placeOfSeed } from "../../data/learnPali/places";
 import { hourOf, moonlight, orbAt } from "./groveGround";
 import { rng } from "./groveTrees";
 import { newMemory } from "./memory";
@@ -13,6 +13,8 @@ import {
 	blockedAt,
 	importTryoutGrove,
 	deerVisit,
+	passingDeer,
+	wellAt,
 	fullnessOf,
 	gateAt,
 	roadY,
@@ -498,4 +500,23 @@ test("recalls and longer passages make a tree fuller, and nothing takes that awa
 		last = full;
 	}
 	assert.equal(last, fullnessOf(words(200), tended(12)), "a short passage gets there too");
+});
+
+test("Kesamutta has a well and no deer, and one deer passes through Gayā on a few days", () => {
+	const at = (id: string) => WRITTEN_PLACES.find((one) => one.id === id) as (typeof WRITTEN_PLACES)[number];
+	const [kesamutta, gaya] = [at("kesamutta"), at("gaya")];
+	const well = wellAt(kesamutta);
+	assert.equal(blockedAt(kesamutta, emptyGrove(), well.x, well.y), "water");
+	assert.equal(blockedAt(kesamutta, emptyGrove(), streamX(850), 850), null, "no stream runs here");
+	assert.equal(blockedAt(gaya, emptyGrove(), streamX(850), 850), "water");
+	const days = Array.from({ length: 210 }, (_, i) => NOW + i * DAY_MS);
+	const deer = (place: typeof gaya, practises: boolean) =>
+		days.reduce((sum, now) => {
+			const seeds = practises ? { "right-to-doubt": saved(1, now) } : {};
+			return sum + passingDeer({ ...emptyLearnPaliProgress(), seeds }, place, now).count;
+		}, 0);
+	assert.equal(deer(kesamutta, true), 0);
+	assert.equal(deer(place, true), 0, "the Deer Park has its own");
+	assert.equal(deer(gaya, false), 0);
+	assert.ok(deer(gaya, true) > 12 && deer(gaya, true) < 55, String(deer(gaya, true)));
 });

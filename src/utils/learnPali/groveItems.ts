@@ -133,6 +133,61 @@ export function drawWaysideSeat(g: Ctx, x: number, y: number): void {
 	});
 }
 
+/** A village well: 1 the pit with its pegs, 2 the brick wall round it, 3 water, with a rope and a pot. */
+export function drawWell(g: Ctx, x: number, y: number, level: number): void {
+	at(g, x, y, 1, 1, () => {
+		if (level < 2) {
+			oval(g, 0, 0, 62, 22, "#b08d5c");
+			oval(g, 0, -2, 44, 14, "#6b4d30");
+			oval(g, 3, 1, 34, 9, "#4b3521");
+			oval(g, -66, 4, 24, 10, "#a27e4f");
+			oval(g, -68, -2, 16, 8, "#bb9763");
+			line(g, "#7a5636", 4, "M-46 -26 L-46 -8 M46 -26 L46 -8 M-34 26 L-34 10 M38 26 L38 10");
+			line(g, "#d9c89c", 1.6, "M-46 -22 L46 -22 L38 14 L-34 14 Z");
+			return;
+		}
+		oval(g, 6, 8, 82, 24, SHADOW);
+		oval(g, 0, 4, 74, 23, "#c9b083");
+		shape(g, "#a5563c", "M-54 -30 L-54 0 A54 17 0 0 0 54 0 L54 -30 Z");
+		line(g, "rgba(70,28,16,.4)", 1.5, "M-54 -19 A54 17 0 0 0 54 -19 M-54 -9 A54 17 0 0 0 54 -9");
+		line(g, "rgba(70,28,16,.4)", 1.5, "M-40 -18 L-40 -8 M-16 -13 L-16 -3 M12 -13 L12 -3 M36 -17 L36 -7 M-28 -5 L-28 5 M-2 -2 L-2 8 M25 -5 L25 5 M-28 -25 L-28 -15 M-2 -21 L-2 -12 M25 -25 L25 -15");
+		oval(g, 0, -30, 56, 18, "#cd8261");
+		oval(g, 0, -30, 43, 12.5, "#3a2a22");
+		if (level < 3) return;
+		oval(g, 0, -27.5, 38, 9, "#5b9fb0");
+		oval(g, -9, -28, 15, 2.6, "#cbe7ea");
+		line(g, "#6d4a30", 6, "M-49 -34 L-45 -112 M49 -34 L45 -112");
+		line(g, "#8a623f", 6, "M-58 -108 L58 -108");
+		oval(g, 0, -108, 10, 8, "#a87c50");
+		line(g, "#e0cfa2", 2.2, "M2 -101 L2 -70 M-7 -110 C-26 -104 -44 -84 -45 -62");
+		drawPot(g, 2, -46, 0.72);
+	});
+}
+
+/** A round clay pot with a narrow neck, on its foot at (x, y). */
+function drawPot(g: Ctx, x: number, y: number, size: number): void {
+	at(g, x, y, size, size, () => {
+		oval(g, 0, -15, 19, 16, "#b8683f");
+		oval(g, -5, -20, 8, 7, "#d38a5c");
+		shape(g, "#a3582f", "M-7 -28 L-10 -37 L10 -37 L7 -28 Z");
+		oval(g, 0, -37, 11, 3.4, "#d38a5c");
+		oval(g, 0, -37, 7, 2, "#4b2c1b");
+	});
+}
+
+/** Pots of drinking water on a low ledge, with a cup, for whoever comes along the road. */
+export function drawJars(g: Ctx, x: number, y: number, size = 1): void {
+	oval(g, x + 4, y + 3, 54 * size, 13 * size, SHADOW);
+	at(g, x, y, size, size, () => {
+		shape(g, "#a9a394", "M-48 -12 L48 -12 L46 3 L-46 3 Z");
+		shape(g, "#c4beae", "M-50 -12 L-40 -21 L40 -21 L50 -12 Z");
+		drawPot(g, -26, -13, 0.86);
+		drawPot(g, 6, -14, 0.98);
+		shape(g, "#d8b070", "M27 -25 L41 -25 L39 -14 L29 -14 Z");
+		oval(g, 34, -25, 7, 2.2, "#7fb9c6");
+	});
+}
+
 /** A low slab of red sandstone, strewn with fresh grass, as under the tree at Uruvelā. */
 export function drawTreeSeat(g: Ctx, x: number, y: number): void {
 	oval(g, x + 5, y + 5, 84, 20, SHADOW);

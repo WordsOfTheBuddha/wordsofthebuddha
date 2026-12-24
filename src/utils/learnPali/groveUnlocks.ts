@@ -217,7 +217,11 @@ export function questState(progress: LearnPaliProgress, placeId: string, now: nu
 	};
 }
 
-export function groveFacts(progress: LearnPaliProgress, now: number, rules: UnlockRules = UNLOCKS): LearnerFacts {
+export function groveFacts(
+	progress: LearnPaliProgress,
+	now: number,
+	rules: UnlockRules = UNLOCKS,
+): LearnerFacts {
 	const byId = itemsById(rules);
 	const { trees, things, kept } = progress.grove;
 	/** Items being worked out, so that none can wait for itself. */
@@ -372,6 +376,8 @@ export type Unlocked = {
 	canClear: boolean;
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
 	stream: number;
+	/** 0 nothing yet, 1 the place for it, 2 its wall, 3 water. */
+	well: number;
 	has: (id: string) => boolean;
 };
 
@@ -386,6 +392,7 @@ export function unlocked(progress: LearnPaliProgress, place: LearnPaliPlace, ite
 		clearings,
 		canClear: count("ground-2", "ground-3", "ground-4") > clearings,
 		stream: count("stream-path", "stream-trickle", "stream-water"),
+		well: count("well-dug", "well-wall", "well-water"),
 		has: (id) => open.has(id),
 	};
 }

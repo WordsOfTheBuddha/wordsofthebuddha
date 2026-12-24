@@ -26,8 +26,8 @@ export function gateGap(land: Land): [top: number, bottom: number] {
 	return [gate.y - post - 4, gate.y + post + 10];
 }
 
-/** The edge of the clearing clockwise from the gate, without the gate and the stream. */
-function edge([cx, cy, rx, ry]: Land, out: number): { x: number; y: number; at: number }[] {
+/** The edge of the clearing clockwise from the gate, without the gate and the stream, if there is one. */
+function edge([cx, cy, rx, ry]: Land, out: number, stream: boolean): { x: number; y: number; at: number }[] {
 	const gate = gateAt([cx, cy, rx, ry]);
 	const [top, bottom] = gateGap([cx, cy, rx, ry]);
 	const start = Math.atan2((gate.y - cy) / ry, (gate.x - cx) / rx);
@@ -39,7 +39,7 @@ function edge([cx, cy, rx, ry]: Land, out: number): { x: number; y: number; at: 
 		const x = cx + Math.cos(turn) * (rx + out);
 		// Seen at a slant, a row lies closer to the next one at the front and the back.
 		const y = cy + 6 + Math.sin(turn) * (ry + out * 0.8);
-		const open = (x < cx || y < top || y > bottom) && Math.abs(x - streamX(y)) > 46;
+		const open = (x < cx || y < top || y > bottom) && (!stream || Math.abs(x - streamX(y)) > 46);
 		if (open) {
 			if (last) at += Math.hypot(x - last.x, y - last.y);
 			points.push({ x, y, at });
@@ -50,12 +50,12 @@ function edge([cx, cy, rx, ry]: Land, out: number): { x: number; y: number; at: 
 }
 
 /** One spot for each of `count` words, in their order. A crowded ring gets more rows, outside the first. */
-export function ringSpots(land: Land, count: number): RingSpot[] {
+export function ringSpots(land: Land, count: number, stream = true): RingSpot[] {
 	const spots: RingSpot[] = [];
-	const first = edge(land, 0);
+	const first = edge(land, 0, stream);
 	const rows = Math.max(1, Math.ceil((count * CLOSEST) / (first[first.length - 1]?.at || 1)));
 	for (let row = 0; row < rows; row++) {
-		const points = row ? edge(land, row * ROW) : first;
+		const points = row ? edge(land, row * ROW, stream) : first;
 		const here = Math.round((count * (row + 1)) / rows) - spots.length;
 		// The first and the last stone lie at the two posts of the gate.
 		const gap = points[points.length - 1].at / Math.max(1, here - 1);

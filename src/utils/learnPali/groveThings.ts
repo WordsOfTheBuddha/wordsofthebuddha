@@ -3,6 +3,8 @@ import {
 	FLOWERS,
 	drawBench,
 	drawDeer,
+	drawJars,
+	drawWell,
 	drawFlowers,
 	drawGarland,
 	drawGate,
@@ -142,6 +144,15 @@ function water(g: Ctx, level: number): void {
 	g.restore();
 }
 
+function well(g: Ctx, level: number): void {
+	patch(g, 60);
+	g.save();
+	g.translate(middle, foot - 10);
+	g.scale(0.8, 0.8);
+	drawWell(g, 0, 0, level);
+	g.restore();
+}
+
 const OTHERS: Record<string, (g: Ctx) => void> = {
 	deer: (g) => {
 		patch(g);
@@ -156,6 +167,13 @@ const OTHERS: Record<string, (g: Ctx) => void> = {
 	"stream-path": (g) => water(g, 1),
 	"stream-trickle": (g) => water(g, 2),
 	"stream-water": (g) => water(g, 3),
+	"well-dug": (g) => well(g, 1),
+	"well-wall": (g) => well(g, 2),
+	"well-water": (g) => well(g, 3),
+	"well-jars": (g) => {
+		patch(g, 60);
+		drawJars(g, middle, foot - 10, 1.25);
+	},
 	lotus: (g) => {
 		oval(g, middle, foot - 12, 58, 20, "#7cb6c4");
 		drawLotus(g, 44, foot - 8, "red", 1.3);

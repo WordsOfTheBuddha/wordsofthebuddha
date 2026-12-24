@@ -47,6 +47,10 @@ export type LearnPaliPlace = {
 	called?: string;
 	/** What lies at the foot of the sky. Left out, low hills. */
 	scene?: "fields" | "ridge";
+	/** Where the grove's water comes from. Left out, a stream from the hills. */
+	water?: "well" | "river";
+	/** Deer live only in the Deer Park. Elsewhere one passes by now and then, or none does. */
+	deer?: "rare";
 	/** What the learner sees of it at a fork in the road, before going there. */
 	road?: {
 		question: string;
@@ -184,6 +188,7 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 		at: [84.86, 26.33],
 		nudge: [-26, -8],
 		scene: "fields",
+		water: "well",
 		road: {
 			question: "How do I know what is true?",
 			themes: "Doubt, testing a teaching, loving-kindness",
@@ -204,6 +209,8 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 		at: [85.0, 24.78],
 		nudge: [-20, 10],
 		scene: "ridge",
+		water: "river",
+		deer: "rare",
 		road: {
 			question: "Where does it burn?",
 			themes: "The senses, turning away, what makes one clean",
