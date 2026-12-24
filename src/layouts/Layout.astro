@@ -86,6 +86,7 @@ const {
 	showNavbarBrand = true,
 	navbarSection = null,
 	navbarSectionHref = null,
+	favicon = null,
 	seoTitle = null, // Add new prop for SEO title
 	paragraphRequest = null,
 	discourseRange = null,
@@ -135,6 +136,8 @@ const {
 	navbarSection?: string | null;
 	/** The page that this name leads to. */
 	navbarSectionHref?: string | null;
+	/** A part of the site with an icon of its own: the path of its .svg, -32.png and -180.png, without the ending. */
+	favicon?: string | null;
 	seoTitle?: string | null;
 	paragraphRequest?: any;
 	/** Set when URL is a discourse excerpt (e.g. /dhp185-187); pairs with paragraphRequest for voice subset mode. */
@@ -431,9 +434,15 @@ const structuredData = buildStructuredData({
 			)
 		}
 
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" type="image/x-icon" href="/favicon.ico" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="icon" type="image/svg+xml" href={favicon ? `${favicon}.svg` : "/favicon.svg"} />
+		{
+			favicon ? (
+				<link rel="icon" type="image/png" sizes="32x32" href={`${favicon}-32.png`} />
+			) : (
+				<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+			)
+		}
+		<link rel="apple-touch-icon" href={favicon ? `${favicon}-180.png` : "/apple-touch-icon.png"} />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="color-scheme" content="light dark" />
 		<meta name="theme-color" content="#faf8f3" data-theme="light" />
