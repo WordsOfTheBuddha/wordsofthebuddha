@@ -55,9 +55,7 @@ function progressFrom(text: string | null, now: number): LearnPaliProgress {
 	const copyText = readText(COPY_KEY);
 	const copy = copyText ? rawIn(copyText) : null;
 	if (!raw || !copy) return sanitizeLearnPaliProgress(raw ?? copy, now);
-	// What was earned under older rules was worked out once, before the copy was made.
-	const grove = isPlain(raw.grove) && isPlain(copy.grove) && copy.grove.kept ? { ...raw.grove, kept: copy.grove.kept } : raw.grove;
-	return { ...mergeLearnPaliProgress({ ...raw, grove }, copy, now), pendingSync: true };
+	return { ...mergeLearnPaliProgress(raw, copy, now), pendingSync: true };
 }
 
 /** Puts damaged text aside before anything is saved over it. False when there is no room for it. */
@@ -181,6 +179,8 @@ export type LearnPaliSyncResult = {
 	signedIn: boolean;
 	synced: boolean;
 	error?: boolean;
+	/** The account has no room for it, so trying again doesn't help. What it had is still there. */
+	isTooLarge?: boolean;
 };
 
 type ApiPayload = {
@@ -241,14 +241,14 @@ async function sync(
 		let sent: LearnPaliProgress | null = null;
 		while (current().pendingSync && current() !== sent) {
 			sent = current();
-			const answer = await readPayload(
-				await fetch(LEARN_PALI_API, {
-					method: "POST",
-					credentials: "same-origin",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ progress: joined() }),
-				}),
-			);
+			const response = await fetch(LEARN_PALI_API, {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ progress: joined() }),
+			});
+			if (response.status === 413) return { ...failed(true), isTooLarge: true };
+			const answer = await readPayload(response);
 			if (!answer?.success || !answer.signedIn) return failed(true);
 			remote = recordIn(answer) ?? remote;
 		}

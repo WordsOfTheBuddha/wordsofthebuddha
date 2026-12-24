@@ -149,3 +149,15 @@ test("a passage learned part way isn't learned when its parts have new ids", () 
 	// Learned whole, by a version that had no parts.
 	assert.equal(sanitizeLearnPaliProgress({ seeds: half({ parts: undefined }) }, NOW).seeds["dukkha-in-brief"].learnedAt, NOW);
 });
+
+test("an older version's record doesn't have the first rules worked out a second time", () => {
+	const quests = { "deer-park": NOW - DAY_MS };
+	const own = { "dukkha-in-brief": { ...later, parts: undefined, steps: { own: 9 } } };
+	const newRecord = sanitizeLearnPaliProgress({ keepsAll: true, seeds: own, grove: { groundChosen: true, things: {}, quests, kept: { seat: 5 } } }, NOW);
+	const oldClient = { version: 1, seeds: own, grove: { groundChosen: true, things: {}, quests } };
+	assert.deepEqual(progressToStore(oldClient, newRecord, NOW)?.grove.kept, { seat: 5 });
+	assert.deepEqual(mergeLearnPaliProgress(newRecord, oldClient, NOW).grove.kept, { seat: 5 });
+	// What was earned on the older version and is new to this record does count.
+	const early = sanitizeLearnPaliProgress({ keepsAll: true, grove: { groundChosen: true, things: {}, kept: {} } }, NOW);
+	assert.deepEqual(progressToStore(oldClient, early, NOW)?.grove.kept, { "tree-flame": NOW - DAY_MS, bench: 9 });
+});

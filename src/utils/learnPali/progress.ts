@@ -1052,13 +1052,26 @@ export function mergeSeed(a: SeedProgress, b: SeedProgress): SeedProgress {
  * Never loses a recall or a step, never removes days or badges, and keeps the most
  * advanced record for each shared seed.
  */
+/**
+ * An older version keeps no record of what was earned, so for what it saved the first
+ * rules are worked out. Not a second time, though: where the other record is newer, it
+ * has already settled whatever it could tell from its own progress.
+ */
+function withoutSettled(progress: LearnPaliProgress, raw: unknown, other: unknown, now: number): LearnPaliProgress {
+	const groveIn = (value: unknown) => (isPlain(value) && isPlain(value.grove) ? value.grove : {});
+	if (groveIn(raw).kept || !groveIn(other).kept) return progress;
+	const settled = sanitizeLearnPaliProgress({ ...(other as Extra), grove: { ...groveIn(other), kept: undefined } }, now).grove.kept;
+	const kept = Object.fromEntries(Object.entries(progress.grove.kept).filter(([id]) => settled[id] === undefined));
+	return { ...progress, grove: { ...progress.grove, kept } };
+}
+
 export function mergeLearnPaliProgress(
 	localRaw: unknown,
 	remoteRaw: unknown,
 	now: number = Date.now(),
 ): LearnPaliProgress {
-	const local = sanitizeLearnPaliProgress(localRaw, now);
-	const remote = sanitizeLearnPaliProgress(remoteRaw, now);
+	const local = withoutSettled(sanitizeLearnPaliProgress(localRaw, now), localRaw, remoteRaw, now);
+	const remote = withoutSettled(sanitizeLearnPaliProgress(remoteRaw, now), remoteRaw, localRaw, now);
 	const seeds: Record<string, SeedProgress> = { ...remote.seeds };
 	for (const [seedId, localSeed] of Object.entries(local.seeds)) {
 		const remoteSeed = remote.seeds[seedId];

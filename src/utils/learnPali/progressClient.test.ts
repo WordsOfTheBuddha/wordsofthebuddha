@@ -264,3 +264,15 @@ test("damaged text is not written over while there is no room to keep it", async
 	tab.save(() => ({}));
 	assert.deepEqual([saved.get(KEY), tab.client.isSavedHere()], ["{ damaged", false]);
 });
+
+test("the page knows when the account has no room, and keeps everything here", async () => {
+	const tab = await openTab();
+	const server = account({ seeds: { "eightfold-path": seed() } }, () => tab.save(learn("dukkha-in-brief")));
+	const send = globalThis.fetch;
+	globalThis.fetch = async (url, init) => (init?.method === "POST" ? new Response("{}", { status: 413 }) : send(url, init));
+	const result = await sync(tab);
+	assert.deepEqual([result.synced, result.isTooLarge], [false, true]);
+	assert.deepEqual(Object.keys(inStorage().seeds).sort(), ["dukkha-in-brief", "eightfold-path"]);
+	assert.ok(inStorage().pendingSync);
+	assert.deepEqual(Object.keys(server.record!.seeds), ["eightfold-path"]);
+});

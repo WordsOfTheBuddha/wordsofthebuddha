@@ -367,6 +367,8 @@ import "../../styles/learn-pali.css";
 		}
 	}
 
+	let isTooLarge = false;
+
 	async function runSync(silent = false): Promise<void> {
 		if (!silent) {
 			syncState = "checking";
@@ -377,6 +379,7 @@ import "../../styles/learn-pali.css";
 		});
 		if (result.signedIn) {
 			syncState = result.synced ? "synced" : result.error ? "error" : "local";
+			isTooLarge = result.isTooLarge === true;
 		} else {
 			syncState = result.error ? "error" : "local";
 		}
@@ -393,6 +396,9 @@ import "../../styles/learn-pali.css";
 		if (!isSavedHere()) return `<span class="lp-sync-pill" data-lp-sync>${NOT_SAVED}</span>`;
 		// The navbar shows who is signed in, so only what isn't synced needs saying.
 		if (syncState === "checking" || syncState === "synced") return `<span data-lp-sync hidden></span>`;
+		if (syncState === "error" && isTooLarge) {
+			return `<span class="lp-sync-pill" data-lp-sync>Saved on this device. Your account has no room for more progress, and keeps what it had.</span>`;
+		}
 		if (syncState === "error") {
 			return `<span class="lp-sync-pill" data-lp-sync>Saved on this device · <button type="button" class="lp-link" data-action="sync-now" style="background:none;border-top:0;border-left:0;border-right:0;padding:0;cursor:pointer;">Retry sync</button></span>`;
 		}
