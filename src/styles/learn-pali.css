@@ -1852,21 +1852,18 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	padding-right: 2.2rem;
 }
 
-/* What was planted, beside the name of its passage */
-.lp-field-plant {
+/* What can be done now, and across from it what was planted */
+.lp-field-foot {
 	display: flex;
-	align-items: center;
+	align-items: flex-end;
 	gap: 0.6rem;
 }
 
-.lp-field-plant canvas {
+.lp-field-foot canvas {
 	flex: none;
-	width: 46px;
+	width: 64px;
 	height: auto;
-}
-
-.lp-field-plant h3 {
-	margin: 0;
+	margin: -0.4rem 0 -0.2rem auto;
 }
 
 .lp-field-card > :is(h3, p) {

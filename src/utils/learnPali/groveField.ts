@@ -1704,10 +1704,10 @@ export class GroveField {
 			card = make(
 				"section",
 				"lp-field-card",
-				make("div", "lp-field-plant", this.pictureOf(tree.kind), make("h3", "", tree.title)),
+				make("h3", "", tree.title),
 				...(tree.pali ? [pali(tree.pali)] : []),
 				make("p", "", tree.status),
-				row,
+				make("div", "lp-field-foot", row, this.pictureOf(tree.kind)),
 			);
 			x = tree.x;
 			y = tree.y - this.treeHeight(tree) - (tree.state.due || tree.ready ? 54 : 8);
