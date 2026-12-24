@@ -136,7 +136,9 @@ export function writeLocalLearnPaliProgress(
 	const joined = withOtherTabs(progress, text, now);
 	// What the other tab saved may not have been sent to the account yet.
 	let next = joined ? { ...joined, pendingSync: progress.pendingSync || progressFrom(text, now).pendingSync } : progress;
-	next = withEarned(next, now);
+	const earned = withEarned(next, now);
+	// The account needs a new record too.
+	if (earned !== next) next = { ...earned, pendingSync: true };
 	const nextText = JSON.stringify(next);
 	isSaved = keepDamaged(text) && put(LEARN_PALI_PROGRESS_KEY, nextText);
 	if (isSaved) {
