@@ -267,18 +267,16 @@ test("groundwork is the same as in the course", () => {
 test("a passage can be planted once its groundwork is learned", () => {
 	const waits = (progress: LearnPaliProgress, id: string) => passageWaits(progress, id, NOW);
 	assert.equal(waits(base, "dukkha-in-brief"), null);
-	assert.deepEqual(waits(base, "eightfold-path"), { learn: [], recall: [], read: ["gender-nominative"] });
+	assert.equal(waits(base, "eightfold-path"), null, "a guide never holds a passage up");
 	assert.deepEqual(waits(base, "craving-arising")?.learn, ["dukkha-in-brief"]);
-	const first = reading(knowing(["dukkha-in-brief"]), "gender-nominative");
+	const first = knowing(["dukkha-in-brief"]);
 	assert.equal(waits(first, "craving-arising"), null);
-	assert.equal(waits(first, "eightfold-path"), null);
 	assert.deepEqual(waits(first, "cessation-truth")?.learn, ["craving-arising"]);
 	assert.deepEqual(waits(first, "aggregates-not-self"), {
 		learn: [],
 		recall: ["dukkha-in-brief"],
-		read: ["verbs-moods"],
 	});
-	const recalled = reading(knowing(["dukkha-in-brief"], { recalls: 1 }), "gender-nominative", "verbs-moods");
+	const recalled = knowing(["dukkha-in-brief"], { recalls: 1 });
 	assert.equal(waits(recalled, "aggregates-not-self"), null);
 	// Begun or planted before this rule.
 	assert.equal(waits(knowing(["cessation-truth"]), "cessation-truth"), null);
@@ -289,7 +287,7 @@ test("a passage can be planted once its groundwork is learned", () => {
 	assert.equal(waits(planted, "cessation-truth"), null);
 });
 
-test("someone can always go on, and every passage opens but those that wait for another grove", () => {
+test("someone can always go on without finishing a guide, and every passage opens but those that wait for another grove", () => {
 	const elsewhere = UNLOCKS.items.flatMap(({ passages = [], needs }) => (needs.some(isItem) ? passages : []));
 	let progress = base;
 	const left = new Set(place.seedIds.filter((id) => !elsewhere.includes(id)));
@@ -299,7 +297,7 @@ test("someone can always go on, and every passage opens but those that wait for 
 		assert.ok(next, `stuck before ${[...left].join(", ")}`);
 		left.delete(next);
 		progress = {
-			...reading(progress, ...GRAMMAR_GUIDES.map(({ id }) => id)),
+			...progress,
 			seeds: { ...progress.seeds, [next]: learned({ recalls: 1 }) },
 		};
 	}

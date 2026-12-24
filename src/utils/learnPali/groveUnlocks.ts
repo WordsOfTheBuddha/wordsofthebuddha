@@ -306,11 +306,10 @@ export function questBefore(placeId: string): string | undefined {
 export const roadsFrom = (progress: LearnPaliProgress, now: number): LearnPaliPlace[] =>
 	PLACES.filter((place) => !beginning(progress.grove, place).begun && isPlaceOpen(progress, place, now));
 
-/** What comes before a passage: others to learn or to recall, and guides to finish. */
+/** What comes before a passage: others to learn or to recall. Its grammar guides never hold it up. */
 export type Waits = {
 	learn: string[];
 	recall: string[];
-	read: string[];
 	/** What else its rule asks for, in the rule's own words. */
 	how?: string;
 };
@@ -319,18 +318,15 @@ export type Waits = {
 export function passageWaits(progress: LearnPaliProgress, seedId: string, now: number): Waits | null {
 	const { seeds, grove } = progress;
 	if (seeds[seedId] || grove.trees[seedId]) return null;
-	const { wordsFrom = [], guides = [] } = GROUNDWORK[seedId] ?? {};
-	const unread = guides.filter((id) => !isGuideDone(progress, id));
+	const { wordsFrom = [] } = GROUNDWORK[seedId] ?? {};
 	const waits: Waits = {
 		learn: wordsFrom.filter((id) => !seeds[id] || !isLearned(seeds[id])),
 		recall: [],
-		read: unread.slice(0, -1),
 	};
 	const rule = UNLOCKS.items.find(({ status, passages }) => status !== "idea" && passages?.includes(seedId));
 	const place = placeOfSeed(seedId);
 	const placeId = place?.id;
-	if (place && !isPlaceOpen(progress, place, now))
-		return { ...waits, learn: [], read: [], how: howToOpen(place.id) };
+	if (place && !isPlaceOpen(progress, place, now)) return { ...waits, learn: [], how: howToOpen(place.id) };
 	let open = true;
 	if (rule && placeId) {
 		const { state, progress: needs } = unlockState(UNLOCKS, rule, groveFacts(progress, now), placeId);
@@ -340,7 +336,7 @@ export function passageWaits(progress: LearnPaliProgress, seedId: string, now: n
 		);
 		if (!open && !waits.recall.length) waits.how = rule.how;
 	}
-	return open && !waits.learn.length && !waits.read.length ? null : waits;
+	return open && !waits.learn.length ? null : waits;
 }
 
 /** A discourse that the Buddha's image makes room for, once it can be learned and until it is planted. */

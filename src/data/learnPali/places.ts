@@ -51,6 +51,8 @@ export type LearnPaliPlace = {
 	water?: "well" | "river";
 	/** Deer live only in the Deer Park. Elsewhere one passes by now and then, or none does. */
 	deer?: "rare";
+	/** A village is near: its cattle graze here, and a stray ox comes in place of the elephants. */
+	cattle?: true;
 	/** What the learner sees of it at a fork in the road, before going there. */
 	road?: {
 		question: string;
@@ -189,6 +191,7 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 		nudge: [-26, -8],
 		scene: "fields",
 		water: "well",
+		cattle: true,
 		road: {
 			question: "How do I know what is true?",
 			themes: "Doubt, testing a teaching, loving-kindness",

@@ -3967,12 +3967,7 @@ html.dark .lp-grove-lantern-glow {
 	color: var(--lp-muted);
 }
 
-.lp-menu li.is-later button {
-	border-left-style: dashed;
-	color: var(--lp-muted);
-}
-
-:is(.lp-menu-later, .is-later) b {
+.lp-menu-later b {
 	font-weight: 500;
 }
 

@@ -1,7 +1,10 @@
 /** Animals that come and go while someone is in the grove. They change nothing. */
+import { drawCow, type Cow } from "./groveCattle";
 import { drawElephant, drawSpray } from "./groveElephant";
+import { isRiverOpen } from "./groveHerons";
+import { RIVER } from "./groveHorizon";
 import { BITES, drawDeer, type Deer } from "./groveItems";
-import { GROVE_SETTINGS, gateAt, poolAt, streamX, type DeerVisit, type Land } from "./groveRules";
+import { GROVE_SETTINGS, gateAt, poolAt, roadY, streamX, type DeerVisit, type Land } from "./groveRules";
 import { FIELD, type Placed } from "./groveState";
 import type { Ctx } from "./groveTrees";
 import { drawBird, drawButterfly } from "./groveWild";
@@ -18,40 +21,64 @@ const along = (from: Spot, to: Spot, t: number): Spot => ({
 	y: from.y + (to.y - from.y) * t,
 });
 
-const HERD: readonly Required<Pick<Deer, "kind" | "pose">>[] = [
-	{ kind: "doe", pose: "graze" },
-	{ kind: "stag", pose: "stand" },
-	{ kind: "fawn", pose: "stand" },
-	{ kind: "doe", pose: "graze" },
-	{ kind: "doe", pose: "rest" },
-	{ kind: "fawn", pose: "graze" },
-	{ kind: "stag", pose: "rest" },
+type Look = ({ deer: Deer["kind"] } | { cow: Pick<Cow, "coat" | "calf"> }) & {
+	pose: "graze" | "stand" | "rest";
+};
+const DEER: readonly Look[] = [
+	{ deer: "doe", pose: "graze" },
+	{ deer: "stag", pose: "stand" },
+	{ deer: "fawn", pose: "stand" },
+	{ deer: "doe", pose: "graze" },
+	{ deer: "doe", pose: "rest" },
+	{ deer: "fawn", pose: "graze" },
+	{ deer: "stag", pose: "rest" },
+];
+const CATTLE: readonly Look[] = [
+	{ cow: { coat: "white" }, pose: "graze" },
+	{ cow: { coat: "red" }, pose: "graze" },
+	{ cow: { coat: "white", calf: true }, pose: "stand" },
 ];
 /** Field units a second. */
-const DEER_PACE = 95;
+const PACE = { deer: 95, cattle: 48 };
 const ELEPHANT_PACE = 105;
 
-type DeerWalk = {
-	look: (typeof HERD)[number];
-	home: Spot;
-	spot: Spot;
+type Walk = {
+	look: Look;
+	/** From beyond the edge of the picture, perhaps through the gate, to where it grazes. */
+	way: Spot[];
+	pace: number;
 	comes: number;
 	leaves: number;
 	right: boolean;
 };
 
 /** How long the walk takes, in milliseconds. */
-const timeOf = ({ spot, home }: Pick<DeerWalk, "spot" | "home">) =>
-	(Math.hypot(spot.x - home.x, spot.y - home.y) / DEER_PACE) * 1000;
+const timeOf = ({ way, pace }: Pick<Walk, "way" | "pace">) => (lengthOf(way) / pace) * 1000;
 
-/** Deer walk out of the woods, graze a while and go back, or stay where there is water. */
-export class DeerHerd {
-	private walks: DeerWalk[] = [];
+const gap = (a: Spot, b: Spot) => Math.hypot(b.x - a.x, b.y - a.y);
+const lengthOf = (way: Spot[]) => way.slice(1).reduce((sum, spot, i) => sum + gap(way[i], spot), 0);
+
+/** The point at this part of the way, and the leg of it that leads there. */
+function onWay(way: Spot[], part: number): Spot & { from: Spot; to: Spot } {
+	let left = lengthOf(way) * part;
+	for (let i = 1; i < way.length; i++) {
+		const [from, to] = [way[i - 1], way[i]];
+		const far = gap(from, to);
+		if (left <= far || i === way.length - 1)
+			return { ...along(from, to, far ? Math.min(1, left / far) : 1), from, to };
+		left -= far;
+	}
+	return { ...way[0], from: way[0], to: way[0] };
+}
+
+/** Deer or cattle walk up, graze a while and go back. Deer stay where there is water. */
+export class Herd {
+	private walks: Walk[] = [];
 	private want = "";
 
 	/** Call it with every new view. It starts a visit only when the visit has changed. */
 	invite(visit: DeerVisit, land: Land, open: (spot: Spot) => boolean, now: number, still: boolean): void {
-		const want = [visit.count, visit.stay, ...land].join();
+		const want = [visit.count, visit.stay, visit.gate?.x, ...land].join();
 		if (want === this.want) return;
 		this.want = want;
 		const [cx, cy, , ry] = land;
@@ -62,24 +89,37 @@ export class DeerHerd {
 			if (i >= visit.count) walk.leaves = Math.max(now, walk.comes + timeOf(walk));
 			else if (visit.stay) walk.leaves = Infinity;
 		});
-		const added = HERD.slice(here.length, visit.count).flatMap((look, n) => {
+		const { kind = "deer", gate } = visit;
+		const added = (kind === "deer" ? DEER : CATTLE).slice(here.length, visit.count).flatMap((look, n) => {
 			const i = here.length + n;
 			const spot = this.findSpot(land, visit.stay && i % 2 === 0, open);
 			if (!spot) return [];
 			const side = spot.x > cx ? 1 : -1;
-			const home = {
-				// From beyond the edge of the picture, so that none appears out of nowhere.
-				x: side > 0 ? FIELD.right + 90 : FIELD.left - 90,
-				y: Math.max(cy - ry * 0.3, Math.min(cy + ry * 0.75, spot.y - 20)),
-			};
-			const comes = still ? -1e9 : now + 600 + n * 1700;
-			const leaves = visit.stay || still ? Infinity : now + 20_000 + between(GROVE_SETTINGS.deerGraze);
+			const home = gate
+				? { x: FIELD.right + 90, y: roadY(gate, FIELD.right) }
+				: {
+						// From beyond the edge of the picture, so that none appears out of nowhere.
+						x: side > 0 ? FIELD.right + 90 : FIELD.left - 90,
+						y: Math.max(cy - ry * 0.3, Math.min(cy + ry * 0.75, spot.y - 20)),
+					};
+			const way = gate
+				? [home, { x: gate.x + 60, y: roadY(gate, gate.x + 60) }, { x: gate.x - 50, y: gate.y }, spot]
+				: [home, spot];
+			const pace = PACE[kind];
+			const comes = still ? -1e9 : now + 600 + n * (kind === "deer" ? 1700 : 3200);
+			const { deerGraze, cattleGraze } = GROVE_SETTINGS;
+			const leaves =
+				visit.stay || still
+					? Infinity
+					: kind === "deer"
+						? now + 20_000 + between(deerGraze)
+						: comes + timeOf({ way, pace }) + between(cattleGraze);
 			// Those at the stream look towards the water.
 			return [
 				{
 					look,
-					home,
-					spot,
+					way,
+					pace,
 					comes,
 					leaves,
 					right: visit.stay && i % 2 === 0 ? spot.x < streamX(spot.y) : i % 3 === 1,
@@ -96,7 +136,7 @@ export class DeerHerd {
 			const y = cy + Math.sin(turn) * ry * out;
 			const bank = Math.random() > 0.5 ? 88 : -88;
 			const spot = { x: byWater ? streamX(y) + bank : cx + Math.cos(turn) * rx * out, y };
-			const near = this.walks.some((walk) => Math.hypot(walk.spot.x - spot.x, walk.spot.y - spot.y) < 90);
+			const near = this.walks.some(({ way }) => gap(way[way.length - 1], spot) < 90);
 			if (!near && open(spot)) return spot;
 		}
 		return null;
@@ -105,36 +145,38 @@ export class DeerHerd {
 	/** Those in sight, and whether any of them is walking. */
 	actors(now: number, depth: Depth): { actors: Actor[]; walking: boolean } {
 		let walking = false;
-		const actors = this.walks.flatMap(({ look, home, spot, comes, leaves, right }, i): Actor[] => {
-			const time = timeOf({ spot, home });
+		const actors = this.walks.flatMap(({ look, way, pace, comes, leaves, right }, i): Actor[] => {
+			const time = timeOf({ way, pace });
 			const part = Math.min(1, (now - comes) / time, 1 - (now - leaves) / time);
 			// Someone still to come keeps the picture alive.
 			if (now < comes) walking = true;
 			if (part <= 0) return [];
 			const moves = part < 1;
 			if (moves) walking = true;
-			const at = along(home, spot, part);
+			const at = onWay(way, part);
 			const goes = now > leaves;
-			const facing = moves ? spot.x > home.x !== goes : right;
+			const facing = moves ? at.to.x > at.from.x !== goes : right;
 			return [
 				{
 					y: at.y,
-					draw: (g) =>
-						drawDeer(g, at.x, at.y, {
-							kind: look.kind,
+					draw: (g) => {
+						const pose = {
 							pose: moves ? "stand" : look.pose,
 							size: 1.05 * depth(at.y),
 							right: facing,
-							step: moves ? now / 90 + i : now / 900 + i * 2,
+							step: moves ? (now * pace) / 8550 + i : now / 900 + i * 2,
 							walking: moves,
-						}),
+						};
+						if ("cow" in look) drawCow(g, at.x, at.y, { ...pose, ...look.cow });
+						else drawDeer(g, at.x, at.y, { ...pose, kind: look.deer });
+					},
 				},
 			];
 		});
 		return { actors, walking };
 	}
 
-	/** Whether any deer is there to look at. */
+	/** Whether any of them is there to look at. */
 	get present(): boolean {
 		return this.walks.length > 0;
 	}
@@ -195,8 +237,8 @@ const DRINK_MS = DRINK.low + DRINK.lift * 2 + DRINK.high;
 /** One mouthful: the trunk pulls at the plant, goes to the mouth, and hangs down again. In milliseconds. */
 const EAT = { pull: 1900, lift: 900, chew: 1900, lower: 700 };
 const EAT_MS = EAT.pull + EAT.lift + EAT.chew + EAT.lower;
-/** Where elephants find water: in the clearing, or only outside its finished wall. */
-export type Water = "none" | "inside" | "outside";
+/** Where an elephant finds water: in the clearing, only outside its finished wall, or in the river behind it. */
+export type Water = "none" | "inside" | "outside" | "river";
 /** Where it stops, on which side of the clearing, and what it eats there. */
 type Stop = Spot & { side: number; plant?: Spot };
 const sizeAt = (y: number, depth: Depth) => 0.62 * depth(y) + 0.12;
@@ -225,10 +267,13 @@ export class SneakingElephant {
 		see: { depth: Depth; inSight: (spot: Spot) => boolean; open: (spot: Spot) => boolean },
 		now: number,
 	): void {
-		const food = Math.random() < GROVE_SETTINGS.feedChance ? this.meals(land, plants, see) : [];
+		const food =
+			water !== "river" && Math.random() < GROVE_SETTINGS.feedChance ? this.meals(land, plants, see) : [];
 		const drinks = food.length
 			? false
-			: water === "outside" || (water === "inside" && Math.random() < GROVE_SETTINGS.drinkChance);
+			: water === "outside" ||
+				water === "river" ||
+				(water === "inside" && Math.random() < GROVE_SETTINGS.drinkChance);
 		const banks = drinks ? this.banks(land, water, see.depth).filter(see.open) : [];
 		const spots: Stop[] = food.length ? food : banks.length ? banks : this.edges(land);
 		const near = spots.filter(see.inSight).slice(0, 4);
@@ -239,7 +284,12 @@ export class SneakingElephant {
 		// Out of the woods, and never along the road.
 		const from = {
 			x: to.side > 0 ? FIELD.right + 170 : FIELD.left - 170,
-			y: water === "outside" && banks.length ? to.y + 40 : to.y + (to.y < gateAt(land).y ? -60 : 60),
+			y:
+				water === "river" && banks.length
+					? to.y
+					: water === "outside" && banks.length
+						? to.y + 40
+						: to.y + (to.y < gateAt(land).y ? -60 : 60),
 		};
 		const { elephantPace, sneakLook, sneakSpots, sprayChance, sneakAgainAfter } = GROVE_SETTINGS;
 		const pace = () => elephantPace[0] + Math.random() * (elephantPace[1] - elephantPace[0]);
@@ -313,6 +363,13 @@ export class SneakingElephant {
 
 	/** Spots beside the water, just far enough from it for the trunk to hang in. */
 	private banks(land: Land, water: Water, depth: Depth): (Spot & { side: number })[] {
+		if (water === "river") {
+			return Array.from({ length: 60 }, () => {
+				const x = FIELD.left + 120 + Math.random() * (FIELD.right - FIELD.left - 240);
+				// It comes from the nearer side, and looks along the river.
+				return { x, y: RIVER.low - 7, side: x > land[0] ? 1 : -1 };
+			}).filter((spot) => isRiverOpen(land, spot));
+		}
 		const [, cy, , ry] = land;
 		const pool = poolAt(land);
 		return Array.from({ length: 24 }, () => {

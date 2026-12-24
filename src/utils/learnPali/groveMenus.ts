@@ -9,8 +9,6 @@ export type PassageChoice = {
 	note: string;
 	/** later: its groundwork is not learned yet, and the note says what that is. */
 	group: "growing" | "waiting" | "new" | "later";
-	/** The guide to read first, when that is all it waits for. */
-	guideId?: string;
 };
 
 export type KindChoice = { id: TreeKind; name: string; open: boolean; how: string };
@@ -68,7 +66,6 @@ export type MenuEvents = {
 	plant: (seedId: string, kind: TreeKind) => void;
 	place: (id: ThingId) => void;
 	/** Open a grammar guide. */
-	guide: (guideId: string) => void;
 	/** Do what an item asks for. */
 	go: (itemId: string) => void;
 	close: () => void;
@@ -289,16 +286,7 @@ export function plantPanel(menus: GroveMenus, chosen: string | null, events: Men
 			if (!list.length) continue;
 			const rows = list.map((entry) => {
 				const text = [make("b", "", entry.title), make("small", "", entry.note)];
-				const { guideId } = entry;
-				if (group === "later") {
-					return guideId
-						? make(
-								"li",
-								"is-later",
-								button(text, "", () => events.guide(guideId)),
-							)
-						: make("li", "lp-menu-later", ...text);
-				}
+				if (group === "later") return make("li", "lp-menu-later", ...text);
 				return make(
 					"li",
 					"",

@@ -50,6 +50,8 @@ export const GROVE_SETTINGS = {
 	printsLast: 150,
 	/** The chance that the next one comes to drink, once there is water, and that it throws some up at a lift of its trunk. */
 	drinkChance: 0.7,
+	/** The chance that it drinks at the river, where there is one. */
+	riverChance: 0.5,
 	sprayChance: 0.45,
 	/** The chance that the next one comes to eat from a plant outside the clearing. */
 	feedChance: 0.5,
@@ -64,6 +66,13 @@ export const GROVE_SETTINGS = {
 	deerGraze: [35, 70],
 	/** The chance that one passes through a grove where deer are rare, on a day with practice. */
 	passingDeerChance: 1 / 7,
+	/** The most cattle that graze in a village grove, and for how many seconds. */
+	cattleMost: 3,
+	cattleGraze: [90, 240],
+	/** Seconds until each heron comes, how long it stays, and until it comes again. */
+	heronAfter: [3, 28],
+	heronStays: [60, 150],
+	heronAgainAfter: [40, 120],
 	/** How many well-recalled passages bring one more. */
 	tendedPerDeer: 3,
 };
@@ -317,6 +326,10 @@ export type DeerVisit = {
 	count: number;
 	/** They have water here, so they don't go away again. */
 	stay: boolean;
+	/** Left out, they are deer. */
+	kind?: "deer" | "cattle";
+	/** The gate, when they come that way. */
+	gate?: { x: number; y: number };
 };
 
 /** How many passages were practised today. */
@@ -339,6 +352,29 @@ export function passingDeer(progress: LearnPaliProgress, place: LearnPaliPlace, 
 	return { count: comes ? 1 : 0, stay: false };
 }
 
+/** Cattle of the village graze where something was learned. They come in by the open gate, or before there is a wall to stop them. */
+export function cattleVisit(
+	progress: LearnPaliProgress,
+	place: LearnPaliPlace,
+	gate: { x: number; y: number } | null,
+	walled: boolean,
+): DeerVisit {
+	const learned = place.seedIds.filter((id) => progress.seeds[id] && isLearned(progress.seeds[id])).length;
+	const comes = learned > 0 && (gate || !walled);
+	return {
+		kind: "cattle",
+		count: comes ? Math.min(GROVE_SETTINGS.cattleMost, 1 + Math.floor(learned / 3)) : 0,
+		stay: false,
+		...(gate ? { gate } : {}),
+	};
+}
+
+/** What the learner is told of those that come to a neglected grove. */
+export const intrudersOf = ({ cattle }: LearnPaliPlace) =>
+	cattle
+		? { many: "stray cattle", first: "Stray cattle", prints: "hoofprints" }
+		: { many: "elephants", first: "Elephants", prints: "footprints" };
+
 /**
  * Deer come while someone practises: one for each passage practised today, up to as many as
  * the grove draws. One comes to any grove. Each further one takes passages that are well
@@ -360,7 +396,7 @@ export function deerVisit(
 }
 
 /**
- * Looking in on the grove. Elephants may have come on days when nobody did.
+ * Looking in on the grove. Elephants, or a stray ox near a village, may have come on days when nobody did.
  * Inside, they go for a passage that was waiting to be recalled; outside, for
  * any tree with branches. One that is already set back is left alone. The last
  * visit inside also knocks stones off the wall, for words that are overdue.

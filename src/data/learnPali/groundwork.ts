@@ -8,7 +8,7 @@ import { KESAMUTTA_GROUNDWORK } from "./kesamuttaPlace";
 export type Groundwork = {
 	/** Passages whose words come back in this one. They are learned first. */
 	wordsFrom?: string[];
-	/** Grammar guides it uses. One may still be unread, because it opens the lesson. */
+	/** Grammar guides it uses. The lesson opens with one of them, and none has to be finished first. */
 	guides: string[];
 };
 

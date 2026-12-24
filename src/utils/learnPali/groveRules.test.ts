@@ -11,6 +11,8 @@ import { BITES } from "./groveItems";
 import { SneakingElephant } from "./groveAnimals";
 import {
 	blockedAt,
+	cattleVisit,
+	intrudersOf,
 	importTryoutGrove,
 	deerVisit,
 	passingDeer,
@@ -520,4 +522,26 @@ test("Kesamutta has a well and no deer, and one deer passes through Gayā on a f
 	assert.equal(deer(place, true), 0, "the Deer Park has its own");
 	assert.equal(deer(gaya, false), 0);
 	assert.ok(deer(gaya, true) > 12 && deer(gaya, true) < 55, String(deer(gaya, true)));
+});
+
+test("cattle graze only at Kesamutta, and come in by its open gate or before its wall is finished", () => {
+	const at = (id: string) => WRITTEN_PLACES.find((one) => one.id === id) as (typeof WRITTEN_PLACES)[number];
+	const kesamutta = at("kesamutta");
+	const knowing = (count: number) => ({
+		...emptyLearnPaliProgress(),
+		seeds: Object.fromEntries(kesamutta.seedIds.slice(0, count).map((id) => [id, saved(1, NOW)])),
+	});
+	const gate = gateAt(landAt(kesamutta, 0));
+	const count = (learned: number, by: typeof gate | null, walled: boolean) =>
+		cattleVisit(knowing(learned), kesamutta, by, walled).count;
+	assert.equal(count(0, null, false), 0);
+	assert.equal(count(1, null, false), 1);
+	assert.equal(count(8, gate, true), 3);
+	assert.equal(count(8, null, true), 0);
+	assert.deepEqual(
+		WRITTEN_PLACES.filter(({ cattle }) => cattle).map(({ id }) => id),
+		["kesamutta"],
+	);
+	assert.match(intrudersOf(kesamutta).many, /cattle/);
+	assert.match(intrudersOf(at("gaya")).many, /elephants/);
 });

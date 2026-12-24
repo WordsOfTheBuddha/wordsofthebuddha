@@ -131,7 +131,10 @@ import "../../styles/learn-pali.css";
 	import type { GroveMenus, ItemChoice, NoRoom, PassageChoice, Writing } from "../../utils/learnPali/groveMenus";
 	import {
 		TRYOUT_GROVE_KEY,
+		cattleVisit,
 		deerVisit,
+		gateAt,
+		intrudersOf,
 		passingDeer,
 		growWildflower,
 		importTryoutGrove,
@@ -784,6 +787,7 @@ import "../../styles/learn-pali.css";
 			return [{ ...at, status, action: "Begin", ready: true }];
 		}
 		const step = nextStep(seed, sp, now);
+		const intruders = intrudersOf(place);
 		const notes = [
 			state.due
 				? "It is ready to recall."
@@ -791,9 +795,9 @@ import "../../styles/learn-pali.css";
 					? `${stepLabel(seed, step.id)}: ${step.inDays ? dayLabel(step.inDays) : "ready now"}.`
 					: `Next recall ${dayLabel(dueInDays(sp, now))}.`,
 		];
-		if (hurt && (state.broken || state.size < before.size)) notes.push("Elephants have been at it. One clear recall grows it back.");
-		else if (state.atRisk && !state.wild) notes.push("There are footprints near it. Recalling it today keeps elephants away.");
-		else if (state.wild) notes.push("It stands outside the clearing, where elephants can reach it.");
+		if (hurt && (state.broken || state.size < before.size)) notes.push(`${intruders.first} have been at it. One clear recall grows it back.`);
+		else if (state.atRisk && !state.wild) notes.push(`There are ${intruders.prints} near it. Recalling it today keeps ${intruders.many} away.`);
+		else if (state.wild) notes.push(`It stands outside the clearing, where ${intruders.many} can reach it.`);
 		return [{
 			...at,
 			// A tree in fruit has nothing left to hide, except while it waits to be recalled.
@@ -836,7 +840,9 @@ import "../../styles/learn-pali.css";
 			...wall,
 			knocked,
 			green: Math.min(1, learned / 8),
-			deer: open.has("deer") ? deerVisit(progress, true, water, now) : passingDeer(progress, place, now),
+			herd: place.cattle
+				? cattleVisit(progress, place, open.has("gate") ? gateAt(open.land) : null, wall.ringDone)
+				: open.has("deer") ? deerVisit(progress, true, water, now) : passingDeer(progress, place, now),
 			told: place.events.map((event) => isTold(progress, place, event)),
 			lessons: placeSeeds.map((seed) => ({ id: seed.id, title: seed.title, learned: Boolean(seeds[seed.id] && isLearned(seeds[seed.id])) })),
 			menus: groveMenus(trees, items, open, now),
@@ -888,8 +894,7 @@ import "../../styles/learn-pali.css";
 			}
 			const waits = passageWaits(progress, seed.id, now);
 			if (waits) {
-				const guideId = waits.learn.length || waits.recall.length || waits.how ? undefined : waits.read[0];
-				return [{ ...entry, group: "later", note: waitsLine(waits), guideId }];
+				return [{ ...entry, group: "later", note: waitsLine(waits) }];
 			}
 			if (!sp) return [{ ...entry, group: "new", note: `${seed.passageLabel}. ${capital(size)}.` }];
 			return [{ ...entry, group: "waiting", note: isLearned(sp) ? "Learned" : `${learned} of ${seed.parts?.length} parts learned` }];
@@ -931,13 +936,11 @@ import "../../styles/learn-pali.css";
 	}
 
 	/** The first thing a passage waits for, such as “First learn “Craving”.” */
-	function waitsLine({ learn, recall, read, how }: Waits): string {
+	function waitsLine({ learn, recall, how }: Waits): string {
 		const names = (ids: string[]) => ids.flatMap((id) => getSeed(id)?.title ?? []).map((title) => `“${title}”`).join(" and ");
 		if (names(learn)) return `First learn ${names(learn)}.`;
 		if (names(recall)) return `First recall ${names(recall)} from memory.`;
-		if (how) return how;
-		const guide = getGrammarGuide(read[0] ?? "");
-		return guide ? `First finish a guide: ${guide.title}.` : "It opens later in the course.";
+		return how ?? "It opens later in the course.";
 	}
 
 	/** Steps of one thing: only the next one is shown. */
@@ -954,7 +957,7 @@ import "../../styles/learn-pali.css";
 		const next = items.find(({ item }) => item.id === STEPS[0][open.clearings])?.item;
 		const full = thing
 			? "There is no room for it in your clearing now. It stays here until you have a spot for it."
-			: "Your clearing is full. You can still plant on the wild ground outside, where elephants can reach the tree.";
+			: `Your clearing is full. You can still plant on the wild ground outside, where ${intrudersOf(place).many} can reach the tree.`;
 		if (!next) return { text: full };
 		return open.canClear
 			? { text: `${full} You can clear more ground now.`, clear: next.id }
@@ -1163,7 +1166,6 @@ import "../../styles/learn-pali.css";
 			},
 			practise: startPractice,
 			recall: (ids) => startReview(ids, ids.length === 1 ? (getSeed(ids[0])?.title ?? "") : ids.every((id) => place.seedIds.includes(id)) ? place.name : "Mixed recall"),
-			guide: openGuide,
 			go: (id) => {
 				if (id === "hut" && progress.grove.things[place.id]?.hut) startRecital();
 				else if ((id === "seat" || id === "bench") && progress.grove.things[place.id]?.[id]) field?.openMenu("writings");
@@ -1450,7 +1452,7 @@ import "../../styles/learn-pali.css";
 			${laid.length ? `<div class="lp-laid" aria-hidden="true">${laid.map((_, i) => `<span style="--i:${i}"></span>`).join("")}</div>` : ""}
 			<h3 class="lp-word-ask">${known === total ? `${total === 1 ? "The word" : `All ${total} words`} came back to you` : known ? `${known} of ${total} words came back to you` : "These words need a little more time"}</h3>
 			${laid.length
-				? `<p>${isWallFinished(progress.vocabulary, place.id) ? "The wall round your grove is finished. Elephants stay outside now." : `Your wall has ${stones}.`}</p>`
+				? `<p>${isWallFinished(progress.vocabulary, place.id) ? `The wall round your grove is finished. ${intrudersOf(place).first} stay outside now.` : `Your wall has ${stones}.`}</p>`
 				: known < total ? "<p>They come again tomorrow.</p>" : ""}`;
 	}
 
@@ -1551,10 +1553,10 @@ import "../../styles/learn-pali.css";
 	/** How far the wall is, and what it is for. */
 	function renderWallLine(): string {
 		const wall = wallOf(place.id);
-		if (isWallFinished(progress.vocabulary, place.id)) return "<p>The wall round your grove is finished. Elephants stay outside.</p>";
+		if (isWallFinished(progress.vocabulary, place.id)) return `<p>The wall round your grove is finished. ${intrudersOf(place).first} stay outside.</p>`;
 		const stones = wall.reduce((sum, { wordId }) => sum + (progress.vocabulary[wordId]?.stones ?? 0), 0);
 		return `
-			<p>A right answer lays a stone in the wall round your grove, up to ${STONE_RULES.high} for each word. Once the wall is finished, elephants can’t come in.</p>
+			<p>A right answer lays a stone in the wall round your grove, up to ${STONE_RULES.high} for each word. Once the wall is finished, ${intrudersOf(place).many} can’t come in.</p>
 			${stones ? `<div class="lp-story-told"><span>${stones} of ${wall.length * STONE_RULES.high} stones</span><progress max="${wall.length * STONE_RULES.high}" value="${stones}" aria-hidden="true"></progress></div>` : ""}`;
 	}
 
