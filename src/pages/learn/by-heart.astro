@@ -1,6 +1,7 @@
 ---
 export const prerender = true;
 import Layout from "../../layouts/Layout.astro";
+import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import "../../styles/learn-pali.css";
 ---
 
@@ -16,7 +17,9 @@ import "../../styles/learn-pali.css";
 	navbarSection="Learn by Heart"
 	navbarSectionHref="/learn"
 	favicon="/images/learn-pali/favicon"
+	reportIssue="manual"
 >
+	<ReportIssueLink corner />
 	<div class="learn-pali" id="learn-pali-app">
 		<div class="lp-stack">
 			<p class="lp-notice" role="status" aria-live="polite" id="lp-boot-note">

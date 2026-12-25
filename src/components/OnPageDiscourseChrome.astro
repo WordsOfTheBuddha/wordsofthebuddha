@@ -78,9 +78,7 @@ const {
 	}
 	.collection-chrome--leaf {
 		grid-template-columns: minmax(0, 1fr) auto;
-		grid-template-areas:
-			"print print"
-			"filter filter";
+		grid-template-areas: "filter print";
 	}
 	.collection-chrome__print {
 		grid-area: print;
@@ -95,13 +93,8 @@ const {
 	#discourses-grid {
 		grid-column: 1 / -1;
 	}
-	@media (min-width: 768px) {
-		.collection-chrome--leaf {
-			grid-template-areas: "filter print";
-		}
-		.collection-chrome--leaf .filter-toolbar:not(.hidden) {
-			margin-bottom: 0;
-		}
+	.collection-chrome--leaf .filter-toolbar:not(.hidden) {
+		margin-bottom: 0;
 	}
 	.filter-toolbar-btn:not(.hidden) {
 		display: inline-flex;

@@ -8,6 +8,8 @@ import Footer from "../components/Footer.astro";
 import BottomDrawer from "../components/BottomDrawer.astro";
 import ScrollToTop from "../components/ScrollToTop.astro";
 import DiscourseImage from "../components/DiscourseImage.astro";
+import ReportIssueLink from "../components/ReportIssueLink.astro";
+import ReportIssueDialog from "../components/ReportIssueDialog.astro";
 import Commentary from "../components/Commentary.astro";
 import TableOfContents from "../components/TableOfContents.astro";
 import { findContentImage } from "../utils/contentImage";
@@ -255,6 +257,7 @@ const serverTheme = "dark";
 								</p>
 							)
 						}
+						{showHeader && <ReportIssueLink underDescription />}
 						{
 							showHeader && contentImage && (
 								<div class="not-prose discourse-image-block m-0 mt-4 mb-6 w-full">
@@ -286,6 +289,7 @@ const serverTheme = "dark";
 			</div>
 		</main>
 		<ScrollToTop />
+		<ReportIssueDialog pageKind="page" />
 	</body>
 
 	<style>

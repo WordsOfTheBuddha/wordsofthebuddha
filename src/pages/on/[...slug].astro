@@ -5,6 +5,7 @@ import PostCard from "../../components/PostCard.astro";
 import ContentTag from "../../components/ContentTag.astro";
 import EntityPopover from "../../components/EntityPopover.astro";
 import OnPageDiscourseChrome from "../../components/OnPageDiscourseChrome.astro";
+import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import CollectionPdfExportModal from "../../components/CollectionPdfExportModal.astro";
 import qualities from "../../data/qualities.json";
 import topicMappings from "../../data/topicMappings.json";
@@ -200,6 +201,9 @@ const hasHeaderMeta =
 	(content.leadsTo?.length ?? 0) > 0 ||
 	(content.related?.length ?? 0) > 0 ||
 	(content.opposite?.length ?? 0) > 0;
+/** Quality/topic/simile: keep the report link inside the header card, at the bottom. */
+const reportAtCardBottom =
+	isQuality || isTopic || contentType === "simile";
 
 /** Person/simile pages: one curated discourse needs no section heading (count is in the header badge). */
 const showDiscourseSectionHeading =
@@ -211,6 +215,18 @@ const showDiscourseSectionHeading =
 	seoDescription={pageSeoDescription}
 	showAuth={true}
 	fp={`/on/${canonicalSlug}`}
+	reportIssue="manual"
+	reportPageKind={
+		contentType === "person"
+			? "person"
+			: isQuality
+				? "quality"
+				: isTopic
+					? "topic"
+					: contentType === "simile"
+						? "simile"
+						: "page"
+	}
 >
 	<main class="container mx-auto py-8">
 		<div class:list={["relative", showOnPageChrome ? "mb-8" : "mb-4"]}>
@@ -273,6 +289,7 @@ const showDiscourseSectionHeading =
 						</span>
 					</div>
 				</div>
+				{!hasHeaderMeta && <ReportIssueLink inCard />}
 
 				{
 					hasHeaderMeta && (
@@ -287,6 +304,11 @@ const showDiscourseSectionHeading =
 									/>
 								),
 							)
+						)
+					}
+					{
+						!reportAtCardBottom && (
+							<ReportIssueLink inCard />
 						)
 					}
 
@@ -557,6 +579,11 @@ const showDiscourseSectionHeading =
 									</div>
 								)}
 							</div>
+						)
+					}
+					{
+						reportAtCardBottom && (
+							<ReportIssueLink inCard />
 						)
 					}
 						</div>

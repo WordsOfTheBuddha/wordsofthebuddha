@@ -112,20 +112,6 @@ export const SITE_PAGE_SUGGESTIONS: PageSuggestEntry[] = [
 	{ kind: "page", title: "Anthologies", href: "/anthologies", aliases: [] },
 	{
 		kind: "page",
-		title: "Chanting Verses",
-		href: "/chanting",
-		aliases: [
-			"chant",
-			"chants",
-			"chanting",
-			"evening chants",
-			"evening chanting",
-			"Pāli chanting",
-			"chanting guide",
-		],
-	},
-	{
-		kind: "page",
 		title: "Similes",
 		href: "/simile",
 		aliases: ["simile"],

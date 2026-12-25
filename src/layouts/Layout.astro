@@ -16,6 +16,9 @@ import TranslationMatchesLazy from "../components/TranslationMatchesLazy.astro";
 import "../styles/content.css";
 import Title from "../components/Title.astro";
 import Description from "../components/Description.astro";
+import ReportIssueLink from "../components/ReportIssueLink.astro";
+import ReportIssueDialog from "../components/ReportIssueDialog.astro";
+import { reportIssueHiddenForPath } from "../utils/reportIssue";
 import FooterNavigation from "../components/FooterNavigation.astro";
 import PlaylistChip from "../components/PlaylistChip.astro";
 import HighlightLayout from "../components/HighlightLayout.astro";
@@ -106,6 +109,8 @@ const {
 	seoDescription = null,
 	tmFullPaliParagraphs = null,
 	hasViz = false,
+	reportIssue = "auto",
+	reportPageKind,
 } = Astro.props as {
 	id?: string;
 	fp?: string;
@@ -173,6 +178,17 @@ const {
 	ogType?: string | null;
 	/** Meta description only. Lets a page ship SEO copy while keeping the in-page description box empty. */
 	seoDescription?: string | null;
+	/** `manual` lets a page place the report link itself. `off` hides it. */
+	reportIssue?: "auto" | "manual" | "off";
+	/** Used in the report dialog so person/quality pages are named clearly. */
+	reportPageKind?:
+		| "discourse"
+		| "collection"
+		| "person"
+		| "quality"
+		| "topic"
+		| "simile"
+		| "page";
 };
 
 /**
@@ -220,6 +236,9 @@ const refInitScript = `(function () {
 })();`;
 
 const hasDescription = String(description ?? "").trim().length > 0;
+const autoReportIssue =
+	reportIssue === "auto" &&
+	!reportIssueHiddenForPath(fp || Astro.url.pathname);
 const breadcrumbsHidden = hideBreadcrumbsForPath(fp || Astro.url.pathname);
 /** Same PTS label as collection PostCards — helps verify PED citation landings. */
 const ptsDisplay = id ? getPtsDisplay(id) : "";
@@ -688,6 +707,11 @@ const structuredData = buildStructuredData({
 						)
 					}
 					{
+						autoReportIssue && hasDescriptionBox && (
+							<ReportIssueLink underDescription />
+						)
+					}
+					{
 						(showPali ||
 							showReadLater ||
 							showSave ||
@@ -764,6 +788,11 @@ const structuredData = buildStructuredData({
 						)
 					}
 					{
+						autoReportIssue &&
+							!hasDescriptionBox &&
+							showPageTitle && <ReportIssueLink />
+					}
+					{
 						alsoKnown && (
 							<p
 								class="also-known not-prose text-sm mt-1 mb-0"
@@ -832,6 +861,9 @@ const structuredData = buildStructuredData({
 			)
 		}
 		<ScrollToTop />
+		<ReportIssueDialog
+			pageKind={reportPageKind ?? (id ? "discourse" : "page")}
+		/>
 	</body>
 	<script>
 		import { installDiscoursePlainCopy } from "../utils/plainCopy";

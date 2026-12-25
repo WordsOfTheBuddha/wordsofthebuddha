@@ -375,13 +375,14 @@ describe("composeNavSuggestions", () => {
 		assert.equal(items[0]?.hit.href, "/discover");
 	});
 
-	it("suggests Chanting Verses by title, prefix, and aliases", () => {
+	it("does not suggest the private chanting guide", () => {
 		for (const query of ["chanting verses", "chantin", "chants", "evening chanting", "pali chanting"]) {
-			const [item] = composeNavSuggestions(query, [], SITE_PAGE_SUGGESTIONS);
-			assert.ok(item?.type === "page", query);
-			assert.equal(item.hit.title, "Chanting Verses", query);
-			assert.equal(item.hit.href, "/chanting", query);
-			assert.equal(item.hit.kindLabel, "Page", query);
+			const items = composeNavSuggestions(query, [], SITE_PAGE_SUGGESTIONS);
+			assert.equal(
+				items.some((item) => item.type === "page" && item.hit.href === "/chanting"),
+				false,
+				query,
+			);
 		}
 	});
 

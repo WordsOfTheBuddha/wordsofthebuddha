@@ -8,6 +8,7 @@ Disallow: /profile
 Disallow: /signin
 Disallow: /register
 Disallow: /topic/
+Disallow: /chanting
 Allow: /qualities/
 Allow: /simile/
 
@@ -73,6 +74,7 @@ Disallow: /profile
 Disallow: /signin
 Disallow: /register
 Disallow: /topic/
+Disallow: /chanting
 
 # Sitemap location
 Sitemap: https://www.wordsofthebuddha.org/sitemap.xml

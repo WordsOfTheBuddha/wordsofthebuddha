@@ -16,6 +16,7 @@ import {
 } from "../../utils/encyclopedia";
 import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
 import { transformId } from "../../utils/transformId";
+import ReportIssueLink from "../../components/ReportIssueLink.astro";
 
 const raw = Astro.params.norm ?? "";
 let param = raw;
@@ -87,6 +88,7 @@ const mapGroups = entry ? mapDiscourseGroups(entry) : [];
 	showAuth={true}
 	fp={encyclopediaPath(entry.norm)}
 	canonicalPath={encyclopediaPath(entry.norm)}
+	reportIssue="manual"
 >
 	<main class="container mx-auto py-8">
 		<div class="post-item relative flex flex-col w-full rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] shadow-md p-5 mb-8">
@@ -131,6 +133,7 @@ const mapGroups = entry ? mapDiscourseGroups(entry) : [];
 					</p>
 				</div>
 			</div>
+			<ReportIssueLink inCard />
 		</div>
 
 		{
