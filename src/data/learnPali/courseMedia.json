@@ -2,15 +2,15 @@
 	"base": "https://hear.wordsofthebuddha.org/course",
 	"files": {
 		"home/film-tall.mp4": {
-			"file": "home/film-tall.47fe8bb51801.mp4",
-			"bytes": 5138851,
-			"sha256": "47fe8bb5180107ed34805fa342ff00a1195565905ebb550672b90f8251fdcbe2",
+			"file": "home/film-tall.be139ddb6840.mp4",
+			"bytes": 4516521,
+			"sha256": "be139ddb6840c544741f170e33b97735b95a33f8d0a55b166fd2d8b21855fb9a",
 			"type": "video/mp4"
 		},
 		"home/film-wide.mp4": {
-			"file": "home/film-wide.d3d8c9b481f3.mp4",
-			"bytes": 8776897,
-			"sha256": "d3d8c9b481f34ae2061cb42d46481f99eb41222e0f953764e991ab6db4843d1f",
+			"file": "home/film-wide.d019c3c96ab8.mp4",
+			"bytes": 4934158,
+			"sha256": "d019c3c96ab80aadc9cf691a3588d3033c3db0de95b8dc8f45aa615afd4f72c1",
 			"type": "video/mp4"
 		}
 	}
