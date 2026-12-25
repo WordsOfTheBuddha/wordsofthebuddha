@@ -111,7 +111,10 @@ const {
 	hasViz = false,
 	reportIssue = "auto",
 	reportPageKind,
+	breadcrumbLabel = null,
 } = Astro.props as {
+	/** Name of the current page in the breadcrumb when the URL is not readable. */
+	breadcrumbLabel?: string | null;
 	id?: string;
 	fp?: string;
 	title?: string;
@@ -358,6 +361,7 @@ const structuredData = buildStructuredData({
 	origin: SITE_ORIGIN,
 	canonicalURL,
 	breadcrumbPath: fp,
+	breadcrumbLabel,
 	urlPathname: canonicalNormalizedPath,
 	title,
 	seoTitle: SEOTitle,
@@ -695,7 +699,10 @@ const structuredData = buildStructuredData({
 							/>
 						)
 					}
-					<Breadcrumbs path={fp || Astro.url.pathname} />
+					<Breadcrumbs
+						path={fp || Astro.url.pathname}
+						currentLabel={breadcrumbLabel}
+					/>
 					<PlaylistChip />
 					{
 						(

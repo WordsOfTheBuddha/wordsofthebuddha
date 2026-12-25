@@ -35,6 +35,8 @@ export function currentBreadcrumbIndex(
 export function buildBreadcrumbTrail(
 	path: string,
 	urlPathname: string,
+	/** Name of the current page when the URL segment is not readable. */
+	currentLabel?: string | null,
 ): BreadcrumbItem[] {
 	const urlSlug = slugFromPath(urlPathname);
 	const segments = path.split("/").filter(Boolean);
@@ -42,6 +44,11 @@ export function buildBreadcrumbTrail(
 
 	const breadcrumbs = getBreadcrumbPath(segments);
 	if (breadcrumbs.length === 0) return breadcrumbs;
+
+	if (currentLabel) {
+		const last = breadcrumbs[breadcrumbs.length - 1];
+		breadcrumbs[breadcrumbs.length - 1] = { ...last, label: currentLabel };
+	}
 
 	const lastSlug = slugFromPath(
 		breadcrumbs[breadcrumbs.length - 1].path,

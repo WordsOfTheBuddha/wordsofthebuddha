@@ -146,6 +146,7 @@ export function encyclopediaQueryFromUrl(url: URL): EncyclopediaQuery {
 		q: url.searchParams.get("q") ?? "",
 		kind: url.searchParams.get("kind"),
 		status: url.searchParams.get("status"),
+		letter: url.searchParams.get("letter"),
 		limit: Number.isFinite(limit) ? limit : undefined,
 		page: Number.isFinite(page) ? page : undefined,
 	};

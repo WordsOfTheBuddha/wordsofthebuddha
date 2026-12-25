@@ -5,10 +5,12 @@ import { describe, it } from "node:test";
 import yaml from "js-yaml";
 import {
 	automationKeyForText,
+	collectionGroups,
 	discourseCount,
 	discourseCountLabel,
 	extractGlossHits,
 	glossLineDistinctFromLabel,
+	glossesNamePerson,
 	mergeEncyclopediaItems,
 	mergeHumanOverlay,
 	overlayItemsFromDocument,
@@ -18,7 +20,14 @@ import {
 	personDiscourseGroups,
 	personDiscoursesAttachToNorm,
 	queryEncyclopedia,
+	senseGroups,
 } from "./encyclopedia";
+import {
+	PASSAGE_MAX_CHARS,
+	discourseBlocks,
+	glossPassage,
+	pickPassages,
+} from "./encyclopediaPassages";
 import { normalizeEncyclopediaPathname } from "./encyclopediaPath";
 import type { EncyclopediaEntry, EncyclopediaItem } from "../types/encyclopedia";
 
@@ -484,5 +493,134 @@ describe("queryEncyclopedia", () => {
 			glossLineDistinctFromLabel("desire", "a wholesome motivation to act"),
 			true,
 		);
+	});
+});
+
+describe("senseGroups", () => {
+	const sense = (
+		label: string,
+		gloss: string,
+		ids: string[],
+		origin: "automation" | "human" = "automation",
+	): EncyclopediaItem => ({
+		id: gloss,
+		origin,
+		source: "tooltip",
+		automationKey: automationKeyForText(gloss),
+		label,
+		gloss,
+		occurrences: ids.map((id) => ({ id, title: id })),
+	});
+	const entry = (items: EncyclopediaItem[]): EncyclopediaEntry => ({
+		norm: "sati",
+		pali: "sati",
+		labels: [],
+		kind: "term",
+		status: "raw",
+		related: [],
+		dictionary: null,
+		items,
+	});
+
+	it("joins heads that differ in case and counts a discourse once", () => {
+		const groups = senseGroups(
+			entry([
+				sense("mindfulness", "presence of mind [sati]", ["mn10", "an4.29"]),
+				sense("Mindfulness", "lucid recollection [sati]", ["mn10", "dn33"]),
+				sense("memory", "faculty of memory [sati]", ["mn79"]),
+			]),
+		);
+		assert.deepEqual(
+			groups.map((group) => [group.head, group.occurrences.length]),
+			[["mindfulness", 3], ["memory", 1]],
+		);
+		assert.equal(groups[0]?.definition, "presence of mind");
+		assert.deepEqual(groups[0]?.variants, ["lucid recollection"]);
+	});
+
+	it("leads with a reviewed sense and names a different Pāli spelling", () => {
+		const groups = senseGroups(
+			entry([
+				sense("mindfulness", "presence of mind [sati]", ["mn10", "an4.29"]),
+				sense("Sāti", "a bhikkhu [sāti]", ["mn38"]),
+				sense("awareness", "as reviewed [sati]", [], "human"),
+			]),
+		);
+		assert.equal(groups[0]?.head, "awareness");
+		assert.equal(groups[0]?.form, undefined);
+		assert.equal(groups[2]?.form, "sāti");
+	});
+
+	it("groups discourses by collection in canon order", () => {
+		const groups = collectionGroups(
+			entry([
+				sense("a", "one [sati]", ["sn2.1", "an3.2", "dn16"]),
+				sense("b", "two [sati]", ["an3.2", "an3.1", "dhp273-289"]),
+			]),
+		);
+		assert.deepEqual(
+			groups.map((group) => [group.id, group.occurrences.map((o) => o.id)]),
+			[["dn", ["dn16"]], ["sn", ["sn2.1"]], ["an", ["an3.1", "an3.2"]], ["dhp", ["dhp273-289"]]],
+		);
+	});
+});
+
+describe("glossesNamePerson", () => {
+	it("keeps an ordinary word from becoming a person", () => {
+		assert.equal(glossesNamePerson("citta", new Map([["mind", 9], ["householder Citta", 1]])), false);
+		assert.equal(glossesNamePerson("ananda", new Map([["Ānanda", 2]])), true);
+		assert.equal(glossesNamePerson("annasikondanna", new Map([["Aññāsi Koṇḍañña", 1]])), true);
+		assert.equal(glossesNamePerson("canki", new Map()), true);
+	});
+});
+
+describe("passages", () => {
+	const source = { id: "sn1.1", title: "Test" };
+	const english = [
+		"### Heading",
+		"First line.",
+		"“|Bhikkhus,::::| the |mind::citta as such [citta]| is *luminous*^[1]^.”",
+	].join("\n\n");
+
+	it("marks the glossed word and shows the paired Pāli", () => {
+		const blocks = discourseBlocks(english, "### Heading\n\nEka.\n\nCittaṁ pabhassaraṁ.");
+		const block = blocks.get(2);
+		assert.ok(block);
+		const passage = glossPassage(block, "citta as such [citta]", source);
+		assert.equal(passage?.english, "“The mind is luminous.”");
+		assert.equal(passage?.english.slice(...passage.mark!), "mind");
+		assert.equal(passage?.pali, "Cittaṁ pabhassaraṁ.");
+		assert.equal(passage?.paragraph, 2);
+		assert.equal(glossPassage(block, "another gloss [x]", source), null);
+	});
+
+	it("leaves the Pāli out when the texts do not pair up", () => {
+		const blocks = discourseBlocks(english, "### Heading\n\nEka.");
+		assert.equal(blocks.get(2)?.pali, null);
+	});
+
+	it("clips a long paragraph around the word, without Pāli", () => {
+		const filler = "A sentence that fills the paragraph. ".repeat(20);
+		const blocks = discourseBlocks(
+			`${filler}The |mind::as such [citta]| is here. ${filler}`,
+			"Dīghaṁ.",
+		);
+		const passage = glossPassage(blocks.get(0)!, "as such [citta]", source);
+		assert.ok(passage && passage.english.length <= PASSAGE_MAX_CHARS + 8);
+		assert.equal(passage.english.slice(...passage.mark!), "mind");
+		assert.ok(passage.english.startsWith("… ") && passage.english.endsWith(" …"));
+		assert.equal(passage.pali, undefined);
+	});
+
+	it("picks one passage per discourse and skips stock lines", () => {
+		const make = (id: string, text: string) => ({
+			id, title: id, paragraph: 1, english: text, pali: "x",
+		});
+		const stock = "He dwells contemplating the mind in and of itself, with continuous effort, clearly aware.";
+		const picked = pickPassages(
+			[make("a", stock), make("b", stock), make("a", `Another. ${stock}`), make("c", "Mind is the forerunner of all states, and they are made by mind.")],
+			4,
+		);
+		assert.deepEqual(picked.map((passage) => passage.id), ["a", "c"]);
 	});
 });

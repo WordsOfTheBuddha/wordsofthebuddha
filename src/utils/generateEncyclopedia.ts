@@ -30,22 +30,34 @@ import {
 	automationKeyForText,
 	displayNameNorms,
 	extractGlossHits,
+	glossesNamePerson,
 	isPaliHeadword,
 	mergeOverlayIntoIndex,
 	mapDiscoursesAttachToNorm,
 	mostCommonForm,
 	onSlug,
+	discourseCount,
 	paliSurfaceTokens,
+	paliTextHasLemma,
 	paliTokensHaveLemma,
+	senseGroups,
 	sortOccurrences,
 	summarizeEncyclopedia,
 } from "./encyclopedia";
+import {
+	discourseBlocks,
+	glossPassage,
+	pickPassages,
+	surfacePassage,
+	type DiscourseBlock,
+} from "./encyclopediaPassages";
 import type {
 	EncyclopediaEntry,
 	EncyclopediaItem,
 	EncyclopediaKind,
 	EncyclopediaMeta,
 	EncyclopediaOccurrence,
+	EncyclopediaPassage,
 	EncyclopediaRelated,
 } from "../types/encyclopedia";
 
@@ -78,6 +90,7 @@ interface SenseDraft {
 	glossCounts: Map<string, number>;
 	labelCounts: Map<string, number>;
 	occurrences: Map<string, string>;
+	passages: EncyclopediaPassage[];
 }
 
 interface EntryDraft {
@@ -557,8 +570,98 @@ function bestKind(links: CuratedLink[]): EncyclopediaKind {
 	return kind;
 }
 
+const MAX_PASSAGES = 4;
+/** Discourses searched for a word that no gloss names. */
+const SURFACE_SEARCH_LIMIT = 40;
+
+/** Two passages for the main sense, one for each other sense, then top up. */
+function sensePassages(
+	entry: EncyclopediaEntry,
+	draft: EntryDraft,
+): EncyclopediaPassage[] {
+	const pools = senseGroups(entry).map((group) =>
+		group.keys.flatMap((key) => draft.senses.get(key)?.passages ?? []),
+	);
+	const picked: EncyclopediaPassage[] = [];
+	pools.forEach((pool, index) => {
+		const room = MAX_PASSAGES - picked.length;
+		if (room > 0) {
+			picked.push(...pickPassages(pool, Math.min(room, index === 0 ? 2 : 1), picked));
+		}
+	});
+	for (const pool of pools) {
+		const room = MAX_PASSAGES - picked.length;
+		if (room > 0) picked.push(...pickPassages(pool, room, picked));
+	}
+	return picked;
+}
+
+function surfacePassages(
+	entry: EncyclopediaEntry,
+	blocksById: Map<string, Map<number, DiscourseBlock>>,
+): EncyclopediaPassage[] {
+	const candidates: EncyclopediaPassage[] = [];
+	const seen = new Set<string>();
+	for (const item of entry.items) {
+		for (const occurrence of item.occurrences ?? []) {
+			if (seen.size >= SURFACE_SEARCH_LIMIT) break;
+			const blocks = blocksById.get(occurrence.id);
+			if (!blocks || seen.has(occurrence.id)) continue;
+			seen.add(occurrence.id);
+			for (const block of blocks.values()) {
+				const passage = surfacePassage(
+					block,
+					entry.pali,
+					(pali) => paliTextHasLemma(pali, entry.pali),
+					occurrence,
+				);
+				if (passage) candidates.push(passage);
+			}
+		}
+	}
+	return pickPassages(candidates, MAX_PASSAGES);
+}
+
+const MAX_FAMILY = 6;
+
+/** Compounds and longer forms of a headword, and the headwords inside it. */
+function attachFamilies(entries: Record<string, EncyclopediaEntry>) {
+	const list = Object.values(entries)
+		.filter((entry) => !/\s/.test(entry.norm))
+		.map((entry) => ({ entry, uses: discourseCount(entry) }));
+	const members = new Map<string, typeof list>();
+	const add = (norm: string, member: (typeof list)[number]) => {
+		const group = members.get(norm);
+		if (group) group.push(member);
+		else members.set(norm, [member]);
+	};
+	for (const short of list) {
+		// Shorter lemmas turn up inside unrelated words.
+		if (short.entry.norm.length < 5) continue;
+		const stem = short.entry.norm.slice(0, -1);
+		for (const long of list) {
+			if (long === short || long.entry.norm.length <= short.entry.norm.length) continue;
+			if (!long.entry.norm.includes(stem)) continue;
+			if (!paliTextHasLemma(long.entry.pali, short.entry.pali)) continue;
+			add(short.entry.norm, long);
+			add(long.entry.norm, short);
+		}
+	}
+	for (const [norm, group] of members) {
+		entries[norm]!.family = group
+			.sort((a, b) => b.uses - a.uses || a.entry.norm.localeCompare(b.entry.norm))
+			.slice(0, MAX_FAMILY)
+			.map(({ entry }) => ({
+				norm: entry.norm,
+				pali: entry.pali,
+				...(entry.labels[0] ? { label: entry.labels[0] } : {}),
+			}));
+	}
+}
+
 function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 	const related = relatedFrom(draft.links);
+	const isPerson = glossesNamePerson(norm, draft.labelCounts);
 	const senses: EncyclopediaItem[] = [];
 	for (const [key, sense] of draft.senses) {
 		const gloss = mostCommonForm(sense.glossCounts, key);
@@ -584,6 +687,7 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 	const occurrencesBySlug = new Map<string, EncyclopediaOccurrence[]>();
 	for (const link of draft.links) {
 		if (!mapDiscoursesAttachToNorm(norm, link)) continue;
+		if (link.source === "person" && !isPerson) continue;
 		const incoming =
 			link.source === "person"
 				? (link.occurrences ?? [])
@@ -610,7 +714,11 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 			...(occurrences && occurrences.length > 0 ? { occurrences } : {}),
 		};
 	});
-	const kind = bestKind(draft.links);
+	const kind = bestKind(
+		isPerson
+			? draft.links
+			: draft.links.filter((link) => link.source !== "person"),
+	);
 	return {
 		norm,
 		pali: mostCommonForm(draft.formCounts, norm),
@@ -631,7 +739,14 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 	for (const file of files) titles.set(file.id, file.title);
 	const drafts = new Map<string, EntryDraft>();
 
+	const paliById = new Map(paliFiles.map((file) => [file.id, file.body]));
+	const blocksById = new Map<string, Map<number, DiscourseBlock>>();
 	for (const file of files) {
+		const blocks = discourseBlocks(
+			matter(file.body).content,
+			paliById.get(file.id) ?? null,
+		);
+		blocksById.set(file.id, blocks);
 		for (const hit of extractGlossHits(file.body, file.id)) {
 			const draft = ensureDraft(drafts, hit.norm);
 			bump(draft.formCounts, hit.pali);
@@ -643,6 +758,7 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 					glossCounts: new Map(),
 					labelCounts: new Map(),
 					occurrences: new Map(),
+					passages: [],
 				};
 				draft.senses.set(key, sense);
 			}
@@ -651,6 +767,14 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 			if (hit.discourseId && !sense.occurrences.has(hit.discourseId)) {
 				sense.occurrences.set(hit.discourseId, hit.discourseTitle || hit.discourseId);
 			}
+			const block = blocks.get(hit.blockIndex);
+			const passage =
+				block &&
+				glossPassage(block, hit.gloss, {
+					id: hit.discourseId,
+					title: hit.discourseTitle,
+				});
+			if (passage) sense.passages.push(passage);
 		}
 	}
 
@@ -689,8 +813,14 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 
 	const entries: Record<string, EncyclopediaEntry> = {};
 	for (const [norm, draft] of drafts) {
-		entries[norm] = draftToEntry(norm, draft);
+		const entry = draftToEntry(norm, draft);
+		const passages =
+			draft.senses.size > 0
+				? sensePassages(entry, draft)
+				: surfacePassages(entry, blocksById);
+		entries[norm] = passages.length > 0 ? { ...entry, passages } : entry;
 	}
+	attachFamilies(entries);
 	const merged = mergeOverlayIntoIndex(
 		{ version: 1, entries },
 		loadEncyclopediaOverlay(root),

@@ -93,12 +93,6 @@ const SOURCES: readonly EncyclopediaSource[] = [
 
 const STATUSES: readonly EncyclopediaStatus[] = ["raw", "seeded", "reviewed"];
 
-const STATUS_ORDER: Record<EncyclopediaStatus, number> = {
-	reviewed: 0,
-	seeded: 1,
-	raw: 2,
-};
-
 /** English tokens that must not join a simile or person name onto a headword. */
 const TOKEN_STOP = new Set([
 	"a",
@@ -132,6 +126,8 @@ export interface GlossHit {
 	gloss: string;
 	discourseId: string;
 	discourseTitle: string;
+	/** Index of the blank-line block the gloss sits in. */
+	blockIndex: number;
 }
 
 export function isEncyclopediaKind(value: string | null | undefined): value is EncyclopediaKind {
@@ -235,8 +231,14 @@ export function extractGlossHits(mdxSource: string, fallbackId = ""): GlossHit[]
 	if (!discourseTitle) discourseTitle = discourseId;
 
 	const hits: GlossHit[] = [];
-	const glossRe = new RegExp(GLOSS_RE.source, "g");
-	for (const match of body.matchAll(glossRe)) {
+	// A gloss never spans a line, so walking blocks finds the same matches.
+	const matches = body.split(/\n\n+/).flatMap((block, blockIndex) =>
+		[...block.matchAll(new RegExp(GLOSS_RE.source, "g"))].map((match) => ({
+			match,
+			blockIndex,
+		})),
+	);
+	for (const { match, blockIndex } of matches) {
 		const visible = match[1] ?? "";
 		const rest = match[2] ?? "";
 		const resolved = resolveGlossForDisplay(visible, rest);
@@ -254,6 +256,7 @@ export function extractGlossHits(mdxSource: string, fallbackId = ""): GlossHit[]
 				gloss,
 				discourseId,
 				discourseTitle,
+				blockIndex,
 			});
 		}
 	}
@@ -273,6 +276,161 @@ export function entrySenses(entry: EncyclopediaEntry): EncyclopediaItem[] {
 	return entry.items.filter(
 		(item) => typeof item.gloss === "string" && item.gloss.trim().length > 0,
 	);
+}
+
+export interface EncyclopediaSenseGroup {
+	/** English head shared by the senses, or the headword itself. */
+	head: string;
+	/** Definition used most often under this head. Empty when it only repeats the head. */
+	definition: string;
+	/** Other wordings of the same head, most used first. */
+	variants: string[];
+	/** Pāli spelling in the gloss when it differs from the headword. */
+	form?: string;
+	keys: string[];
+	occurrences: EncyclopediaOccurrence[];
+}
+
+function glossForm(entry: EncyclopediaEntry, gloss: string): string | undefined {
+	const forms = paliTermsInTooltip(gloss).filter(
+		(term) => automationKeyForText(term) === entry.norm,
+	);
+	const plain = (value: string) =>
+		value.normalize("NFC").toLowerCase().replace(/ṃ/g, "ṁ");
+	return forms.length > 0 &&
+		!forms.some((form) => plain(form) === plain(entry.pali))
+		? forms[0]
+		: undefined;
+}
+
+/**
+ * Senses joined by English head: "Mindfulness" and "mindfulness" are one row,
+ * and small differences in the gloss become variants. A reviewed sense leads.
+ */
+export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] {
+	const groups = new Map<string, EncyclopediaSenseGroup & { human: boolean }>();
+	const senses = entrySenses(entry);
+	const ordered = [
+		...senses.filter((sense) => sense.origin === "human"),
+		...senses.filter((sense) => sense.origin !== "human"),
+	];
+	for (const sense of ordered) {
+		const head = sense.label || entry.pali;
+		const gloss = sense.gloss ?? "";
+		const form = glossForm(entry, gloss);
+		const key = `${automationKeyForText(head)}|${form ?? ""}`;
+		const text = glossDefinition(gloss);
+		const definition = glossLineDistinctFromLabel(head, text) ? text : "";
+		let group = groups.get(key);
+		if (!group) {
+			group = {
+				head,
+				definition,
+				variants: [],
+				...(form ? { form } : {}),
+				keys: [],
+				occurrences: [],
+				human: sense.origin === "human",
+			};
+			groups.set(key, group);
+		} else if (definition && !group.definition) {
+			group.definition = definition;
+		} else if (
+			definition &&
+			![group.definition, ...group.variants].some(
+				(line) => automationKeyForText(line) === automationKeyForText(definition),
+			)
+		) {
+			group.variants.push(definition);
+		}
+		group.keys.push(sense.automationKey);
+		const seen = new Set(group.occurrences.map((occurrence) => occurrence.id));
+		for (const occurrence of sense.occurrences ?? []) {
+			if (!seen.has(occurrence.id)) group.occurrences.push(occurrence);
+		}
+	}
+	return [...groups.values()]
+		.sort(
+			(a, b) =>
+				Number(b.human) - Number(a.human) ||
+				b.occurrences.length - a.occurrences.length,
+		)
+		.map(({ human: _human, ...group }) => group);
+}
+
+const COLLECTION_NAMES: ReadonlyArray<[string, string]> = [
+	["dn", "Dīgha Nikāya"],
+	["mn", "Majjhima Nikāya"],
+	["sn", "Saṁyutta Nikāya"],
+	["an", "Aṅguttara Nikāya"],
+	["kp", "Khuddakapāṭha"],
+	["dhp", "Dhammapada"],
+	["ud", "Udāna"],
+	["iti", "Itivuttaka"],
+	["snp", "Sutta Nipāta"],
+	["thag", "Theragāthā"],
+	["thig", "Therīgāthā"],
+	["kd", "Khandhaka"],
+];
+
+export interface EncyclopediaCollectionGroup {
+	id: string;
+	name: string;
+	occurrences: EncyclopediaOccurrence[];
+}
+
+/** Every discourse on the entry, once, under its collection in canon order. */
+export function collectionGroups(
+	entry: EncyclopediaEntry,
+): EncyclopediaCollectionGroup[] {
+	const byId = new Map<string, EncyclopediaOccurrence>();
+	for (const item of entry.items) {
+		for (const occurrence of item.occurrences ?? []) {
+			if (!byId.has(occurrence.id)) byId.set(occurrence.id, occurrence);
+		}
+	}
+	const groups = new Map<string, EncyclopediaOccurrence[]>();
+	for (const occurrence of sortOccurrences([...byId.values()])) {
+		const prefix = occurrence.id.match(/^[a-z]+/i)?.[0]?.toLowerCase() ?? "";
+		groups.set(prefix, [...(groups.get(prefix) ?? []), occurrence]);
+	}
+	const rank = (id: string) => {
+		const at = COLLECTION_NAMES.findIndex(([prefix]) => prefix === id);
+		return at < 0 ? COLLECTION_NAMES.length : at;
+	};
+	return [...groups]
+		.sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+		.map(([id, occurrences]) => ({
+			id,
+			name: COLLECTION_NAMES[rank(id)]?.[1] ?? "Other",
+			occurrences,
+		}));
+}
+
+/**
+ * A person whose name happens to be an ordinary word ("citta", mind) must not
+ * turn that word into a person. The glosses decide: at least half have to name
+ * the headword. An entry with no gloss is the person.
+ */
+export function glossesNamePerson(
+	norm: string,
+	labelCounts: ReadonlyMap<string, number>,
+): boolean {
+	const compact = (value: string) => value.replace(/\s+/g, "");
+	let named = 0;
+	let total = 0;
+	for (const [label, count] of labelCounts) {
+		total += count;
+		if (compact(automationKeyForText(label)).includes(compact(norm))) {
+			named += count;
+		}
+	}
+	return named * 2 >= total;
+}
+
+/** First letter of the headword without its accent, for A to Z browsing. */
+export function entryLetter(entry: { norm: string }): string {
+	return entry.norm.match(/[a-z]/)?.[0] ?? "";
 }
 
 export function discourseCount(entry: EncyclopediaEntry): number {
@@ -757,8 +915,6 @@ function entryMatchesQuery(entry: EncyclopediaEntry, qNorm: string): boolean {
 }
 
 function compareEntries(a: EncyclopediaEntry, b: EncyclopediaEntry): number {
-	const byStatus = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
-	if (byStatus !== 0) return byStatus;
 	const byPali = a.pali.localeCompare(b.pali, "en", { sensitivity: "base" });
 	if (byPali !== 0) return byPali;
 	return a.norm.localeCompare(b.norm);
@@ -780,6 +936,8 @@ export interface EncyclopediaQuery {
 	q?: string;
 	kind?: string | null;
 	status?: string | null;
+	/** First letter, accents ignored. Lists that letter alphabetically. */
+	letter?: string | null;
 	limit?: number;
 	/** 1-based. Out of range clamps to the last page. */
 	page?: number;
@@ -789,6 +947,7 @@ export interface EncyclopediaQueryResult {
 	q: string;
 	kind: EncyclopediaKind | null;
 	status: EncyclopediaStatus | null;
+	letter: string | null;
 	limit: number;
 	page: number;
 	pageCount: number;
@@ -821,16 +980,33 @@ export function queryEncyclopedia(
 	const qNorm = q ? automationKeyForText(q) : "";
 	const kind = isEncyclopediaKind(query.kind) ? query.kind : null;
 	const status = isEncyclopediaStatus(query.status) ? query.status : null;
+	const letter = /^[a-z]$/i.test(query.letter ?? "")
+		? query.letter!.toLowerCase()
+		: null;
 	const limit = clampLimit(query.limit);
 	const counts = summarizeEncyclopedia(index);
 	const matched: EncyclopediaEntry[] = [];
 	for (const entry of Object.values(index.entries)) {
 		if (kind && entry.kind !== kind) continue;
 		if (status && entry.status !== status) continue;
+		if (letter && entryLetter(entry) !== letter) continue;
 		if (qNorm && !entryMatchesQuery(entry, qNorm)) continue;
 		matched.push(entry);
 	}
-	matched.sort(compareEntries);
+	if (letter) {
+		matched.sort(compareEntries);
+	} else {
+		// An exact headword first, then the words the discourses use most.
+		const uses = new Map(
+			matched.map((entry) => [entry.norm, discourseCount(entry)]),
+		);
+		matched.sort(
+			(a, b) =>
+				Number(b.norm === qNorm) - Number(a.norm === qNorm) ||
+				(uses.get(b.norm) ?? 0) - (uses.get(a.norm) ?? 0) ||
+				compareEntries(a, b),
+		);
+	}
 	const total = matched.length;
 	const pageCount = Math.max(1, Math.ceil(total / limit));
 	const page = clampPage(query.page, pageCount);
@@ -839,6 +1015,7 @@ export function queryEncyclopedia(
 		q,
 		kind,
 		status,
+		letter,
 		limit,
 		page,
 		pageCount,
