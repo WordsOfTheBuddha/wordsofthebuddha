@@ -13,6 +13,7 @@ import type {
 	EncyclopediaItem,
 	EncyclopediaKind,
 	EncyclopediaListItem,
+	EncyclopediaManualPassage,
 	EncyclopediaMeta,
 	EncyclopediaOccurrence,
 	EncyclopediaOrigin,
@@ -303,6 +304,24 @@ function glossForm(entry: EncyclopediaEntry, gloss: string): string | undefined 
 		: undefined;
 }
 
+function definitionPhrases(text: string): string[] {
+	return text
+		.split(/[,;]/u)
+		.map((part) => automationKeyForText(part))
+		.filter(Boolean);
+}
+
+/**
+ * True when every phrase in a variant already appears in the definition, as in
+ * "fading of desire, absence of lust" vs "fading of desire".
+ */
+function definitionCoversVariant(definition: string, variant: string): boolean {
+	if (!definition) return false;
+	const covered = new Set(definitionPhrases(definition));
+	const phrases = definitionPhrases(variant);
+	return phrases.length > 0 && phrases.every((phrase) => covered.has(phrase));
+}
+
 /**
  * Senses joined by English head: "Mindfulness" and "mindfulness" are one row,
  * and small differences in the gloss become variants. A reviewed sense leads.
@@ -355,7 +374,12 @@ export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] 
 				Number(b.human) - Number(a.human) ||
 				b.occurrences.length - a.occurrences.length,
 		)
-		.map(({ human: _human, ...group }) => group);
+		.map(({ human: _human, ...group }) => ({
+			...group,
+			variants: group.variants.filter(
+				(variant) => !definitionCoversVariant(group.definition, variant),
+			),
+		}));
 }
 
 const COLLECTION_NAMES: ReadonlyArray<[string, string]> = [
@@ -372,6 +396,18 @@ const COLLECTION_NAMES: ReadonlyArray<[string, string]> = [
 	["thig", "Therīgāthā"],
 	["kd", "Khandhaka"],
 ];
+
+/** Canonical collection id (`dn`, `mn`, `sn`, …) for a discourse slug. */
+export function discourseCollection(id: string): string {
+	return id.match(/^[a-z]+/i)?.[0]?.toLowerCase() ?? "";
+}
+
+/** Canonical order of a discourse's collection; unknown collections go last. */
+export function collectionRank(id: string): number {
+	const collection = discourseCollection(id);
+	const at = COLLECTION_NAMES.findIndex(([prefix]) => prefix === collection);
+	return at < 0 ? COLLECTION_NAMES.length : at;
+}
 
 export interface EncyclopediaCollectionGroup {
 	id: string;
@@ -394,8 +430,8 @@ export function collectionGroups(
 		const prefix = occurrence.id.match(/^[a-z]+/i)?.[0]?.toLowerCase() ?? "";
 		groups.set(prefix, [...(groups.get(prefix) ?? []), occurrence]);
 	}
-	const rank = (id: string) => {
-		const at = COLLECTION_NAMES.findIndex(([prefix]) => prefix === id);
+	const rank = (collection: string) => {
+		const at = COLLECTION_NAMES.findIndex(([prefix]) => prefix === collection);
 		return at < 0 ? COLLECTION_NAMES.length : at;
 	};
 	return [...groups]
@@ -660,6 +696,59 @@ export function paliTextHasLemma(text: string, surface: string): boolean {
 	return paliTokensHaveLemma(paliSurfaceTokens(text), text, surface);
 }
 
+/** True when a Pāli surface form occurs as a whole word, not only in compounds. */
+export function paliTextHasStandaloneLemma(
+	text: string,
+	surface: string,
+): boolean {
+	const parts = paliLemmaParts(surface);
+	if (parts.length !== 1) return paliTextHasLemma(text, surface);
+	const lemma = parts[0]!;
+	return paliSurfaceTokens(text).some((token) =>
+		wholeWordHasLemma(token, lemma),
+	);
+}
+
+/**
+ * True when the form is the subject/object of a definition, not an oblique
+ * modifier such as `dukkhassa vipāko` ("the result of suffering").
+ */
+export function paliTextHasDefiniendumLemma(
+	text: string,
+	surface: string,
+): boolean {
+	const parts = paliLemmaParts(surface);
+	if (parts.length !== 1) return paliTextHasStandaloneLemma(text, surface);
+	const lemma = parts[0]!;
+	const stem = lemma.replace(PALI_FINAL_VOWEL, "");
+	return paliSurfaceTokens(text).some((token) => {
+		if (!wholeWordHasLemma(token, lemma)) return false;
+		if (token.startsWith(lemma)) {
+			return /^(?:ṁ|ṃ|m|a|ā|i|ī|u|ū|e|o|aṁ|aṃ|ya|yā)?$/u.test(
+				token.slice(lemma.length),
+			);
+		}
+		return /^(?:a|ā|aṁ|aṃ|o|i|ī|u|ū|e|ya|yā)?$/u.test(
+			token.slice(stem.length),
+		);
+	});
+}
+
+/** Count Pāli tokens matching a single-word lemma, for term frequency. */
+export function paliTokensLemmaCount(
+	tokens: readonly string[],
+	surface: string,
+): number {
+	const parts = paliLemmaParts(surface);
+	if (parts.length !== 1) return 0;
+	const lemma = parts[0]!;
+	let count = 0;
+	for (const token of tokens) {
+		if (tokenHasLemma(token, lemma)) count += 1;
+	}
+	return count;
+}
+
 function mergeKey(item: EncyclopediaItem): string {
 	const key = item.automationKey?.trim();
 	return key ? key : `id:${item.id}`;
@@ -718,11 +807,61 @@ function parseOccurrences(value: unknown): EncyclopediaOccurrence[] | undefined 
 	return occurrences.length > 0 ? occurrences : undefined;
 }
 
+function parseManualPassages(value: unknown): EncyclopediaManualPassage[] {
+	if (!Array.isArray(value)) return [];
+	const passages: EncyclopediaManualPassage[] = [];
+	for (const row of value) {
+		if (!row || typeof row !== "object") continue;
+		const record = row as Record<string, unknown>;
+		const id = asString(record.id) || asString(record.slug);
+		const paragraphRaw = record.paragraph;
+		const paragraph =
+			typeof paragraphRaw === "number"
+				? paragraphRaw
+				: Number(asString(paragraphRaw));
+		if (!id || !Number.isInteger(paragraph) || paragraph < 1) continue;
+		const endRaw = record.end;
+		const end =
+			endRaw == null || endRaw === ""
+				? undefined
+				: typeof endRaw === "number"
+					? endRaw
+					: Number(asString(endRaw));
+		const last =
+			typeof end === "number" && Number.isInteger(end) && end >= paragraph
+				? end
+				: undefined;
+		passages.push({
+			id: id.trim(),
+			paragraph,
+			...(last && last > paragraph ? { end: last } : {}),
+		});
+	}
+	return passages;
+}
+
+/** Manual passage overrides from one YAML document. */
+export function manualPassagesFromDocument(
+	doc: unknown,
+	fallbackNorm: string,
+): { norm: string; passages: EncyclopediaManualPassage[] } | null {
+	if (!doc || typeof doc !== "object") return null;
+	const record = doc as Record<string, unknown>;
+	const norm = automationKeyForText(asString(record.norm) || fallbackNorm);
+	if (!norm) return null;
+	const passages = parseManualPassages(record.passages);
+	return passages.length > 0 ? { norm, passages } : null;
+}
+
 /** One YAML document, keyed by `norm`, into human items. Origin is always human. */
 export function overlayItemsFromDocument(
 	doc: unknown,
 	fallbackNorm: string,
-): { norm: string; items: EncyclopediaItem[] } | null {
+): {
+	norm: string;
+	items: EncyclopediaItem[];
+	passages?: EncyclopediaManualPassage[];
+} | null {
 	if (!doc || typeof doc !== "object") return null;
 	const record = doc as Record<string, unknown>;
 	const norm = automationKeyForText(asString(record.norm) || fallbackNorm);
@@ -765,7 +904,8 @@ export function overlayItemsFromDocument(
 	});
 
 	if (items.length === 0) return null;
-	return { norm, items };
+	const passages = parseManualPassages(record.passages);
+	return { norm, items, ...(passages.length > 0 ? { passages } : {}) };
 }
 
 export function entryFromHuman(

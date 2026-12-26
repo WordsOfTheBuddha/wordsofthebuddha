@@ -59,13 +59,53 @@ const seoDescription = !entry
 			? `${entry.pali}: ${entry.labels.slice(0, 6).join(", ")}`
 			: `${entry.pali} in ${countLabel} of the Buddha, with passages in English and Pāli.`);
 
-function markedParts(passage: EncyclopediaPassage) {
-	const [start, end] = passage.mark ?? [0, 0];
-	return {
-		before: passage.english.slice(0, start),
-		word: passage.english.slice(start, end),
-		after: passage.english.slice(end),
-	};
+function passageParagraphs(passage: EncyclopediaPassage) {
+	const marks = (
+		passage.marks?.length
+			? passage.marks
+			: passage.mark
+				? [passage.mark]
+				: []
+	)
+		.filter(([start, end]) => end > start)
+		.sort((a, b) => a[0] - b[0]);
+	const paragraphs: Array<Array<{ text: string; marked: boolean }>> = [];
+	let offset = 0;
+	for (const part of passage.english.split("\n\n")) {
+		const start = offset;
+		const end = offset + part.length;
+		const segments: Array<{ text: string; marked: boolean }> = [];
+		let cursor = start;
+		for (const [rawStart, rawEnd] of marks) {
+			const markStart = Math.max(start, rawStart);
+			const markEnd = Math.min(end, rawEnd);
+			if (markEnd <= markStart || markStart < cursor) continue;
+			if (markStart > cursor) {
+				segments.push({
+					text: passage.english.slice(cursor, markStart),
+					marked: false,
+				});
+			}
+			segments.push({
+				text: passage.english.slice(markStart, markEnd),
+				marked: true,
+			});
+			cursor = markEnd;
+		}
+		if (cursor < end) {
+			segments.push({ text: passage.english.slice(cursor, end), marked: false });
+		}
+		if (segments.length > 0) paragraphs.push(segments);
+		offset = end + 2;
+	}
+	return paragraphs;
+}
+
+function passageAnchor(passage: EncyclopediaPassage) {
+	const end = passage.endParagraph;
+	return end && end > passage.paragraph
+		? `${passage.paragraph}-${end}`
+		: `${passage.paragraph}`;
 }
 ---
 
@@ -73,7 +113,7 @@ function markedParts(passage: EncyclopediaPassage) {
 	!entry && (
 		<Layout
 			seoTitle="Not in the encyclopedia - Words of the Buddha"
-			seoDescription="This headword is not in the Nikāya encyclopedia."
+			seoDescription="This headword is not in the Pāli encyclopedia of the Buddha's words."
 			showAuth={true}
 			fp="/encyclopedia"
 			robots="noindex, nofollow"
@@ -101,7 +141,7 @@ function markedParts(passage: EncyclopediaPassage) {
 {
 	entry && (
 		<Layout
-			seoTitle={`${entry.pali} - Nikāya encyclopedia`}
+			seoTitle={`${entry.pali} - Pāli encyclopedia of the Buddha's words`}
 			seoDescription={seoDescription}
 			showAuth={true}
 			fp={encyclopediaPath(entry.norm)}
@@ -150,17 +190,26 @@ function markedParts(passage: EncyclopediaPassage) {
 							<section aria-labelledby="passages">
 								<h2 id="passages">In the discourses</h2>
 								{passages.map((passage) => {
-									const { before, word, after } = markedParts(passage);
 									return (
 										<figure class="passage">
 											<blockquote>
-												<p>{before}{word && <mark>{word}</mark>}{after}</p>
+												{passageParagraphs(passage).map((segments) => (
+													<p>
+														{segments.map((segment) =>
+															segment.marked ? (
+																<mark>{segment.text}</mark>
+															) : (
+																segment.text
+															),
+														)}
+													</p>
+												))}
 												{passage.pali && (
 													<p class="passage-pali" lang="pi">{passage.pali}</p>
 												)}
 											</blockquote>
 											<figcaption>
-												<a href={`/${passage.id}#${passage.paragraph}`} class={ENCYCLOPEDIA_FOCUS}>
+												<a href={`/${passage.id}#${passageAnchor(passage)}`} class={ENCYCLOPEDIA_FOCUS}>
 													{transformId(passage.id)} {passage.title}
 												</a>
 											</figcaption>
@@ -333,6 +382,9 @@ function markedParts(passage: EncyclopediaPassage) {
 	.passage blockquote p {
 		white-space: pre-line;
 		font-size: 1.1rem;
+	}
+	.passage blockquote p + p {
+		margin-top: 0.45rem;
 	}
 	.passage blockquote .passage-pali {
 		padding-top: 0.5rem;

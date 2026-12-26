@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import {
+	mkdtempSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import yaml from "js-yaml";
@@ -12,6 +19,7 @@ import {
 	glossLineDistinctFromLabel,
 	glossesNamePerson,
 	mergeEncyclopediaItems,
+	manualPassagesFromDocument,
 	mergeHumanOverlay,
 	overlayItemsFromDocument,
 	mapDiscourseGroups,
@@ -23,11 +31,23 @@ import {
 	senseGroups,
 } from "./encyclopedia";
 import {
+	COLLECTION_REPEAT_PENALTY,
 	PASSAGE_MAX_CHARS,
+	combinePassages,
+	countTermMentions,
 	discourseBlocks,
 	glossPassage,
+	definitionalSignalsForTarget,
+	hasPaliDefinition,
+	isDefinitionalPassage,
+	isQuestionEnding,
+	passageRelevanceScore,
 	pickPassages,
+	rangePassage,
+	termPassage,
 } from "./encyclopediaPassages";
+import type { PassageCandidate } from "./encyclopediaPassages";
+import { loadEncyclopediaPassageOverlay } from "./encyclopediaIndex";
 import { normalizeEncyclopediaPathname } from "./encyclopediaPath";
 import type { EncyclopediaEntry, EncyclopediaItem } from "../types/encyclopedia";
 
@@ -538,6 +558,32 @@ describe("senseGroups", () => {
 		assert.deepEqual(groups[0]?.variants, ["lucid recollection"]);
 	});
 
+	it("omits a variant already included in the main definition", () => {
+		const groups = senseGroups(
+			entry([
+				sense(
+					"dispassion",
+					"fading of desire, absence of lust [virāga]",
+					["an1.394-574", "mn101"],
+				),
+				sense(
+					"dispassion",
+					"fading of desire [virāga]",
+					["sn55.3"],
+				),
+				sense(
+					"dispassion",
+					"fading of desire, disenchantment [virāga]",
+					["an4.34"],
+				),
+			]),
+		);
+		assert.equal(groups[0]?.definition, "fading of desire, absence of lust");
+		assert.deepEqual(groups[0]?.variants, [
+			"fading of desire, disenchantment",
+		]);
+	});
+
 	it("leads with a reviewed sense and names a different Pāli spelling", () => {
 		const groups = senseGroups(
 			entry([
@@ -612,6 +658,24 @@ describe("passages", () => {
 		assert.equal(passage.pali, undefined);
 	});
 
+	it("clips a long definitional paragraph around its definition", () => {
+		const filler = "Another sentence fills the paragraph before the definition. ".repeat(12);
+		const english = `Nibbāna appears at the start. ${filler}Feeling, perception, intention, contact, and attention—this is called Nibbāna. ${filler}`;
+		const blocks = discourseBlocks(english, null);
+		const passage = termPassage(
+			blocks.get(0)!,
+			{
+				labels: ["Nibbāna"],
+				pali: "nibbāna",
+				paliHasTerm: (text) => text.toLowerCase().includes("nibbāna"),
+			},
+			source,
+		);
+		assert.ok(passage);
+		assert.match(passage.english, /this is called Nibbāna/);
+		assert.ok(passage.english.length <= PASSAGE_MAX_CHARS + 8);
+	});
+
 	it("picks one passage per discourse and skips stock lines", () => {
 		const make = (id: string, text: string) => ({
 			id, title: id, paragraph: 1, english: text, pali: "x",
@@ -622,5 +686,508 @@ describe("passages", () => {
 			4,
 		);
 		assert.deepEqual(picked.map((passage) => passage.id), ["a", "c"]);
+	});
+});
+
+
+describe("manual passage overrides", () => {
+	it("reads id, paragraph and optional valid end", () => {
+		const parsed = manualPassagesFromDocument(
+			{
+				norm: "nibbana",
+				passages: [
+					{ id: "sn38.1", paragraph: 3 },
+					{ id: "an3.55", paragraph: 2, end: 3 },
+					{ id: "sn38.1", paragraph: 0 },
+					{ id: "an3.55", paragraph: 4, end: 2 },
+					{ paragraph: 1 },
+				],
+			},
+			"fallback",
+		);
+		assert.ok(parsed);
+		assert.equal(parsed.norm, "nibbana");
+		assert.deepEqual(parsed.passages, [
+			{ id: "sn38.1", paragraph: 3 },
+			{ id: "an3.55", paragraph: 2, end: 3 },
+			{ id: "an3.55", paragraph: 4 },
+		]);
+	});
+
+	it("resolves a paragraph range without tooltip markup", () => {
+		const english = [
+			"Intro paragraph.",
+			"Plain Nibbāna is directly visible.",
+			"It is cool and peaceful.",
+		].join("\n\n");
+		const pali = "Intro.\n\nNibbāna sandiṭṭhikaṁ.\n\nSītaṁ hoti.";
+		const blocks = discourseBlocks(english, pali);
+		const passage = rangePassage(
+			blocks,
+			2,
+			3,
+			{
+				labels: ["Nibbāna"],
+				pali: "nibbāna",
+				paliHasTerm: (text) => text.toLowerCase().includes("nibbāna"),
+			},
+			{ id: "sn38.1", title: "Nibbāna" },
+			{ clip: false, requireTerm: true, markAll: true },
+		);
+		assert.ok(passage);
+		assert.equal(passage.paragraph, 2);
+		assert.equal(passage.endParagraph, 3);
+		assert.equal(passage.english, "Plain Nibbāna is directly visible.\n\nIt is cool and peaceful.");
+		assert.equal(passage.english.slice(...passage.mark!), "Nibbāna");
+		assert.match(passage.pali ?? "", /Nibbāna/);
+	});
+});
+
+describe("question and answer passages", () => {
+	it("combines a question with its answer and keeps both marks", () => {
+		const question = {
+			id: "sn38.1",
+			title: "Nibbāna",
+			paragraph: 2,
+			english: "What is Nibbāna?",
+			mark: [8, 15] as [number, number],
+			pali: "Katamaṁ nibbānaṁ?",
+		};
+		const answer = {
+			id: "sn38.1",
+			title: "Nibbāna",
+			paragraph: 3,
+			english: "This is called Nibbāna.",
+			mark: [15, 22] as [number, number],
+			pali: "Idaṁ vuccati nibbānaṁ.",
+		};
+		assert.equal(isQuestionEnding(question.english), true);
+		const combined = combinePassages(question, answer);
+		assert.equal(combined.paragraph, 2);
+		assert.equal(combined.endParagraph, 3);
+		assert.equal(combined.english, "What is Nibbāna?\n\nThis is called Nibbāna.");
+		assert.deepEqual(
+			combined.marks?.map((range) => combined.english.slice(...range)),
+			["Nibbāna", "Nibbāna"],
+		);
+		assert.equal((combined.pali ?? "").match(/nibbānaṁ/g)?.length, 2);
+		assert.equal(isQuestionEnding(combined.english), false);
+	});
+
+	it("marks an answer paragraph for a plain term", () => {
+		const blocks = discourseBlocks(
+			"Question one?\n\nFriend, the wearing away of passion is called Nibbāna.",
+			"Pañho?\n\nRāgakkhayo nibbānan'ti vuccati.",
+		);
+		const answer = termPassage(
+			blocks.get(1)!,
+			{
+				labels: ["Nibbāna"],
+				pali: "nibbāna",
+				paliHasTerm: (text) => text.toLowerCase().includes("nibbāna"),
+			},
+			{ id: "sn38.1", title: "Nibbāna" },
+		);
+		assert.ok(answer);
+		assert.equal(answer.paragraph, 2);
+		assert.equal(answer.english.slice(...answer.mark!), "Nibbāna");
+		assert.match(answer.pali ?? "", /nibbāna/);
+	});
+});
+
+describe("passage ranking", () => {
+	const texts = [
+		"A clean paragraph of suitable length about the term and its meaning in practice.",
+		"Generosity and ethical restraint support a peaceful mind for lay practitioners.",
+		"Breath awareness steadies attention while bodily sensations come and go.",
+		"Loving kindness dissolves ill will and brings patience toward difficult people.",
+	];
+	const source = (id: string, text = texts[0]!) => ({
+		id,
+		title: id,
+		paragraph: 1,
+		english: text,
+		pali: "Pāli",
+	});
+	const candidate = (
+		id: string,
+		options: Partial<PassageCandidate> = {},
+		text?: string,
+	): PassageCandidate => ({
+		passage: source(id, text),
+		relevance: 0,
+		...options,
+	});
+
+	it("uses priority only as a tiebreaker after relevance and quality", () => {
+		const byPriority = pickPassages(
+			[
+				candidate("sn1.1", { priority: 1 }, texts[1]),
+				candidate("an1.1", { priority: 2 }, texts[1]),
+			],
+			1,
+		);
+		assert.equal(byPriority[0]?.id, "an1.1");
+
+		const byRelevance = pickPassages(
+			[
+				candidate("an1.1", { priority: 9, relevance: 100 }, texts[1]),
+				candidate("sn1.1", { priority: 1, relevance: 200 }, texts[1]),
+			],
+			1,
+		);
+		assert.equal(byRelevance[0]?.id, "sn1.1");
+
+		const byQuality = pickPassages(
+			[
+				{
+					passage: { ...source("an1.1", "Too short.") },
+					priority: 9,
+					relevance: 0,
+				},
+				candidate("sn1.1", { priority: 1 }, texts[1]),
+			],
+			1,
+		);
+		assert.equal(byQuality[0]?.id, "sn1.1");
+	});
+
+	it("is deterministic and independent of candidate input order", () => {
+		const input = [
+			candidate("ud1.1", {}, texts[0]),
+			candidate("an1.1", {}, texts[1]),
+			candidate("sn1.1", {}, texts[2]),
+			candidate("mn1.1", {}, texts[3]),
+		];
+		const forward = pickPassages(input, 2).map((passage) => passage.id);
+		const backward = pickPassages([...input].reverse(), 2).map(
+			(passage) => passage.id,
+		);
+		assert.deepEqual(forward, backward);
+		// Canonical collection order is the final tiebreak, not the file order.
+		assert.deepEqual(forward, ["mn1.1", "sn1.1"]);
+	});
+
+	it("softly prefers not repeating a collection on later picks", () => {
+		const picked = pickPassages(
+			[
+				candidate("sn1.1", {}, texts[0]),
+				candidate("sn1.2", {}, texts[1]),
+				candidate("ud1.1", {}, texts[2]),
+			],
+			2,
+		);
+		assert.deepEqual(picked.map((passage) => passage.id), ["sn1.1", "ud1.1"]);
+
+		// Stronger term relevance can still outweigh the repeat penalty.
+		const betterRepeat = pickPassages(
+			[
+				candidate(
+					"sn1.2",
+					{ relevance: COLLECTION_REPEAT_PENALTY + 150 },
+					texts[1],
+				),
+				candidate("ud1.1", { relevance: 100 }, texts[2]),
+			],
+			1,
+			[source("sn1.1")],
+		);
+		assert.equal(betterRepeat[0]?.id, "sn1.2");
+
+		// A modest relevance difference gives way to collection variety.
+		const varied = pickPassages(
+			[
+				candidate(
+					"sn1.2",
+					{ relevance: COLLECTION_REPEAT_PENALTY + 20 },
+					texts[1],
+				),
+				candidate("ud1.1", { relevance: 100 }, texts[2]),
+			],
+			1,
+			[source("sn1.1")],
+		);
+		assert.equal(varied[0]?.id, "ud1.1");
+		assert.ok(COLLECTION_REPEAT_PENALTY > 0);
+
+		// Curated picks are not penalized for repeat collections.
+		const curatedRepeat = pickPassages(
+			[
+				{ ...candidate("mn1.2", {}, texts[0]), curated: true },
+				{ ...candidate("sn1.1", {}, texts[1]), relevance: 0 },
+			],
+			1,
+			[source("mn1.1", texts[2])],
+		);
+		assert.equal(curatedRepeat[0]?.id, "mn1.2");
+	});
+
+	it("drops unresolved question passages when an alternative exists", () => {
+		const question = candidate(
+			"sn38.1",
+			{ relevance: 500 },
+			"What is Nibbāna?",
+		);
+		const answer = candidate("sn38.2", { relevance: 0 }, texts[1]);
+		assert.deepEqual(
+			pickPassages([question, answer], 1).map((passage) => passage.id),
+			["sn38.2"],
+		);
+		assert.deepEqual(
+			pickPassages([question], 1).map((passage) => passage.id),
+			["sn38.1"],
+		);
+	});
+});
+
+
+describe("passage relevance", () => {
+	it("scores term-specific signals and keeps priority out", () => {
+		const base = passageRelevanceScore({ containsTerm: true });
+		const title = passageRelevanceScore({ containsTerm: true, title: true });
+		const tagged = passageRelevanceScore({ containsTerm: true, tagged: true });
+		const directDefinitional = passageRelevanceScore({
+			containsTerm: true,
+			definitional: true,
+			directDefinitional: true,
+		});
+		const questionDefinitional = passageRelevanceScore({
+			containsTerm: true,
+			definitional: true,
+		});
+		const qa = passageRelevanceScore({ containsTerm: true, qa: true });
+		const curated = passageRelevanceScore({ containsTerm: true, curated: true });
+		assert.ok(
+			directDefinitional > curated &&
+				curated > qa &&
+				qa >= questionDefinitional &&
+				questionDefinitional > title &&
+				title > tagged &&
+				tagged > base,
+		);
+		const contextDependent = passageRelevanceScore({
+			containsTerm: true,
+			contextDependent: true,
+		});
+		assert.ok(base > contextDependent);
+		const dense = passageRelevanceScore({
+			containsTerm: true,
+			termHits: 3,
+			wordCount: 20,
+		});
+		const sparse = passageRelevanceScore({
+			containsTerm: true,
+			termHits: 1,
+			wordCount: 200,
+		});
+		assert.ok(dense > sparse);
+		assert.equal(passageRelevanceScore({}), 0);
+	});
+
+	it("recognises definitional passages and counts bounded term mentions", () => {
+		assert.equal(isDefinitionalPassage("This is called Nibbāna."), true);
+		assert.equal(isDefinitionalPassage("What is Nibbāna?"), true);
+		assert.equal(
+			isDefinitionalPassage("And what, friends, are intentional constructs?"),
+			true,
+		);
+		assert.equal(
+			isDefinitionalPassage(
+				"This, bhikkhus, is the noble truth of suffering.",
+			),
+			true,
+		);
+		assert.equal(
+			isDefinitionalPassage(
+				"Its cessation is called ‘cessation.’",
+				"Tassa nirodho ‘nirodho’ti vuccati.",
+			),
+			true,
+		);
+		assert.equal(
+			isDefinitionalPassage(
+				"A plain sentence with no English cue.",
+				"Idaṁ vuccati, bhikkhave, nāmaṁ.",
+			),
+			true,
+		);
+		assert.equal(
+			hasPaliDefinition(
+				"Idaṁ kho pana, bhikkhave, dukkhaṁ ariyasaccaṁ— jātipi dukkhā.",
+			),
+			true,
+		);
+		assert.equal(
+			isDefinitionalPassage(
+				"A plain sentence with no English cue.",
+				"Idaṁ kho pana, bhikkhave, dukkhaṁ ariyasaccaṁ.",
+			),
+			true,
+		);
+		assert.equal(isDefinitionalPassage("The monk walked to the village."), false);
+		assert.equal(
+			countTermMentions("Nibbāna and nibbāna, not nibbānas.", {
+				labels: ["Nibbāna"],
+			}),
+			2,
+		);
+	});
+
+	it("matches definitional cues to the target term, including idaṁ kho pana", () => {
+		const nameTarget = { labels: ["name"], paliHasTerm: (text: string) => text.includes("nāma") };
+		const nirodhaTarget = { labels: ["cessation"], paliHasTerm: (text: string) => text.includes("nirodha") };
+		const dukkhaTarget = { labels: ["suffering"], paliHasTerm: (text: string) => text.includes("dukkha") };
+		const otherTarget = { labels: ["perception"], paliHasTerm: (text: string) => text.includes("saññā") };
+
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"Feeling, perception, intention, contact, and attention—this, friends, is called name.",
+				null,
+				nameTarget,
+			),
+			{ definitional: true, directDefinitional: true },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"And what is perception? This is called perception.",
+				null,
+				nameTarget,
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"Its cessation is called ‘cessation.’",
+				"Tassa nirodho ‘nirodho’ti vuccati.",
+				nirodhaTarget,
+			),
+			{ definitional: true, directDefinitional: true },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"It is the remainderless fading away and cessation of that same craving.",
+				"Idaṁ kho pana, bhikkhave, dukkhaṁ ariyasaccaṁ— jātipi dukkhā.",
+				dukkhaTarget,
+			),
+			{ definitional: true, directDefinitional: true },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"Ayaṁ vuccati, bhikkhave, saññā.",
+				"Ayaṁ vuccati, bhikkhave, saññā.",
+				nirodhaTarget,
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"And what are the four? Form, feeling, perception, and intention.",
+				null,
+				otherTarget,
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+	});
+
+	it("rejects appellations and Pāli definitions of a sub-phrase", () => {
+		const nameTarget = {
+			labels: ["Name", "name"],
+			paliHasTerm: (text: string) => text.includes("nāma"),
+			paliHasStandaloneTerm: (text: string) => text.includes("nāma"),
+		};
+		const dukkhaTarget = {
+			labels: ["suffering", "pain"],
+			paliHasTerm: (text: string) => text.includes("dukkha"),
+			paliHasStandaloneTerm: (text: string) =>
+				/\bdukkh(?:a|o|ā|aṁ)\b/u.test(text),
+		};
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"And what is the name of this bhikkhu?",
+				"Katamo ca so, bhante, bhikkhuno nāmaṁ?",
+				nameTarget,
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget("And what is name and form?", null, nameTarget),
+			{ definitional: true, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"This, bhikkhus, is called association with the disliked that is suffering.",
+				"Ayaṁ vuccati, bhikkhave, appiyehi sampayogo dukkho.",
+				dukkhaTarget,
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"This, bhikkhus, is called the noble truth of suffering.",
+				"Idaṁ vuccati, bhikkhave, dukkhaṁ ariyasaccaṁ.",
+				dukkhaTarget,
+			),
+			{ definitional: true, directDefinitional: true },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"This is called a mind that is fixated internally.",
+				null,
+				{ labels: ["mind"] },
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"With the wearing away of delight and passion, the mind is liberated and is said to be well liberated.",
+				"Nandirāgakkhayā cittaṁ vimuttaṁ suvimuttanti vuccatī.",
+				{ labels: ["mind"], paliHasTerm: (text: string) => text.includes("citta") },
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"“By the abandoning of what, is ‘Nibbāna’ spoken of?”",
+				"Kissassa vippahānena, nibbānaṁ iti vuccati.",
+				{ labels: ["Nibbāna"], paliHasTerm: (text: string) => text.includes("nibbāna") },
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"The cessation of which things is called ‘cessation’?",
+				null,
+				{ labels: ["cessation"] },
+			),
+			{ definitional: true, directDefinitional: false },
+		);
+		assert.deepEqual(
+			definitionalSignalsForTarget(
+				"He uplifts the mind and strives.",
+				"cittaṁ paggaṇhāti padahati, ayaṁ vuccati sammāvāyāmo.",
+				{ labels: ["mind"], paliHasTerm: (text: string) => text.includes("citta") },
+			),
+			{ definitional: false, directDefinitional: false },
+		);
+	});
+});
+
+describe("manual passage overlay loader", () => {
+	it("loads passages from YAML files keyed by norm", () => {
+		const root = mkdtempSync(path.join(tmpdir(), "encyclopedia-overlay-"));
+		try {
+			const dir = path.join(root, "src", "data", "encyclopedia");
+			mkdirSync(dir, { recursive: true });
+			writeFileSync(
+				path.join(dir, "nibbana.yaml"),
+				"norm: nibbana\npassages:\n  - id: sn38.1\n    paragraph: 2\n    end: 3\n",
+			);
+			const overlay = loadEncyclopediaPassageOverlay(root);
+			assert.deepEqual(overlay.get("nibbana"), [
+				{ id: "sn38.1", paragraph: 2, end: 3 },
+			]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });

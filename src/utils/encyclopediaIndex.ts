@@ -11,6 +11,7 @@ import { decodeMaybeGzip } from "./gzipJsonFile";
 import { getIndexFilePath } from "./loadSearchIndexData.server";
 import {
 	encyclopediaPath,
+	manualPassagesFromDocument,
 	mergeEncyclopediaItems,
 	mergeOverlayIntoIndex,
 	overlayItemsFromDocument,
@@ -24,6 +25,7 @@ import type {
 	EncyclopediaEntry,
 	EncyclopediaIndexFile,
 	EncyclopediaItem,
+	EncyclopediaManualPassage,
 	EncyclopediaMeta,
 } from "../types/encyclopedia";
 
@@ -63,6 +65,38 @@ export function loadEncyclopediaOverlay(
 			);
 		} catch (err) {
 			console.warn(`encyclopedia: skipped overlay ${name}`, err);
+		}
+	}
+	return overlay;
+}
+
+/** Manual passage overrides keyed by entry norm, read from the YAML overlay. */
+export function loadEncyclopediaPassageOverlay(
+	root = process.cwd(),
+): Map<string, EncyclopediaManualPassage[]> {
+	const overlay = new Map<string, EncyclopediaManualPassage[]>();
+	const dir = encyclopediaOverlayDir(root);
+	let files: string[] = [];
+	try {
+		files = readdirSync(dir)
+			.filter((name) => name.endsWith(".yaml") || name.endsWith(".yml"))
+			.sort();
+	} catch {
+		return overlay;
+	}
+	for (const name of files) {
+		const filePath = path.join(dir, name);
+		const fallbackNorm = name.replace(/\.ya?ml$/, "");
+		try {
+			const doc = yaml.load(readFileSync(filePath, "utf8"));
+			const parsed = manualPassagesFromDocument(doc, fallbackNorm);
+			if (!parsed) continue;
+			overlay.set(parsed.norm, [
+				...(overlay.get(parsed.norm) ?? []),
+				...parsed.passages,
+			]);
+		} catch (err) {
+			console.warn(`encyclopedia: skipped overlay passages ${name}`, err);
 		}
 	}
 	return overlay;

@@ -70,9 +70,13 @@ export interface EncyclopediaPassage {
 	title: string;
 	/** Paragraph anchor on the discourse page. */
 	paragraph: number;
+	/** Last paragraph when one passage spans a question and its answer. */
+	endParagraph?: number;
 	english: string;
 	/** Start and end of the headword's translation in `english`. */
 	mark?: [number, number];
+	/** Every highlighted occurrence when the passage spans paragraphs. */
+	marks?: Array<[number, number]>;
 	/** Absent when the texts do not pair up or the English is clipped. */
 	pali?: string;
 }
@@ -98,6 +102,14 @@ export interface EncyclopediaEntry {
 	items: EncyclopediaItem[];
 	passages?: EncyclopediaPassage[];
 	family?: EncyclopediaFamilyMember[];
+}
+
+/** A passage chosen by hand in an encyclopedia overlay YAML. */
+export interface EncyclopediaManualPassage {
+	id: string;
+	paragraph: number;
+	/** Last paragraph when the override spans more than one. */
+	end?: number;
 }
 
 export interface EncyclopediaIndexFile {
