@@ -1,9 +1,12 @@
 ---
+title: Satisampajañña sutta - Radical Comprehension
+description: Using the simile of a tree’s branches and leaves, the Buddha shows how radical comprehension serve as the vital condition for sense of right and wrong, ethical conduct, collectedness, and liberation.
+qualities: radical comprehension, conscience, fear of wrongdoing, sense restraint, ethical conduct, collectedness, vision, disenchantment, dispassion, liberation
+theme: principle, cultivating discernment, wisdom
+simile: tree
+similar: an7.65
 slug: an8.81
-source: suttacentral/bilara-data
-title: Satisampajaññasutta
-edition: ms
-granularity: paragraph
+priority: 1.3
 ---
 
 “Satisampajaññe, bhikkhave, asati satisampajaññavipannassa hatūpanisaṁ hoti hirottappaṁ. Hirottappe asati hirottappavipannassa hatūpaniso hoti indriyasaṁvaro. Indriyasaṁvare asati indriyasaṁvaravipannassa hatūpanisaṁ hoti sīlaṁ. Sīle asati sīlavipannassa hatūpaniso hoti sammāsamādhi. Sammāsamādhimhi asati sammāsamādhivipannassa hatūpanisaṁ hoti yathābhūtañāṇadassanaṁ. Yathābhūtañāṇadassane asati yathābhūtañāṇadassanavipannassa hatūpaniso hoti nibbidāvirāgo. Nibbidāvirāge asati nibbidāvirāgavipannassa hatūpanisaṁ hoti vimuttiñāṇadassanaṁ.
@@ -17,5 +20,3 @@ Satisampajaññe, bhikkhave, sati satisampajaññasampannassa upanisasampannaṁ
 Seyyathāpi, bhikkhave, rukkho sākhāpalāsasampanno. Tassa papaṭikāpi pāripūriṁ gacchati, tacopi … pheggupi … sāropi pāripūriṁ gacchati.
 
 Evamevaṁ kho, bhikkhave, satisampajaññe sati satisampajaññasampannassa upanisasampannaṁ hoti hirottappaṁ; hirottappe sati hirottappasampannassa upanisasampanno hoti …pe… vimuttiñāṇadassanan”ti.
-
-Paṭhamaṁ.

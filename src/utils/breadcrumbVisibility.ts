@@ -20,16 +20,37 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 	"/simile",
 	"/topic",
 	"/discover",
+	"/recent",
+	"/ai",
+	"/ask",
+	"/research",
+	"/admin/ask",
+	"/admin/unlocks",
 	"/explorer",
 	"/offline",
 	"/privacy",
 	"/public-domain",
+	"/support",
+	"/success",
 	"/buddha-quotes",
+	"/chanting",
+	"/learn",
+	"/learn/by-heart",
 	"/design-system",
 	"/404",
 ]);
 
 /** Matches `Breadcrumbs.astro` — routes that skip the breadcrumb strip. */
 export function hideBreadcrumbsForPath(path: string): boolean {
-	return HIDE_BREADCRUMBS_PATHS.has(normalizePathForBreadcrumbs(path));
+	const normalized = normalizePathForBreadcrumbs(path);
+	if (HIDE_BREADCRUMBS_PATHS.has(normalized)) return true;
+	// Shared Ask / Research pages: /ask/:slug, /research/:slug, /shared-ask/:slug
+	if (
+		normalized.startsWith("/ask/") ||
+		normalized.startsWith("/research/") ||
+		normalized.startsWith("/shared-ask/")
+	) {
+		return true;
+	}
+	return false;
 }

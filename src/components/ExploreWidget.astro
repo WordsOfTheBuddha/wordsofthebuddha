@@ -12,6 +12,7 @@ import SearchIcon from "../assets/search.svg?raw";
 import HelpIcon from "../assets/question-mark-circle.svg?raw";
 import Funnel from "../assets/funnel.svg?raw";
 import BrowseIcon from "../assets/list-bullet.svg?raw";
+import MagnifyingGlassPlus from "../assets/magnifying-glass-plus.svg?raw";
 import ProjectStatus from "./ProjectStatus.astro";
 import "../styles/discover.css";
 
@@ -37,7 +38,7 @@ const isSearchOnly = mode === "search-only";
 ---
 
 <div
-	class="explore-widget"
+	class="explore-widget not-prose"
 	data-explore-widget
 	data-mode={mode}
 	data-search-only={isSearchOnly ? "true" : "false"}
@@ -206,7 +207,8 @@ const isSearchOnly = mode === "search-only";
 							Show:
 						</span>
 					</div>
-					<div class="flex flex-wrap gap-x-4 gap-y-2">
+					<!-- Fixed two columns on phones: counts arriving later must not re-wrap the row. -->
+					<div class="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap">
 						<label class="flex items-center gap-2 cursor-pointer">
 							<input
 								type="checkbox"
@@ -255,7 +257,7 @@ const isSearchOnly = mode === "search-only";
 								Similes <span id="count-similes" class="text-gray-500 dark:text-gray-400"></span>
 							</span>
 						</label>
-						<label class="flex items-center gap-2 cursor-pointer">
+						<label class="col-span-2 flex items-center gap-2 cursor-pointer">
 							<input
 								type="checkbox"
 								id="search-filter-include-references"
@@ -280,8 +282,22 @@ const isSearchOnly = mode === "search-only";
 							name="q"
 							value=""
 							placeholder="Search..."
+							autocomplete="off"
+							data-search-focus
+							title="Press / to search"
+							aria-keyshortcuts="/"
 							class="w-full p-4 pl-12 pr-14 text-lg rounded-lg bg-[var(--surface-elevated)] text-gray-900 dark:text-gray-100 search-input border border-[color:var(--surface-border)] focus:ring-2 focus:ring-blue-500 focus:outline-none"
 						/>
+						<div
+							id="search-suggestions"
+							class="search-suggestions hidden absolute top-full z-30 mt-1 left-0 right-0 w-full"
+							role="presentation"
+						>
+							<div
+								id="search-suggestions-list"
+								class="search-suggestions-list"
+							></div>
+						</div>
 						<div class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none w-5 h-5">
 							<Fragment set:html={SearchIcon} />
 						</div>
@@ -312,10 +328,11 @@ const isSearchOnly = mode === "search-only";
 				<div class="max-w-[600px] p-4 rounded-lg border border-[color:var(--surface-border)] bg-[var(--background-color)] text-[var(--surface-ink)] shadow-sm text-sm max-h-[50vh] overflow-y-auto">
 					<h3 class="font-semibold mb-2">Simple search</h3>
 					<ul class="space-y-1">
+							<li>Default search matches titles, descriptions, IDs, and topics/qualities/similes. Use <em>Search the sutta texts</em> under the results to look in the full discourses (one-time download).</li>
 							<li><code class="not-prose">quest</code> — finds “quest” (fuzzy)</li>
 							<li><code class="not-prose">^SN</code> or <code class="not-prose">^AN</code> — only in that collection (e.g. SN, AN, MN, DHP)</li>
 							<li><code class="not-prose">!word</code> — exclude discourses containing <em>word</em></li>
-							<li><code class="not-prose">'jhana</code> or <code class="not-prose">"jhana"</code> — exact word “jhana” (short suffixes OK, e.g. <code class="not-prose">'sati</code> matches “satima” but not “cessation” or “satisfaction”)</li>
+							<li><code class="not-prose">'sammāsati</code> or <code class="not-prose">"sammāsati"</code> — exact whole word, diacritic-exact (matches “sammāsati”, not “sammasati” or “sammāsatima”)</li>
 							<li><code class="not-prose">"letting go"</code> — exact phrase (each word exact)</li>
 							<li><code class="not-prose">illusion | ignorance</code> — either word</li>
 							<li><code class="not-prose">akuppa cetovimutti</code> or <code class="not-prose">animmita</code> — Pali terms (fuzzy)</li>
@@ -332,19 +349,38 @@ const isSearchOnly = mode === "search-only";
 							<li><code class="not-prose">title:element content:consciousness</code> — title contains “element”, body contains “consciousness”</li>
 							<li><code class="not-prose">title:element (content:space | content:consciousness)</code> — title “element”, body has “space” or “consciousness”</li>
 						</ul>
+					<h3 class="font-semibold mb-2 mt-4">PTS citations</h3>
+					<p class="mb-1">Look up a discourse by Pali Text Society volume/page. Use a <code class="not-prose">pts:</code> (or <code class="not-prose">volpage:</code> / leading <code class="not-prose">PTS</code>) prefix so ordinary searches are not affected.</p>
+					<ul class="space-y-1">
+							<li><code class="not-prose">pts:AN V. 91</code> — Anguttara volume V, page 91 (covers mid-sutta pages too)</li>
+							<li><code class="not-prose">pts:MN 2</code> or <code class="not-prose">pts:MN ii</code> — all discourses in that PTS volume</li>
+							<li><code class="not-prose">pts:SN V 31</code> or <code class="not-prose">volpage:SN ii 4</code> — Samyutta citations</li>
+							<li><code class="not-prose">pts:SN 1.3</code>, <code class="not-prose">pts:SN 1 1.3</code>, or <code class="not-prose">pts:SN 1. 1. 3</code> — SN volume 1, page 3 (the PTS 1.3 label, not sutta SN 1.3)</li>
+							<li><code class="not-prose">PTS 4.152</code> — numeric volume.page (may match more than one nikāya)</li>
+							<li><code class="not-prose">pts:Iti 27</code> — single-volume collections (Iti, Ud, Snp, Dhp, …)</li>
+						</ul>
 				</div>
 			</div>
 		</div>
 	</div>
 
-	<!-- Loading State -->
-	<div id="loading" class="text-center py-8">
+	<!-- Loading State. Search-only ships the input in HTML, so skip the spinner. -->
+	<div
+		id="loading"
+		class:list={["text-center py-8", isSearchOnly && "hidden"]}
+	>
 		<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-gray-100"></div>
 		<p class="mt-2 text-gray-600 dark:text-gray-400">Loading...</p>
 	</div>
 
 	<!-- Results Container -->
-	<div id="results-container" class="hidden overflow-x-hidden">
+	<div
+		id="results-container"
+		class:list={[
+			"overflow-x-hidden",
+			!isSearchOnly && "hidden",
+		]}
+	>
 		<!-- Browse Results (A-Z grouped) -->
 		{!isSearchOnly && (
 			<div id="browse-results" class="space-y-6">
@@ -354,7 +390,35 @@ const isSearchOnly = mode === "search-only";
 
 		<!-- Search Results (relevance ranked) -->
 		<div id="search-results" class={isSearchOnly ? "" : "hidden"}>
-			<p id="search-results-count" class="mb-4 text-sm text-gray-500 dark:text-gray-300"></p>
+			<div
+				id="search-results-meta"
+				class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"
+			>
+				<p
+					id="search-results-count"
+					class="text-sm text-gray-500 dark:text-gray-300 m-0"
+				>
+				</p>
+				<button
+					type="button"
+					id="search-inside-opt-in"
+					class="search-inside-opt-in hidden inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-left"
+					title="Look for this query in the full discourse texts. Downloads once, then stays available."
+				>
+					<span class="w-4 h-4 shrink-0" set:html={MagnifyingGlassPlus} />
+					<span class="flex min-w-0 flex-col leading-tight">
+						<span class="text-sm font-medium">Search the sutta texts</span>
+						<span class="search-inside-opt-in-hint text-[11px] font-normal">Looks in the full discourses · one-time download</span>
+					</span>
+				</button>
+				<p
+					id="search-inside-status"
+					class="hidden text-xs sm:text-sm m-0"
+					style="color:var(--text-muted)"
+				>
+					Loading the sutta texts…
+				</p>
+			</div>
 			<div id="search-results-list">
 				<!-- Will be populated by JavaScript -->
 			</div>
@@ -415,12 +479,41 @@ const isSearchOnly = mode === "search-only";
 		@apply bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-sm font-mono;
 	}
 
-	/* Discourse card in search results */
-	.explore-widget .search-discourse-card {
+	.explore-widget .search-inside-opt-in {
+		color: var(--primary-color);
+		background-color: var(--background-color);
+		border-color: color-mix(in srgb, var(--primary-color) 30%, var(--surface-border));
+	}
+	.explore-widget .search-inside-opt-in:hover {
+		background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);
+	}
+	.explore-widget .search-inside-opt-in-hint {
+		color: var(--text-muted);
+	}
+
+	/* Discourse card in search results (shared with Ask mode) */
+	.explore-widget .search-discourse-card,
+	.ai-mode .search-discourse-card {
 		@apply relative flex flex-col w-full p-5 mt-4 rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] transition-shadow duration-200 shadow-md;
 	}
-	.explore-widget .search-discourse-card:hover {
+	.explore-widget .search-discourse-card:hover,
+	.ai-mode .search-discourse-card:hover {
 		@apply shadow-lg;
+	}
+	.explore-widget a.search-discourse-paragraph {
+		position: relative;
+		z-index: 1;
+		display: block;
+		margin-top: 0.5rem;
+		padding: 0.125rem 0.375rem;
+		margin-left: -0.375rem;
+		margin-right: -0.375rem;
+		border-radius: 0.375rem;
+		text-decoration: none;
+		color: inherit;
+	}
+	.explore-widget a.search-discourse-paragraph:hover {
+		background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);
 	}
 
 	/* Category cards in search results */
@@ -429,25 +522,217 @@ const isSearchOnly = mode === "search-only";
 	}
 
 	/* ID formatting in search results */
-	.explore-widget #search-results .id {
+	.explore-widget #search-results .id,
+	.ai-mode .search-discourse-card .id {
 		display: inline;
 	}
 	@media (min-width: 640px) {
-		.explore-widget #search-results .id {
+		.explore-widget #search-results .id,
+		.ai-mode .search-discourse-card .id {
 			font-size: 1.1rem;
 		}
 	}
-	.explore-widget #search-results .text-text {
+	.explore-widget #search-results .text-text,
+	.ai-mode .search-discourse-card .text-text {
 		color: var(--text-color);
 		margin: 0.5rem 0;
+	}
+
+	.explore-widget .search-suggestions-list {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		overflow: hidden;
+		border-radius: 0.5rem;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-elevated);
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+	}
+
+	.explore-widget .search-suggest-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.5rem 0.75rem 0.25rem;
+	}
+
+	.explore-widget .search-suggest-header-label {
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	.explore-widget .search-suggest-clear {
+		font-size: 0.75rem;
+		color: var(--text-muted);
+		background: transparent;
+		border: none;
+		cursor: pointer;
+		padding: 0.25rem 0;
+	}
+
+	.explore-widget .search-suggest-clear:hover {
+		color: var(--text-color);
+	}
+
+	.explore-widget .search-suggest-item {
+		display: block;
+		width: 100%;
+		padding: 0.5rem 0.75rem;
+		text-align: left;
+		font-size: 1rem;
+		line-height: 1.35;
+		color: var(--text-color);
+		background: transparent;
+		border: none;
+		cursor: pointer;
+	}
+
+	.explore-widget .search-suggest-recent {
+		padding-top: 0.625rem;
+		padding-bottom: 0.625rem;
+	}
+
+	@media (max-width: 767px) {
+		.explore-widget .search-suggest-recent {
+			padding-top: 0.75rem;
+			padding-bottom: 0.75rem;
+		}
+	}
+
+	.explore-widget .search-suggest-item:hover,
+	.explore-widget .search-suggest-item.is-active {
+		background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+	}
+
+	.explore-widget .search-suggest-mark {
+		background: color-mix(in srgb, var(--primary-color) 24%, transparent);
+		color: inherit;
+		padding: 0;
+	}
+
+	.explore-widget .search-suggest-discourse {
+		display: block;
+		overflow: hidden;
+		min-width: 0;
+	}
+
+	.explore-widget .search-suggest-discourse-inner {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		max-height: calc(1.35em * 2);
+	}
+
+	.explore-widget .search-suggest-discourse-meta {
+		display: inline;
+		white-space: nowrap;
+		margin-right: 0.5rem;
+	}
+
+	.explore-widget .search-suggest-id,
+	.explore-widget .search-suggest-kind {
+		font-weight: 600;
+	}
+
+	.explore-widget .search-suggest-discourse-titles {
+		font-size: 0.95em;
+	}
+
+	@media (min-width: 768px) {
+		.explore-widget .search-suggest-discourse-inner {
+			display: flex;
+			-webkit-line-clamp: unset;
+			line-clamp: unset;
+			-webkit-box-orient: unset;
+			flex-direction: row;
+			align-items: baseline;
+			gap: 0.5rem;
+			max-height: none;
+			overflow: hidden;
+			width: 100%;
+			min-width: 0;
+		}
+
+		.explore-widget .search-suggest-discourse-meta {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+			flex-shrink: 0;
+			margin-right: 0;
+		}
+
+		.explore-widget .search-suggest-discourse-titles {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	.explore-widget .search-suggest-pali {
+		font-style: italic;
+		color: var(--text-color);
+	}
+
+	.explore-widget .search-suggest-en,
+	.explore-widget .search-suggest-title-sep {
+		color: var(--text-muted);
+	}
+
+	.explore-widget .search-suggest-ref {
+		flex-shrink: 0;
+		font-size: 0.7rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-muted);
 	}
 </style>
 
 <script>
-	import { DiscoverRenderer } from "../utils/discover-renderer";
-	import { buildUnifiedContent, buildAllContent } from "../utils/discover-data";
+	import { audioSlugs } from "../data/audioStatus";
+	import type { DiscoverRenderer } from "../utils/discover-renderer";
+	import {
+		categoryDescriptionsUrl,
+		categorySearchIndexUrl,
+	} from "virtual:category-search-index-url";
+	import {
+		applyCategoryDescriptions,
+		decodeCategorySearchIndex,
+		type CategoryDescriptionsFile,
+		type CategorySearchIndexFile,
+	} from "../utils/categorySearchIndex";
+	import { isAskSurfaceMode } from "../utils/aiAskHref";
 	import type { UnifiedContentItem } from "../types/discover";
-	import Fuse from "fuse.js";
+	import { createSuggestionSearcher } from "../utils/suggestionSearcher";
+	import type { SuggestionSearcher } from "../utils/suggestionSearcher";
+	import { attachSearchAutocomplete } from "../utils/searchAutocompleteClient";
+	import type { SearchAutocompleteController } from "../utils/searchAutocompleteClient";
+	import {
+		addSearchHistory,
+		clearSearchHistory,
+		getRecentSearchQueries,
+		isValidRecentSearchQuery,
+	} from "../utils/searchHistoryClient";
+	import {
+		discourseSuggestLimit,
+		suggestDiscourses,
+		type DiscourseSuggestEntry,
+	} from "../utils/discourseIdSuggest";
+	import type { PageSuggestEntry } from "../utils/pageSuggest";
+	import type Fuse from "fuse.js";
+	import {
+		hasNativeSearchIndexContent,
+		ensureNativeSearchIndexContent,
+		isNativeSearchIndexContentCached,
+	} from "../utils/loadSearchIndexData";
 
 	// Resolve widget + DOM refs at init time (not module load) so nested layouts work.
 	let widget!: HTMLElement;
@@ -472,17 +757,32 @@ const isSearchOnly = mode === "search-only";
 		similes: false,
 		persons: false,
 		includeReferences: false,
+		searchInsideDiscourses: false,
 	};
 	let searchQuery = "";
+	let searchGeneration = 0;
+	let searchInsidePrefLoaded = false;
 	let searchTimeout: NodeJS.Timeout | null = null;
 	let referenceIndexCached = false;
+	let recentSearchCandidate: { query: string } | null = null;
 	const DEBOUNCE_MS = 300;
 
 	/** Browse + search filter prefs; matches Layout.astro pattern (localStorage for durable UI state). */
 	const DISCOVER_FILTERS_KEY = "discoverExploreFilters";
 
-	// Fuse.js index for categories
+	// Fuse.js index for categories. /search fetches the prebuilt category index;
+	// /discover (and dev) build it from the ~3MB mapping modules.
 	let categoryFuse: Fuse<UnifiedContentItem> | null = null;
+	let categoryIndexPromise: Promise<void> | null = null;
+	let DiscoverRendererCtor: typeof DiscoverRenderer | null = null;
+	let rendererPromise: Promise<void> | null = null;
+	let searchWarmupStarted = false;
+	let searchInputTyped = false;
+	// Discourse rows from the prebuilt index still waiting for their descriptions.
+	let categoryRowsAwaitingDescriptions: ReturnType<
+		typeof decodeCategorySearchIndex
+	>["discourses"] | null = null;
+	let categoryDescriptionsPromise: Promise<void> | null = null;
 
 	// Result counts for display
 	let resultCounts = {
@@ -506,6 +806,14 @@ const isSearchOnly = mode === "search-only";
 	let searchInput: HTMLInputElement | null = null;
 	let searchHelpBtn: HTMLButtonElement | null = null;
 	let searchHelp: HTMLElement | null = null;
+	let searchSuggestions: HTMLElement | null = null;
+	let searchSuggestionsList: HTMLElement | null = null;
+	let searchInsideStatusEl: HTMLElement | null = null;
+	let searchInsideOptInEl: HTMLButtonElement | null = null;
+	let suggestionSearcher: SuggestionSearcher | null = null;
+	let discourseEntries: DiscourseSuggestEntry[] = [];
+	let pageEntries: PageSuggestEntry[] = [];
+	let searchAutocomplete: SearchAutocompleteController | null = null;
 
 	function resolveDom(): boolean {
 		const el = document.querySelector("[data-explore-widget]") as HTMLElement | null;
@@ -527,6 +835,10 @@ const isSearchOnly = mode === "search-only";
 		searchInput = widget.querySelector("#search-input");
 		searchHelpBtn = widget.querySelector("#search-help-btn");
 		searchHelp = widget.querySelector("#search-help");
+		searchSuggestions = widget.querySelector("#search-suggestions");
+		searchSuggestionsList = widget.querySelector("#search-suggestions-list");
+		searchInsideStatusEl = widget.querySelector("#search-inside-status");
+		searchInsideOptInEl = widget.querySelector("#search-inside-opt-in");
 		domReady = true;
 		return true;
 	}
@@ -539,48 +851,276 @@ const isSearchOnly = mode === "search-only";
 		}
 
 		setupEventListeners();
-		await loadData();
 		loadPersistedFiltersIntoState();
 
-		// Check URL for initial state
+		if (
+			!searchInsidePrefLoaded &&
+			(hasNativeSearchIndexContent() ||
+				(await isNativeSearchIndexContentCached()))
+		) {
+			searchFilters.searchInsideDiscourses = true;
+			persistExploreFilters();
+			syncSearchInsideControls();
+		}
+
 		const urlParams = new URLSearchParams(window.location.search);
 		const queryFromUrl = urlParams.get("q");
+		const askMode = isAskSurfaceMode(urlParams);
+
+		// Autocomplete JSON is independent of the category Fuse index. On
+		// /search it waits until the page has loaded (or the first search ran)
+		// so it doesn't compete with first paint and first results.
+		if (!isSearchOnly) {
+			void loadSuggestionsIndex().then(() => setupSearchAutocomplete());
+		}
+
+		if (askMode) {
+			if (loadingEl) loadingEl.classList.add("hidden");
+			return;
+		}
 
 		if (queryFromUrl) {
-			// Start in search mode with query
 			if (!isSearchOnly) switchToSearchMode();
 			if (searchInput) searchInput.value = queryFromUrl;
-			await performSearch(queryFromUrl);
+			await performSearch(queryFromUrl, { trackCandidate: false });
+			if (isSearchOnly) startSearchWarmup();
 		} else if (isSearchOnly) {
-			// Search-only mode: show empty search state
 			if (loadingEl) loadingEl.classList.add("hidden");
 			if (resultsContainer) resultsContainer.classList.remove("hidden");
 			if (searchInput) searchInput.focus();
+			scheduleSearchWarmup();
 		} else {
-			// Full mode: start with browse
+			await ensureCategoryIndex();
 			renderBrowseResults();
 			setupScrollSpy();
 		}
 	}
 
-	async function loadData() {
+	async function ensureCategoryIndex() {
+		if (categoryFuse && DiscoverRendererCtor) return;
+		if (!categoryIndexPromise) {
+			categoryIndexPromise = loadCategoryIndex();
+		}
+		await categoryIndexPromise;
+	}
+
+	function ensureRenderer(): Promise<void> {
+		if (!rendererPromise) {
+			rendererPromise = import("../utils/discover-renderer")
+				.then((mod) => {
+					DiscoverRendererCtor = mod.DiscoverRenderer;
+				})
+				.catch((error) => {
+					rendererPromise = null;
+					throw error;
+				});
+		}
+		return rendererPromise;
+	}
+
+	async function fetchJson<T>(url: string): Promise<T> {
+		const res = await fetch(url);
+		if (!res.ok) throw new Error(`Failed to load ${url}: ${res.status}`);
+		return (await res.json()) as T;
+	}
+
+	async function fetchCategorySearchIndex(url: string): Promise<UnifiedContentItem[]> {
+		const decoded = decodeCategorySearchIndex(
+			await fetchJson<CategorySearchIndexFile>(url),
+		);
+		categoryRowsAwaitingDescriptions = decoded.discourses;
+		return decoded.items;
+	}
+
+	/** Descriptions only appear on expanded category cards. */
+	function ensureCategoryDescriptions(): Promise<void> {
+		const rows = categoryRowsAwaitingDescriptions;
+		if (!rows || !categoryDescriptionsUrl) return Promise.resolve();
+		if (!categoryDescriptionsPromise) {
+			categoryDescriptionsPromise = fetchJson<CategoryDescriptionsFile>(
+				categoryDescriptionsUrl,
+			)
+				.then((descriptions) => {
+					applyCategoryDescriptions(rows, descriptions);
+					categoryRowsAwaitingDescriptions = null;
+				})
+				.catch((error) => {
+					categoryDescriptionsPromise = null;
+					console.warn("Failed to load category descriptions:", error);
+				});
+		}
+		return categoryDescriptionsPromise;
+	}
+
+	async function loadCategoryIndex() {
 		try {
-			// Load all content for both browse and search
-			browseData = buildUnifiedContent();
-			initCategoryFuse();
+			const rendererReady = ensureRenderer();
+			if (!categoryFuse) {
+				if (isSearchOnly && categorySearchIndexUrl) {
+					const [fuseMod, items] = await Promise.all([
+						import("fuse.js"),
+						fetchCategorySearchIndex(categorySearchIndexUrl),
+					]);
+					initCategoryFuse(fuseMod.default, items);
+				} else {
+					const [{ buildUnifiedContent, buildAllContent }, fuseMod] =
+						await Promise.all([
+							import("../utils/discover-data"),
+							import("fuse.js"),
+						]);
+					if (!isSearchOnly && browseData.length === 0) {
+						browseData = buildUnifiedContent();
+					}
+					initCategoryFuse(
+						fuseMod.default,
+						buildAllContent(["topics", "qualities", "similes", "persons"]),
+					);
+				}
+			}
+			await rendererReady;
 		} catch (error) {
-			console.error("Failed to load data:", error);
+			categoryIndexPromise = null;
+			console.error("Failed to load category index:", error);
 		}
 	}
 
-	function initCategoryFuse() {
-		// Load all topics, qualities, and similes for Fuse.js search
-		allCategoryData = buildAllContent([
-			"topics",
-			"qualities",
-			"similes",
-			"persons",
-		]);
+	function warmDiscourseSearch() {
+		void import("../service/search/search")
+			.then((mod) => mod.warmSearchIndex())
+			.catch((error) => {
+				console.warn("Failed to warm discourse search:", error);
+			});
+	}
+
+	/** /search: fetch search data once the page has loaded, or on first input. */
+	function startSearchWarmup() {
+		if (searchWarmupStarted) return;
+		searchWarmupStarted = true;
+		warmDiscourseSearch();
+		// Results data first; autocomplete JSON after, so it doesn't slow them.
+		void ensureCategoryIndex()
+			.then(() => loadSuggestionsIndex())
+			.then(() => setupSearchAutocomplete())
+			.then(() => ensureCategoryDescriptions());
+	}
+
+	function scheduleSearchWarmup() {
+		const kick = () => startSearchWarmup();
+		searchInput?.addEventListener("input", kick, { once: true });
+		searchInput?.addEventListener("pointerdown", kick, { once: true });
+		const whenIdle = () => {
+			if ("requestIdleCallback" in window) {
+				window.requestIdleCallback(kick, { timeout: 1500 });
+			} else {
+				setTimeout(kick, 200);
+			}
+		};
+		if (document.readyState === "complete") whenIdle();
+		else window.addEventListener("load", whenIdle, { once: true });
+	}
+
+	async function loadSuggestionsIndex() {
+		try {
+			const [termsRes, discourseRes] = await Promise.all([
+				fetch("/suggestions-index.json"),
+				fetch("/discourse-suggest-index.json"),
+			]);
+			if (termsRes.ok) {
+				const data = await termsRes.json();
+				suggestionSearcher = createSuggestionSearcher(
+					Array.isArray(data?.entries) ? data.entries : [],
+				);
+			}
+			if (discourseRes.ok) {
+				const data = await discourseRes.json();
+				discourseEntries = Array.isArray(data?.entries) ? data.entries : [];
+				pageEntries = Array.isArray(data?.pages) ? data.pages : [];
+			}
+		} catch (error) {
+			console.warn("Failed to load suggestions index:", error);
+		}
+	}
+
+	function setupSearchAutocomplete() {
+		searchAutocomplete?.destroy();
+		searchAutocomplete = null;
+
+		if (!searchInput || !searchSuggestions || !searchSuggestionsList) return;
+		if (
+			!suggestionSearcher &&
+			discourseEntries.length === 0 &&
+			pageEntries.length === 0
+		) {
+			return;
+		}
+
+		searchAutocomplete = attachSearchAutocomplete({
+			input: searchInput,
+			dropdown: searchSuggestions,
+			list: searchSuggestionsList,
+			searcher: suggestionSearcher ?? createSuggestionSearcher([]),
+			getRecentSearches: () => {
+				const stored = getRecentSearchQueries();
+				const pending = recentSearchCandidate?.query;
+				if (!pending || !isValidRecentSearchQuery(pending)) return stored;
+				const lower = pending.toLowerCase();
+				if (stored.some((query) => query.toLowerCase() === lower)) {
+					return stored;
+				}
+				return [pending, ...stored];
+			},
+			onClearRecentSearches: () => {
+				clearSearchHistory();
+			},
+			onRecentSearchSelect: (query) => {
+				commitRecentSearchCandidate();
+				searchQuery = query;
+				if (searchTimeout) clearTimeout(searchTimeout);
+				void performSearch(query);
+			},
+			onValueChange: (value) => {
+				queueSearch(value);
+			},
+			matchDiscourses: (query) =>
+				suggestDiscourses(
+					discourseEntries,
+					query,
+					discourseSuggestLimit(),
+				),
+			onDiscourseSelect: (hit) => {
+				window.location.assign(hit.href);
+			},
+			pageEntries,
+			onPageSelect: (hit) => {
+				window.location.assign(hit.href);
+			},
+		});
+		// Attached after the user started typing (indexes load lazily on /search).
+		if (searchInputTyped && document.activeElement === searchInput) {
+			searchAutocomplete.refresh();
+		}
+	}
+
+	function commitRecentSearchCandidate() {
+		if (!recentSearchCandidate) return;
+		addSearchHistory(recentSearchCandidate.query);
+		recentSearchCandidate = null;
+	}
+
+	function queueSearch(value: string) {
+		searchQuery = value.trim();
+		if (searchTimeout) clearTimeout(searchTimeout);
+		searchTimeout = setTimeout(() => {
+			performSearch(searchQuery);
+		}, DEBOUNCE_MS);
+	}
+
+	function initCategoryFuse(
+		FuseCtor: typeof import("fuse.js").default,
+		items: UnifiedContentItem[],
+	) {
+		// All topics, qualities, similes, and persons for Fuse.js search
+		allCategoryData = items;
 
 		// Helper to normalize Pali terms (remove diacritics for comparison)
 		const normalizePali = (term: string) =>
@@ -634,7 +1174,7 @@ const isSearchOnly = mode === "search-only";
 			return true;
 		});
 
-		categoryFuse = new Fuse(allCategoryData, {
+		categoryFuse = new FuseCtor(allCategoryData, {
 			// Weights match API for parity (api/search.ts)
 			keys: [
 				{ name: "title", weight: 2 },
@@ -677,11 +1217,14 @@ const isSearchOnly = mode === "search-only";
 		searchResults?.classList.remove("hidden");
 		hideEmptyResultsMessage();
 		searchInput?.focus();
+		searchAutocomplete?.refresh();
 		updateURL();
 	}
 
 	function switchToBrowseMode() {
 		if (isSearchOnly) return; // Can't switch to browse in search-only mode
+
+		commitRecentSearchCandidate();
 
 		currentMode = "browse";
 		searchMode?.classList.add("hidden");
@@ -728,19 +1271,20 @@ const isSearchOnly = mode === "search-only";
 			searchFilters.discourses ||
 			searchFilters.topicsQualities ||
 			searchFilters.similes ||
-			searchFilters.persons
+			searchFilters.persons ||
+			searchFilters.includeReferences
 		);
 	}
 
 	function getSearchEmptyMessage(): string {
 		if (!hasSearchContentFiltersSelected()) {
-			return "Select what to search—Discourses, Topics & Qualities, Persons, or Similes—using the filters above.";
+			return "Select what to search—Discourses, Topics & Qualities, Persons, Similes, or reference translations—using the filters above.";
 		}
 		return NO_MATCHES_MESSAGE;
 	}
 
 	function renderBrowseResults() {
-		if (!browseResults || isSearchOnly) return;
+		if (!browseResults || isSearchOnly || !DiscoverRendererCtor) return;
 
 		// Filter data based on checkboxes
 		const filtered = browseData.filter(item => {
@@ -761,7 +1305,7 @@ const isSearchOnly = mode === "search-only";
 		const sortedGroups = Array.from(grouped.entries()).sort((a, b) => a[0].localeCompare(b[0]));
 
 		// Render
-		const renderer = new DiscoverRenderer(expandedItems, toggleExpanded);
+		const renderer = new DiscoverRendererCtor(expandedItems, toggleExpanded);
 		let html = "";
 
 		sortedGroups.forEach(([letter, items]) => {
@@ -809,10 +1353,18 @@ const isSearchOnly = mode === "search-only";
 			expandedItems.add(slug);
 		}
 
-		if (currentMode === "browse") {
-			renderBrowseResults();
-		} else if (currentMode === "search" && searchQuery) {
-			performSearch(searchQuery);
+		const rerender = () => {
+			if (currentMode === "browse") {
+				renderBrowseResults();
+			} else if (currentMode === "search" && searchQuery) {
+				void performSearch(searchQuery, { trackCandidate: false });
+			}
+		};
+		rerender();
+		if (expandedItems.has(slug) && categoryRowsAwaitingDescriptions) {
+			void ensureCategoryDescriptions().then(() => {
+				if (expandedItems.has(slug) && !categoryRowsAwaitingDescriptions) rerender();
+			});
 		}
 	}
 
@@ -835,6 +1387,7 @@ const isSearchOnly = mode === "search-only";
 		textContainsWholeWord,
 		countWholeWordOccurrences,
 		slugMatchesQuery,
+		compactDiscourseIdQuery,
 		normalizeForComparison,
 		levenshteinDistance,
 		minEditDistance,
@@ -846,6 +1399,7 @@ const isSearchOnly = mode === "search-only";
 		formatRemainingText,
 		isStopword,
 		getNonStopwordTerms,
+		supplementCategoryFuseResults,
 		countNonStopwordMatches,
 		countTermMatches,
 		countTermMatchesWithQuality,
@@ -861,11 +1415,66 @@ const isSearchOnly = mode === "search-only";
 		getParsedSearchTerms,
 		getCleanQueryString,
 		textContainsStrictWord,
-		STRICT_WORD_MAX_SUFFIX,
+		stripAnnotations,
+		formatSearchResultsQueryLabel,
 	} from "../utils/searchRanking";
-	import { normalizeSearchQuery } from "../utils/fuseQueryParser";
+	import { normalizeSearchQuery, queryHasContentField, type HighlightTerm } from "../utils/fuseQueryParser";
+	import { formatSearchCardSnippet, highlightSnippetText } from "../utils/searchSnippetHighlight";
 
-	async function performSearch(query: string) {
+	function setSearchInsideStatus(message: string | null) {
+		if (!searchInsideStatusEl) return;
+		if (!message) {
+			searchInsideStatusEl.classList.add("hidden");
+			searchInsideStatusEl.textContent = "Loading the sutta texts…";
+			return;
+		}
+		searchInsideStatusEl.textContent = message;
+		searchInsideStatusEl.classList.remove("hidden");
+	}
+
+	function setElHidden(el: HTMLElement | null, hidden: boolean) {
+		if (!el) return;
+		el.classList.toggle("hidden", hidden);
+	}
+
+	function syncSearchInsideControls() {
+		const hasQuery = Boolean(searchQuery.trim());
+		const inside = searchFilters.searchInsideDiscourses;
+		setElHidden(searchInsideOptInEl, !hasQuery || inside);
+	}
+
+	function enableSearchInsidePreference() {
+		if (searchFilters.searchInsideDiscourses) return;
+		searchFilters.searchInsideDiscourses = true;
+		persistExploreFilters();
+		syncSearchInsideControls();
+	}
+
+	async function loadInsideAndRefresh(query: string, generation: number) {
+		setSearchInsideStatus("Loading the sutta texts…");
+		try {
+			await ensureNativeSearchIndexContent();
+			setSearchInsideStatus(null);
+			if (generation !== searchGeneration) return;
+			if (!searchFilters.searchInsideDiscourses) return;
+			if (searchQuery !== query) return;
+			await performSearch(query, { trackCandidate: false, skipInsideHydrate: true });
+		} catch (err) {
+			if ((err as { name?: string })?.name === "AbortError") {
+				setSearchInsideStatus(null);
+				return;
+			}
+			console.error("Failed to load discourse texts:", err);
+			setSearchInsideStatus("Could not load the sutta texts. Try again.");
+		}
+	}
+
+	async function performSearch(
+		query: string,
+		options: { trackCandidate?: boolean; skipInsideHydrate?: boolean } = {},
+	) {
+		const trackCandidate = options.trackCandidate !== false;
+		const generation = ++searchGeneration;
 		// Close help panel when a new search is performed
 		if (searchHelp) searchHelp.classList.add("hidden");
 		// Show results area
@@ -874,16 +1483,45 @@ const isSearchOnly = mode === "search-only";
 
 		if (!query.trim()) {
 			if (searchResultsList) searchResultsList.innerHTML = "";
-			if (searchResultsCount) searchResultsCount.textContent = "";
+			if (searchResultsCount) {
+				searchResultsCount.textContent = "";
+				searchResultsCount.classList.add("hidden");
+			}
 			hideEmptyResultsMessage();
 			updateResultCounts(0, 0, 0, 0);
 			searchQuery = "";
 			updateURL(); // Clear q parameter from URL
+			setSearchInsideStatus(null);
+			syncSearchInsideControls();
 			return;
 		}
 
+		if (queryHasContentField(query)) {
+			enableSearchInsidePreference();
+		}
+
+		// Fetch the discourse index alongside the category index, not after it.
+		if (!categoryFuse) warmDiscourseSearch();
+		await ensureCategoryIndex();
+		if (generation !== searchGeneration) return;
+
 		searchQuery = query;
 		updateURL();
+
+		const contentReady = hasNativeSearchIndexContent();
+		const wantsInside = searchFilters.searchInsideDiscourses;
+		if (wantsInside && !contentReady && !options.skipInsideHydrate) {
+			if (await isNativeSearchIndexContentCached()) {
+				try {
+					await ensureNativeSearchIndexContent();
+				} catch (err) {
+					console.error("Failed to load discourse texts:", err);
+				}
+				if (generation !== searchGeneration) return;
+			} else {
+				void loadInsideAndRefresh(query, generation);
+			}
+		}
 
 		try {
 			const isDev = import.meta.env.DEV;
@@ -914,6 +1552,9 @@ const isSearchOnly = mode === "search-only";
 			const parsedTerms = getParsedSearchTerms(
 				effectiveQuery || normalizedQuery,
 			);
+			const exactLiteralTerms = parsedTerms
+				.filter((t) => t.exact && !t.isStopword)
+				.map((t) => t.term);
 			const queryLower =
 				getCleanQueryString(effectiveQuery || normalizedQuery) ||
 				(effectiveQuery || normalizedQuery).toLowerCase().trim();
@@ -923,6 +1564,27 @@ const isSearchOnly = mode === "search-only";
 			const maxEditDistance = getMaxAllowedEditDistance(queryLength);
 			const canPrefix = allowPrefixMatch(queryLength);
 			const canInfix = allowInfixMatch(queryLength);
+
+			/** Quoted/`'term` must appear as a literal whole word in category fields. */
+			function categoryMatchesExactLiterals(item: {
+				title?: string;
+				slug?: string;
+				description?: string;
+				synonyms?: string[];
+				pali?: string[];
+			}): boolean {
+				if (exactLiteralTerms.length === 0) return true;
+				const fields = [
+					item.title || "",
+					item.slug || "",
+					item.description || "",
+					...(item.synonyms || []),
+					...(item.pali || []),
+				].join(" ");
+				return exactLiteralTerms.every((term) =>
+					textContainsStrictWord(fields, term),
+				);
+			}
 
 			// Discourse path uses default prefix/infix gates only
 			function getMatchType(text: string, query: string): MatchType {
@@ -941,7 +1603,11 @@ const isSearchOnly = mode === "search-only";
 					categoryNonStopTerms.length < effectiveQuery.trim().split(/\s+/).length
 						? categoryNonStopTerms.join(" ")
 						: effectiveQuery;
-				const categoryResults = categoryFuse.search(categorySearchQuery);
+				const categoryResults = supplementCategoryFuseResults(
+					categoryFuse.search(categorySearchQuery),
+					allCategoryData,
+					effectiveQuery,
+				);
 
 				// Helper to normalize for diacritic-insensitive comparison
 				const queryNormalized = normalizeForComparison(effectiveQuery);
@@ -953,6 +1619,8 @@ const isSearchOnly = mode === "search-only";
 
 				categoryResults.forEach((result) => {
 					const item = result.item;
+					if (!categoryMatchesExactLiterals(item)) return;
+
 					const fuseScore = result.score ?? 0.5;
 					const searchCfg =
 						item.type === "person"
@@ -974,7 +1642,7 @@ const isSearchOnly = mode === "search-only";
 					const combinedText = searchableFields.join(" ").toLowerCase();
 
 					// Strip annotation text (|visible::tooltip|) before counting
-					const cleanedText = combinedText.replace(/\|(.+?)::[^|]+\|/g, "$1");
+					const cleanedText = stripAnnotations(combinedText);
 
 					// Count how many non-stopword terms match (for ALL queries)
 					let categoryNonStopMatches = 0;
@@ -1335,6 +2003,7 @@ const isSearchOnly = mode === "search-only";
 			}
 
 			tCategories = performance.now();
+			if (generation !== searchGeneration) return;
 
 			// Search discourses using existing Fuse.js search
 			// For filter-only queries, we need to get all matching discourses from the index
@@ -1346,9 +2015,16 @@ const isSearchOnly = mode === "search-only";
 				referenceIndexCached = true;
 			}
 
-			// Create content lookup for full content matching (English + Pali)
-			const getContentBySlug = await getContentLookup({ includeReferences });
-			const getPaliContentBySlug = await getPaliContentLookup({ includeReferences });
+			const includeContent =
+				searchFilters.searchInsideDiscourses &&
+				hasNativeSearchIndexContent();
+
+			const getContentBySlug = includeContent
+				? await getContentLookup({ includeReferences })
+				: (_slug: string) => null;
+			const getPaliContentBySlug = includeContent
+				? await getPaliContentLookup({ includeReferences })
+				: (_slug: string) => null;
 
 			let discourseResults: any[];
 			if (isFilterOnly) {
@@ -1361,7 +2037,8 @@ const isSearchOnly = mode === "search-only";
 				discourseResults = await searchDiscourses(
 					normalizedQuery.trim(),
 					{
-						highlight: true,
+						highlight: includeContent,
+						includeContent,
 						includeReferences,
 						...(isDev ? { perf: searchPerf } : {}),
 					},
@@ -1372,7 +2049,9 @@ const isSearchOnly = mode === "search-only";
 
 			// Get non-stopword terms for multi-term query ranking
 			const nonStopwordTerms = getNonStopwordTerms(effectiveQuery);
-			const hasMultipleTerms = queryLower.split(/\s+/).length > 1;
+			const compactIdQuery = compactDiscourseIdQuery(effectiveQuery);
+			const hasMultipleTerms =
+				!compactIdQuery && queryLower.split(/\s+/).length > 1;
 
 			// Fast path for short broad queries (every non-stopword term ≤ 3 chars):
 			// cap candidates before per-item scoring (mirrors /api/search fast path)
@@ -1381,7 +2060,11 @@ const isSearchOnly = mode === "search-only";
 				!isFilterOnly &&
 				(nonStopwordTerms.length === 0 ||
 					nonStopwordTerms.every((t) => t.length <= 3));
-			if (isShortBroadQuery && discourseResults.length > SHORT_QUERY_CANDIDATE_CAP) {
+			if (
+				isShortBroadQuery &&
+				discourseResults.length > SHORT_QUERY_CANDIDATE_CAP &&
+				discourseResults[0]?.ptsMatch !== true
+			) {
 				discourseResults = discourseResults.slice(0, SHORT_QUERY_CANDIDATE_CAP);
 			}
 
@@ -1394,8 +2077,30 @@ const isSearchOnly = mode === "search-only";
 					return; // Skip items that don't match the prefix filter
 				}
 
-				// Check if title contains the query (full query)
-				const titleMatch = getMatchType(item.title || "", queryLower);
+				// PTS volume/page lookups are authoritative — skip text scoring.
+				// Always show reference-only hits for citation lookup.
+				if (item.ptsMatch) {
+					if (!item.referenceOnly && !searchFilters.discourses) {
+						return;
+					}
+					allCounts.discourses++;
+					results.push({
+						type: "discourse",
+						score: 100,
+						item,
+						matchType: "exact",
+						priority: item.priority || 1,
+						nonStopwordMatches: 1,
+					});
+					return;
+				}
+
+				// Check if title contains the query (full query).
+				// ID-shaped queries match on slug tokens, not title string prefixes
+				// ("MN 100 …".startsWith("MN 10") must not count).
+				const titleMatch = compactIdQuery
+					? "none"
+					: getMatchType(item.title || "", queryLower);
 				// Check both raw slug match and normalized slug match (handles "mn 38" → "mn38")
 				const rawIdMatch = getMatchType(itemSlug, queryLower);
 				const normalizedSlugMatch = slugMatchesQuery(itemSlug, queryLower);
@@ -1695,8 +2400,13 @@ const isSearchOnly = mode === "search-only";
 
 				allCounts.discourses++;
 
-				// Only add to results if filter is checked
-				if (!searchFilters.discourses) return;
+				// Discourses checkbox → native; Include references alone → reference-only hits
+				const isReference = item.referenceOnly === true;
+				if (isReference) {
+					if (!searchFilters.includeReferences) return;
+				} else if (!searchFilters.discourses) {
+					return;
+				}
 
 				results.push({
 					type: "discourse",
@@ -1742,9 +2452,15 @@ const isSearchOnly = mode === "search-only";
 				console.groupEnd();
 			}
 
+			if (generation !== searchGeneration) return;
+
 			// Render results
 			const { transformId } = await import("../utils/transformId");
 			renderSearchResults(rankedResults, query, transformId);
+
+			if (trackCandidate && rankedResults.length > 0 && isValidRecentSearchQuery(query)) {
+				recentSearchCandidate = { query: query.trim() };
+			}
 
 			const tFormat = performance.now();
 
@@ -1891,21 +2607,13 @@ const isSearchOnly = mode === "search-only";
 	}
 
 	function stripTooltipContext(html: string): string {
-		// Match |visible::tooltip| where visible may contain <mark> tags with classes
-		// Use a non-greedy match for the visible part, stopping at ::
-		return (html || "").replace(/\|(.+?)::[^|]+\|/g, "$1");
+		return stripAnnotations(html || "");
 	}
 
-	// Process content snippet: strip tooltips, convert headings to bold, convert MD links
+	// Process snippet/description HTML for a whole-card <a>: no nested anchors.
 	function processSnippet(html: string): string {
 		if (!html) return "";
-		// Strip tooltip context first
-		let processed = stripTooltipContext(html);
-		// Convert section headings (##, ###, ####, etc.) to bold text
-		processed = processed.replace(/^(#{2,6})\s+(.+)$/gm, '<strong>$2</strong>');
-		// Convert markdown links [text](url) to HTML links
-		processed = processed.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-link-color hover:underline">$1</a>');
-		return processed;
+		return formatSearchCardSnippet(stripTooltipContext(html));
 	}
 
 	// Strip search operators from a term (' ^ ! $ ")
@@ -1914,70 +2622,23 @@ const isSearchOnly = mode === "search-only";
 	}
 
 	// Highlight matching terms in text (for slug, title, description, etc.)
-	// For multi-word queries, highlights the FIRST occurrence of each term only
+	// Prefers an in-order phrase span; otherwise first occurrence of each term.
 	function highlightText(text: string, query: string): string {
 		if (!text || !query || query.length < 2) return text;
 
 		const normalizedQuery = normalizeSearchQuery(query);
 		const { searchQuery } = parseSlugPrefixes(normalizedQuery);
-		const terms = getParsedSearchTerms(searchQuery || normalizedQuery).filter(
-			(t) => !t.isStopword && t.term.length >= 2,
+		const parsed = getParsedSearchTerms(searchQuery || normalizedQuery).filter(
+			(t) => t.term.length >= 2,
 		);
-		if (terms.length === 0) return text;
+		if (parsed.length === 0) return stripAnnotations(text);
 
-		// Sort terms: non-stopwords first (they're more important)
-		const sortedTerms = [...terms].sort((a, b) => {
-			const aStop = a.isStopword ? 1 : 0;
-			const bStop = b.isStopword ? 1 : 0;
-			return aStop - bStop;
-		});
-
-		let result = text;
-		const UL = "\\p{L}\\p{N}";
-		const NOT_UL = `[^${UL}]`;
-
-		// Highlight first occurrence of each term only
-		for (const { term, exact } of sortedTerms) {
-			const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-			// Build case-insensitive pattern with diacritic support
-			let pattern = "";
-			for (const char of escaped) {
-				const lower = char.toLowerCase();
-				if ("aeiou".includes(lower)) {
-					const vowelPatterns: Record<string, string> = {
-						'a': '[aAáÁàÀâÂäÄãÃåÅāĀăĂąĄ]',
-						'e': '[eEéÉèÈêÊëËēĒĕĔėĖ]',
-						'i': '[iIíÍìÌîÎïÏīĪĭĬįĮ]',
-						'o': '[oOóÓòÒôÔöÖõÕōŌŏŎőŐ]',
-						'u': '[uUúÚùÙûÛüÜūŪŭŬůŮ]',
-					};
-					pattern += vowelPatterns[lower] || char;
-				} else if (/[a-z]/i.test(char)) {
-					pattern += `[${char.toLowerCase()}${char.toUpperCase()}]`;
-				} else {
-					pattern += char;
-				}
-			}
-
-			try {
-				// Exact-word mode: whole word + short suffix only (no infix in "cessation")
-				const boundaryPattern = exact
-					? `(?<=^|${NOT_UL})(${pattern}[${UL}]{0,${STRICT_WORD_MAX_SUFFIX}})(?=${NOT_UL}|$)`
-					: term.length < 4
-						? `\\b(${pattern})\\b`
-						: `(${pattern})`;
-				const regex = new RegExp(boundaryPattern, "u");
-				const markClass = isStopword(term)
-					? "bg-yellow-50 dark:bg-yellow-950 px-0.5 rounded"
-					: "bg-yellow-100 dark:bg-yellow-900 px-0.5 rounded";
-				result = result.replace(regex, `<mark class="${markClass}">$1</mark>`);
-			} catch {
-				// Skip invalid patterns
-			}
-		}
-
-		return result;
+		const terms: HighlightTerm[] = parsed.map((t) => ({
+			field: "content",
+			term: t.term,
+			operation: t.exact ? "exact" : "fuzzy",
+		}));
+		return highlightSnippetText(text, terms, { fallbackSkipStopwords: true });
 	}
 
 	function renderSearchResults(
@@ -1989,8 +2650,12 @@ const isSearchOnly = mode === "search-only";
 
 		if (results.length === 0) {
 			searchResultsList.innerHTML = "";
-			if (searchResultsCount) searchResultsCount.textContent = "";
+			if (searchResultsCount) {
+				searchResultsCount.textContent = "";
+				searchResultsCount.classList.add("hidden");
+			}
 			setEmptyResultsMessage(getSearchEmptyMessage());
+			syncSearchInsideControls();
 			return;
 		}
 
@@ -1999,11 +2664,14 @@ const isSearchOnly = mode === "search-only";
 		hideEmptyResultsMessage();
 
 		const total = results.length;
-		searchResultsCount.textContent = `Found ${total} result${total !== 1 ? "s" : ""} for "${query}"`;
+		searchResultsCount.classList.remove("hidden");
+		searchResultsCount.textContent = `Found ${total} result${total !== 1 ? "s" : ""} for ${formatSearchResultsQueryLabel(query)}`;
+		syncSearchInsideControls();
 
 		// Create renderer with highlighting function for search results
 		const highlightFn = (text: string) => highlightText(text, query);
-		const renderer = new DiscoverRenderer(expandedItems, toggleExpanded, highlightFn);
+		if (!DiscoverRendererCtor) throw new Error("Search result renderer not loaded");
+		const renderer = new DiscoverRendererCtor(expandedItems, toggleExpanded, highlightFn);
 		const PAGE_SIZE = getPageSize(isMobileViewport());
 
 		// Dev mode flag for debug info
@@ -2027,14 +2695,26 @@ const isSearchOnly = mode === "search-only";
 
 					// Apply highlighting to displayed text
 					const highlightedId = highlightText(idFormatted, query);
-					const highlightedTitle = highlightText(title, query);
-					const highlightedDescription = item.description ? highlightText(item.description, query) : "";
+					const highlightedTitle = processSnippet(highlightText(title, query));
+					const highlightedDescription = item.description
+						? processSnippet(highlightText(item.description, query))
+						: "";
 
 					const descriptionHtml = highlightedDescription
 						? `<p class="mt-2 text-text line-clamp-4 text-sm sm:text-base">${highlightedDescription}</p>`
 						: "";
-					const snippetHtml = item.contentSnippet
-						? `<p class="mt-2 text-gray-500 dark:text-gray-300 text-sm">${processSnippet(item.contentSnippet)}</p>`
+					const paragraphNumber = Number(item.snippetParagraph);
+					const paragraphHref =
+						Number.isInteger(paragraphNumber) && paragraphNumber > 0
+							? `/${slug}#${paragraphNumber}`
+							: "";
+					const snippetBody = item.contentSnippet
+						? processSnippet(item.contentSnippet)
+						: "";
+					const snippetHtml = snippetBody
+						? paragraphHref
+							? `<a href="${paragraphHref}" class="search-discourse-paragraph" data-search-paragraph><p class="text-gray-500 dark:text-gray-300 text-sm">${snippetBody}</p></a>`
+							: `<p class="search-discourse-static relative z-[1] mt-2 pointer-events-none text-gray-500 dark:text-gray-300 text-sm">${snippetBody}</p>`
 						: "";
 
 					// Debug info for DEV mode
@@ -2048,28 +2728,35 @@ const isSearchOnly = mode === "search-only";
 						</div>
 					` : "";
 
-					const voiceIcon = window.__audioSlugs?.has(slug) ? `<span class="voice-listen-icon voice-listen-action ml-1 align-middle" role="link" tabindex="0" aria-label="Listen" title="Listen" onclick="event.preventDefault();event.stopPropagation();window.location.href='/listen/${slug}'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();window.location.href='/listen/${slug}'}"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:1rem;height:1rem"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"/></svg></span>` : "";
+					const voiceIcon = audioSlugs.has(slug) ? `<span class="voice-listen-icon voice-listen-action pointer-events-auto relative z-[2] ml-1 align-middle" role="link" tabindex="0" aria-label="Listen" title="Listen" onclick="event.preventDefault();event.stopPropagation();window.location.href='/listen/${slug}'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();window.location.href='/listen/${slug}'}"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:1rem;height:1rem"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"/></svg></span>` : "";
 					const referenceBadge = item.referenceOnly
 						? `<span class="inline-block ml-1.5 px-1 py-0 text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--text-muted)] align-middle">Reference</span>`
+						: "";
+					const volpageHtml = item.volpage
+						? `<div class="relative z-[1] mt-2 flex justify-end pointer-events-none"><span class="text-xs font-normal tracking-wide text-[var(--text-muted)] whitespace-nowrap tabular-nums" title="${item.volpage}">${item.volpage}</span></div>`
 						: "";
 
 					html += `
 						<div class="${hiddenClass}" data-result-index="${index}" data-result-type="discourse">
-							<a href="/${slug}" class="search-discourse-card block no-underline text-inherit" data-search-result>
-								<div class="flex items-start">
-									<div class="min-w-0 pr-4">
-										<h2 class="text-base sm:text-lg font-semibold text-text leading-snug">
-											<span class="id font-normal text-[var(--link-color)]">
-												${highlightedId}&nbsp; <span style="color:var(--text-color)">${highlightedTitle}</span>
-											</span>
-											${referenceBadge}
-											${voiceIcon}
-										</h2>
+							<div class="search-discourse-card">
+								<a href="/${slug}" class="search-discourse-hit absolute inset-0 z-0 rounded-lg" tabindex="-1" aria-hidden="true"></a>
+								<a href="/${slug}" class="search-discourse-open relative z-[1] block no-underline text-inherit pointer-events-none" data-search-result>
+									<div class="flex items-start">
+										<div class="min-w-0 pr-4">
+											<h2 class="text-base sm:text-lg font-semibold text-text leading-snug">
+												<span class="id font-normal text-[var(--link-color)]">
+													${highlightedId}&nbsp; <span style="color:var(--text-color)">${highlightedTitle}</span>
+												</span>
+												${referenceBadge}
+												${voiceIcon}
+											</h2>
+										</div>
 									</div>
-								</div>
-								${descriptionHtml}
+									${descriptionHtml}
+								</a>
 								${snippetHtml}
-							</a>
+								${volpageHtml}
+							</div>
 							${debugHtml}
 						</div>
 					`;
@@ -2200,25 +2887,25 @@ const isSearchOnly = mode === "search-only";
 		widget.querySelector("#search-filter-discourses")?.addEventListener("change", (e) => {
 			searchFilters.discourses = (e.target as HTMLInputElement).checked;
 			persistExploreFilters();
-			if (searchQuery) performSearch(searchQuery);
+			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
 		});
 
 		widget.querySelector("#search-filter-topics-qualities")?.addEventListener("change", (e) => {
 			searchFilters.topicsQualities = (e.target as HTMLInputElement).checked;
 			persistExploreFilters();
-			if (searchQuery) performSearch(searchQuery);
+			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
 		});
 
 		widget.querySelector("#search-filter-similes")?.addEventListener("change", (e) => {
 			searchFilters.similes = (e.target as HTMLInputElement).checked;
 			persistExploreFilters();
-			if (searchQuery) performSearch(searchQuery);
+			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
 		});
 
 		widget.querySelector("#search-filter-persons")?.addEventListener("change", (e) => {
 			searchFilters.persons = (e.target as HTMLInputElement).checked;
 			persistExploreFilters();
-			if (searchQuery) performSearch(searchQuery);
+			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
 		});
 
 		widget.querySelector("#search-filter-include-references")?.addEventListener("change", async (e) => {
@@ -2238,16 +2925,38 @@ const isSearchOnly = mode === "search-only";
 					if (loadingEl) loadingEl.classList.add("hidden");
 				}
 			}
-			if (searchQuery) performSearch(searchQuery);
+			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
+		});
+
+		searchInsideOptInEl?.addEventListener("click", () => {
+			enableSearchInsidePreference();
+			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
 		});
 
 		// Search input
 		searchInput?.addEventListener("input", handleSearchInput);
+		searchInput?.addEventListener("blur", () => {
+			commitRecentSearchCandidate();
+		});
 		searchInput?.addEventListener("keydown", (e) => {
 			if (e.key === "Enter") {
 				e.preventDefault();
 				if (searchTimeout) clearTimeout(searchTimeout);
-				performSearch(searchInput?.value.trim() ?? "");
+				const query = searchInput?.value.trim() ?? "";
+				void performSearch(query).then(() => commitRecentSearchCandidate());
+			}
+		});
+
+		searchResults?.addEventListener("click", (e) => {
+			const target = e.target as HTMLElement;
+			if (target.closest("a")) {
+				commitRecentSearchCandidate();
+			}
+		});
+
+		document.addEventListener("visibilitychange", () => {
+			if (document.visibilityState === "hidden") {
+				commitRecentSearchCandidate();
 			}
 		});
 
@@ -2342,6 +3051,10 @@ const isSearchOnly = mode === "search-only";
 						if (typeof s.similes === "boolean") searchFilters.similes = s.similes;
 						if (typeof s.persons === "boolean") searchFilters.persons = s.persons;
 						if (typeof s.includeReferences === "boolean") searchFilters.includeReferences = s.includeReferences;
+						if (typeof s.searchInsideDiscourses === "boolean") {
+							searchFilters.searchInsideDiscourses = s.searchInsideDiscourses;
+							searchInsidePrefLoaded = true;
+						}
 					}
 				}
 			}
@@ -2350,16 +3063,16 @@ const isSearchOnly = mode === "search-only";
 		}
 		syncBrowseCheckboxDomFromState();
 		syncSearchCheckboxDomFromState();
+		syncSearchInsideControls();
 	}
 
 	function handleSearchInput(event: Event) {
+		searchInputTyped = true;
 		const input = event.target as HTMLInputElement;
-		const value = input.value.trim();
-
-		if (searchTimeout) clearTimeout(searchTimeout);
-		searchTimeout = setTimeout(() => {
-			performSearch(value);
-		}, DEBOUNCE_MS);
+		if (!input.value.trim()) {
+			commitRecentSearchCandidate();
+		}
+		queueSearch(input.value);
 	}
 
 	function handleAlphabetClick(event: Event) {
@@ -2510,7 +3223,7 @@ const isSearchOnly = mode === "search-only";
 		if (currentMode === "browse") {
 			renderBrowseResults();
 		} else if (currentMode === "search" && searchQuery) {
-			void performSearch(searchQuery);
+			void performSearch(searchQuery, { trackCandidate: false });
 		}
 	});
 

@@ -1,9 +1,11 @@
 ---
+title: Paṭhama sandiṭṭhika sutta - Directly Visible (First)
+description: Asked how the Dhamma is directly visible, the Buddha shows Moḷiyasīvaka that it begins with personally discerning the presence or absence of greed, aversion, delusion, and their related states.
+qualities: greed, aversion, delusion, examination
+theme: inquisitiveness, cultivating discernment, wisdom
 slug: an6.47
-source: suttacentral/bilara-data
-title: Paṭhamasandiṭṭhikasutta
-edition: ms
-granularity: paragraph
+character: Wanderer Moḷiyasīvaka
+priority: 1.1
 ---
 
 Atha kho moḷiyasīvako paribbājako yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavatā saddhiṁ sammodi. Sammodanīyaṁ kathaṁ sāraṇīyaṁ vītisāretvā ekamantaṁ nisīdi. Ekamantaṁ nisinno kho moḷiyasīvako paribbājako bhagavantaṁ etadavoca:
@@ -23,5 +25,3 @@ Taṁ kiṁ maññasi, sīvaka, santaṁ vā ajjhattaṁ dosaṁ …pe… santa�
 “Yaṁ kho tvaṁ, sīvaka, santaṁ vā ajjhattaṁ mohadhammaṁ ‘atthi me ajjhattaṁ mohadhammo’ti pajānāsi, asantaṁ vā ajjhattaṁ mohadhammaṁ ‘natthi me ajjhattaṁ mohadhammo’ti pajānāsi— evaṁ kho, sīvaka, sandiṭṭhiko dhammo hoti akāliko ehipassiko opaneyyiko paccattaṁ veditabbo viññūhī”ti.
 
 “Abhikkantaṁ, bhante, abhikkantaṁ, bhante …pe… upāsakaṁ maṁ, bhante, bhagavā dhāretu ajjatagge pāṇupetaṁ saraṇaṁ gatan”ti.
-
-Pañcamaṁ.

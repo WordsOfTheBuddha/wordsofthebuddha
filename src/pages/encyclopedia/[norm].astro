@@ -1,0 +1,469 @@
+---
+export const prerender = false;
+import Layout from "../../layouts/Layout.astro";
+import {
+	ENCYCLOPEDIA_FOCUS,
+	discourseCount,
+	discourseCountLabel,
+	automationKeyForText,
+	collectionGroups,
+	encyclopediaPath,
+	senseGroups,
+} from "../../utils/encyclopedia";
+import type { EncyclopediaPassage } from "../../types/encyclopedia";
+import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
+import { transformId } from "../../utils/transformId";
+import ReportIssueLink from "../../components/ReportIssueLink.astro";
+
+const raw = Astro.params.norm ?? "";
+let param = raw;
+try {
+	param = decodeURIComponent(raw);
+} catch {
+	param = raw;
+}
+const found = getEncyclopediaEntry(param);
+if (found && param !== found.canonical) {
+	return Astro.redirect(encyclopediaPath(found.canonical), 301);
+}
+// SSR cannot rewrite onto the prerendered /404 page (Astro forbids it and
+// the preview responded 500). Render the miss here.
+if (!found) {
+	Astro.response.status = 404;
+}
+
+const entry = found?.entry;
+const groups = entry ? senseGroups(entry) : [];
+const lead = groups[0];
+const leadIsHeadword =
+	!!entry &&
+	!!lead &&
+	automationKeyForText(lead.head) === automationKeyForText(entry.pali);
+const totalDiscourses = entry ? discourseCount(entry) : 0;
+const countLabel = discourseCountLabel(totalDiscourses);
+const collections = entry ? collectionGroups(entry) : [];
+/** A short list is easier to read open than folded. */
+const foldCollections = totalDiscourses > 10;
+const passages = entry?.passages ?? [];
+const family = entry?.family ?? [];
+const explore = (entry?.related ?? []).filter((item) => item.kind !== "person");
+const people = (entry?.related ?? []).filter((item) => item.kind === "person");
+const hasAside =
+	groups.length > 1 ||
+	groups.some((group) => group.variants.length > 0) ||
+	family.length > 0;
+const seoDescription = !entry
+	? null
+	: lead?.definition ||
+		(entry.labels.length > 0
+			? `${entry.pali}: ${entry.labels.slice(0, 6).join(", ")}`
+			: `${entry.pali} in ${countLabel} of the Buddha, with passages in English and Pāli.`);
+
+function passageParagraphs(passage: EncyclopediaPassage) {
+	const marks = (
+		passage.marks?.length
+			? passage.marks
+			: passage.mark
+				? [passage.mark]
+				: []
+	)
+		.filter(([start, end]) => end > start)
+		.sort((a, b) => a[0] - b[0]);
+	const paragraphs: Array<Array<{ text: string; marked: boolean }>> = [];
+	let offset = 0;
+	for (const part of passage.english.split("\n\n")) {
+		const start = offset;
+		const end = offset + part.length;
+		const segments: Array<{ text: string; marked: boolean }> = [];
+		let cursor = start;
+		for (const [rawStart, rawEnd] of marks) {
+			const markStart = Math.max(start, rawStart);
+			const markEnd = Math.min(end, rawEnd);
+			if (markEnd <= markStart || markStart < cursor) continue;
+			if (markStart > cursor) {
+				segments.push({
+					text: passage.english.slice(cursor, markStart),
+					marked: false,
+				});
+			}
+			segments.push({
+				text: passage.english.slice(markStart, markEnd),
+				marked: true,
+			});
+			cursor = markEnd;
+		}
+		if (cursor < end) {
+			segments.push({ text: passage.english.slice(cursor, end), marked: false });
+		}
+		if (segments.length > 0) paragraphs.push(segments);
+		offset = end + 2;
+	}
+	return paragraphs;
+}
+
+function passageAnchor(passage: EncyclopediaPassage) {
+	const end = passage.endParagraph;
+	return end && end > passage.paragraph
+		? `${passage.paragraph}-${end}`
+		: `${passage.paragraph}`;
+}
+---
+
+{
+	!entry && (
+		<Layout
+			seoTitle="Not in the encyclopedia - Words of the Buddha"
+			seoDescription="This headword is not in the Pāli encyclopedia of the Buddha's words."
+			showAuth={true}
+			fp="/encyclopedia"
+			robots="noindex, nofollow"
+		>
+			<main class="container mx-auto py-8">
+				<div class="max-w-xl">
+					<h1 class="text-2xl font-bold mb-3">No entry for this headword</h1>
+					<p class="text-sm mb-4" style="color:var(--text-muted);">
+						<span class="pali-paragraph">{param}</span> is not in the
+						encyclopedia index.
+					</p>
+					<a
+						href="/encyclopedia"
+						class:list={["text-sm", ENCYCLOPEDIA_FOCUS]}
+						style="color:var(--link-color);"
+					>
+						Back to the encyclopedia
+					</a>
+				</div>
+			</main>
+		</Layout>
+	)
+}
+
+{
+	entry && (
+		<Layout
+			seoTitle={`${entry.pali} - Pāli encyclopedia of the Buddha's words`}
+			seoDescription={seoDescription}
+			showAuth={true}
+			fp={encyclopediaPath(entry.norm)}
+			breadcrumbLabel={entry.pali}
+			canonicalPath={encyclopediaPath(entry.norm)}
+			reportIssue="manual"
+		>
+			<article class="entry container mx-auto">
+				<header class="entry-head">
+					<h1 class="pali-paragraph" lang="pi">{entry.pali}</h1>
+					{lead && (
+						<p class="entry-meaning">
+							{!leadIsHeadword && <strong>{lead.head}</strong>}
+							{!leadIsHeadword && lead.definition && ": "}
+							{lead.definition}
+						</p>
+					)}
+					<p class="entry-meta">Found in {countLabel}.</p>
+					{explore.length > 0 && (
+						<p class="entry-meta">
+							Explore the theme:{" "}
+							{explore.map((item, index) => (
+								<>
+									{index > 0 && ", "}
+									<a href={`/on/${item.slug}`} class={ENCYCLOPEDIA_FOCUS}>{item.title}</a>
+								</>
+							))}
+						</p>
+					)}
+					{people.length > 0 && (
+						<p class="entry-meta">
+							{entry.kind === "person" ? "Read about" : "Also a name"}:{" "}
+							{people.map((item, index) => (
+								<>
+									{index > 0 && ", "}
+									<a href={`/on/${item.slug}`} class={ENCYCLOPEDIA_FOCUS}>{item.title}</a>
+								</>
+							))}
+						</p>
+					)}
+				</header>
+
+				<div class:list={["entry-body", hasAside && "entry-body--split"]}>
+					<div class="entry-main">
+						{passages.length > 0 && (
+							<section aria-labelledby="passages">
+								<h2 id="passages">In the discourses</h2>
+								{passages.map((passage) => {
+									return (
+										<figure class="passage">
+											<blockquote>
+												{passageParagraphs(passage).map((segments) => (
+													<p>
+														{segments.map((segment) =>
+															segment.marked ? (
+																<mark>{segment.text}</mark>
+															) : (
+																segment.text
+															),
+														)}
+													</p>
+												))}
+												{passage.pali && (
+													<p class="passage-pali" lang="pi">{passage.pali}</p>
+												)}
+											</blockquote>
+											<figcaption>
+												<a href={`/${passage.id}#${passageAnchor(passage)}`} class={ENCYCLOPEDIA_FOCUS}>
+													{transformId(passage.id)} {passage.title}
+												</a>
+											</figcaption>
+										</figure>
+									);
+								})}
+							</section>
+						)}
+
+						{totalDiscourses > 0 && (
+							<section aria-labelledby="discourses">
+								<h2 id="discourses">
+									{totalDiscourses === 1 ? "Discourse" : `All ${countLabel}`}
+								</h2>
+								{collections.map((group) => {
+									const list = (
+										<ul class="discourse-list">
+											{group.occurrences.map((occurrence) => (
+												<li>
+													<a href={`/${occurrence.id}`} class={ENCYCLOPEDIA_FOCUS}>
+														<span class="discourse-id">{transformId(occurrence.id)}</span>{" "}
+														{occurrence.title}
+													</a>
+												</li>
+											))}
+										</ul>
+									);
+									return foldCollections ? (
+										<details class="collection">
+											<summary class={ENCYCLOPEDIA_FOCUS}>
+												<span>{group.name}</span>
+												<span class="collection-count">{group.occurrences.length}</span>
+											</summary>
+											{list}
+										</details>
+									) : (
+										list
+									);
+								})}
+							</section>
+						)}
+					</div>
+
+					{hasAside && (
+						<aside class="entry-aside">
+							{(groups.length > 1 || groups.some((group) => group.variants.length > 0)) && (
+								<section aria-labelledby="senses">
+									<h2 id="senses">{groups.length > 1 ? "Senses" : "Also explained as"}</h2>
+									<ul class="sense-list">
+										{groups.map((group, index) => (
+											<li>
+												{groups.length > 1 && (
+													<p>
+														<strong>{group.head}</strong>
+														{group.form && <span class="muted" lang="pi"> {group.form}</span>}
+														{group.occurrences.length > 0 && (
+															<span class="muted"> in {discourseCountLabel(group.occurrences.length)}</span>
+														)}
+													</p>
+												)}
+												{index > 0 && group.definition && <p>{group.definition}</p>}
+												{group.variants.length > 0 && (
+													groups.length > 1 ? (
+														<details class="variants">
+															<summary class={ENCYCLOPEDIA_FOCUS}>
+																{group.variants.length === 1 ? "1 other wording" : `${group.variants.length} other wordings`}
+															</summary>
+															<ul>{group.variants.map((line) => <li>{line}</li>)}</ul>
+														</details>
+													) : (
+														<ul class="variant-list">{group.variants.map((line) => <li>{line}</li>)}</ul>
+													)
+												)}
+											</li>
+										))}
+									</ul>
+								</section>
+							)}
+							{family.length > 0 && (
+								<section aria-labelledby="related-words">
+									<h2 id="related-words">Related words</h2>
+									<ul class="family-list">
+										{family.map((member) => (
+											<li>
+												<a href={encyclopediaPath(member.norm)} class={ENCYCLOPEDIA_FOCUS}>
+													<span class="pali-paragraph" lang="pi">{member.pali}</span>
+													{member.label && <span class="muted">{member.label}</span>}
+												</a>
+											</li>
+										))}
+									</ul>
+								</section>
+							)}
+						</aside>
+					)}
+				</div>
+				<ReportIssueLink />
+			</article>
+		</Layout>
+	)
+}
+
+<style>
+	.entry {
+		max-width: 65rem;
+		padding-block: 1.75rem 2.5rem;
+		line-height: 1.6;
+	}
+	.entry p {
+		margin: 0;
+	}
+	.entry ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.entry li {
+		margin: 0;
+		padding: 0;
+	}
+	.entry a {
+		color: var(--link-color);
+	}
+	.entry a:hover {
+		text-decoration: underline;
+	}
+	.entry-head {
+		max-width: 45rem;
+		margin-bottom: 2rem;
+	}
+	.entry h1 {
+		margin: 0;
+		font-size: 2.5rem;
+		font-weight: 600;
+		line-height: 1.15;
+		overflow-wrap: anywhere;
+	}
+	.entry h2 {
+		margin: 0 0 0.75rem;
+		font-size: 1.3rem;
+		font-weight: 600;
+	}
+	.entry-meaning {
+		padding-top: 0.75rem;
+		font-size: 1.2rem;
+		line-height: 1.5;
+	}
+	.entry-meta {
+		padding-top: 0.5rem;
+	}
+	.entry-meta,
+	.muted,
+	.collection-count,
+	.passage-pali {
+		color: var(--text-muted);
+	}
+	.entry-main > section + section,
+	.entry-aside > section + section {
+		margin-top: 2.5rem;
+	}
+	.passage {
+		margin: 0 0 1.75rem;
+	}
+	.passage blockquote {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		font-style: normal;
+	}
+	.passage blockquote p {
+		white-space: pre-line;
+		font-size: 1.1rem;
+	}
+	.passage blockquote p + p {
+		margin-top: 0.45rem;
+	}
+	.passage blockquote .passage-pali {
+		padding-top: 0.5rem;
+		font-size: 1rem;
+		font-style: italic;
+	}
+	.passage mark {
+		background: none;
+		color: var(--primary-color);
+		font-weight: 600;
+	}
+	.passage figcaption {
+		margin-top: 0.4rem;
+		font-size: 1rem;
+	}
+	.passage figcaption a,
+	.discourse-list a,
+	.family-list a {
+		display: block;
+		padding-block: 0.5rem;
+	}
+	.collection {
+		border-top: 1px solid var(--surface-border);
+	}
+	.collection:last-child {
+		border-bottom: 1px solid var(--surface-border);
+	}
+	.collection > summary {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 2.75rem;
+		cursor: pointer;
+		list-style: none;
+	}
+	.collection > summary::-webkit-details-marker {
+		display: none;
+	}
+	.collection > summary > span:first-child {
+		flex: 1;
+	}
+	.collection > summary::after {
+		content: "▸";
+		color: var(--text-muted);
+	}
+	.collection[open] > summary::after {
+		content: "▾";
+	}
+	.collection .discourse-list {
+		padding-bottom: 0.75rem;
+	}
+	.sense-list > li + li {
+		margin-top: 1rem;
+	}
+	.variants > summary {
+		padding-block: 0.5rem;
+		color: var(--text-muted);
+		cursor: pointer;
+	}
+	.variants li,
+	.variant-list li {
+		padding-bottom: 0.5rem;
+	}
+	.family-list a {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.6rem;
+	}
+	.entry-aside {
+		margin-top: 2.5rem;
+	}
+	@media (min-width: 900px) {
+		.entry-body--split {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 18rem;
+			column-gap: 3.5rem;
+		}
+		.entry-aside {
+			margin-top: 0;
+		}
+	}
+</style>

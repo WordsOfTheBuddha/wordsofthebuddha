@@ -1,0 +1,545 @@
+---
+import {
+	ASK_PLANNER_PAID_FALLBACK_MODEL,
+	curatedAskModelLabel,
+	getAskPickerDefaultModel,
+	shouldShowAiModelPicker,
+} from "../utils/openrouter";
+import { ASK_LIMITS_NOTE, RESEARCH_SIGNIN_EMPTY_NOTE } from "../utils/aiAskResearchUi";
+import { MAX_QUESTION_CHARS } from "../utils/aiAskQuestionText";
+import {
+	COMPOSITION_IMAGE_ACCEPT,
+	RESEARCH_COMPOSITION_MAX_IMAGES_MSG,
+} from "../utils/aiAskComposition";
+import {
+	RESEARCH_TOC_CONTENT_SELECTOR,
+	RESEARCH_TOC_HEADING_SELECTOR,
+	RESEARCH_TOC_MIN_HEADINGS,
+} from "../utils/tocClient";
+import "../styles/ai-mode.css";
+import AskExportModal from "./AskExportModal.astro";
+import TableOfContents from "./TableOfContents.astro";
+
+interface Props {
+	/** When false, the page owns the title + Search/Ask switch. */
+	showTitle?: boolean;
+	showKicker?: boolean;
+	/** Public shared Ask snapshot (read-only UI). */
+	shareMode?: boolean;
+	shareSnapshot?: string;
+}
+
+const {
+	showTitle = true,
+	showKicker = false,
+	shareMode = false,
+	shareSnapshot = "",
+} = Astro.props;
+const showModelPicker = !shareMode && shouldShowAiModelPicker();
+const defaultModel = showModelPicker
+	? getAskPickerDefaultModel()
+	: ASK_PLANNER_PAID_FALLBACK_MODEL;
+---
+
+<div
+	class:list={["ai-mode", shareMode && "ai-mode-share"]}
+	data-ai-mode
+	data-default-model={defaultModel}
+	data-show-picker={showModelPicker ? "1" : "0"}
+	data-share-mode={shareMode ? "1" : "0"}
+	data-share-snapshot={shareMode ? shareSnapshot : undefined}
+>
+	<input
+		type="file"
+		class="sr-only"
+		data-ai-composition-image-input
+		hidden
+		accept={COMPOSITION_IMAGE_ACCEPT}
+	/>
+	<script is:inline>
+		(function () {
+			var root = document.currentScript && document.currentScript.parentElement;
+			if (!root || root.getAttribute("data-share-mode") === "1") return;
+			var id = new URLSearchParams(location.search).get("research") || "";
+			if (!id.replace(/\s+/g, "")) return;
+			root.classList.add("is-restoring-research");
+		})();
+	</script>
+	{
+		showTitle && (
+			<header class="ai-top">
+				<h1 class="ai-title text-gradient-accent">Ask</h1>
+				{
+					showKicker && (
+						<nav class="ai-mode-switch" aria-label="Mode">
+							<a href="/search">Search</a>
+							<span class="is-active">Ask</span>
+						</nav>
+					)
+				}
+				{
+					showModelPicker && (
+						<div class="ai-model-picker">
+							<label>
+								<span class="sr-only">Free model</span>
+								<select data-ai-model>
+									<option value={defaultModel} selected>
+										{curatedAskModelLabel(defaultModel)}
+									</option>
+								</select>
+							</label>
+							<span class="ai-model-id" data-ai-model-id>{defaultModel}</span>
+						</div>
+					)
+				}
+			</header>
+		)
+	}
+	{
+		!showTitle && showModelPicker && (
+			<div class="ai-model-picker-row">
+				<div class="ai-model-picker">
+					<label>
+						<span class="sr-only">Free model</span>
+						<select data-ai-model>
+							<option value={defaultModel} selected>
+								{curatedAskModelLabel(defaultModel)}
+							</option>
+						</select>
+					</label>
+					<span class="ai-model-id" data-ai-model-id>{defaultModel}</span>
+				</div>
+			</div>
+		)
+	}
+	{
+		!showModelPicker && (
+			<input type="hidden" data-ai-model value={defaultModel} />
+		)
+	}
+
+	<p class="ai-limits-note ai-limits-note-menu" data-ai-sponsor-note>
+		{ASK_LIMITS_NOTE}
+	</p>
+
+	<div class="ai-empty ai-shell" data-ai-empty></div>
+
+	<div class="ai-restore ai-shell" data-ai-restore>
+		<p class="ai-restore-status" role="status" aria-live="polite">
+			Opening the report…
+		</p>
+		<div class="ai-restore-lines" aria-hidden="true">
+			<span></span>
+			<span></span>
+			<span></span>
+		</div>
+	</div>
+
+	<div class="ai-history" data-ai-history hidden></div>
+
+	<div class="ai-thread ai-shell" data-ai-thread></div>
+
+	<form class="ai-composer ai-shell" data-ai-form data-ai-composer>
+		<label class="sr-only" for="ai-input">Ask a question</label>
+		<div class="ai-box">
+			<div class="ai-composer-body">
+				<div class="ai-composition-attachments" data-ai-composition-attachments hidden>
+					<span class="ai-composition-context" data-ai-composition-context hidden>
+						<span class="ai-composition-context-label" data-ai-composition-context-label></span>
+						<button
+							type="button"
+							class="ai-composition-clear"
+							data-ai-composition-context-clear
+							aria-label="Remove attached notes"
+							title="Remove attached notes"
+						>
+							×
+						</button>
+					</span>
+					<p class="ai-composition-images-cap" data-ai-composition-images-cap hidden>
+						{RESEARCH_COMPOSITION_MAX_IMAGES_MSG}
+					</p>
+					<div class="ai-composition-images" data-ai-composition-images hidden></div>
+				</div>
+				<textarea
+					id="ai-input"
+					data-ai-input
+					rows="2"
+					maxlength={MAX_QUESTION_CHARS}
+					placeholder="Ask a question about the discourses…"
+					enterkeyhint="enter"
+				></textarea>
+			</div>
+			<div class="ai-box-bar">
+				<div class="ai-box-tools">
+				</div>
+				<div class="ai-box-actions">
+					<button
+						type="button"
+						class="ai-icon-btn"
+						data-ai-composition-image
+						hidden
+						aria-label="Attach image"
+						title="Attach image"
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20" height="20" aria-hidden="true">
+							<path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+						</svg>
+					</button>
+					<button
+						type="button"
+						class="ai-icon-btn"
+						data-ai-mic
+						aria-label="Voice input"
+						aria-pressed="false"
+						title="Speak"
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20" height="20" aria-hidden="true">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+						</svg>
+					</button>
+					<button
+						type="submit"
+						class="ai-send"
+						aria-label="Ask"
+						title="Send (⌘Enter or Ctrl+Enter)"
+					>
+						<svg class="ai-send-go" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" width="18" height="18" aria-hidden="true">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5 19.5 12 4.5 4.5 7.5 12l-3 7.5Z" />
+						</svg>
+						<svg class="ai-send-stop" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+							<rect x="5.5" y="5.5" width="13" height="13" rx="2" />
+						</svg>
+					</button>
+				</div>
+			</div>
+		</div>
+		<p class="ai-research-signin" data-ai-research-signin hidden>
+			{RESEARCH_SIGNIN_EMPTY_NOTE}
+		</p>
+		<div class="ai-meta-row">
+			<span class="ai-meta-spacer" aria-hidden="true"></span>
+			<p class="ai-meter" data-ai-meter aria-live="polite" hidden></p>
+		</div>
+		<p class="ai-status" data-ai-status hidden></p>
+	</form>
+
+	<form class="ai-follow ai-shell" data-ai-follow-form hidden>
+		<label class="sr-only" for="ai-follow-input">Continue this conversation</label>
+		<div class="ai-box">
+			<p class="ai-composer-notice ai-status" data-ai-status hidden></p>
+			<div class="ai-composer-body">
+				<div
+					class="ai-composition-attachments"
+					data-ai-composition-attachments
+					data-ai-follow-composition-attachments
+					hidden
+				>
+					<span class="ai-composition-context" data-ai-composition-context hidden>
+						<span
+							class="ai-composition-context-label"
+							data-ai-composition-context-label
+						></span>
+						<button
+							type="button"
+							class="ai-composition-clear"
+							data-ai-composition-context-clear
+							aria-label="Remove attached notes"
+							title="Remove attached notes"
+						>
+							×
+						</button>
+					</span>
+					<p class="ai-composition-images-cap" data-ai-composition-images-cap hidden>
+						{RESEARCH_COMPOSITION_MAX_IMAGES_MSG}
+					</p>
+					<div class="ai-composition-images" data-ai-composition-images hidden></div>
+				</div>
+				<div class="ai-revise-stack" data-ai-revise-stack hidden></div>
+				<div class="ai-revise-scope" data-ai-revise-scope hidden>
+					<span class="ai-revise-chip">
+						<span class="ai-revise-chip-text" data-ai-revise-chip></span>
+						<button
+							type="button"
+							class="ai-revise-clear"
+							data-ai-revise-clear
+							aria-label="Clear selection"
+							title="Clear selection"
+						>
+							×
+						</button>
+					</span>
+				</div>
+				<textarea
+					id="ai-follow-input"
+					data-ai-follow-input
+					rows="1"
+					maxlength={MAX_QUESTION_CHARS}
+					placeholder="Waiting for an answer…"
+					enterkeyhint="enter"
+				></textarea>
+			</div>
+			<div class="ai-box-bar">
+				<p class="ai-revise-cap-note" data-ai-revise-cap-note hidden>
+					Max 6 edits at a time.
+				</p>
+				<div class="ai-box-tools">
+				</div>
+				<div class="ai-box-actions">
+					<button
+						type="button"
+						class="ai-icon-btn"
+						data-ai-composition-image
+						hidden
+						aria-label="Attach image"
+						title="Attach image"
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20" height="20" aria-hidden="true">
+							<path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+						</svg>
+					</button>
+					<button
+						type="button"
+						class="ai-icon-btn"
+						data-ai-mic
+						aria-label="Voice follow-up"
+						aria-pressed="false"
+						title="Speak"
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20" height="20" aria-hidden="true">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+						</svg>
+					</button>
+					<button
+						type="submit"
+						class="ai-send"
+						aria-label="Ask follow-up"
+						title="Send (⌘Enter or Ctrl+Enter)"
+					>
+						<svg class="ai-send-go" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" width="18" height="18" aria-hidden="true">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5 19.5 12 4.5 4.5 7.5 12l-3 7.5Z" />
+						</svg>
+						<svg class="ai-send-stop" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+							<rect x="5.5" y="5.5" width="13" height="13" rx="2" />
+						</svg>
+					</button>
+				</div>
+			</div>
+		</div>
+		<div class="ai-meta-row">
+			<button type="button" class="ai-new" data-ai-new>
+				+ New Ask
+			</button>
+			<button
+				type="button"
+				class="ai-ask-without-editing"
+				data-ai-ask-without-editing
+				hidden
+			>
+				+ New Research
+			</button>
+			<p class="ai-meter" data-ai-meter aria-live="polite" hidden></p>
+		</div>
+	</form>
+
+	<div class="ai-shell ai-clarify-bar" data-ai-clarify-bar hidden>
+		<button type="button" class="ai-clarify-cancel" data-ai-clarify-cancel>
+			Cancel
+		</button>
+		<button type="button" class="ai-clarify-start" data-ai-clarify-start disabled>
+			Start research
+		</button>
+	</div>
+
+	<div class="ai-dialog" data-ai-quota-dialog hidden>
+		<div class="ai-dialog-sheet" role="dialog" aria-modal="true" aria-labelledby="ai-quota-title">
+			<button type="button" class="ai-dialog-close" data-ai-quota-close aria-label="Close">×</button>
+			<div data-ai-quota-panel="signin">
+				<h2 id="ai-quota-title" class="ai-dialog-title" data-ai-quota-signin-title>
+					You’ve used today’s free Asks
+				</h2>
+				<p class="ai-dialog-body" data-ai-quota-signin-body>
+					Create a free account for more Asks today. You’ll also keep recent
+					questions across devices, and can pin ones to refer to later.
+				</p>
+				<div class="ai-dialog-actions">
+					<a class="ai-dialog-primary" data-ai-quota-register href="/register">
+						Create an account
+					</a>
+					<a class="ai-dialog-secondary" data-ai-quota-signin href="/signin">
+						Sign in
+					</a>
+					<button type="button" class="ai-dialog-tertiary" data-ai-quota-close>
+						Not now
+					</button>
+				</div>
+			</div>
+			<div data-ai-quota-panel="tomorrow" hidden>
+				<h2 class="ai-dialog-title">You’ve used today’s Asks</h2>
+				<p class="ai-dialog-body">Come back tomorrow for a fresh set of Asks.</p>
+				<div class="ai-dialog-actions">
+					<button type="button" class="ai-dialog-primary" data-ai-quota-close>OK</button>
+				</div>
+			</div>
+			<div data-ai-quota-panel="verify" hidden>
+				<h2 class="ai-dialog-title">Verify your email for more Asks</h2>
+				<p class="ai-dialog-body">
+					You’re signed in, but your email isn’t verified yet. If you don’t
+					have a verification link, request one below.
+				</p>
+				<p class="ai-dialog-body" data-ai-quota-verify-status hidden></p>
+				<div class="ai-dialog-actions">
+					<button type="button" class="ai-dialog-primary" data-ai-quota-resend-verify>
+						Send verification email
+					</button>
+					<button type="button" class="ai-dialog-secondary" data-ai-quota-refresh-verify>
+						I’ve verified
+					</button>
+					<button type="button" class="ai-dialog-tertiary" data-ai-quota-close>
+						Not now
+					</button>
+				</div>
+			</div>
+			<div data-ai-quota-panel="research" hidden>
+				<h2 class="ai-dialog-title">You’ve used today’s researches</h2>
+				<p class="ai-dialog-body">
+					Come back tomorrow for two more. Regular Asks still use the daily Ask
+					allowance.
+				</p>
+				<div class="ai-dialog-actions">
+					<button type="button" class="ai-dialog-primary" data-ai-quota-close>OK</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="ai-dialog" data-ai-confirm-dialog hidden>
+		<div class="ai-dialog-sheet" role="dialog" aria-modal="true" aria-labelledby="ai-confirm-title">
+			<button type="button" class="ai-dialog-close" data-ai-confirm-cancel aria-label="Close">×</button>
+			<h2 id="ai-confirm-title" class="ai-dialog-title" data-ai-confirm-title></h2>
+			<p class="ai-dialog-body" data-ai-confirm-body></p>
+			<div class="ai-dialog-actions">
+				<button type="button" class="ai-dialog-secondary" data-ai-confirm-cancel>
+					Cancel
+				</button>
+				<button type="button" class="ai-dialog-primary" data-ai-confirm-ok>
+					OK
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="ai-dialog" data-ai-feedback-dialog hidden>
+		<div class="ai-dialog-sheet" role="dialog" aria-modal="true" aria-labelledby="ai-feedback-title">
+			<button type="button" class="ai-dialog-close" data-ai-feedback-close aria-label="Close">×</button>
+			<h2 id="ai-feedback-title" class="ai-dialog-title">Help us improve Ask</h2>
+			<p class="ai-dialog-body">
+				Share a short note about how it’s working for you, and get <strong>5 more Asks today</strong>.
+				A sentence is enough.
+			</p>
+			<label class="sr-only" for="ai-user-review">Your feedback</label>
+			<textarea
+				id="ai-user-review"
+				class="ai-feedback-text"
+				data-ai-feedback-text
+				rows="4"
+				minlength="30"
+				placeholder="What worked well? What felt off?"
+			></textarea>
+			<p class="ai-feedback-hint" data-ai-feedback-hint>At least 30 characters.</p>
+			<p class="ai-feedback-error" data-ai-feedback-error hidden></p>
+			<div class="ai-dialog-actions">
+				<button type="button" class="ai-dialog-primary" data-ai-feedback-submit>Share feedback</button>
+				<button type="button" class="ai-dialog-secondary" data-ai-feedback-dismiss>Not now</button>
+			</div>
+		</div>
+	</div>
+
+	<AskExportModal />
+
+	<button type="button" class="ai-revise-float" data-ai-revise-float hidden>
+		Revise report
+	</button>
+
+	<div class="ai-versions-drawer" data-ai-versions-drawer hidden>
+		<div
+			class="ai-versions-sheet"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="ai-versions-title"
+		>
+			<div class="ai-versions-grab" aria-hidden="true"></div>
+			<div class="ai-versions-head">
+				<h2 id="ai-versions-title" class="ai-versions-title">Versions</h2>
+				<button
+					type="button"
+					class="ai-dialog-close"
+					data-ai-versions-close
+					aria-label="Close"
+				>
+					×
+				</button>
+			</div>
+			<ol class="ai-versions-list" data-ai-versions-list></ol>
+			<p class="ai-versions-footnote" data-ai-versions-footnote hidden></p>
+			<div class="ai-versions-actions" data-ai-versions-actions hidden>
+				<button type="button" class="ai-dialog-secondary" data-ai-versions-revise>
+					Revise from this version
+				</button>
+				<button type="button" class="ai-dialog-primary" data-ai-versions-restore>
+					Restore as current
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<TableOfContents
+		deferInit
+		placement="fixed"
+		contentSelector={RESEARCH_TOC_CONTENT_SELECTOR}
+		headingSelector={RESEARCH_TOC_HEADING_SELECTOR}
+		nestedTag="H3"
+		minHeadings={RESEARCH_TOC_MIN_HEADINGS}
+		requireNamed={false}
+	/>
+</div>
+
+<style>
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+</style>
+
+<script>
+	import { isAskSurfaceMode } from "../utils/aiAskHref";
+
+	const root = document.querySelector("[data-ai-mode]") as HTMLElement | null;
+	// /search in Search mode keeps this pane hidden and its mode links do full
+	// navigations, so the Ask client is only fetched where it can be shown.
+	const onSearchPage = window.location.pathname.replace(/\/$/, "") === "/search";
+	if (root && (!onSearchPage || isAskSurfaceMode(window.location.search))) {
+		void Promise.all([
+			import("../utils/askExportModalClient"),
+			import("../utils/aiModeClient"),
+		]).then(([{ initAskExportModal }, { attachAiMode }]) => {
+			initAskExportModal();
+			attachAiMode({
+				root,
+				showModelPicker: root.dataset.showPicker === "1",
+				defaultModel:
+					root.dataset.defaultModel ||
+						"nvidia/nemotron-3-ultra-550b-a55b:free",
+				shareMode: root.dataset.shareMode === "1",
+				shareSnapshot: root.dataset.shareSnapshot || "",
+			});
+		});
+	}
+</script>

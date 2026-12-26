@@ -1,5 +1,7 @@
 ---
 slug: sn4.17
+character:
+  - Māra the Evil One
 source: suttacentral/bilara-data
 title: Chaphassāyatanasutta
 edition: ms

@@ -1,9 +1,10 @@
 ---
+title: Paṭhama saṅgāma sutta
 slug: sn3.14
-source: suttacentral/bilara-data
-title: Paṭhamasaṅgāmasutta
-edition: ms
-granularity: paragraph
+qualities: good friendship, bad friendship, tranquility, sleep
+character:
+  - King Pasenadi of Kosala
+  - King Ajātasattu
 ---
 
 Sāvatthinidānaṁ.

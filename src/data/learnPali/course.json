@@ -1,0 +1,2757 @@
+{
+ "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. The count may still change",
+ "version": 5,
+ "kinds": {
+  "trust": "saddhā: confidence, stories of the Buddha, why to go on",
+  "conduct": "sīla: what I do and say",
+  "kindness": "mettā: how I am with others",
+  "mind": "samādhi: attention, breath, stillness, mindfulness",
+  "wisdom": "paññā: seeing how things are"
+ },
+ "depths": {
+  "1": "everyday: can be used the same day",
+  "2": "practice: opens up with repeated use",
+  "3": "deep: rests on an earlier passage or on the chain of causes"
+ },
+ "places": [
+  {
+   "id": "deer-park",
+   "name": "Deer Park",
+   "question": "What did he find?",
+   "opensAfter": [],
+   "quest": "Match each truth to its task (understand, let go, realise, develop), then find all four in one moment from your own week.",
+   "passages": 20,
+   "kinds": {
+    "trust": 4,
+    "wisdom": 13,
+    "mind": 3
+   },
+   "depths": {
+    "1": 8,
+    "2": 9,
+    "3": 3
+   }
+  },
+  {
+   "id": "kesamutta",
+   "name": "Kesamutta",
+   "question": "How do I know what is true?",
+   "opensAfter": [
+    "deer-park"
+   ],
+   "quest": "Test one belief you hold by the Buddha's questions to the Kālāmas.",
+   "passages": 8,
+   "kinds": {
+    "trust": 3,
+    "wisdom": 2,
+    "conduct": 1,
+    "kindness": 2
+   },
+   "depths": {
+    "1": 8
+   }
+  },
+  {
+   "id": "gaya",
+   "name": "Gayā and Uruvelā",
+   "question": "Where does it burn?",
+   "opensAfter": [
+    "deer-park"
+   ],
+   "quest": "Follow one sight or sound from today: contact, feeling, burning, turning away.",
+   "passages": 9,
+   "kinds": {
+    "wisdom": 5,
+    "conduct": 1,
+    "trust": 1,
+    "mind": 2
+   },
+   "depths": {
+    "1": 3,
+    "2": 3,
+    "3": 3
+   }
+  },
+  {
+   "id": "rajagaha",
+   "name": "Rājagaha",
+   "question": "What do I do about it?",
+   "opensAfter": [
+    "gaya"
+   ],
+   "quest": "Look at one thing you will say or do tomorrow before, during and after, as Rāhula was taught.",
+   "passages": 11,
+   "kinds": {
+    "wisdom": 2,
+    "conduct": 4,
+    "kindness": 3,
+    "mind": 1,
+    "trust": 1
+   },
+   "depths": {
+    "1": 7,
+    "2": 3,
+    "3": 1
+   }
+  },
+  {
+   "id": "jetas-grove",
+   "name": "Jeta's Grove",
+   "question": "How do I train the mind?",
+   "opensAfter": [
+    "kesamutta"
+   ],
+   "quest": "Choose one thought that keeps coming back, and the passage you would answer it with.",
+   "passages": 12,
+   "kinds": {
+    "mind": 6,
+    "kindness": 5,
+    "conduct": 1
+   },
+   "depths": {
+    "1": 6,
+    "2": 6
+   }
+  },
+  {
+   "id": "savatthi",
+   "name": "Sāvatthī",
+   "question": "Why does it keep happening?",
+   "opensAfter": [
+    "jetas-grove",
+    "gaya"
+   ],
+   "quest": "Follow the chain through one craving of your own, forwards and then backwards.",
+   "passages": 12,
+   "kinds": {
+    "wisdom": 9,
+    "trust": 2,
+    "conduct": 1
+   },
+   "depths": {
+    "1": 1,
+    "2": 5,
+    "3": 6
+   }
+  },
+  {
+   "id": "eastern-park",
+   "name": "Eastern Park",
+   "question": "How does the mind grow still?",
+   "opensAfter": [
+    "jetas-grove"
+   ],
+   "quest": "Sit for ten breaths with the passage, then put in order what grew out of what.",
+   "passages": 8,
+   "kinds": {
+    "mind": 6,
+    "wisdom": 1,
+    "conduct": 1
+   },
+   "depths": {
+    "1": 3,
+    "2": 4,
+    "3": 1
+   }
+  },
+  {
+   "id": "kammasadhamma",
+   "name": "Kammāsadhamma",
+   "question": "Can I see clearly, all day?",
+   "opensAfter": [
+    "eastern-park"
+   ],
+   "quest": "Walk through one hour of your day and name the body, the feeling, the mind and what was going on in it.",
+   "passages": 11,
+   "kinds": {
+    "mind": 9,
+    "wisdom": 2
+   },
+   "depths": {
+    "1": 3,
+    "2": 6,
+    "3": 2
+   }
+  },
+  {
+   "id": "kosambi",
+   "name": "Kosambī",
+   "question": "What do I hold, and what do I put down?",
+   "opensAfter": [
+    "rajagaha",
+    "jetas-grove"
+   ],
+   "quest": "Name one view you hold too tightly, and use the raft and the leaves to decide what to do with it.",
+   "passages": 9,
+   "kinds": {
+    "trust": 2,
+    "kindness": 2,
+    "wisdom": 2,
+    "mind": 3
+   },
+   "depths": {
+    "1": 4,
+    "2": 4,
+    "3": 1
+   }
+  },
+  {
+   "id": "vesali",
+   "name": "Vesālī",
+   "question": "Who will I lean on?",
+   "opensAfter": [
+    "kesamutta",
+    "gaya",
+    "rajagaha",
+    "jetas-grove",
+    "savatthi",
+    "eastern-park",
+    "kammasadhamma",
+    "kosambi"
+   ],
+   "quest": "Choose the four passages from the whole course you would lean on if you had no book, and say why.",
+   "passages": 8,
+   "kinds": {
+    "wisdom": 3,
+    "trust": 3,
+    "mind": 1,
+    "conduct": 1
+   },
+   "depths": {
+    "1": 2,
+    "2": 5,
+    "3": 1
+   }
+  },
+  {
+   "id": "kusinara",
+   "name": "Kusinārā",
+   "question": "What did he leave us?",
+   "opensAfter": [
+    "vesali"
+   ],
+   "quest": "Recite the last words, then say what you will keep practising.",
+   "passages": 7,
+   "kinds": {
+    "trust": 3,
+    "conduct": 1,
+    "wisdom": 2,
+    "mind": 1
+   },
+   "depths": {
+    "1": 4,
+    "2": 2,
+    "3": 1
+   }
+  }
+ ],
+ "passages": [
+  {
+   "id": "noble-search",
+   "title": "The noble search",
+   "source": "MN 26",
+   "place": "deer-park",
+   "taughtAt": "Rammaka's hermitage, near Sāvatthī",
+   "commentaryPlace": false,
+   "line": "attanā jātidhammo samāno jātidhamme ādīnavaṁ viditvā ajātaṁ anuttaraṁ yogakkhemaṁ nibbānaṁ pariyesati",
+   "words": 11,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "compounds",
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "the-deathless",
+   "title": "The deathless has been attained",
+   "source": "MN 26",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "Odahatha, bhikkhave, sotaṁ, amatamadhigataṁ, ahamanusāsāmi, ahaṁ dhammaṁ desemi",
+   "words": 8,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "dukkha-in-brief",
+   "title": "The first truth, in full",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "jātipi dukkhā, jarāpi dukkhā, byādhipi dukkho, maraṇampi dukkhaṁ, appiyehi sampayogo dukkho, piyehi vippayogo dukkho, yampicchaṁ na labhati tampi dukkhaṁ—saṅkhittena pañcupādānakkhandhā dukkhā",
+   "words": 22,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "aggregates-not-self",
+   "title": "Not self",
+   "source": "SN 22.59",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "Rūpaṁ, bhikkhave, anattā. Vedanā anattā. Saññā anattā. Saṅkhārā anattā. Viññāṇaṁ anattā",
+   "words": 11,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "dukkha-in-brief"
+   ],
+   "guides": [
+    "gender-nominative",
+    "verbs-moods",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "not-mine",
+   "title": "Not mine, not I, not my self",
+   "source": "SN 22.59",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "netaṁ mama, nesohamasmi, na meso attā",
+   "words": 6,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": [
+    "aggregates-not-self"
+   ]
+  },
+  {
+   "id": "second-dart",
+   "title": "The second dart",
+   "source": "SN 36.6",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "So ekaṁ vedanaṁ vedayati—kāyikaṁ, na cetasikaṁ",
+   "words": 7,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "dukkha-in-brief"
+   ]
+  },
+  {
+   "id": "craving-arising",
+   "title": "The second truth",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "yāyaṁ taṇhā ponobbhavikā nandirāgasahagatā tatratatrābhinandinī, seyyathidaṁ— kāmataṇhā, bhavataṇhā, vibhavataṇhā",
+   "words": 9,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "dukkha-in-brief"
+   ]
+  },
+  {
+   "id": "desire-the-root",
+   "title": "Desire is the root",
+   "source": "SN 42.11",
+   "place": "deer-park",
+   "taughtAt": "Uruvelakappa, among the Mallas",
+   "commentaryPlace": false,
+   "line": "Chando hi mūlaṁ dukkhassa",
+   "words": 4,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "feeding-the-fire",
+   "title": "Feeding the fire",
+   "source": "SN 12.52",
+   "place": "deer-park",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Upādāniyesu, bhikkhave, dhammesu ādīnavānupassino viharato taṇhā nirujjhati. Taṇhānirodhā upādānanirodho",
+   "words": 9,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "when-this-is"
+   ],
+   "guides": [
+    "case-endings",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "craving-arising"
+   ]
+  },
+  {
+   "id": "cessation-truth",
+   "title": "The third truth",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "yo tassāyeva taṇhāya asesavirāganirodho cāgo paṭinissaggo mutti anālayo",
+   "words": 8,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "craving-arising"
+   ]
+  },
+  {
+   "id": "what-kondanna-saw",
+   "title": "What Koṇḍañña saw",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "yaṁ kiñci samudayadhammaṁ sabbaṁ taṁ nirodhadhammaṁ",
+   "words": 6,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "compounds",
+    "who-that"
+   ],
+   "wordsFrom": [
+    "craving-arising",
+    "cessation-truth"
+   ]
+  },
+  {
+   "id": "craving-and-sorrow",
+   "title": "From craving comes sorrow",
+   "source": "Dhp 216",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Taṇhāya jāyatī soko, taṇhāya jāyatī bhayaṁ; Taṇhāya vippamuttassa, natthi soko kuto bhayaṁ",
+   "words": 12,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "craving-arising"
+   ]
+  },
+  {
+   "id": "nibbana-you-can-see",
+   "title": "Nibbāna you can see",
+   "source": "AN 3.55",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "sandiṭṭhikaṁ nibbānaṁ hoti akālikaṁ ehipassikaṁ opaneyyikaṁ paccattaṁ veditabbaṁ viññūhī",
+   "words": 9,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "agreement-plurals",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "cessation-truth"
+   ]
+  },
+  {
+   "id": "putting-down-the-burden",
+   "title": "Putting down the burden",
+   "source": "SN 22.22",
+   "place": "deer-park",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Bhārā have pañcakkhandhā, bhārahāro ca puggalo; Bhārādānaṁ dukhaṁ loke, bhāranikkhepanaṁ sukhaṁ",
+   "words": 11,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "dukkha-in-brief"
+   ]
+  },
+  {
+   "id": "eightfold-path",
+   "title": "The fourth truth",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "Ayameva ariyo aṭṭhaṅgiko maggo, seyyathidaṁ— sammādiṭṭhi sammāsaṅkappo sammāvācā sammākammanto sammāājīvo sammāvāyāmo sammāsati sammāsamādhi",
+   "words": 13,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "agreement-plurals"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "foremost-path",
+   "title": "The foremost path",
+   "source": "Dhp 273",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Maggānaṭṭhaṅgiko seṭṭho, saccānaṁ caturo padā; Virāgo seṭṭho dhammānaṁ, dvipadānañca cakkhumā",
+   "words": 10,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "cessation-truth",
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "safe-refuge",
+   "title": "The safe refuge",
+   "source": "Dhp 190–191",
+   "place": "deer-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Yo ca buddhañca dhammañca, saṅghañca saraṇaṁ gato; Cattāri ariyasaccāni, sammappaññāya passati. Dukkhaṁ dukkhasamuppādaṁ, dukkhassa ca atikkamaṁ; Ariyaṁ caṭṭhaṅgikaṁ maggaṁ, dukkhūpasamagāminaṁ",
+   "words": 20,
+   "kind": "trust",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "craving-arising",
+    "cessation-truth",
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "good-friends",
+   "title": "Good friends",
+   "source": "SN 45.2",
+   "place": "deer-park",
+   "taughtAt": "Nagaraka, among the Sakyans",
+   "commentaryPlace": false,
+   "line": "Sakalamevidaṁ, ānanda, brahmacariyaṁ, yadidaṁ—kalyāṇamittatā kalyāṇasahāyatā kalyāṇasampavaṅkatā",
+   "words": 7,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "compounds",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": [
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "what-you-often-think",
+   "title": "What you often think about",
+   "source": "MN 19",
+   "place": "deer-park",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Yaññadeva, bhikkhave, bhikkhu bahulamanuvitakketi anuvicāreti, tathā tathā nati hoti cetaso",
+   "words": 10,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "verbs-moods",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "maras-snare",
+   "title": "Māra's snare",
+   "source": "SN 4.4",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "mayhaṁ kho, bhikkhave, yoniso manasikārā … tumhepi, bhikkhave … baddhosi mārapāsena … muttāhaṁ mārapāsena …",
+   "words": 48,
+   "kind": "mind",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "from-because"
+   ],
+   "wordsFrom": [],
+   "opensWith": [
+    "buddha",
+    "wheel"
+   ]
+  },
+  {
+   "id": "right-to-doubt",
+   "title": "It is right to doubt",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Alañhi vo, kālāmā, kaṅkhituṁ alaṁ vicikicchituṁ. Kaṅkhanīyeva pana vo ṭhāne vicikicchā uppannā.",
+   "words": 12,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "speaking-to"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "what-not-to-go-by",
+   "title": "What not to go by",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "mā anussavena, mā paramparāya, mā itikirāya, mā piṭakasampadānena, mā takkahetu, mā nayahetu, mā ākāraparivitakkena, mā diṭṭhinijjhānakkhantiyā, mā bhabbarūpatāya, mā samaṇo no garūti",
+   "words": 22,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "speaking-to",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "for-good-or-harm",
+   "title": "For good, or for harm?",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Taṁ kiṁ maññatha, kālāmā, lobho purisassa ajjhattaṁ uppajjamāno uppajjati hitāya vā ahitāya vā",
+   "words": 13,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-what",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "know-for-yourselves",
+   "title": "When you know for yourselves",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Yadā tumhe, kālāmā, attanāva jāneyyātha: ‘ime dhammā kusalā, ime dhammā anavajjā, ime dhammā viññuppasatthā, ime dhammā samattā samādinnā hitāya sukhāya saṁvattantī’ti, atha tumhe, kālāmā, upasampajja vihareyyātha",
+   "words": 27,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "speaking-to",
+    "this-all-other"
+   ],
+   "wordsFrom": [
+    "what-not-to-go-by"
+   ]
+  },
+  {
+   "id": "heart-without-borders",
+   "title": "A heart without borders",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "mettāsahagatena cetasā ekaṁ disaṁ pharitvā viharati",
+   "words": 6,
+   "kind": "kindness",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "compassion-joy-equanimity",
+   "title": "Compassion, joy, equanimity",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Karuṇāsahagatena cetasā muditāsahagatena cetasā upekkhāsahagatena cetasā ekaṁ disaṁ pharitvā viharati",
+   "words": 10,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "heart-without-borders"
+   ]
+  },
+  {
+   "id": "first-assurance",
+   "title": "If there is another world",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Sace kho pana atthi paro loko, atthi sukatadukkaṭānaṁ kammānaṁ phalaṁ vipāko, athāhaṁ kāyassa bhedā paraṁ maraṇā sugatiṁ saggaṁ lokaṁ upapajjissāmī’ti, ayamassa paṭhamo assāso adhigato hoti",
+   "words": 26,
+   "kind": "trust",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "if-it-is-so",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "second-assurance",
+   "title": "And if there is not",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Sace kho pana natthi paro loko, natthi sukatadukkaṭānaṁ kammānaṁ phalaṁ vipāko, athāhaṁ diṭṭheva dhamme averaṁ abyāpajjhaṁ anīghaṁ sukhiṁ attānaṁ pariharāmī’ti, ayamassa dutiyo assāso adhigato hoti",
+   "words": 26,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "if-it-is-so",
+    "i-we-future"
+   ],
+   "wordsFrom": [
+    "first-assurance"
+   ]
+  },
+  {
+   "id": "all-ablaze",
+   "title": "All is ablaze",
+   "source": "SN 35.28",
+   "place": "gaya",
+   "taughtAt": "Gayā's Head",
+   "commentaryPlace": false,
+   "line": "sabbaṁ, bhikkhave, ādittaṁ. Kiñca, bhikkhave, sabbaṁ ādittaṁ? Cakkhu, bhikkhave, ādittaṁ, rūpā ādittā, cakkhuviññāṇaṁ ādittaṁ, cakkhusamphasso āditto. Yampidaṁ cakkhusamphassapaccayā uppajjati vedayitaṁ sukhaṁ vā dukkhaṁ vā adukkhamasukhaṁ vā tampi ādittaṁ. Kena ādittaṁ? ‘Rāgagginā, dosagginā, mohagginā ādittaṁ",
+   "words": 34,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "done-to"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "turning-away",
+   "title": "Turning away, set free",
+   "source": "SN 35.28",
+   "place": "gaya",
+   "taughtAt": "Gayā's Head",
+   "commentaryPlace": false,
+   "line": "Nibbindaṁ virajjati; virāgā vimuccati; vimuttasmiṁ vimuttamiti ñāṇaṁ hoti",
+   "words": 8,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "in-on-when"
+   ],
+   "wordsFrom": [
+    "all-ablaze"
+   ]
+  },
+  {
+   "id": "not-clean-by-water",
+   "title": "Not clean by water",
+   "source": "Ud 1.9",
+   "place": "gaya",
+   "taughtAt": "Gayā's Head",
+   "commentaryPlace": false,
+   "line": "Na udakena sucī hoti, bahvettha nhāyatī jano; Yamhi saccañca dhammo ca, so sucī so ca brāhmaṇo",
+   "words": 16,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "where-they-spring-from",
+   "title": "Where they spring from",
+   "source": "Snp 2.5",
+   "place": "gaya",
+   "taughtAt": "Gayā",
+   "commentaryPlace": false,
+   "line": "Rāgo ca doso ca itonidānā, Aratī ratī lomahaṁso itojā",
+   "words": 9,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals",
+    "from-because"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "when-things-become-clear",
+   "title": "When things become clear",
+   "source": "Ud 1.1",
+   "place": "gaya",
+   "taughtAt": "Uruvelā",
+   "commentaryPlace": false,
+   "line": "Yadā have pātubhavanti dhammā, Ātāpino jhāyato brāhmaṇassa; Athassa kaṅkhā vapayanti sabbā, Yato pajānāti sahetudhamman",
+   "words": 14,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "what-kondanna-saw"
+   ],
+   "guides": [
+    "indeclinables-frames",
+    "bhikkhu-aggi"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "what-he-reveres",
+   "title": "What he himself reveres",
+   "source": "SN 6.2",
+   "place": "gaya",
+   "taughtAt": "Uruvelā",
+   "commentaryPlace": false,
+   "line": "Yannūnāhaṁ yvāyaṁ dhammo mayā abhisambuddho tameva dhammaṁ sakkatvā garuṁ katvā upanissāya vihareyyan",
+   "words": 12,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "if-it-is-so"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "only-the-seen",
+   "title": "In the seen, only the seen",
+   "source": "Ud 1.10",
+   "place": "gaya",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "diṭṭhe diṭṭhamattaṁ bhavissati, sute sutamattaṁ bhavissati, mute mutamattaṁ bhavissati, viññāte viññātamattaṁ bhavissati",
+   "words": 12,
+   "kind": "mind",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "all-ablaze",
+    "aggregates-not-self"
+   ],
+   "guides": [
+    "in-on-when",
+    "i-we-future"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "the-empty-world",
+   "title": "The empty world",
+   "source": "SN 35.85",
+   "place": "gaya",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Yasmā ca kho, ānanda, suññaṁ attena vā attaniyena vā tasmā suñño lokoti vuccati",
+   "words": 13,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "aggregates-not-self"
+   ],
+   "guides": [
+    "case-endings",
+    "from-because"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "six-animals",
+   "title": "Six animals and a post",
+   "source": "SN 35.247",
+   "place": "gaya",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "‘Daḷhe khīle vā thambhe vā’ti kho, bhikkhave, kāyagatāya satiyā etaṁ adhivacanaṁ",
+   "words": 12,
+   "kind": "mind",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "small-words"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "what-assaji-said",
+   "title": "What Assaji said in the street",
+   "source": "Kd 1.15",
+   "place": "rajagaha",
+   "taughtAt": "Rājagaha",
+   "commentaryPlace": false,
+   "line": "Ye dhammā hetuppabhavā, Tesaṁ hetuṁ tathāgato āha; Tesañca yo nirodho, Evaṁvādī mahāsamaṇo",
+   "words": 12,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals",
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "look-before",
+   "title": "Look before, during and after",
+   "source": "MN 61",
+   "place": "rajagaha",
+   "taughtAt": "Bamboo Grove",
+   "commentaryPlace": false,
+   "line": "paccavekkhitvā paccavekkhitvā kāyena kammaṁ kattabbaṁ, paccavekkhitvā paccavekkhitvā vācāya kammaṁ kattabbaṁ, paccavekkhitvā paccavekkhitvā manasā kammaṁ kattabbaṁ",
+   "words": 15,
+   "kind": "conduct",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "gift-of-anger",
+   "title": "The gift of anger",
+   "source": "SN 7.2",
+   "place": "rajagaha",
+   "taughtAt": "Bamboo Grove",
+   "commentaryPlace": false,
+   "line": "Tasseva tena pāpiyo, yo kuddhaṁ paṭikujjhati; Kuddhaṁ appaṭikujjhanto, saṅgāmaṁ jeti dujjayaṁ",
+   "words": 11,
+   "kind": "kindness",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "the-lute",
+   "title": "The lute: not too tight, not too loose",
+   "source": "AN 6.55",
+   "place": "rajagaha",
+   "taughtAt": "Vulture's Peak",
+   "commentaryPlace": false,
+   "line": "accāraddhavīriyaṁ uddhaccāya saṁvattati, atisithilavīriyaṁ kosajjāya saṁvattati",
+   "words": 6,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "good-speech",
+   "title": "Five marks of good speech",
+   "source": "AN 5.198",
+   "place": "rajagaha",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Kālena ca bhāsitā hoti, saccā ca bhāsitā hoti, saṇhā ca bhāsitā hoti, atthasaṁhitā ca bhāsitā hoti, mettacittena ca bhāsitā hoti",
+   "words": 20,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "small-words"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "what-holds-people",
+   "title": "What holds people together",
+   "source": "DN 31",
+   "place": "rajagaha",
+   "taughtAt": "Bamboo Grove",
+   "commentaryPlace": false,
+   "line": "Dānañca peyyavajjañca, atthacariyā ca yā idha; Samānattatā ca dhammesu, tattha tattha yathārahaṁ",
+   "words": 12,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "small-words",
+    "compounds"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "whoever-sees-me",
+   "title": "Whoever sees the Dhamma sees me",
+   "source": "SN 22.87",
+   "place": "rajagaha",
+   "taughtAt": "Bamboo Grove",
+   "commentaryPlace": false,
+   "line": "Yo kho, vakkali, dhammaṁ passati so maṁ passati; yo maṁ passati so dhammaṁ passati",
+   "words": 14,
+   "kind": "trust",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "verbs-moods",
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "the-heartwood",
+   "title": "The heartwood",
+   "source": "MN 29",
+   "place": "rajagaha",
+   "taughtAt": "Vulture's Peak",
+   "commentaryPlace": false,
+   "line": "Yā ca kho ayaṁ, bhikkhave, akuppā cetovimutti— etadatthamidaṁ, bhikkhave, brahmacariyaṁ, etaṁ sāraṁ etaṁ pariyosānan",
+   "words": 14,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "what-breathing-completes"
+   ],
+   "guides": [
+    "gender-nominative",
+    "who-that"
+   ],
+   "wordsFrom": [
+    "turning-away"
+   ]
+  },
+  {
+   "id": "owners-of-actions",
+   "title": "Owners of their actions",
+   "source": "MN 135",
+   "place": "rajagaha",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Kammassakā, māṇava, sattā kammadāyādā kammayonī kammabandhū kammappaṭisaraṇā. Kammaṁ satte vibhajati yadidaṁ—hīnappaṇītatāyā",
+   "words": 12,
+   "kind": "conduct",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "look-before"
+   ]
+  },
+  {
+   "id": "teaching-of-the-buddhas",
+   "title": "The teaching of the buddhas",
+   "source": "Dhp 183",
+   "place": "rajagaha",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Sabbapāpassa akaraṇaṁ, kusalassa upasampadā; Sacittapariyodapanaṁ, etaṁ buddhāna sāsanaṁ",
+   "words": 8,
+   "kind": "conduct",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "what-giving-does",
+   "title": "If people knew what giving does",
+   "source": "Iti 26",
+   "place": "rajagaha",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Evañce, bhikkhave, sattā jāneyyuṁ dānasaṁvibhāgassa vipākaṁ yathāhaṁ jānāmi, na adatvā bhuñjeyyuṁ, na ca nesaṁ maccheramalaṁ cittaṁ pariyādāya tiṭṭheyya",
+   "words": 18,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "verbs-moods",
+    "having-done"
+   ],
+   "wordsFrom": [
+    "owners-of-actions"
+   ]
+  },
+  {
+   "id": "mind-comes-first",
+   "title": "Mind comes first",
+   "source": "Dhp 1–2",
+   "place": "jetas-grove",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": true,
+   "line": "Manopubbaṅgamā dhammā, manoseṭṭhā manomayā; Manasā ce paduṭṭhena, bhāsati vā karoti vā; Tato naṁ dukkhamanveti, cakkaṁva vahato padaṁ. Manopubbaṅgamā dhammā, manoseṭṭhā manomayā; Manasā ce pasannena, bhāsati vā karoti vā; Tato naṁ sukhamanveti, chāyāva anapāyinī",
+   "words": 33,
+   "kind": "mind",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "think-what-you-choose",
+   "title": "Think what you choose to think",
+   "source": "MN 20",
+   "place": "jetas-grove",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Yaṁ vitakkaṁ ākaṅkhissati taṁ vitakkaṁ vitakkessati, yaṁ vitakkaṁ nākaṅkhissati na taṁ vitakkaṁ vitakkessati",
+   "words": 13,
+   "kind": "mind",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "who-that",
+    "i-we-future"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "the-saw",
+   "title": "The saw",
+   "source": "MN 21",
+   "place": "jetas-grove",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "na ceva no cittaṁ vipariṇataṁ bhavissati, na ca pāpikaṁ vācaṁ nicchāressāma, hitānukampī ca viharissāma mettacittā, na dosantarā",
+   "words": 17,
+   "kind": "kindness",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future",
+    "small-words"
+   ],
+   "wordsFrom": [
+    "luminous-mind"
+   ]
+  },
+  {
+   "id": "metta-mother",
+   "title": "As a mother guards her only child",
+   "source": "Snp 1.8",
+   "place": "jetas-grove",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": true,
+   "line": "Mātā yathā niyaṁ puttam Āyusā ekaputtamanurakkhe; Evampi sabbabhūtesu, Mānasaṁ bhāvaye aparimāṇaṁ",
+   "words": 11,
+   "kind": "kindness",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "indeclinables-frames"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "all-beings-happy",
+   "title": "May all beings be happy",
+   "source": "Snp 1.8",
+   "place": "jetas-grove",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": true,
+   "line": "Sukhino va khemino hontu, Sabbasattā bhavantu sukhitattā",
+   "words": 7,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals",
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "metta-verse",
+   "title": "Loving-kindness outshines them all",
+   "source": "Iti 27",
+   "place": "jetas-grove",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Yāni kānici, bhikkhave, opadhikāni puññakiriyavatthūni sabbāni tāni mettāya cetovimuttiyā kalaṁ nāgghanti soḷasiṁ. Mettāyeva tāni cetovimutti adhiggahetvā bhāsate ca tapate ca virocati ca",
+   "words": 22,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-that",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "metta-mother"
+   ]
+  },
+  {
+   "id": "luminous-mind",
+   "title": "The luminous mind",
+   "source": "AN 1.51",
+   "place": "jetas-grove",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Pabhassaramidaṁ, bhikkhave, cittaṁ. Tañca kho āgantukehi upakkilesehi upakkiliṭṭhaṁ",
+   "words": 8,
+   "kind": "mind",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "done-to"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "tamed-mind",
+   "title": "A tamed mind brings happiness",
+   "source": "Dhp 35",
+   "place": "jetas-grove",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": true,
+   "line": "Dunniggahassa lahuno, yatthakāmanipātino; Cittassa damatho sādhu, cittaṁ dantaṁ sukhāvahaṁ",
+   "words": 9,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "luminous-mind"
+   ]
+  },
+  {
+   "id": "bowl-of-water",
+   "title": "The bowl of water",
+   "source": "SN 46.55",
+   "place": "jetas-grove",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Seyyathāpi, brāhmaṇa, udapatto saṁsaṭṭho lākhāya vā haliddiyā vā nīliyā vā mañjiṭṭhāya vā. Tattha cakkhumā puriso sakaṁ mukhanimittaṁ paccavekkhamāno yathābhūtaṁ na jāneyya na passeyya",
+   "words": 23,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "indeclinables-frames",
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "guarding-yourself",
+   "title": "Guarding yourself, guarding others",
+   "source": "SN 47.19",
+   "place": "jetas-grove",
+   "taughtAt": "Sedaka, among the Sumbhas",
+   "commentaryPlace": false,
+   "line": "Attānaṁ, bhikkhave, rakkhanto paraṁ rakkhati, paraṁ rakkhanto attānaṁ rakkhati",
+   "words": 9,
+   "kind": "kindness",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "while-doing"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "blessing-company",
+   "title": "Blessings: the company you keep",
+   "source": "Snp 2.4",
+   "place": "jetas-grove",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Asevanā ca bālānaṁ, paṇḍitānañca sevanā; Pūjā ca pūjaneyyānaṁ, etaṁ maṅgalamuttamaṁ",
+   "words": 10,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "small-words"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "blessing-unshaken",
+   "title": "Blessings: a mind that does not shake",
+   "source": "Snp 2.4",
+   "place": "jetas-grove",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Phuṭṭhassa lokadhammehi, cittaṁ yassa na kampati; Asokaṁ virajaṁ khemaṁ, etaṁ maṅgalamuttamaṁ",
+   "words": 11,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "who-that",
+    "done-to"
+   ],
+   "wordsFrom": [
+    "luminous-mind",
+    "blessing-company"
+   ]
+  },
+  {
+   "id": "when-this-is",
+   "title": "When this is, that is",
+   "source": "SN 12.21",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "imasmiṁ sati idaṁ hoti, imassuppādā idaṁ uppajjati. Imasmiṁ asati idaṁ na hoti, imassa nirodhā idaṁ nirujjhati",
+   "words": 16,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "from-because"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "how-it-arises",
+   "title": "How it all arises",
+   "source": "SN 12.2",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Avijjāpaccayā, bhikkhave, saṅkhārā; saṅkhārapaccayā viññāṇaṁ; viññāṇapaccayā nāmarūpaṁ; nāmarūpapaccayā saḷāyatanaṁ; saḷāyatanapaccayā phasso; phassapaccayā vedanā; vedanāpaccayā taṇhā; taṇhāpaccayā upādānaṁ; upādānapaccayā bhavo; bhavapaccayā jāti; jātipaccayā jarāmaraṇaṁ sokaparidevadukkhadomanassupāyāsā sambhavanti. Evametassa kevalassa dukkhakkhandhassa samudayo hoti",
+   "words": 30,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "from-because",
+    "agreement-plurals"
+   ],
+   "wordsFrom": [
+    "when-this-is",
+    "craving-arising"
+   ]
+  },
+  {
+   "id": "how-it-ceases",
+   "title": "How it all ceases",
+   "source": "SN 12.15",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Avijjāya tveva asesavirāganirodhā saṅkhāranirodho; saṅkhāranirodhā viññāṇanirodho; viññāṇanirodhā nāmarūpanirodho; nāmarūpanirodhā saḷāyatananirodho; saḷāyatananirodhā phassanirodho; phassanirodhā vedanānirodho; vedanānirodhā taṇhānirodho; taṇhānirodhā upādānanirodho; upādānanirodhā bhavanirodho; bhavanirodhā jātinirodho; jātinirodhā jarāmaraṇaṁ sokaparidevadukkhadomanassupāyāsā nirujjhanti. Evametassa kevalassa dukkhakkhandhassa nirodho hotī",
+   "words": 31,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "from-because"
+   ],
+   "wordsFrom": [
+    "how-it-arises",
+    "cessation-truth"
+   ]
+  },
+  {
+   "id": "the-middle",
+   "title": "Teaching by the middle",
+   "source": "SN 12.15",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Ete te, kaccāna, ubho ante anupagamma majjhena tathāgato dhammaṁ deseti",
+   "words": 10,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "how-it-arises",
+    "how-it-ceases"
+   ],
+   "guides": [
+    "having-done",
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "the-old-road",
+   "title": "The old road in the forest",
+   "source": "SN 12.65",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Evameva khvāhaṁ, bhikkhave, addasaṁ purāṇaṁ maggaṁ purāṇañjasaṁ pubbakehi sammāsambuddhehi anuyātaṁ",
+   "words": 10,
+   "kind": "trust",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "the-past",
+    "done-to"
+   ],
+   "wordsFrom": [
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "the-great-tree",
+   "title": "The great tree and its roots",
+   "source": "SN 12.55",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Seyyathāpi, bhikkhave, mahārukkho. Tassa yāni ceva mūlāni adhogamāni, yāni ca tiriyaṅgamāni, sabbāni tāni uddhaṁ ojaṁ abhiharanti. Evañhi so, bhikkhave, mahārukkho tadāhāro tadupādāno ciraṁ dīghamaddhānaṁ tiṭṭheyya",
+   "words": 25,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "indeclinables-frames",
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "lump-of-foam",
+   "title": "A lump of foam",
+   "source": "SN 22.95",
+   "place": "savatthi",
+   "taughtAt": "Ayojjhā, on the Ganges",
+   "commentaryPlace": false,
+   "line": "Pheṇapiṇḍūpamaṁ rūpaṁ, vedanā bubbuḷūpamā; Marīcikūpamā saññā, saṅkhārā kadalūpamā; Māyūpamañca viññāṇaṁ, desitādiccabandhunā",
+   "words": 11,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "aggregates-not-self"
+   ],
+   "guides": [
+    "compounds",
+    "gender-nominative"
+   ],
+   "wordsFrom": [
+    "how-it-arises"
+   ]
+  },
+  {
+   "id": "three-characteristics",
+   "title": "Three marks of everything",
+   "source": "Dhp 277–279",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": true,
+   "line": "Sabbe saṅkhārā aniccā”ti, yadā paññāya passati; Atha nibbindati dukkhe, esa maggo visuddhiyā",
+   "words": 13,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals",
+    "indeclinables-frames",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "five-reflections",
+   "title": "Five things to remember often",
+   "source": "AN 5.57",
+   "place": "savatthi",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Jarādhammomhi, jaraṁ anatīto’ti abhiṇhaṁ paccavekkhitabbaṁ itthiyā vā purisena vā gahaṭṭhena vā pabbajitena vā. ‘Byādhidhammomhi, byādhiṁ anatīto’ti abhiṇhaṁ paccavekkhitabbaṁ itthiyā vā purisena vā gahaṭṭhena vā pabbajitena vā. ‘Maraṇadhammomhi, maraṇaṁ anatīto’ti abhiṇhaṁ paccavekkhitabbaṁ itthiyā vā purisena vā gahaṭṭhena vā pabbajitena vā. ‘Sabbehi me piyehi manāpehi nānābhāvo vinābhāvo",
+   "words": 45,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "more-tears",
+   "title": "More tears than the oceans",
+   "source": "SN 15.3",
+   "place": "savatthi",
+   "taughtAt": "Sāvatthī",
+   "commentaryPlace": false,
+   "line": "Etadeva, bhikkhave, bahutaraṁ yaṁ vo iminā dīghena addhunā sandhāvataṁ saṁsarataṁ amanāpasampayogā manāpavippayogā kandantānaṁ rodantānaṁ assu passannaṁ paggharitaṁ, na tveva catūsu mahāsamuddesu udakaṁ",
+   "words": 22,
+   "kind": "trust",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "while-doing"
+   ],
+   "wordsFrom": [
+    "dukkha-in-brief"
+   ]
+  },
+  {
+   "id": "whoever-sees-arising",
+   "title": "Whoever sees arising sees the Dhamma",
+   "source": "MN 28",
+   "place": "savatthi",
+   "taughtAt": "Jeta's Grove, told by Sāriputta",
+   "commentaryPlace": false,
+   "line": "yo paṭiccasamuppādaṁ passati so dhammaṁ passati; yo dhammaṁ passati so paṭiccasamuppādaṁ passatī",
+   "words": 12,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "how-it-arises"
+   ],
+   "guides": [
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "house-builder",
+   "title": "House-builder, you are seen",
+   "source": "Dhp 153–154",
+   "place": "savatthi",
+   "taughtAt": "Uruvelā",
+   "commentaryPlace": true,
+   "line": "Anekajātisaṁsāraṁ, sandhāvissaṁ anibbisaṁ; Gahakāraṁ gavesanto, dukkhā jāti punappunaṁ. Gahakāraka diṭṭhosi, puna gehaṁ na kāhasi; Sabbā te phāsukā bhaggā, gahakūṭaṁ visaṅkhataṁ; Visaṅkhāragataṁ cittaṁ, taṇhānaṁ khayamajjhagā",
+   "words": 24,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "the-past"
+   ],
+   "wordsFrom": [
+    "craving-arising"
+   ]
+  },
+  {
+   "id": "breathing-in",
+   "title": "Breathing in, breathing out",
+   "source": "MN 118",
+   "place": "eastern-park",
+   "taughtAt": "Eastern Park",
+   "commentaryPlace": false,
+   "line": "satova assasati satova passasati. Dīghaṁ vā assasanto ‘dīghaṁ assasāmī’ti pajānāti, dīghaṁ vā passasanto ‘dīghaṁ passasāmī’ti pajānāti; rassaṁ vā assasanto ‘rassaṁ assasāmī’ti pajānāti, rassaṁ vā passasanto ‘rassaṁ passasāmī’ti pajānāti; ‘sabbakāyapaṭisaṁvedī assasissāmī’ti sikkhati",
+   "words": 31,
+   "kind": "mind",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "while-doing"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "what-breathing-completes",
+   "title": "What breathing brings to completion",
+   "source": "MN 118",
+   "place": "eastern-park",
+   "taughtAt": "Eastern Park",
+   "commentaryPlace": false,
+   "line": "Ānāpānassati, bhikkhave, bhāvitā bahulīkatā mahapphalā hoti mahānisaṁsā. Ānāpānassati, bhikkhave, bhāvitā bahulīkatā cattāro satipaṭṭhāne paripūreti. Cattāro satipaṭṭhānā bhāvitā bahulīkatā satta bojjhaṅge paripūrenti",
+   "words": 21,
+   "kind": "mind",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "done-to"
+   ],
+   "wordsFrom": [
+    "breathing-in"
+   ]
+  },
+  {
+   "id": "anapanassati",
+   "title": "Remembering the breath",
+   "source": "AN 1.296–305",
+   "place": "eastern-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Ānāpānassati. Ayaṁ kho, bhikkhave, ekadhammo bhāvito bahulīkato ekantanibbidāya virāgāya nirodhāya upasamāya abhiññāya sambodhāya nibbānāya saṁvattatī",
+   "words": 15,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "case-endings",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "breathing-in"
+   ]
+  },
+  {
+   "id": "upasamanussati",
+   "title": "Remembering peace",
+   "source": "AN 1.296–305",
+   "place": "eastern-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Upasamānussati. Ayaṁ kho, bhikkhave, ekadhammo bhāvito bahulīkato ekantanibbidāya virāgāya nirodhāya upasamāya abhiññāya sambodhāya nibbānāya saṁvattatī",
+   "words": 15,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "case-endings",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "anapanassati"
+   ]
+  },
+  {
+   "id": "what-is-dear",
+   "title": "What is dear brings grief",
+   "source": "Ud 8.8",
+   "place": "eastern-park",
+   "taughtAt": "Eastern Park",
+   "commentaryPlace": false,
+   "line": "Ye keci sokā paridevitā vā, Dukkhā va lokasmimanekarūpā; Piyaṁ paṭiccappabhavanti ete, Piye asante na bhavanti ete",
+   "words": 16,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-that",
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "what-is-not-there",
+   "title": "Seeing what is not there",
+   "source": "MN 121",
+   "place": "eastern-park",
+   "taughtAt": "Eastern Park",
+   "commentaryPlace": false,
+   "line": "yañhi kho tattha na hoti tena taṁ suññaṁ samanupassati, yaṁ pana tattha avasiṭṭhaṁ hoti taṁ ‘santamidaṁ atthī’ti pajānāti",
+   "words": 18,
+   "kind": "mind",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "the-empty-world"
+   ],
+   "guides": [
+    "who-that",
+    "done-to"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "do-not-chase",
+   "title": "Do not chase the past",
+   "source": "MN 131",
+   "place": "eastern-park",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Atītaṁ nānvāgameyya, nappaṭikaṅkhe anāgataṁ; Yadatītaṁ pahīnaṁ taṁ, appattañca anāgataṁ. Paccuppannañca yo dhammaṁ, Tattha tattha vipassati",
+   "words": 15,
+   "kind": "mind",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "it-comes-by-itself",
+   "title": "It comes by itself",
+   "source": "AN 11.2",
+   "place": "eastern-park",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Avippaṭisārissa, bhikkhave, na cetanāya karaṇīyaṁ: ‘pāmojjaṁ me uppajjatū’ti. Dhammatā esā, bhikkhave, yaṁ avippaṭisārissa pāmojjaṁ uppajjati",
+   "words": 15,
+   "kind": "conduct",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "direct-path",
+   "title": "The direct path",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "Ekāyano ayaṁ, bhikkhave, maggo sattānaṁ visuddhiyā, sokaparidevānaṁ samatikkamāya, dukkhadomanassānaṁ atthaṅgamāya, ñāyassa adhigamāya, nibbānassa sacchikiriyāya, yadidaṁ cattāro satipaṭṭhānā",
+   "words": 17,
+   "kind": "mind",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "compounds",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "the-refrain",
+   "title": "The refrain",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "Atthi kāyo’ti vā panassa sati paccupaṭṭhitā hoti. Yāvadeva ñāṇamattāya paṭissatimattāya anissito ca viharati, na ca kiñci loke upādiyati",
+   "words": 18,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "small-words",
+    "done-to"
+   ],
+   "wordsFrom": [
+    "direct-path"
+   ]
+  },
+  {
+   "id": "four-postures",
+   "title": "Walking, standing, sitting, lying down",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "gacchanto vā ‘gacchāmī’ti pajānāti",
+   "words": 4,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "while-doing",
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "four-elements",
+   "title": "The four elements",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "atthi imasmiṁ kāye pathavīdhātu āpodhātu tejodhātu vāyodhātū",
+   "words": 7,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "compounds"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "this-body-too",
+   "title": "This body too",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "ayampi kho kāyo evaṁdhammo evaṁbhāvī evaṁanatīto",
+   "words": 6,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "small-words",
+    "compounds"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "feelings",
+   "title": "Feelings",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "sukhaṁ vā vedanaṁ vedayamāno ‘sukhaṁ vedanaṁ vedayāmī’ti pajānāti. Dukkhaṁ vā vedanaṁ vedayamāno ‘dukkhaṁ vedanaṁ vedayāmī’ti pajānāti. Adukkhamasukhaṁ vā vedanaṁ vedayamāno ‘adukkhamasukhaṁ vedanaṁ vedayāmī",
+   "words": 23,
+   "kind": "mind",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "while-doing"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "mind-as-it-is",
+   "title": "The mind as it is",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "sarāgaṁ vā cittaṁ ‘sarāgaṁ cittan’ti pajānāti. Vītarāgaṁ vā cittaṁ ‘vītarāgaṁ cittan’ti pajānāti. Sadosaṁ vā cittaṁ ‘sadosaṁ cittan’ti pajānāti. Vītadosaṁ vā cittaṁ ‘vītadosaṁ cittan",
+   "words": 23,
+   "kind": "mind",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "compounds",
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "five-hindrances",
+   "title": "Five hindrances",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "santaṁ vā ajjhattaṁ kāmacchandaṁ ‘atthi me ajjhattaṁ kāmacchando’ti pajānāti, asantaṁ vā ajjhattaṁ kāmacchandaṁ ‘natthi me ajjhattaṁ kāmacchando’ti pajānāti; yathā ca anuppannassa kāmacchandassa uppādo hoti tañca pajānāti, yathā ca uppannassa kāmacchandassa pahānaṁ hoti tañca pajānāti, yathā ca pahīnassa kāmacchandassa āyatiṁ anuppādo hoti tañca pajānāti",
+   "words": 43,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": [
+    "mind-as-it-is"
+   ]
+  },
+  {
+   "id": "five-aggregates",
+   "title": "Five aggregates",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "iti rūpaṁ, iti rūpassa samudayo, iti rūpassa atthaṅgamo; iti vedanā, iti vedanāya samudayo, iti vedanāya atthaṅgamo; iti saññā, iti saññāya samudayo, iti saññāya atthaṅgamo; iti saṅkhārā, iti saṅkhārānaṁ samudayo, iti saṅkhārānaṁ atthaṅgamo; iti viññāṇaṁ, iti viññāṇassa samudayo, iti viññāṇassa atthaṅgamo",
+   "words": 40,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "aggregates-not-self"
+   ],
+   "guides": [
+    "case-endings",
+    "small-words"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "factors-of-awakening",
+   "title": "Factors of awakening",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "santaṁ vā ajjhattaṁ satisambojjhaṅgaṁ ‘atthi me ajjhattaṁ satisambojjhaṅgo’ti pajānāti, asantaṁ vā ajjhattaṁ satisambojjhaṅgaṁ ‘natthi me ajjhattaṁ satisambojjhaṅgo’ti pajānāti, yathā ca anuppannassa satisambojjhaṅgassa uppādo hoti tañca pajānāti, yathā ca uppannassa satisambojjhaṅgassa bhāvanāya pāripūrī hoti tañca pajānāti",
+   "words": 35,
+   "kind": "mind",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "what-breathing-completes"
+   ],
+   "guides": [
+    "done-to",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": [
+    "five-hindrances"
+   ]
+  },
+  {
+   "id": "four-truths-again",
+   "title": "The four truths again",
+   "source": "MN 10",
+   "place": "kammasadhamma",
+   "taughtAt": "Kammāsadhamma",
+   "commentaryPlace": false,
+   "line": "idaṁ dukkhan’ti yathābhūtaṁ pajānāti, ‘ayaṁ dukkhasamudayo’ti yathābhūtaṁ pajānāti, ‘ayaṁ dukkhanirodho’ti yathābhūtaṁ pajānāti, ‘ayaṁ dukkhanirodhagāminī paṭipadā’ti yathābhūtaṁ pajānāti. Iti",
+   "words": 18,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "dukkha-in-brief",
+    "craving-arising",
+    "cessation-truth",
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "handful-of-leaves",
+   "title": "A handful of leaves",
+   "source": "SN 56.31",
+   "place": "kosambi",
+   "taughtAt": "Siṁsapā Grove, Kosambī",
+   "commentaryPlace": false,
+   "line": "Etañhi, bhikkhave, atthasaṁhitaṁ etaṁ ādibrahmacariyakaṁ etaṁ nibbidāya virāgāya nirodhāya upasamāya abhiññāya sambodhāya nibbānāya saṁvattati",
+   "words": 14,
+   "kind": "trust",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "turning-away"
+   ]
+  },
+  {
+   "id": "log-in-the-ganges",
+   "title": "The log in the Ganges",
+   "source": "SN 35.241",
+   "place": "kosambi",
+   "taughtAt": "Kosambī",
+   "commentaryPlace": false,
+   "line": "nibbānaninnā bhavissatha nibbānapoṇā nibbānapabbhārā",
+   "words": 4,
+   "kind": "trust",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "hatred-never-ends",
+   "title": "Hatred never ends by hatred",
+   "source": "Dhp 5",
+   "place": "kosambi",
+   "taughtAt": "Kosambī (MN 128)",
+   "commentaryPlace": false,
+   "line": "Na hi verena verāni, sammantīdha kudācanaṁ; Averena ca sammanti, esa dhammo sanantano",
+   "words": 12,
+   "kind": "kindness",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "kindness-in-private",
+   "title": "Kindness, in public and in private",
+   "source": "MN 48",
+   "place": "kosambi",
+   "taughtAt": "Ghosita's Park",
+   "commentaryPlace": false,
+   "line": "mettaṁ kāyakammaṁ paccupaṭṭhitaṁ hoti sabrahmacārīsu āvi ceva raho ca",
+   "words": 9,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "small-words"
+   ],
+   "wordsFrom": [
+    "metta-mother"
+   ]
+  },
+  {
+   "id": "scent-of-i-am",
+   "title": "The scent of \"I am\"",
+   "source": "SN 22.89",
+   "place": "kosambi",
+   "taughtAt": "Kosambī, told by Khemaka",
+   "commentaryPlace": false,
+   "line": "Kiñcāpi, āvuso, ariyasāvakassa pañcorambhāgiyāni saṁyojanāni pahīnāni bhavanti, atha khvassa hoti: ‘yo ca pañcasu upādānakkhandhesu anusahagato asmīti māno, asmīti chando, asmīti anusayo asamūhato",
+   "words": 22,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "aggregates-not-self"
+   ],
+   "guides": [
+    "done-to",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "going-to-the-park",
+   "title": "Wanting to go to the park",
+   "source": "SN 51.15",
+   "place": "kosambi",
+   "taughtAt": "Ghosita's Park, told by Ānanda",
+   "commentaryPlace": false,
+   "line": "ahosi te pubbe chando ‘ārāmaṁ gamissāmī’ti? Tassa te ārāmagatassa yo tajjo chando so paṭippassaddho",
+   "words": 14,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "who-that"
+   ],
+   "wordsFrom": [
+    "desire-the-root"
+   ]
+  },
+  {
+   "id": "appamada-deathless",
+   "title": "Heedfulness is the deathless",
+   "source": "Dhp 21",
+   "place": "kosambi",
+   "taughtAt": "Kosambī",
+   "commentaryPlace": true,
+   "line": "Appamādo amatapadaṁ, pamādo maccuno padaṁ; Appamattā na mīyanti, ye pamattā yathā matā",
+   "words": 12,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "compounds",
+    "agreement-plurals"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "appamada-nibbana",
+   "title": "The wise touch nibbāna",
+   "source": "Dhp 23",
+   "place": "kosambi",
+   "taughtAt": "Kosambī",
+   "commentaryPlace": true,
+   "line": "Te jhāyino sātatikā, niccaṁ daḷhaparakkamā; Phusanti dhīrā nibbānaṁ, yogakkhemaṁ anuttaraṁ",
+   "words": 10,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "appamada-deathless"
+   ]
+  },
+  {
+   "id": "the-raft",
+   "title": "The raft",
+   "source": "MN 22",
+   "place": "kosambi",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Kullūpamaṁ vo, bhikkhave, dhammaṁ desessāmi nittharaṇatthāya, no gahaṇatthāya",
+   "words": 8,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "tell-what-is-dhamma",
+   "title": "How to tell what is Dhamma",
+   "source": "AN 8.53",
+   "place": "vesali",
+   "taughtAt": "Vesālī, to Mahāpajāpatī",
+   "commentaryPlace": false,
+   "line": "ime dhammā virāgāya saṁvattanti, no sarāgāya; visaṁyogāya saṁvattanti, no saṁyogāya",
+   "words": 10,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "small-words",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "turning-away"
+   ]
+  },
+  {
+   "id": "your-own-island",
+   "title": "Be your own island",
+   "source": "SN 47.9",
+   "place": "vesali",
+   "taughtAt": "Veḷuvagāmaka",
+   "commentaryPlace": false,
+   "line": "attadīpā viharatha attasaraṇā anaññasaraṇā",
+   "words": 4,
+   "kind": "trust",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "speaking-to",
+    "agreement-plurals"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "mindful-and-aware",
+   "title": "Mindful and aware: this is my instruction",
+   "source": "SN 47.2",
+   "place": "vesali",
+   "taughtAt": "Ambapālī's Grove",
+   "commentaryPlace": false,
+   "line": "Sato, bhikkhave, bhikkhu vihareyya sampajāno. Ayaṁ vo amhākaṁ anusāsanī",
+   "words": 9,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "verbs-moods"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "like-this-lamp",
+   "title": "They go out like this lamp",
+   "source": "Snp 2.1",
+   "place": "vesali",
+   "taughtAt": "Vesālī",
+   "commentaryPlace": true,
+   "line": "Khīṇaṁ purāṇaṁ nava natthi sambhavaṁ, Virattacittāyatike bhavasmiṁ; Te khīṇabījā avirūḷhichandā, Nibbanti dhīrā yathāyaṁ padīpo",
+   "words": 14,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "house-builder"
+   ],
+   "guides": [
+    "agreement-plurals",
+    "done-to"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "virtue-stillness-wisdom",
+   "title": "Virtue, stillness, wisdom",
+   "source": "DN 16",
+   "place": "vesali",
+   "taughtAt": "Along the last walk",
+   "commentaryPlace": false,
+   "line": "Sīlaparibhāvito samādhi mahapphalo hoti mahānisaṁso. Samādhiparibhāvitā paññā mahapphalā hoti mahānisaṁsā. Paññāparibhāvitaṁ cittaṁ sammadeva āsavehi vimuccati, seyyathidaṁ— kāmāsavā, bhavāsavā, avijjāsavā",
+   "words": 19,
+   "kind": "conduct",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "done-to"
+   ],
+   "wordsFrom": [
+    "what-breathing-completes"
+   ]
+  },
+  {
+   "id": "why-we-wandered",
+   "title": "Why we have wandered so long",
+   "source": "DN 16",
+   "place": "vesali",
+   "taughtAt": "Koṭigāma",
+   "commentaryPlace": false,
+   "line": "Catunnaṁ, bhikkhave, ariyasaccānaṁ ananubodhā appaṭivedhā evamidaṁ dīghamaddhānaṁ sandhāvitaṁ saṁsaritaṁ mamañceva tumhākañca",
+   "words": 11,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "from-because",
+    "done-to"
+   ],
+   "wordsFrom": [
+    "dukkha-in-brief"
+   ]
+  },
+  {
+   "id": "learn-them-well",
+   "title": "Learn them well and live them",
+   "source": "DN 16",
+   "place": "vesali",
+   "taughtAt": "Vesālī",
+   "commentaryPlace": false,
+   "line": "ye te mayā dhammā abhiññā desitā, te vo sādhukaṁ uggahetvā āsevitabbā bhāvetabbā bahulīkātabbā, yathayidaṁ brahmacariyaṁ addhaniyaṁ assa ciraṭṭhitikaṁ",
+   "words": 18,
+   "kind": "trust",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "check-the-discourses",
+   "title": "Check it against the discourses",
+   "source": "AN 4.180",
+   "place": "vesali",
+   "taughtAt": "Bhoganagara",
+   "commentaryPlace": false,
+   "line": "tāni padabyañjanāni sādhukaṁ uggahetvā sutte otāretabbāni, vinaye sandassetabbāni",
+   "words": 8,
+   "kind": "trust",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "having-done"
+   ],
+   "wordsFrom": [
+    "learn-them-well"
+   ]
+  },
+  {
+   "id": "dhamma-your-teacher",
+   "title": "The Dhamma will be your teacher",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā",
+   "commentaryPlace": false,
+   "line": "Yo vo, ānanda, mayā dhammo ca vinayo ca desito paññatto, so vo mamaccayena satthā",
+   "words": 14,
+   "kind": "trust",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "who-that",
+    "done-to"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "highest-honour",
+   "title": "The highest way to honour him",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā",
+   "commentaryPlace": false,
+   "line": "Yo kho, ānanda, bhikkhu vā bhikkhunī vā upāsako vā upāsikā vā dhammānudhammappaṭipanno viharati sāmīcippaṭipanno anudhammacārī, so tathāgataṁ sakkaroti garuṁ karoti māneti pūjeti apaciyati, paramāya pūjāya",
+   "words": 25,
+   "kind": "conduct",
+   "depth": 1,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "who-that"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "four-places",
+   "title": "Four places to visit",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā",
+   "commentaryPlace": false,
+   "line": "Cattārimāni, ānanda, saddhassa kulaputtassa dassanīyāni saṁvejanīyāni ṭhānāni",
+   "words": 7,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "where-the-path-is",
+   "title": "Where the eightfold path is found",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā, to Subhadda",
+   "commentaryPlace": false,
+   "line": "Yasmiñca kho, subhadda, dhammavinaye ariyo aṭṭhaṅgiko maggo upalabbhati, samaṇopi tattha upalabbhati, dutiyopi tattha samaṇo upalabbhati, tatiyopi tattha samaṇo upalabbhati, catutthopi tattha samaṇo upalabbhati",
+   "words": 23,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "who-that"
+   ],
+   "wordsFrom": [
+    "eightfold-path"
+   ]
+  },
+  {
+   "id": "if-any-doubt",
+   "title": "If anyone has a doubt, ask",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā",
+   "commentaryPlace": false,
+   "line": "siyā kho pana, bhikkhave, ekabhikkhussāpi kaṅkhā vā vimati vā buddhe vā dhamme vā saṅghe vā magge vā paṭipadāya vā, pucchatha",
+   "words": 20,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "speaking-to"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "last-words",
+   "title": "His last words",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā",
+   "commentaryPlace": false,
+   "line": "handa dāni, bhikkhave, āmantayāmi vo, vayadhammā saṅkhārā appamādena sampādethā",
+   "words": 9,
+   "kind": "mind",
+   "depth": 2,
+   "core": true,
+   "buildsOn": [],
+   "guides": [
+    "agreement-plurals"
+   ],
+   "wordsFrom": [
+    "how-it-arises"
+   ]
+  },
+  {
+   "id": "all-that-is-made",
+   "title": "All that is made passes",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā, spoken by Sakka",
+   "commentaryPlace": false,
+   "line": "Aniccā vata saṅkhārā, uppādavayadhammino; Uppajjitvā nirujjhanti, tesaṁ vūpasamo sukho",
+   "words": 9,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "three-characteristics"
+   ],
+   "guides": [
+    "having-done",
+    "agreement-plurals"
+   ],
+   "wordsFrom": [
+    "last-words"
+   ]
+  }
+ ],
+ "finale": {
+  "place": "deer-park",
+  "title": "The whole first discourse",
+  "source": "SN 56.11",
+  "opensAfter": [
+   "kusinara"
+  ]
+ },
+ "guides": [
+  {
+   "id": "gender-nominative",
+   "title": "Noun genders & the subject ending",
+   "onSite": true
+  },
+  {
+   "id": "agreement-plurals",
+   "title": "Singular vs. plural & agreement",
+   "onSite": true
+  },
+  {
+   "id": "compounds",
+   "title": "Reading Pali compounds",
+   "onSite": true
+  },
+  {
+   "id": "case-endings",
+   "title": "Key case endings (beyond the subject)",
+   "onSite": true
+  },
+  {
+   "id": "verbs-moods",
+   "title": "Verbs, moods & “is / are” equations",
+   "onSite": true
+  },
+  {
+   "id": "indeclinables-frames",
+   "title": "Indeclinables, negation & framing pairs",
+   "onSite": true
+  },
+  {
+   "id": "i-we-future",
+   "title": "I, we, and what will be",
+   "onSite": true
+  },
+  {
+   "id": "who-that",
+   "title": "Who, that, whoever",
+   "onSite": true
+  },
+  {
+   "id": "having-done",
+   "title": "Having done, and what is to be done",
+   "onSite": true
+  },
+  {
+   "id": "speaking-to",
+   "title": "Speaking to someone: you, do, do not",
+   "onSite": true
+  },
+  {
+   "id": "done-to",
+   "title": "What has been done to something",
+   "onSite": true
+  },
+  {
+   "id": "from-because",
+   "title": "From, because of, and when this is so",
+   "onSite": true
+  },
+  {
+   "id": "small-words",
+   "title": "The commonest small words, and how words run together",
+   "onSite": true
+  },
+  {
+   "id": "while-doing",
+   "title": "While doing, and numbers",
+   "onSite": true
+  },
+  {
+   "id": "the-past",
+   "title": "The past, and how a discourse opens",
+   "onSite": true
+  },
+  {
+   "id": "this-all-other",
+   "title": "This, all, other",
+   "onSite": true
+  },
+  {
+   "id": "who-what",
+   "title": "Who, what, by what",
+   "onSite": true
+  },
+  {
+   "id": "if-it-is-so",
+   "title": "If it is so, one would",
+   "onSite": true
+  },
+  {
+   "id": "in-on-when",
+   "title": "In, on, when",
+   "onSite": true
+  },
+  {
+   "id": "bhikkhu-aggi",
+   "title": "Words in -u and -i: bhikkhu, aggi",
+   "onSite": true
+  }
+ ],
+ "pickRule": "A passage can be picked when its place is open, every wordsFrom passage is learned, every buildsOn passage is recalled once, and at most one of its guides is still unread. That one guide opens the lesson.",
+ "setAside": [
+  {
+   "id": "part-from-all-we-love",
+   "title": "We must part from all we love",
+   "source": "DN 16",
+   "place": "kusinara",
+   "taughtAt": "Kusinārā",
+   "commentaryPlace": false,
+   "line": "sabbeheva piyehi manāpehi nānābhāvo vinābhāvo aññathābhāvo",
+   "words": 6,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "five-reflections"
+   ],
+   "why": "Says again what the last lines of “Five things to remember often” say."
+  },
+  {
+   "id": "this-burning-world",
+   "title": "This burning world",
+   "source": "Ud 3.10",
+   "place": "gaya",
+   "taughtAt": "Uruvelā",
+   "commentaryPlace": false,
+   "line": "Ayaṁ loko santāpajāto, Phassapareto rogaṁ vadati attato",
+   "words": 7,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "done-to"
+   ],
+   "wordsFrom": [],
+   "why": "Close to “All is ablaze”, in the same grove."
+  },
+  {
+   "id": "under-anothers-power",
+   "title": "Under another's power",
+   "source": "Ud 2.9",
+   "place": "eastern-park",
+   "taughtAt": "Eastern Park",
+   "commentaryPlace": false,
+   "line": "Sabbaṁ paravasaṁ dukkhaṁ, sabbaṁ issariyaṁ sukhaṁ; Sādhāraṇe vihaññanti, yogā hi duratikkamā",
+   "words": 11,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative"
+   ],
+   "wordsFrom": [],
+   "why": "Nothing later rests on it."
+  },
+  {
+   "id": "log-for-a-pillow",
+   "title": "A log for a pillow",
+   "source": "SN 20.8",
+   "place": "vesali",
+   "taughtAt": "Vesālī",
+   "commentaryPlace": false,
+   "line": "kaliṅgarūpadhānā viharissāma appamattā ātāpino padhānasmin",
+   "words": 5,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "i-we-future"
+   ],
+   "wordsFrom": [],
+   "why": "Nothing later rests on it."
+  },
+  {
+   "id": "rain-on-dust",
+   "title": "Rain that settles the dust",
+   "source": "SN 54.9",
+   "place": "vesali",
+   "taughtAt": "Vesālī",
+   "commentaryPlace": false,
+   "line": "Seyyathāpi, bhikkhave, gimhānaṁ pacchime māse ūhataṁ rajojallaṁ, tamenaṁ mahāakālamegho ṭhānaso antaradhāpeti vūpasameti",
+   "words": 12,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "indeclinables-frames",
+    "done-to"
+   ],
+   "wordsFrom": [],
+   "why": "Breathing already has four passages in the Eastern Park."
+  }
+ ]
+}

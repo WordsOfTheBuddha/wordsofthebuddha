@@ -43,20 +43,39 @@ export const contentTypeConfigs = {
 			"text-xs bg-blue-200 dark:bg-blue-500 text-gray-600 dark:text-gray-300 rounded-full px-2 py-0.5 whitespace-nowrap",
 	},
 	person: {
-		emoji: "👤",
+		emoji: "",
 		label: "person",
 		tooltip:
 			"A person mentioned in the discourses, often a student or interlocutor of the Buddha.",
-		cssClass:
-			"text-xs border border-purple-300 text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/20 rounded-full px-2 py-0.5 whitespace-nowrap",
+		cssClass: "content-tag-person",
 	},
 };
+
+/** Match spaced (`ill will`) and hyphenated (`ill-will`) quality keys. */
+export function qualityListIncludes(
+	list: readonly string[],
+	slug: string,
+): boolean {
+	const target = slug
+		.toLowerCase()
+		.replace(/\s+/g, "-")
+		.replace(/[^a-z0-9-]/g, "");
+	return list.some(
+		(q) =>
+			q
+				.toLowerCase()
+				.replace(/\s+/g, "-")
+				.replace(/[^a-z0-9-]/g, "") === target,
+	);
+}
 
 export function getQualityContentType(
 	qualitySlug: string
 ): "bright-quality" | "negative-quality" | "neutral-quality" {
-	if (qualities.positive.includes(qualitySlug)) return "bright-quality";
-	if (qualities.negative.includes(qualitySlug)) return "negative-quality";
+	if (qualityListIncludes(qualities.positive, qualitySlug))
+		return "bright-quality";
+	if (qualityListIncludes(qualities.negative, qualitySlug))
+		return "negative-quality";
 	return "neutral-quality";
 }
 
@@ -92,7 +111,8 @@ export function generateContentTagHtml(
 	const config = contentTypeConfigs[contentType];
 	const posAttr = options?.tooltipPos ? options.tooltipPos : "top";
 
-	return `<span class="content-tag ${config.cssClass}" data-tooltip="${config.tooltip}" data-tooltip-pos="${posAttr}">
-    ${config.emoji} ${config.label}
-  </span>`;
+	const emoji = config.emoji ? `${config.emoji} ` : "";
+	const styleAttr =
+		contentType === "person" ? ' style="text-transform: none"' : "";
+	return `<span class="content-tag ${config.cssClass}" data-tooltip="${config.tooltip}" data-tooltip-pos="${posAttr}"${styleAttr}>${emoji}${config.label}</span>`;
 }

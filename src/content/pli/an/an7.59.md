@@ -1,9 +1,12 @@
 ---
+title: Kimila sutta - With Kimila
+description: The Buddha identifies seven qualities of respect and reverence that ensure the long-lasting endurance of the good Dhamma.
+qualities: respect, diligence, collectedness, ethical conduct
+theme: principle
 slug: an7.59
-source: suttacentral/bilara-data
-title: Kimilasutta
-edition: ms
-granularity: paragraph
+character: Venerable Kimila
+priority: 1.1
+similar: an5.201, an6.40
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā kimilāyaṁ viharati niculavane. Atha kho āyasmā kimilo yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavantaṁ abhivādetvā ekamantaṁ nisīdi. Ekamantaṁ nisinno kho āyasmā kimilo bhagavantaṁ etadavoca:
@@ -15,5 +18,3 @@ Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā kimilāyaṁ viharati niculavane.
 “Ko pana, bhante, hetu ko paccayo yena tathāgate parinibbute saddhammo ciraṭṭhitiko hotī”ti?
 
 “Idha, kimila, tathāgate parinibbute bhikkhū bhikkhuniyo upāsakā upāsikāyo satthari sagāravā viharanti sappatissā, dhamme sagāravā viharanti sappatissā, saṅghe sagāravā viharanti sappatissā, sikkhāya sagāravā viharanti sappatissā, samādhismiṁ sagāravā viharanti sappatissā, appamāde sagāravā viharanti sappatissā, paṭisanthāre sagāravā viharanti sappatissā. Ayaṁ kho, kimila, hetu ayaṁ paccayo yena tathāgate parinibbute saddhammo ciraṭṭhitiko hotī”ti.
-
-Chaṭṭhaṁ.

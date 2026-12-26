@@ -1,9 +1,13 @@
 ---
+title: Nāga sutta - The Nāga
+description: Seeing King Pasenadi’s royal tusker, Venerable Udāyī asks what truly merits the name ‘nāga’; the Buddha defines it as doing no wrong, inspiring Udāyī’s vivid verses praising the Awakened One.
+qualities: non-harm, flexible, faith, equanimity, mindfulness, wisdom, solitude, collectedness, giving up, self-control, liberation
+theme: inspiration, story, wisdom
 slug: an6.43
-source: suttacentral/bilara-data
-title: Nāgasutta
-edition: ms
-granularity: paragraph
+character:
+  - Venerable Udāyī
+  - Venerable Ānanda
+priority: 1.2
 ---
 
 Ekaṁ samayaṁ bhagavā sāvatthiyaṁ viharati jetavane anāthapiṇḍikassa ārāme.
@@ -117,5 +121,3 @@ Vītarāgo vītadoso,
 Vītamoho anāsavo;
 Sarīraṁ vijahaṁ nāgo,
 Parinibbissati anāsavo”ti.
-
-Paṭhamaṁ.

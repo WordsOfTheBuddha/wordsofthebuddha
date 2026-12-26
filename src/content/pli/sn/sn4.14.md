@@ -1,5 +1,7 @@
 ---
 slug: sn4.14
+character:
+  - Māra the Evil One
 source: suttacentral/bilara-data
 title: Patirūpasutta
 edition: ms

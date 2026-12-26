@@ -5,8 +5,8 @@ export function calculateMenuPosition(
 ) {
     const containerRect = rootElement.getBoundingClientRect();
     const menuLeft = finalRect.right - containerRect.left + rootElement.scrollLeft + 5;
-    const maxLeft = containerRect.width - menu.offsetWidth;
-    menu.style.left = `${Math.min(menuLeft, maxLeft)}px`;
+    const maxLeft = Math.max(0, containerRect.width - menu.offsetWidth);
+    menu.style.left = `${Math.max(0, Math.min(menuLeft, maxLeft))}px`;
     menu.style.top = `${finalRect.bottom - containerRect.top + rootElement.scrollTop}px`;
 }
 

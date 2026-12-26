@@ -1,8 +1,10 @@
 ---
-import { getCollection, type CollectionEntry } from "astro:content";
-import path from "path";
 import PostCard from "./PostCard.astro";
-import { getLastModified } from "../utils/getLastModified";
+import { loadRecentlyAddedFeed } from "../utils/loadRecentlyAddedFeed";
+import {
+	DEFAULT_RECENT_FILTERS,
+	filterRecentDiscourses,
+} from "../utils/recentDiscourses";
 
 interface Props {
 	n?: number;
@@ -10,35 +12,22 @@ interface Props {
 
 const { n = 5 } = Astro.props;
 
-const allDiscourses = await getCollection("all");
-const discourseFiles = allDiscourses
-	.filter(
-		(discourse: CollectionEntry<"all">) =>
-			discourse.id !== "index" &&
-			!discourse.filePath?.includes("src/content/en/books/") &&
-			discourse.data.description,
-	)
-	.map((discourse: CollectionEntry<"all">) => ({
-		...discourse,
-		lastModified: getLastModified(discourse.filePath ?? ""),
-	}));
-
-const latestDiscourses = discourseFiles
-	.sort(
-		(a: (typeof discourseFiles)[0], b: (typeof discourseFiles)[0]) =>
-			b.lastModified.getTime() - a.lastModified.getTime(),
-	)
-	.slice(0, n);
+const latestDiscourses = filterRecentDiscourses(
+	await loadRecentlyAddedFeed(),
+	DEFAULT_RECENT_FILTERS,
+).slice(0, n);
 ---
 
 <div class="px-2">
 	{
-		latestDiscourses.map((discourse: (typeof discourseFiles)[0]) => (
+		latestDiscourses.map((discourse) => (
 			<PostCard
-				title={discourse.data.title}
-				description={discourse.data.description}
-				id={discourse.data.slug}
-				lastUpdated={discourse.lastModified}
+				title={discourse.title}
+				description={discourse.description}
+				id={discourse.slug}
+				volpage={discourse.volpage}
+				lastUpdated={discourse.added}
+				badge="new"
 			/>
 		))
 	}

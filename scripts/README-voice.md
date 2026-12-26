@@ -174,6 +174,10 @@ Notes:
 
 stable-ts loads audio via ffmpeg; ensure `ffmpeg` is installed (`brew install ffmpeg` on macOS).
 
+## Films, sound and large pictures of the by-heart course
+
+They use the same bucket, under `course/`. See [README-course-media.md](README-course-media.md).
+
 ## Phase 0b (site UI)
 
 On discourse pages with Pāli toolbar, a **Listen** control appears after a quick async check (one manifest `GET` plus a `.webm` existence check). `src/data/audioStatus.ts` is **generated** (gitignored): run `yarn voice:status` (runs automatically in `predev` / `prebuild`).

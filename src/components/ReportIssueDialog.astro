@@ -1,0 +1,368 @@
+---
+import "../styles/siteDialog.css";
+import "../styles/reportIssue.css";
+import type { ReportIssuePageKind } from "../utils/reportIssue";
+
+interface Props {
+	pageKind?: ReportIssuePageKind;
+}
+
+const { pageKind = "page" } = Astro.props;
+---
+
+<div class="report-issue-picker not-prose print:hidden" data-report-issue-picker hidden>
+	<p class="report-issue-picker__copy">Select the part that looks wrong.</p>
+	<div class="report-issue-picker__actions">
+		<button type="button" class="report-issue-picker__button" data-report-issue-whole-page>
+			Whole page
+		</button>
+		<button type="button" class="report-issue-picker__button" data-report-issue-cancel-pick>
+			Cancel
+		</button>
+	</div>
+</div>
+
+<div
+	class="site-dialog report-issue-dialog"
+	data-report-issue-dialog
+	data-report-page-kind={pageKind}
+	hidden
+	aria-hidden="true"
+>
+	<div
+		class="site-dialog-sheet"
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="report-issue-title"
+	>
+		<button
+			type="button"
+			class="site-dialog-close"
+			data-report-issue-close
+			aria-label="Close"
+		>
+			×
+		</button>
+		<div data-report-issue-form-wrap>
+			<h2 id="report-issue-title" class="site-dialog-title">Report an error</h2>
+			<p class="site-dialog-body">
+				We read every report. After it is filed, we will give you a link
+				if you want to follow it.
+			</p>
+			<p class="report-issue-page" data-report-issue-page></p>
+			<p class="report-issue-selection" data-report-issue-selection hidden></p>
+			<form data-report-issue-form>
+				<label class="report-issue-honeypot" aria-hidden="true">
+					Website
+					<input
+						type="text"
+						name="website"
+						tabindex="-1"
+						autocomplete="off"
+					/>
+				</label>
+				<label class="report-issue-label" for="report-issue-details">
+					What looks wrong?
+				</label>
+				<textarea
+					id="report-issue-details"
+					class="report-issue-text"
+					name="details"
+					required
+					minlength="12"
+					maxlength="4000"
+					placeholder="A sentence is enough."
+				></textarea>
+				<p class="report-issue-error" data-report-issue-error hidden></p>
+				<div class="site-dialog-actions">
+					<button type="submit" class="site-dialog-primary" data-report-issue-submit>
+						Send report
+					</button>
+				</div>
+			</form>
+		</div>
+		<div data-report-issue-success hidden>
+			<h2 class="site-dialog-title">Thank you</h2>
+			<p class="site-dialog-body">
+				Your report is filed. You can follow it here:
+			</p>
+			<p class="report-issue-success">
+				<a data-report-issue-link href="#" target="_blank" rel="noopener noreferrer"></a>
+			</p>
+			<div class="site-dialog-actions">
+				<button type="button" class="site-dialog-primary" data-report-issue-close>
+					Close
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	import {
+		reportIssuePageKind,
+		reportIssuePageLabel,
+	} from "../utils/reportIssue";
+
+	const dialog = document.querySelector<HTMLElement>("[data-report-issue-dialog]");
+	const picker = document.querySelector<HTMLElement>("[data-report-issue-picker]");
+	const form = dialog?.querySelector<HTMLFormElement>("[data-report-issue-form]");
+	const formWrap = dialog?.querySelector<HTMLElement>("[data-report-issue-form-wrap]");
+	const successWrap = dialog?.querySelector<HTMLElement>("[data-report-issue-success]");
+	const pageLine = dialog?.querySelector<HTMLElement>("[data-report-issue-page]");
+	const selectionLine = dialog?.querySelector<HTMLElement>("[data-report-issue-selection]");
+	const errorLine = dialog?.querySelector<HTMLElement>("[data-report-issue-error]");
+	const submitBtn = dialog?.querySelector<HTMLButtonElement>("[data-report-issue-submit]");
+	const issueLink = dialog?.querySelector<HTMLAnchorElement>("[data-report-issue-link]");
+	const detailsField = dialog?.querySelector<HTMLTextAreaElement>("#report-issue-details");
+	const pageKind = reportIssuePageKind(dialog?.dataset.reportPageKind);
+
+	const IGNORE =
+		"[data-report-issue-dialog], [data-report-issue-picker], .report-issue-cta, #site-footer, nav, .navbar";
+	const BLOCKS =
+		"p, li, h1, h2, h3, h4, h5, h6, blockquote, figcaption, td, th, .description-box, .description-text, .person-bio, .post-item, .post-card-body, article";
+
+	let picking = false;
+	let hovered: HTMLElement | null = null;
+	let selectionText = "";
+	let selectionPath = "";
+
+	function currentPageUrl(): string {
+		const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+		return canonical?.href || window.location.href.split("#")[0] || window.location.href;
+	}
+
+	function currentPageTitle(): string {
+		const heading = document.querySelector("h1");
+		if (heading) {
+			const clone = heading.cloneNode(true) as HTMLElement;
+			clone
+				.querySelectorAll(".content-tag, a, button, script, style")
+				.forEach((node) => node.remove());
+			const headingText = clone.textContent?.replace(/\s+/g, " ").trim();
+			if (headingText) return headingText;
+		}
+		return document.title
+			.replace(/\s+[-–—]\s+Words of the Buddha$/, "")
+			.trim();
+	}
+
+	function currentPageLabel(): string {
+		return reportIssuePageLabel(currentPageTitle(), pageKind);
+	}
+
+	function clip(text: string, max: number): string {
+		const collapsed = text.replace(/\s+/g, " ").trim();
+		if (collapsed.length <= max) return collapsed;
+		return `${collapsed.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+	}
+
+	function reportTargetFrom(node: EventTarget | null): HTMLElement | null {
+		if (!(node instanceof Element)) return null;
+		if (node.closest(IGNORE)) return null;
+		const block = node.closest(BLOCKS);
+		if (block instanceof HTMLElement && !block.closest(IGNORE)) return block;
+		const fallback = node.closest("main, article, section");
+		return fallback instanceof HTMLElement ? fallback : null;
+	}
+
+	function elementPath(el: HTMLElement): string {
+		const parts: string[] = [];
+		let current: HTMLElement | null = el;
+		while (current && current !== document.body && parts.length < 6) {
+			let part = current.tagName.toLowerCase();
+			if (current.id) part += `#${current.id}`;
+			else if (current.classList.length) {
+				part += `.${[...current.classList].slice(0, 2).join(".")}`;
+			}
+			parts.unshift(part);
+			current = current.parentElement;
+		}
+		return clip(parts.join(" > "), 300);
+	}
+
+	function clearHover() {
+		hovered?.classList.remove("report-issue-target");
+		hovered = null;
+	}
+
+	function setHover(next: HTMLElement | null) {
+		if (hovered === next) return;
+		clearHover();
+		hovered = next;
+		hovered?.classList.add("report-issue-target");
+	}
+
+	function setError(message: string, mailto?: string) {
+		if (!errorLine) return;
+		errorLine.hidden = !message;
+		errorLine.replaceChildren();
+		if (!message) return;
+		errorLine.append(message);
+		if (mailto) {
+			errorLine.append(" ");
+			const link = document.createElement("a");
+			link.href = mailto;
+			link.textContent = "Write to us instead";
+			errorLine.append(link);
+		}
+	}
+
+	function stopPicking() {
+		picking = false;
+		clearHover();
+		document.documentElement.classList.remove("report-issue-picking");
+		if (picker) picker.hidden = true;
+	}
+
+	function startPicking() {
+		closeDialog();
+		picking = true;
+		selectionText = "";
+		selectionPath = "";
+		document.documentElement.classList.add("report-issue-picking");
+		if (picker) picker.hidden = false;
+	}
+
+	function chooseSelection(text: string, path: string) {
+		selectionText = clip(text, 500);
+		selectionPath = clip(path, 300);
+		stopPicking();
+		openDialog();
+	}
+
+	function openDialog() {
+		if (!dialog || !formWrap || !successWrap || !form) return;
+		form.reset();
+		setError("");
+		formWrap.hidden = false;
+		successWrap.hidden = true;
+		if (pageLine) {
+			pageLine.textContent = currentPageLabel();
+		}
+		if (selectionLine) {
+			selectionLine.hidden = !selectionText;
+			selectionLine.textContent = selectionText
+				? `Selected: ${selectionText}`
+				: "";
+		}
+		dialog.hidden = false;
+		dialog.setAttribute("aria-hidden", "false");
+		detailsField?.focus();
+	}
+
+	function closeDialog() {
+		if (!dialog) return;
+		dialog.hidden = true;
+		dialog.setAttribute("aria-hidden", "true");
+	}
+
+	document.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement | null;
+		if (target?.closest("[data-report-issue-open]")) {
+			event.preventDefault();
+			startPicking();
+			return;
+		}
+		if (target?.closest("[data-report-issue-whole-page]")) {
+			chooseSelection("Whole page", "body");
+			return;
+		}
+		if (target?.closest("[data-report-issue-cancel-pick]")) {
+			stopPicking();
+			return;
+		}
+		if (target?.closest("[data-report-issue-close]")) {
+			closeDialog();
+			return;
+		}
+		if (target === dialog) closeDialog();
+	});
+
+	document.addEventListener(
+		"click",
+		(event) => {
+			if (!picking) return;
+			const target = event.target as HTMLElement | null;
+			if (target?.closest("[data-report-issue-picker]")) return;
+			const chosen = reportTargetFrom(event.target);
+			if (!chosen) return;
+			event.preventDefault();
+			event.stopPropagation();
+			chooseSelection(chosen.innerText || chosen.textContent || "", elementPath(chosen));
+		},
+		true,
+	);
+
+	document.addEventListener("pointermove", (event) => {
+		if (!picking || event.pointerType === "touch") return;
+		setHover(reportTargetFrom(event.target));
+	});
+
+	document.addEventListener("keydown", (event) => {
+		if (event.key !== "Escape") return;
+		if (picking) {
+			stopPicking();
+			return;
+		}
+		if (dialog && !dialog.hidden) closeDialog();
+	});
+
+	form?.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		if (!form || !submitBtn) return;
+		const data = new FormData(form);
+		const details = String(data.get("details") ?? "").trim();
+		const website = String(data.get("website") ?? "").trim();
+		const pageUrl = currentPageUrl();
+		const pageTitle = currentPageLabel();
+		const mailto = `mailto:hello@wordsofthebuddha.org?subject=${encodeURIComponent(`Site report: ${pageTitle}`)}&body=${encodeURIComponent(`Page: ${pageTitle}\nURL: ${pageUrl}\n\n${details}`)}`;
+
+		setError("");
+		submitBtn.disabled = true;
+		submitBtn.textContent = "Sending…";
+		try {
+			const response = await fetch("/api/report-issue", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					details,
+					website,
+					pageUrl,
+					pageTitle,
+					selectionText,
+					selectionPath,
+				}),
+			});
+			const payload = (await response.json()) as {
+				success?: boolean;
+				error?: string;
+				issueUrl?: string;
+				issueNumber?: number;
+				fallback?: string;
+			};
+			if (!response.ok || !payload.success) {
+				setError(
+					payload.error || "We couldn’t file the report just now.",
+					payload.fallback === "email" || response.status >= 500 ? mailto : undefined,
+				);
+				return;
+			}
+			if (payload.issueUrl && issueLink && formWrap && successWrap) {
+				issueLink.href = payload.issueUrl;
+				issueLink.textContent = payload.issueNumber
+					? `Issue #${payload.issueNumber}`
+					: payload.issueUrl;
+				formWrap.hidden = true;
+				successWrap.hidden = false;
+				return;
+			}
+			setError("We couldn’t file the report just now.", mailto);
+		} catch {
+			setError("We couldn’t file the report just now.", mailto);
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = "Send report";
+		}
+	});
+</script>

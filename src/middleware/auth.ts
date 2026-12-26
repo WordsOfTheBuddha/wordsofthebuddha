@@ -1,45 +1,58 @@
 import { getAuth, type UserRecord } from "firebase-admin/auth";
 import type { AstroCookies } from "astro";
 import { app, isFirebaseInitialized } from "../service/firebase/server";
+import {
+	firebaseAuthErrorCode,
+	isRejectedFirebaseSession,
+	shouldCheckSessionRevoked,
+} from "../utils/authVerifyPolicy";
 
-const userCache = new Map<string, { user: any; timestamp: number }>();
+const userCache = new Map<string, { user: UserRecord; timestamp: number }>();
 const CACHE_TTL = 120 * 60 * 1000; // 120 minutes TTL
-const AUTH_GET_USER_TIMEOUT = 10000; // 10 seconds
+
+/** Last revocation-list check for this exact session cookie (this isolate). */
+const sessionRevokeAt = new Map<string, { uid: string; checkedAt: number }>();
+const inflightVerify = new Map<string, Promise<UserRecord>>();
 
 interface VerifyUserOptions {
 	forceRefresh?: boolean;
 	cookies?: AstroCookies;
+	/** Preserve service failures for callers that must distinguish them from sign-out. */
+	throwOnUnavailable?: boolean;
 }
 
-/* Centralized session verification */
-export async function verifyUser(
-	sessionCookie: string | undefined,
-	options: VerifyUserOptions = {},
-): Promise<UserRecord | null> {
-	const { forceRefresh = false, cookies } = options;
-
-	if (!sessionCookie) {
-		return null;
-	}
-
+async function verifyUserOnce(
+	sessionCookie: string,
+	forceRefresh = false,
+): Promise<UserRecord> {
 	try {
-		// Check if Firebase is properly initialized
 		if (!isFirebaseInitialized || !app) {
-			console.warn("Firebase is not initialized - cannot verify user");
-			return null;
+			throw new Error("Firebase is not initialized - cannot verify user");
 		}
 
 		const auth = getAuth(app);
+		const now = Date.now();
+		const sessionMeta = sessionRevokeAt.get(sessionCookie);
+		const checkRevoked = shouldCheckSessionRevoked(
+			sessionMeta?.checkedAt,
+			now,
+			forceRefresh,
+		);
+
 		const decodedCookie = await auth.verifySessionCookie(
 			sessionCookie,
-			true,
+			checkRevoked,
 		);
 		const uid = decodedCookie.uid;
 
-		// Check if we have a valid cached user and not forcing refresh
-		const cachedData = userCache.get(uid);
-		const now = Date.now();
+		if (checkRevoked || !sessionMeta) {
+			sessionRevokeAt.set(sessionCookie, {
+				uid,
+				checkedAt: now,
+			});
+		}
 
+		const cachedData = userCache.get(uid);
 		if (
 			!forceRefresh &&
 			cachedData &&
@@ -48,27 +61,49 @@ export async function verifyUser(
 			return cachedData.user;
 		}
 
-		// If no valid cache or forced refresh, get fresh data
 		const freshUserData = await auth.getUser(uid);
-
-		// Update cache with new data
 		userCache.set(uid, {
 			user: freshUserData,
 			timestamp: now,
 		});
 
 		return freshUserData;
-	} catch (error: any) {
-		// Clear the stale cookie if session expired
-		if (
-			error?.errorInfo?.code === "auth/session-cookie-expired" &&
-			cookies
-		) {
+	} catch (error: unknown) {
+		// If a due revocation check timed out, keep it due for the retry.
+		if (isRejectedFirebaseSession(error)) sessionRevokeAt.delete(sessionCookie);
+		if (firebaseAuthErrorCode(error) === "auth/session-cookie-expired") {
 			console.warn("Session cookie expired, clearing stale cookie");
-			cookies.delete("__session", { path: "/" });
 		} else {
 			console.error("Error verifying user:", error);
 		}
+		throw error;
+	}
+}
+
+/* Centralized session verification */
+export async function verifyUser(
+	sessionCookie: string | undefined,
+	options: VerifyUserOptions = {},
+): Promise<UserRecord | null> {
+	if (!sessionCookie) {
+		return null;
+	}
+
+	const inflightKey = `${options.forceRefresh ? "1" : "0"}:${sessionCookie}`;
+	let pending = inflightVerify.get(inflightKey);
+	if (!pending) {
+		pending = verifyUserOnce(sessionCookie, options.forceRefresh).finally(() => {
+			inflightVerify.delete(inflightKey);
+		});
+		inflightVerify.set(inflightKey, pending);
+	}
+	try {
+		return await pending;
+	} catch (error) {
+		if (firebaseAuthErrorCode(error) === "auth/session-cookie-expired") {
+			options.cookies?.delete("__session", { path: "/" });
+		}
+		if (options.throwOnUnavailable && !isRejectedFirebaseSession(error)) throw error;
 		return null;
 	}
 }
@@ -76,4 +111,20 @@ export async function verifyUser(
 // Function to clear cache for specific user (can be called after profile update)
 export function clearUserCache(uid: string): void {
 	userCache.delete(uid);
+	for (const [cookie, meta] of sessionRevokeAt) {
+		if (meta.uid === uid) sessionRevokeAt.delete(cookie);
+	}
+}
+
+/**
+ * Ask quota depends on emailVerified. Refresh when the cached record is still
+ * unverified so a just-clicked email link unlocks the signed-in bucket.
+ */
+export async function verifyUserForAskQuota(
+	sessionCookie: string | undefined,
+	options: VerifyUserOptions = {},
+): Promise<UserRecord | null> {
+	const user = await verifyUser(sessionCookie, options);
+	if (!user || user.emailVerified) return user;
+	return verifyUser(sessionCookie, { ...options, forceRefresh: true });
 }

@@ -9,10 +9,22 @@ import {
 } from "../../service/search/search";
 import { loadNativeSearchIndex } from "../../utils/loadSearchIndexData";
 import type { SearchIndexDoc } from "../../utils/loadSearchIndexData";
-import { buildUnifiedContent } from "../../utils/discover-data";
+import {
+	decodeCategorySearchIndex,
+	type CategorySearchIndexFile,
+} from "../../utils/categorySearchIndex";
+import type { UnifiedContentItem } from "../../types/discover";
 
 let searchIndexBySlug: Map<string, SearchIndexDoc> | null = null;
 let mergedDocBySlug: Map<string, SearchIndexDoc> | null = null;
+
+// Results depend only on the indexes baked into the deployment, and Vercel's
+// CDN cache is per deployment, so identical queries can be served from the edge.
+const CACHEABLE_RESULT_HEADERS = {
+	"Content-Type": "application/json",
+	"Cache-Control":
+		"public, max-age=0, s-maxage=86400, stale-while-revalidate=604800",
+};
 
 async function getSearchIndexBySlug(): Promise<Map<string, SearchIndexDoc>> {
 	if (!searchIndexBySlug) {
@@ -22,16 +34,44 @@ async function getSearchIndexBySlug(): Promise<Map<string, SearchIndexDoc>> {
 	return searchIndexBySlug;
 }
 
-// Cache category data and Fuse index at module level (data is static JSON)
-let cachedAllCategories: ReturnType<typeof buildUnifiedContent> | null = null;
-let cachedCategoryFuse: Fuse<ReturnType<typeof buildUnifiedContent>[number]> | null = null;
+/**
+ * Category search reads only item-level fields, so production uses the
+ * prebuilt index (no discourse descriptions needed) instead of parsing the
+ * ~3.5 MB mapping modules. Dev uses the live mappings the watcher rewrites.
+ */
+async function loadCategoryItems(): Promise<UnifiedContentItem[]> {
+	if (!import.meta.env.DEV) {
+		const { readJsonFromDisk } = await import(
+			"../../utils/loadSearchIndexData.server"
+		);
+		const file = await readJsonFromDisk<CategorySearchIndexFile>(
+			"category-search-index.json",
+		);
+		if (file) return decodeCategorySearchIndex(file).items;
+	}
+	const { buildUnifiedContent } = await import("../../utils/discover-data");
+	return buildUnifiedContent({
+		include: ["topics", "qualities", "similes", "persons"],
+	});
+}
 
-function getCategoryFuse() {
-	if (!cachedCategoryFuse) {
-		cachedAllCategories = buildUnifiedContent({
-			include: ["topics", "qualities", "similes", "persons"],
+// Cache category data and Fuse index at module level (data is static JSON)
+let cachedAllCategories: UnifiedContentItem[] | null = null;
+let cachedCategoryFuse: Fuse<UnifiedContentItem> | null = null;
+let categoryLoad: Promise<void> | null = null;
+
+async function getCategoryFuse() {
+	categoryLoad ??= loadCategoryItems()
+		.then((items) => {
+			cachedAllCategories = items;
+		})
+		.catch((error) => {
+			categoryLoad = null;
+			throw error;
 		});
-		cachedCategoryFuse = new Fuse(cachedAllCategories, {
+	await categoryLoad;
+	if (!cachedCategoryFuse) {
+		cachedCategoryFuse = new Fuse(cachedAllCategories!, {
 			keys: [
 				{ name: "title", weight: 2 },
 				{ name: "slug", weight: 1.5 },
@@ -55,6 +95,7 @@ import {
 	SCORE,
 	rankResultsWithDiversity,
 	getNonStopwordTerms,
+	supplementCategoryFuseResults,
 	getMaxAllowedEditDistance,
 	allowPrefixMatch,
 	allowInfixMatch,
@@ -78,10 +119,12 @@ import {
 	countPaliWholeWordOccurrencesNormalized,
 	getPaliMatchType,
 	slugMatchesQuery,
+	compactDiscourseIdQuery,
 	isStopword,
 	calculatePhraseProximityBoost,
 	getCleanQueryString,
 	getParsedSearchTerms,
+	textContainsStrictWord,
 	type MatchType,
 	type ScoredResult,
 } from "../../utils/searchRanking";
@@ -179,7 +222,7 @@ export const GET: APIRoute = async ({ url }) => {
 				}),
 				{
 					status: 200,
-					headers: { "Content-Type": "application/json" },
+					headers: CACHEABLE_RESULT_HEADERS,
 				},
 			);
 		}
@@ -192,6 +235,9 @@ export const GET: APIRoute = async ({ url }) => {
 
 		// Use the search query (without ^prefix terms) for actual matching
 		const effectiveQuery = searchQuery || normalizedQuery;
+		const exactLiteralTerms = getParsedSearchTerms(effectiveQuery)
+			.filter((t) => t.exact && !t.isStopword)
+			.map((t) => t.term);
 		const queryLower =
 			getCleanQueryString(effectiveQuery) ||
 			effectiveQuery.toLowerCase().trim();
@@ -234,7 +280,7 @@ export const GET: APIRoute = async ({ url }) => {
 
 		// Search categories (skip if slug filter is active - categories don't have discourse-style slugs)
 		if (includeCategories && !hasSlugFilter && effectiveQuery.trim()) {
-			const { allCategories, categoryFuse } = getCategoryFuse();
+			const { allCategories, categoryFuse } = await getCategoryFuse();
 
 			// For category search, use only non-stopword terms if there are stopwords in the query
 			// This ensures "craving that" still finds "Craving" (since "that" is a stopword)
@@ -245,7 +291,11 @@ export const GET: APIRoute = async ({ url }) => {
 					effectiveQuery.trim().split(/\s+/).length
 					? categoryNonStopTerms.join(" ")
 					: effectiveQuery;
-			const categoryResults = categoryFuse.search(categorySearchQuery);
+			const categoryResults = supplementCategoryFuseResults(
+				categoryFuse.search(categorySearchQuery),
+				allCategories,
+				effectiveQuery,
+			);
 			const queryNormalized = normalizeForComparison(effectiveQuery);
 			const queryTerms = queryLower
 				.split(/\s+/)
@@ -255,6 +305,23 @@ export const GET: APIRoute = async ({ url }) => {
 
 			categoryResults.forEach((result) => {
 				const item = result.item;
+				const searchableFields = [
+					item.title || "",
+					item.slug || "",
+					item.description || "",
+					...(item.synonyms || []),
+					...(item.pali || []),
+				];
+				// Quoted/`'term` must appear as a literal whole word (diacritic-exact)
+				if (
+					exactLiteralTerms.length > 0 &&
+					!exactLiteralTerms.every((term) =>
+						textContainsStrictWord(searchableFields.join(" "), term),
+					)
+				) {
+					return;
+				}
+
 				const searchCfg =
 					item.type === "person"
 						? PERSON_SEARCH_CONFIG
@@ -264,13 +331,6 @@ export const GET: APIRoute = async ({ url }) => {
 					return getMatchTypeUtil(text, q, searchCfg);
 				}
 
-				const searchableFields = [
-					item.title || "",
-					item.slug || "",
-					item.description || "",
-					...(item.synonyms || []),
-					...(item.pali || []),
-				];
 				const combinedText = searchableFields.join(" ").toLowerCase();
 
 				// Strip annotation text before counting matches
@@ -727,7 +787,9 @@ export const GET: APIRoute = async ({ url }) => {
 				await getNormalizedContentMap(includeReferences);
 
 			const nonStopwordTerms = getNonStopwordTerms(effectiveQuery);
-			const hasMultipleTerms = queryLower.split(/\s+/).length > 1;
+			const compactIdQuery = compactDiscourseIdQuery(effectiveQuery);
+			const hasMultipleTerms =
+				!compactIdQuery && queryLower.split(/\s+/).length > 1;
 
 			// Fast path for short broad queries (every non-stopword term ≤ 3 chars,
 			// e.g. "a", "an", "cra"): they match most of the corpus and per-item
@@ -741,7 +803,8 @@ export const GET: APIRoute = async ({ url }) => {
 					nonStopwordTerms.every((t) => t.length <= 3));
 			if (
 				isShortBroadQuery &&
-				discourseResults.length > SHORT_QUERY_CANDIDATE_CAP
+				discourseResults.length > SHORT_QUERY_CANDIDATE_CAP &&
+				discourseResults[0]?.ptsMatch !== true
 			) {
 				discourseResults = discourseResults.slice(
 					0,
@@ -761,7 +824,20 @@ export const GET: APIRoute = async ({ url }) => {
 					return; // Skip items that don't match the prefix filter
 				}
 
-				const titleMatch = getMatchType(item.title || "", queryLower);
+				// PTS volume/page lookups are authoritative — skip text scoring
+				if (item.ptsMatch) {
+					counts.discourses++;
+					results.push({
+						type: "discourse",
+						score: 100,
+						item,
+						matchType: "exact",
+						priority: item.priority || 1,
+						nonStopwordMatches: 1,
+						contentSnippet: item.contentSnippet,
+					});
+					return;
+				}
 				// Check both raw slug match and normalized slug match (handles "mn 38" → "mn38")
 				const rawIdMatch = getMatchType(itemSlug, queryLower);
 				const normalizedSlugMatch = slugMatchesQuery(
@@ -775,6 +851,9 @@ export const GET: APIRoute = async ({ url }) => {
 						: normalizedSlugMatch === "prefix"
 							? "prefix"
 							: rawIdMatch;
+				const titleMatch = compactIdQuery
+					? "none"
+					: getMatchType(item.title || "", queryLower);
 
 				let termTitleMatch: MatchType = "none";
 				if (hasMultipleTerms && nonStopwordTerms.length > 0) {
@@ -1147,8 +1226,13 @@ export const GET: APIRoute = async ({ url }) => {
 
 		const tRanking = performance.now();
 
+		const resultLimit =
+			rankedResults[0]?.item?.ptsMatch === true
+				? rankedResults.length
+				: limit;
+
 		// Format response
-		const formattedResults = rankedResults.slice(0, limit).map((r, i) => ({
+		const formattedResults = rankedResults.slice(0, resultLimit).map((r, i) => ({
 			rank: i + 1,
 			type: r.type,
 			slug: r.item.slug || r.item.id,
@@ -1156,13 +1240,19 @@ export const GET: APIRoute = async ({ url }) => {
 			description: r.item.description?.substring(0, 200),
 			pali: r.item.pali,
 			synonyms: r.item.synonyms,
-			contentSnippet: r.item.contentSnippet?.substring(0, 200),
+			contentSnippet: r.item.contentSnippet,
+			snippetParagraph:
+				typeof r.item.snippetParagraph === "number"
+					? r.item.snippetParagraph
+					: null,
 			score: r.score,
 			matchType: r.matchType,
 			priority: r.priority || 1,
 			nonStopwordMatches: r.nonStopwordMatches || 0,
 			synonymMatchPosition: r.synonymMatchPosition,
 			referenceOnly: r.item.referenceOnly === true,
+			volpage: r.item.volpage,
+			ptsMatch: r.item.ptsMatch === true,
 		}));
 
 		const tFormat = performance.now();
@@ -1209,7 +1299,7 @@ export const GET: APIRoute = async ({ url }) => {
 			{
 				status: 200,
 				headers: {
-					"Content-Type": "application/json",
+					...CACHEABLE_RESULT_HEADERS,
 					"Server-Timing": serverTiming,
 				},
 			},

@@ -1,5 +1,7 @@
 ---
 slug: sn3.21
+character:
+  - King Pasenadi of Kosala
 source: suttacentral/bilara-data
 title: Puggalasutta
 edition: ms

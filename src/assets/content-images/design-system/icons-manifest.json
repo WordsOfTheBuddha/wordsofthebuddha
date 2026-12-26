@@ -14,9 +14,13 @@
 				"mn1",
 				"mn10",
 				"mn18",
+				"mn43",
 				"mn47",
+				"mn80",
+				"mn138",
 				"mn140",
-				"mn148"
+				"mn148",
+				"dn22"
 			],
 			"labels": [
 				"phenomena",
@@ -36,10 +40,14 @@
 				"mn1",
 				"mn10",
 				"mn18",
+				"mn43",
 				"mn47",
+				"mn80",
 				"mn95",
+				"mn138",
 				"mn140",
-				"mn148"
+				"mn148",
+				"dn22"
 			],
 			"labels": [
 				"phenomena",
@@ -58,8 +66,11 @@
 			"discourse": [
 				"mn1",
 				"mn18",
+				"mn80",
+				"mn138",
 				"mn140",
-				"mn148"
+				"mn148",
+				"dn22"
 			],
 			"labels": [
 				"phenomena",
@@ -80,8 +91,13 @@
 				"mn9",
 				"mn10",
 				"mn18",
+				"mn43",
+				"mn138",
 				"mn140",
-				"mn148"
+				"mn148",
+				"dn9",
+				"dn22",
+				"sn22.85"
 			],
 			"labels": [
 				"phenomena",
@@ -101,8 +117,11 @@
 				"mn1",
 				"mn29",
 				"mn30",
+				"mn110",
 				"mn113",
-				"mn148"
+				"mn138",
+				"mn148",
+				"sn22.85"
 			],
 			"labels": [
 				"path",
@@ -124,8 +143,12 @@
 				"mn1",
 				"mn29",
 				"mn30",
+				"mn80",
+				"mn110",
 				"mn113",
-				"mn148"
+				"mn138",
+				"mn148",
+				"sn22.85"
 			],
 			"labels": [
 				"path",
@@ -232,7 +255,12 @@
 				"line-art",
 				"gold"
 			],
-			"discourse": "mn1",
+			"discourse": [
+				"mn1",
+				"mn80",
+				"mn110",
+				"dn9"
+			],
 			"labels": [
 				"phenomena"
 			],
@@ -272,7 +300,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn1",
+			"discourse": [
+				"mn1",
+				"mn70"
+			],
 			"labels": [
 				"phenomena"
 			],
@@ -331,9 +362,12 @@
 				"mn6",
 				"mn9",
 				"mn25",
+				"mn43",
+				"mn70",
 				"mn77",
 				"mn111",
-				"mn140"
+				"mn140",
+				"dn9"
 			],
 			"labels": [
 				"formless",
@@ -353,9 +387,11 @@
 				"mn1",
 				"mn6",
 				"mn25",
+				"mn43",
 				"mn77",
 				"mn111",
-				"mn140"
+				"mn140",
+				"dn9"
 			],
 			"labels": [
 				"formless",
@@ -376,10 +412,12 @@
 				"mn1",
 				"mn6",
 				"mn25",
+				"mn43",
 				"mn77",
 				"mn106",
 				"mn111",
-				"mn140"
+				"mn140",
+				"dn9"
 			],
 			"labels": [
 				"formless",
@@ -444,7 +482,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn1",
+			"discourse": [
+				"mn1",
+				"an10.60"
+			],
 			"labels": [
 				"phenomena"
 			],
@@ -461,7 +502,11 @@
 			"discourse": [
 				"mn2",
 				"mn9",
-				"mn18"
+				"mn18",
+				"mn110",
+				"mn138",
+				"dn9",
+				"sn46.2"
 			],
 			"labels": [
 				"five hindrances",
@@ -480,7 +525,13 @@
 			],
 			"discourse": [
 				"mn2",
-				"mn18"
+				"mn18",
+				"mn43",
+				"mn70",
+				"mn110",
+				"mn138",
+				"dn9",
+				"sn46.2"
 			],
 			"labels": [
 				"safety",
@@ -562,7 +613,12 @@
 				"line-art",
 				"flame"
 			],
-			"discourse": "mn2",
+			"discourse": [
+				"mn2",
+				"mn43",
+				"sn46.2",
+				"an10.60"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -581,7 +637,11 @@
 			"discourse": [
 				"mn2",
 				"mn9",
-				"mn95"
+				"mn43",
+				"mn95",
+				"dn9",
+				"sn46.2",
+				"an10.60"
 			],
 			"labels": [
 				"five hindrances",
@@ -598,7 +658,11 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn2",
+			"discourse": [
+				"mn2",
+				"mn110",
+				"an10.60"
+			],
 			"labels": [
 				"harm",
 				"unwholesome"
@@ -616,7 +680,8 @@
 			],
 			"discourse": [
 				"mn2",
-				"mn77"
+				"mn77",
+				"sn46.2"
 			],
 			"labels": [
 				"awakening"
@@ -796,7 +861,10 @@
 				"line-art",
 				"wish"
 			],
-			"discourse": "mn5",
+			"discourse": [
+				"mn5",
+				"mn110"
+			],
 			"labels": [
 				"unprincipled conduct",
 				"unwholesome"
@@ -844,7 +912,10 @@
 				"line-art",
 				"wish"
 			],
-			"discourse": "mn5",
+			"discourse": [
+				"mn5",
+				"mn110"
+			],
 			"labels": [
 				"unprincipled conduct",
 				"unwholesome"
@@ -925,7 +996,12 @@
 			"discourse": [
 				"mn118",
 				"mn10",
-				"mn148"
+				"mn43",
+				"mn148",
+				"dn22",
+				"sn22.85",
+				"sn46.2",
+				"an10.60"
 			],
 			"labels": [
 				"mindfulness",
@@ -947,7 +1023,11 @@
 			"discourse": [
 				"mn118",
 				"mn9",
-				"mn10"
+				"mn10",
+				"mn43",
+				"mn80",
+				"dn22",
+				"sn22.85"
 			],
 			"labels": [
 				"mindfulness",
@@ -1172,7 +1252,9 @@
 			"discourse": [
 				"mn118",
 				"mn9",
-				"mn10"
+				"mn10",
+				"dn22",
+				"sn22.85"
 			],
 			"labels": [
 				"mindfulness",
@@ -1192,7 +1274,9 @@
 			],
 			"discourse": [
 				"mn118",
-				"mn10"
+				"mn10",
+				"mn110",
+				"dn22"
 			],
 			"labels": [
 				"mindfulness",
@@ -1212,7 +1296,9 @@
 			],
 			"discourse": [
 				"mn118",
-				"mn10"
+				"mn10",
+				"dn22",
+				"sn46.2"
 			],
 			"labels": [
 				"awakening",
@@ -1231,7 +1317,9 @@
 			],
 			"discourse": [
 				"mn118",
-				"mn10"
+				"mn10",
+				"dn22",
+				"sn46.2"
 			],
 			"labels": [
 				"awakening",
@@ -1251,7 +1339,9 @@
 			],
 			"discourse": [
 				"mn118",
-				"mn10"
+				"mn10",
+				"dn22",
+				"sn46.2"
 			],
 			"labels": [
 				"awakening",
@@ -1271,7 +1361,9 @@
 			"discourse": [
 				"mn118",
 				"mn6",
-				"mn10"
+				"mn10",
+				"dn22",
+				"sn46.2"
 			],
 			"labels": [
 				"awakening",
@@ -1291,7 +1383,10 @@
 			"discourse": [
 				"mn118",
 				"mn10",
-				"mn111"
+				"mn111",
+				"dn9",
+				"dn22",
+				"sn46.2"
 			],
 			"labels": [
 				"awakening",
@@ -1310,7 +1405,9 @@
 			],
 			"discourse": [
 				"mn118",
-				"mn10"
+				"mn10",
+				"dn22",
+				"sn46.2"
 			],
 			"labels": [
 				"awakening",
@@ -1330,7 +1427,9 @@
 			],
 			"discourse": [
 				"mn119",
-				"mn10"
+				"mn10",
+				"dn22",
+				"an10.60"
 			],
 			"labels": [
 				"awakening",
@@ -1351,7 +1450,8 @@
 			"discourse": [
 				"mn119",
 				"mn10",
-				"mn20"
+				"mn20",
+				"dn22"
 			],
 			"labels": [
 				"mindfulness",
@@ -1371,7 +1471,8 @@
 				"mn39",
 				"mn9",
 				"mn10",
-				"mn119"
+				"mn119",
+				"dn22"
 			],
 			"labels": [
 				"clear awareness",
@@ -1390,7 +1491,9 @@
 			],
 			"discourse": [
 				"mn119",
-				"mn10"
+				"mn10",
+				"dn22",
+				"an10.60"
 			],
 			"labels": [
 				"mindfulness"
@@ -1408,7 +1511,9 @@
 			"discourse": [
 				"mn119",
 				"mn10",
-				"mn106"
+				"mn106",
+				"dn9",
+				"dn22"
 			],
 			"labels": [
 				"elements",
@@ -1428,7 +1533,8 @@
 			"discourse": [
 				"mn119",
 				"mn9",
-				"mn10"
+				"mn10",
+				"dn22"
 			],
 			"labels": [
 				"mindfulness",
@@ -1450,9 +1556,13 @@
 				"mn6",
 				"mn19",
 				"mn25",
+				"mn43",
 				"mn77",
 				"mn111",
-				"mn119"
+				"mn119",
+				"mn138",
+				"dn9",
+				"dn22"
 			],
 			"labels": [
 				"awakening",
@@ -1478,7 +1588,10 @@
 				"mn25",
 				"mn77",
 				"mn111",
-				"mn119"
+				"mn119",
+				"mn138",
+				"dn9",
+				"dn22"
 			],
 			"labels": [
 				"awakening",
@@ -1504,7 +1617,10 @@
 				"mn25",
 				"mn77",
 				"mn111",
-				"mn119"
+				"mn119",
+				"mn138",
+				"dn9",
+				"dn22"
 			],
 			"labels": [
 				"awakening",
@@ -1530,10 +1646,14 @@
 				"mn6",
 				"mn19",
 				"mn25",
+				"mn43",
 				"mn77",
 				"mn106",
 				"mn111",
-				"mn119"
+				"mn119",
+				"mn138",
+				"dn9",
+				"dn22"
 			],
 			"labels": [
 				"awakening",
@@ -1674,10 +1794,13 @@
 				"mn39",
 				"mn6",
 				"mn25",
+				"mn43",
 				"mn77",
+				"mn80",
 				"mn111",
 				"mn119",
-				"mn140"
+				"mn140",
+				"sn22.85"
 			],
 			"labels": [
 				"awakening",
@@ -1869,8 +1992,12 @@
 				"an10.1",
 				"mn9",
 				"mn18",
+				"mn43",
+				"mn80",
 				"mn111",
-				"mn140"
+				"mn138",
+				"mn140",
+				"sn22.85"
 			],
 			"labels": [
 				"liberation"
@@ -1929,7 +2056,10 @@
 				"an7",
 				"tree"
 			],
-			"discourse": "an7.65",
+			"discourse": [
+				"an7.65",
+				"mn16"
+			],
 			"labels": [
 				"ethical conduct",
 				"path",
@@ -1948,7 +2078,10 @@
 				"an10",
 				"urgency"
 			],
-			"discourse": "an10.51",
+			"discourse": [
+				"an10.51",
+				"mn70"
+			],
 			"labels": [
 				"effort",
 				"mindfulness"
@@ -2044,7 +2177,8 @@
 				"mn6",
 				"mn53",
 				"mn77",
-				"mn111"
+				"mn111",
+				"dn9"
 			],
 			"labels": [
 				"ethical conduct"
@@ -2124,7 +2258,8 @@
 			],
 			"discourse": [
 				"mn53",
-				"mn9"
+				"mn9",
+				"mn16"
 			],
 			"labels": [
 				"awakening",
@@ -2191,8 +2326,11 @@
 			],
 			"discourse": [
 				"mn2",
+				"mn43",
 				"mn53",
-				"mn119"
+				"mn80",
+				"mn119",
+				"mn138"
 			],
 			"labels": [
 				"direct knowledge",
@@ -2216,7 +2354,11 @@
 				"mn148",
 				"mn10",
 				"mn18",
-				"mn140"
+				"mn43",
+				"mn80",
+				"mn138",
+				"mn140",
+				"dn22"
 			],
 			"labels": [
 				"phenomena",
@@ -2236,7 +2378,11 @@
 				"mn148",
 				"mn10",
 				"mn18",
-				"mn140"
+				"mn43",
+				"mn80",
+				"mn138",
+				"mn140",
+				"dn22"
 			],
 			"labels": [
 				"phenomena",
@@ -2318,7 +2464,13 @@
 				"line-art",
 				"hindrances"
 			],
-			"discourse": "mn10",
+			"discourse": [
+				"mn10",
+				"mn43",
+				"dn9",
+				"dn22",
+				"sn46.2"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -2335,7 +2487,11 @@
 				"line-art",
 				"hindrances"
 			],
-			"discourse": "mn10",
+			"discourse": [
+				"mn10",
+				"dn9",
+				"dn22"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -2351,7 +2507,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn39",
+			"discourse": [
+				"mn39",
+				"mn16"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -2367,7 +2526,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn39",
+			"discourse": [
+				"mn39",
+				"mn16"
+			],
 			"labels": [
 				"five hindrances",
 				"non harm",
@@ -2384,7 +2546,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn39",
+			"discourse": [
+				"mn39",
+				"an10.60"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -2400,7 +2565,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn39",
+			"discourse": [
+				"mn39",
+				"an10.60"
+			],
 			"labels": [
 				"five hindrances",
 				"non harm",
@@ -2451,7 +2619,12 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn39",
+			"discourse": [
+				"mn39",
+				"mn43",
+				"dn9",
+				"sn46.2"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -2467,7 +2640,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn39",
+			"discourse": [
+				"mn39",
+				"mn16"
+			],
 			"labels": [
 				"five hindrances",
 				"non harm",
@@ -2484,7 +2660,12 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn39",
+			"discourse": [
+				"mn39",
+				"mn43",
+				"dn9",
+				"sn46.2"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -2521,7 +2702,8 @@
 			],
 			"discourse": [
 				"mn39",
-				"mn9"
+				"mn9",
+				"mn110"
 			],
 			"labels": [
 				"ethical conduct",
@@ -2603,7 +2785,10 @@
 			"discourse": [
 				"mn106",
 				"mn9",
-				"mn111"
+				"mn111",
+				"mn138",
+				"sn22.85",
+				"an10.60"
 			],
 			"labels": [
 				"dispassion",
@@ -2622,7 +2807,9 @@
 			],
 			"discourse": [
 				"mn106",
-				"mn6"
+				"mn6",
+				"mn43",
+				"dn9"
 			],
 			"labels": [
 				"formless",
@@ -2641,7 +2828,11 @@
 			],
 			"discourse": [
 				"mn106",
-				"mn140"
+				"mn138",
+				"mn140",
+				"dn9",
+				"sn22.85",
+				"an10.60"
 			],
 			"labels": [
 				"formless",
@@ -2660,7 +2851,10 @@
 				"line-art",
 				"arrow"
 			],
-			"discourse": "mn106",
+			"discourse": [
+				"mn106",
+				"mn43"
+			],
 			"labels": [
 				"diligence",
 				"effort",
@@ -2675,12 +2869,15 @@
 			"description": "Five radiating lines from a central dot — pañcannaṁ kāmaguṇānaṁ nivāpa",
 			"tags": [
 				"line-art",
-				"gold"
+				"burgundy"
 			],
 			"discourse": [
 				"mn25",
 				"mn9",
-				"mn19"
+				"mn19",
+				"mn80",
+				"dn9",
+				"sn46.2"
 			],
 			"labels": [
 				"five hindrances",
@@ -2697,7 +2894,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn25",
+			"discourse": [
+				"mn25",
+				"mn43"
+			],
 			"labels": [
 				"five hindrances",
 				"harm",
@@ -2765,9 +2965,14 @@
 			],
 			"discourse": [
 				"mn25",
+				"mn43",
+				"mn70",
 				"mn77",
 				"mn111",
-				"mn140"
+				"mn138",
+				"mn140",
+				"dn9",
+				"an10.60"
 			],
 			"labels": [
 				"ending"
@@ -2784,7 +2989,8 @@
 			],
 			"discourse": [
 				"mn6",
-				"mn77"
+				"mn77",
+				"dn9"
 			],
 			"labels": [
 				"direct knowledge",
@@ -2863,8 +3069,11 @@
 				"mn9",
 				"mn77",
 				"mn95",
+				"mn110",
 				"mn111",
-				"mn140"
+				"mn138",
+				"mn140",
+				"dn9"
 			],
 			"labels": [
 				"insight",
@@ -2880,7 +3089,11 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn6",
+			"discourse": [
+				"mn6",
+				"mn110",
+				"sn22.85"
+			],
 			"labels": [
 				"community",
 				"friendship"
@@ -2909,7 +3122,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn6",
+			"discourse": [
+				"mn6",
+				"mn70"
+			],
 			"labels": [
 				"faith"
 			],
@@ -2923,7 +3139,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn6",
+			"discourse": [
+				"mn6",
+				"mn110"
+			],
 			"labels": [
 				"diligence",
 				"non harm"
@@ -2955,6 +3174,7 @@
 			],
 			"discourse": [
 				"mn47",
+				"mn70",
 				"mn95"
 			],
 			"labels": [
@@ -3008,8 +3228,11 @@
 			],
 			"discourse": [
 				"mn77",
+				"mn43",
 				"mn95",
-				"mn140"
+				"mn110",
+				"mn140",
+				"dn9"
 			],
 			"labels": [
 				"direct knowledge",
@@ -3026,7 +3249,12 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn77",
+			"discourse": [
+				"mn77",
+				"mn43",
+				"dn9",
+				"dn22"
+			],
 			"labels": [
 				"insight",
 				"wisdom"
@@ -3044,7 +3272,9 @@
 			],
 			"discourse": [
 				"mn9",
-				"mn77"
+				"mn77",
+				"dn9",
+				"dn22"
 			],
 			"labels": [
 				"collectedness",
@@ -3062,7 +3292,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn77",
+			"discourse": [
+				"mn77",
+				"dn22"
+			],
 			"labels": [
 				"diligence",
 				"effort",
@@ -3078,7 +3311,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn77",
+			"discourse": [
+				"mn77",
+				"mn16"
+			],
 			"labels": [
 				"collectedness",
 				"effort",
@@ -3090,11 +3326,15 @@
 		{
 			"id": "five-faculties",
 			"title": "Five spiritual faculties",
-			"description": "Five ascending bars — pañcindriyāni",
+			"description": "Five ascending bars — pañcindriyāni; reused for maturing faculties (indriyānaṁ paripāka)",
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn77",
+			"discourse": [
+				"mn77",
+				"mn70",
+				"mn80"
+			],
 			"labels": [
 				"collectedness",
 				"effort",
@@ -3128,7 +3368,10 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn77",
+			"discourse": [
+				"mn77",
+				"dn9"
+			],
 			"labels": [
 				"direct knowledge",
 				"psychic power",
@@ -3147,7 +3390,9 @@
 			],
 			"discourse": [
 				"mn9",
-				"mn95"
+				"mn43",
+				"mn95",
+				"mn110"
 			],
 			"labels": [
 				"harm",
@@ -3166,7 +3411,9 @@
 			],
 			"discourse": [
 				"mn9",
-				"mn95"
+				"mn43",
+				"mn95",
+				"mn110"
 			],
 			"labels": [
 				"harm",
@@ -3183,7 +3430,11 @@
 				"line-art",
 				"teal"
 			],
-			"discourse": "mn9",
+			"discourse": [
+				"mn9",
+				"mn110",
+				"an10.60"
+			],
 			"labels": [
 				"wholesome"
 			],
@@ -3240,7 +3491,11 @@
 			"tags": [
 				"line-art"
 			],
-			"discourse": "mn9",
+			"discourse": [
+				"mn9",
+				"mn138",
+				"an10.60"
+			],
 			"labels": [
 				"craving",
 				"dependent origination",
@@ -3282,22 +3537,6 @@
 			"svg": "icons/simile-relaxed-cowherd.svg"
 		},
 		{
-			"id": "simile-deer-mara-decoy",
-			"title": "Simile: Māra's deer trap decoy and dummy",
-			"description": "Low-lying marsh pasture with a trap/decoy and skull dummy representing Māra's threat",
-			"tags": [
-				"line-art"
-			],
-			"discourse": "mn19",
-			"labels": [
-				"harm",
-				"simile",
-				"unwholesome"
-			],
-			"valence": "-ve",
-			"svg": "icons/simile-deer-mara-decoy.svg"
-		},
-		{
 			"id": "mental-proliferation",
 			"title": "Mental proliferation",
 			"description": "Triple conduct triangle with central tangle — papañcasaññāsaṅkhā overwhelm",
@@ -3306,7 +3545,10 @@
 				"line-art",
 				"conduct"
 			],
-			"discourse": "mn18",
+			"discourse": [
+				"mn18",
+				"mn110"
+			],
 			"labels": [
 				"harm",
 				"wisdom"
@@ -3347,6 +3589,356 @@
 			],
 			"valence": "+ve",
 			"svg": "icons/goldsmith-crucible.svg"
+		},
+		{
+			"id": "consciousness-following",
+			"title": "Consciousness running after",
+			"description": "Orb pulled after a receding object by a taut tether — anusāri viññāṇaṁ, consciousness carried along by the features it relishes",
+			"tags": [
+				"burgundy",
+				"line-art"
+			],
+			"discourse": [
+				"mn138",
+				"mn110"
+			],
+			"labels": [
+				"attachment",
+				"consciousness",
+				"harm"
+			],
+			"valence": "-ve",
+			"svg": "icons/consciousness-following.svg"
+		},
+		{
+			"id": "consciousness-unbound",
+			"title": "Consciousness not running after",
+			"description": "Steady orb with a slack, open tether as the object passes — na anusāri viññāṇaṁ, unscattered and not fixated",
+			"tags": [
+				"teal",
+				"line-art"
+			],
+			"discourse": "mn138",
+			"labels": [
+				"consciousness",
+				"free from attachment",
+				"imperturbable"
+			],
+			"valence": "+ve",
+			"svg": "icons/consciousness-unbound.svg"
+		},
+		{
+			"id": "three-realms-existence",
+			"title": "Three realms of existence",
+			"description": "Three stacked bands — solid sensual, solid form, dashed formless: kāmabhava · rūpabhava · arūpabhava",
+			"tags": [
+				"line-art"
+			],
+			"discourse": "mn43",
+			"labels": [
+				"phenomena",
+				"simile"
+			],
+			"svg": "icons/three-realms-existence.svg"
+		},
+		{
+			"id": "oil-lamp-flame-radiance",
+			"title": "Oil lamp — flame and radiance",
+			"description": "Lamp bowl with a wick flame inside a halo of radiance — acci and ābhā, each discerned in dependence on the other",
+			"tags": [
+				"gold",
+				"line-art",
+				"simile"
+			],
+			"discourse": [
+				"mn43",
+				"mn70",
+				"mn80"
+			],
+			"labels": [
+				"dependent co arising",
+				"phenomena",
+				"vitality"
+			],
+			"svg": "icons/oil-lamp-flame-radiance.svg"
+		},
+		{
+			"id": "perception-colors",
+			"title": "Perception of colours",
+			"description": "Four filled dots — blue, yellow, red, white: nīlaka, pītaka, lohitaka, odāta, what saññā perceives",
+			"tags": [
+				"line-art",
+				"aggregates"
+			],
+			"discourse": [
+				"mn43",
+				"sn22.85"
+			],
+			"labels": [
+				"perception",
+				"phenomena"
+			],
+			"svg": "icons/perception-colors.svg"
+		},
+		{
+			"id": "four-immeasurables",
+			"title": "Boundless release of mind",
+			"description": "Four petals radiating from a still centre — appamāṇā cetovimutti, the four immeasurables",
+			"tags": [
+				"gold",
+				"line-art"
+			],
+			"discourse": "mn43",
+			"labels": [
+				"boundless",
+				"compassion",
+				"liberation",
+				"loving kindness"
+			],
+			"valence": "+ve",
+			"svg": "icons/four-immeasurables.svg"
+		},
+		{
+			"id": "signless-stillness",
+			"title": "Signless release of mind",
+			"description": "Ring with its inner sign struck through — animittā cetovimutti, giving no attention to any sign",
+			"tags": [
+				"line-art"
+			],
+			"discourse": [
+				"mn43",
+				"dn9"
+			],
+			"labels": [
+				"insight",
+				"letting go",
+				"liberation"
+			],
+			"valence": "+ve",
+			"svg": "icons/signless-stillness.svg"
+		},
+		{
+			"id": "unknown-beauty",
+			"title": "Unknown beauty",
+			"description": "Seeker reaching toward a dashed unseen woman with a question mark — janapadakalyāṇī, longing for a beauty one does not know or see",
+			"tags": [
+				"line-art",
+				"simile"
+			],
+			"discourse": [
+				"dn9",
+				"mn80"
+			],
+			"labels": [
+				"simile",
+				"wrong view"
+			],
+			"valence": "-ve",
+			"svg": "icons/unknown-beauty.svg"
+		},
+		{
+			"id": "unseen-palace",
+			"title": "Unseen palace",
+			"description": "Dashed multi-storey palace with stairs approaching — nisseṇiṁ … pāsādassa, a staircase to a palace one does not know",
+			"tags": [
+				"line-art",
+				"simile",
+				"dashed"
+			],
+			"discourse": "dn9",
+			"labels": [
+				"simile",
+				"wrong view"
+			],
+			"valence": "-ve",
+			"svg": "icons/unseen-palace.svg"
+		},
+		{
+			"id": "known-palace",
+			"title": "Known palace",
+			"description": "Solid grand palace with gold stairs underneath — tasseva pāsādassa heṭṭhā, a staircase built under the palace one can see",
+			"tags": [
+				"line-art",
+				"simile",
+				"gold"
+			],
+			"discourse": "dn9",
+			"labels": [
+				"path",
+				"simile"
+			],
+			"svg": "icons/known-palace.svg"
+		},
+		{
+			"id": "beryl-gem-blanket",
+			"title": "Beryl gem on a red blanket",
+			"description": "Octagonal beryl gem glowing on a crimson draped cloth — maṇi veḷuriyo … paṇḍukambale nikkhitto, the self after death imagined as a shining gem",
+			"tags": [
+				"line-art",
+				"simile"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"personal existence view",
+				"simile",
+				"speculation"
+			],
+			"valence": "-ve",
+			"svg": "icons/beryl-gem-blanket.svg"
+		},
+		{
+			"id": "firefly",
+			"title": "Firefly",
+			"description": "Small insect with a glowing yellow-green abdomen — kimi khajjopanako, outshining the beryl gem",
+			"tags": [
+				"line-art",
+				"simile"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"phenomena",
+				"simile"
+			],
+			"svg": "icons/firefly.svg"
+		},
+		{
+			"id": "great-bonfire",
+			"title": "Great bonfire",
+			"description": "Crossed logs with a tall central flame, side tongues and sparks — mahāaggikkhandho, a great mass of fire",
+			"tags": [
+				"line-art",
+				"simile",
+				"gold"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"phenomena",
+				"simile"
+			],
+			"svg": "icons/great-bonfire.svg"
+		},
+		{
+			"id": "morning-star",
+			"title": "Morning star",
+			"description": "Four-point star above a dawn horizon arc — osadhitārakā, the healing star at dawn",
+			"tags": [
+				"line-art",
+				"simile",
+				"gold"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"phenomena",
+				"simile"
+			],
+			"svg": "icons/morning-star.svg"
+		},
+		{
+			"id": "full-moon",
+			"title": "Full moon",
+			"description": "Disc with soft craters and a dashed halo — cando, the moon at midnight on the uposatha of the fifteenth",
+			"tags": [
+				"line-art",
+				"simile",
+				"gold"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"phenomena",
+				"simile"
+			],
+			"svg": "icons/full-moon.svg"
+		},
+		{
+			"id": "autumn-sun",
+			"title": "Autumn sun",
+			"description": "Radiant disc with eight rays — sūriyo, the midday sun in the cloudless last month of the rains",
+			"tags": [
+				"line-art",
+				"simile",
+				"gold"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"phenomena",
+				"simile"
+			],
+			"svg": "icons/autumn-sun.svg"
+		},
+		{
+			"id": "infant-five-bonds",
+			"title": "Infant in five bonds",
+			"description": "Swaddled infant lying down, tied by dashed strings at hands, feet and neck — kaṇṭhapañcamehi bandhanehi, bound with the neck as fifth",
+			"tags": [
+				"line-art",
+				"simile",
+				"burgundy",
+				"dashed"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"attachment",
+				"ignorance",
+				"simile"
+			],
+			"valence": "-ve",
+			"svg": "icons/infant-five-bonds.svg"
+		},
+		{
+			"id": "infant-bonds-released",
+			"title": "Released from the bonds",
+			"description": "Upright figure with loosened strings falling away and a gold sparkle — mokkhomhi, ‘I am released’; release from the bond of ignorance",
+			"tags": [
+				"line-art",
+				"simile",
+				"teal"
+			],
+			"discourse": "mn80",
+			"labels": [
+				"direct knowledge",
+				"liberation",
+				"simile"
+			],
+			"valence": "+ve",
+			"svg": "icons/infant-bonds-released.svg"
+		},
+		{
+			"id": "tathagata-unapprehended",
+			"title": "Tathāgata not apprehended",
+			"description": "Dashed ungraspable seated Tathāgata silhouette surrounded by the five aggregates — saccato thetato tathāgate anupalabbhiyamāne, neither in the aggregates nor apart from them",
+			"tags": [
+				"line-art",
+				"gold",
+				"dashed",
+				"aggregates"
+			],
+			"discourse": "sn22.85",
+			"labels": [
+				"non clinging",
+				"recognition of not self",
+				"wisdom"
+			],
+			"valence": "+ve",
+			"svg": "icons/tathagata-unapprehended.svg"
+		},
+		{
+			"id": "treacherous-servant",
+			"title": "Simile: treacherous servant (murderer in disguise)",
+			"description": "Bowing servant offering polite service forward while concealing a sharp blade behind his back — vadhaka, the five aggregates subject to clinging as a murderer in disguise",
+			"tags": [
+				"line-art",
+				"simile",
+				"burgundy"
+			],
+			"discourse": "sn22.85",
+			"labels": [
+				"harm",
+				"recognition of unsatisfactoriness",
+				"simile",
+				"wrong view"
+			],
+			"valence": "-ve",
+			"svg": "icons/treacherous-servant.svg"
 		}
 	]
 }

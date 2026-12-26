@@ -80,6 +80,7 @@ export const homeCollections: HomeCollection[] = [
 		description:
 			"Early poetic discourses on simplicity, renunciation, and the heart of the path.",
 		suffix: "teachings",
+		badge: "new-translation",
 	},
 	{
 		slug: "kp",
@@ -88,6 +89,15 @@ export const homeCollections: HomeCollection[] = [
 		description:
 			"Nine essential passages — refuge, precepts, and loving-kindness for daily recitation.",
 		suffix: "passages",
+		badge: "new-translation",
+	},
+	{
+		slug: "kd",
+		englishName: keyMap.kd,
+		paliName: "Mahākhandhaka",
+		description:
+			"The founding narrative of the Great Chapter, from the weeks after awakening through the going forth of Sāriputta and Moggallāna.",
+		suffix: "discourses",
 		badge: "new-translation",
 	},
 ];

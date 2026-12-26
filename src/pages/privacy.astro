@@ -45,8 +45,23 @@ const effectiveDate = new Date().toLocaleDateString(undefined, {
 				If you choose to sign in, we create a session cookie to keep you
 				logged in and we store account-related data in our database
 				(e.g., your user ID and the content you choose to save such as
-				highlights, saved items, or read-later lists). We do not require
-				an account to read content.
+				highlights, saved items, or read-later lists). We may also store
+				which calendar days you spent reading or listening to discourses,
+				and how many minutes of audio you have listened to (see below).
+				We do not require an account to read content.
+			</li>
+			<li>
+				If you ask us to tell you when a course opens, we store the
+				email address you enter and the date. We use it only to write
+				to you about that course, and you can ask us to delete it at
+				any time.
+			</li>
+			<li>
+				If you report an error on a page, we file that note as a public
+				issue on the site’s GitHub repository. The issue includes the
+				page address, the page title, the part of the page you selected,
+				and what you wrote. GitHub’s own privacy policy applies to that
+				public issue.
 			</li>
 		</ul>
 
@@ -65,8 +80,12 @@ const effectiveDate = new Date().toLocaleDateString(undefined, {
 				theme (<code>theme</code>), Pāli mode (<code>paliMode</code>),
 				Pāli word lookup preference (<code>paliLookup</code>), layout (<code
 					>layout</code
-				>), and font size (<code>fontSize</code>) in your browser. You
-				can clear these at any time from your browser settings.
+				>), and font size (<code>fontSize</code>) in your browser. We
+				also keep a small on-device buffer of days you engaged with
+				discourses and minutes of audio you listened to (so progress is
+				not lost while signed out or offline); when you sign in, those
+				buffers can be merged into your account. You can clear local
+				storage at any time from your browser settings.
 			</li>
 		</ul>
 
@@ -77,7 +96,12 @@ const effectiveDate = new Date().toLocaleDateString(undefined, {
 			authorize requests. We may store your email address and a unique
 			user ID provided by the authentication service. If you use features
 			like “Save,” “Read later,” or “Highlights,” the data you create is
-			stored in our database and associated with your account.
+			stored in our database and associated with your account. If you read
+			discourses while signed in (or sync after signing in), we may store
+			a count of calendar days on which you spent time with a discourse —
+			enough engagement to count as reading or listening, not every page
+			view — and a total of audio minutes listened, so your Review Room
+			can show days reading and time listened.
 		</p>
 
 		<h3>Analytics and performance</h3>
@@ -86,6 +110,42 @@ const effectiveDate = new Date().toLocaleDateString(undefined, {
 			Vercel Analytics and Speed Insights) to understand site usage and
 			performance. These services typically focus on aggregated and
 			de-identified metrics to help improve the site.
+		</p>
+		<p>
+			If you use <strong>Ask</strong>, we may store the question text, the
+			search queries generated for it, which discourse results were
+			returned, and optional thumbs-up/down feedback you submit. This is
+			used only to improve Ask quality. Feedback is optional and not
+			required to use the feature.
+		</p>
+
+		<h3>Recordings of your recitation</h3>
+		<p>
+			In the by-heart course, and on its homepage, you can record yourself
+			saying a passage. The recording stays in your browser, and is gone
+			when you leave the question or the page, unless you ask to have it
+			checked.
+		</p>
+		<p>
+			If you ask for a check, the recording is sent through our server to
+			<a href="https://openrouter.ai/privacy">OpenRouter</a>, which passes
+			it to Google’s Gemini. Gemini writes down what it hears, so that we
+			can compare it with the passage. We send it only on terms under
+			which neither keeps the recording nor trains AI models with it. We
+			don’t send your name or email address with it, and we don’t keep the
+			recording or what was written down. We store only how many checks
+			you use each day. Please say only the passage in a recording.
+		</p>
+		<p>
+			On the homepage you can try this without an account. To limit how
+			many checks each visitor gets, we store a daily count under a code
+			made from your internet (IP) address. The code changes every day,
+			and we don’t store the address itself with it.
+		</p>
+		<p>
+			Checks are only for people aged 18 or over, as Google’s terms
+			require. You can always listen back and compare it yourself without
+			sending anything.
 		</p>
 
 		<h3>Offline use and caching</h3>
@@ -148,7 +208,7 @@ const effectiveDate = new Date().toLocaleDateString(undefined, {
 		<h3>Contact</h3>
 		<p>
 			For questions about this policy or to request access or deletion of
-			your account data, email <a href="mailto:hello@wordsofthebuddha.org"
+			your account data or email address, email <a href="mailto:hello@wordsofthebuddha.org"
 				>hello@wordsofthebuddha.org</a
 			>.
 		</p>

@@ -1,5 +1,6 @@
 ---
 slug: sn8.11
+character: Venerable Vaṅgīsa
 source: suttacentral/bilara-data
 title: Gaggarāsutta
 edition: ms

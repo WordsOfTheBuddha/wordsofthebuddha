@@ -1,5 +1,7 @@
 ---
 slug: sn4.24
+character:
+  - Māra the Evil One
 source: suttacentral/bilara-data
 title: Sattavassānubandhasutta
 edition: ms

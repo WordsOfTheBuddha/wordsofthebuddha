@@ -1,42 +1,79 @@
 ---
-export const prerender = false;
+export const prerender = true;
 import Layout from "../layouts/Layout.astro";
-import { isFirebaseInitialized } from "../service/firebase/server";
+import {
+	SIGNUP_INTENT_NOTE_MAX,
+	SIGNUP_INTENT_OPTIONS,
+} from "../utils/signupIntent";
 
-/* Check if Firebase is initialized */
-if (!isFirebaseInitialized) {
-	// Redirect to home page with error message
+const firebaseReady = Boolean(
+	(import.meta.env.FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) &&
+		(import.meta.env.FIREBASE_CLIENT_EMAIL ||
+			process.env.FIREBASE_CLIENT_EMAIL) &&
+		(import.meta.env.FIREBASE_PRIVATE_KEY || process.env.FIREBASE_PRIVATE_KEY),
+);
+if (!firebaseReady) {
 	return Astro.redirect("/?auth-unavailable=true");
 }
 
-const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
-console.log("return to in register is: ", returnTo);
+const benefitTickClass =
+	"inline-flex h-[1.15rem] w-[1.15rem] shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--primary-color)_18%,transparent)] text-[var(--primary-color)] [font-family:ui-sans-serif,system-ui,sans-serif]";
 ---
 
-<Layout>
+<Layout showSearch={false}>
 	<div class="flex items-baseline justify-center py-8 px-4 sm:px-6 lg:px-8">
 		<div
-			class="max-w-md w-full space-y-8 bg-[var(--auth-card-bg)] p-8 rounded-lg shadow-lg"
+			class="not-prose max-w-md w-full space-y-8 bg-[var(--auth-card-bg)] p-8 rounded-lg shadow-lg"
 		>
 			<div>
 				<h1
 					class="mt-6 text-center text-3xl font-bold text-[var(--text-color)]"
 				>
-					Create Account
+					Create Free Account
 				</h1>
-				<p class="mt-2 text-center text-sm text-[var(--text-color)]">
-					Already have an account?
-					<a
-						href="/signin"
-						class="font-medium text-[var(--link-color)] hover:text-[var(--link-hover-color)]"
+				<div
+					class="mt-6 border-b border-[var(--auth-input-border)] pb-5"
+				>
+					<ul
+						class="mx-auto flex w-fit max-w-full list-none flex-col gap-3 p-0"
+						aria-label="What a free account gives you"
 					>
-						Sign in
-					</a>
-				</p>
+					<li
+						class="m-0 flex list-none items-center gap-3 p-0 text-[0.95rem] leading-snug text-[color-mix(in_srgb,var(--text-color)_82%,transparent)]"
+					>
+						<span class={benefitTickClass} aria-hidden="true"
+							><span class="block text-[0.7rem] font-bold leading-none"
+								>✓</span
+							></span
+						>
+						Learning Stats
+					</li>
+					<li
+						class="m-0 flex list-none items-center gap-3 p-0 text-[0.95rem] leading-snug text-[color-mix(in_srgb,var(--text-color)_82%,transparent)]"
+					>
+						<span class={benefitTickClass} aria-hidden="true"
+							><span class="block text-[0.7rem] font-bold leading-none"
+								>✓</span
+							></span
+						>
+						Study Tools
+					</li>
+					<li
+						class="m-0 flex list-none items-center gap-3 p-0 text-[0.95rem] leading-snug text-[color-mix(in_srgb,var(--text-color)_82%,transparent)]"
+					>
+						<span class={benefitTickClass} aria-hidden="true"
+							><span class="block text-[0.7rem] font-bold leading-none"
+								>✓</span
+							></span
+						>
+						Daily AI Asks
+					</li>
+					</ul>
+				</div>
 			</div>
 
 			<form
-				class="mt-8 space-y-6"
+				class="mt-6 space-y-6"
 				action="/api/auth/register"
 				method="post"
 				enctype="application/x-www-form-urlencoded"
@@ -89,9 +126,54 @@ console.log("return to in register is: ", returnTo);
 							class="mt-1 block w-full px-3 py-2 bg-[var(--auth-input-bg)] border border-[var(--auth-input-border)] rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary-color)] focus:border-transparent"
 						/>
 					</div>
+					<div>
+						<label
+							for="intent"
+							class="block text-sm font-medium text-[var(--text-color)]"
+						>
+							What brings you here?&nbsp;
+							<span class="font-normal text-[var(--text-muted)]"
+								>(optional)</span
+							>
+						</label>
+						<select
+							name="intent"
+							id="intent"
+							class="mt-1 block w-full px-3 py-2 bg-[var(--auth-input-bg)] border border-[var(--auth-input-border)] rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary-color)] focus:border-transparent text-[var(--text-color)]"
+						>
+							<option value="">Choose one…</option>
+							{
+								SIGNUP_INTENT_OPTIONS.map((option) => (
+									<option value={option.id}>{option.label}</option>
+								))
+							}
+						</select>
+						<div id="intentNoteField" class="hidden">
+							<label
+								for="intentNote"
+								class="sr-only"
+							>
+								Anything you’d like to add
+							</label>
+							<textarea
+								name="intentNote"
+								id="intentNote"
+								rows="2"
+								maxlength={SIGNUP_INTENT_NOTE_MAX}
+								placeholder="Optional note"
+								disabled
+								class="mt-2 block w-full px-3 py-2 bg-[var(--auth-input-bg)] border border-[var(--auth-input-border)] rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary-color)] focus:border-transparent text-[var(--text-color)] text-sm"
+							></textarea>
+						</div>
+					</div>
 				</div>
 
-				<input type="hidden" name="returnTo" value={returnTo} />
+				<input
+					type="hidden"
+					name="returnTo"
+					id="returnTo"
+					value="/review-room"
+				/>
 
 				<div>
 					<button
@@ -101,6 +183,18 @@ console.log("return to in register is: ", returnTo);
 						Register
 					</button>
 				</div>
+				<p
+					class="text-center text-sm text-[color-mix(in_srgb,var(--text-color)_70%,transparent)]"
+				>
+					Already have an account?{" "}
+					<a
+						id="signin-link"
+						href="/signin"
+						class="font-medium text-[var(--primary-color)] hover:underline"
+					>
+						Sign in
+					</a>
+				</p>
 			</form>
 		</div>
 	</div>
@@ -112,6 +206,38 @@ console.log("return to in register is: ", returnTo);
 	const submitButton = document.querySelector(
 		'button[type="submit"]'
 	) as HTMLButtonElement;
+
+	const returnTo =
+		new URL(window.location.href).searchParams.get("returnTo") ||
+		"/review-room";
+	const returnToInput = document.getElementById(
+		"returnTo",
+	) as HTMLInputElement | null;
+	if (returnToInput) returnToInput.value = returnTo;
+
+	const signinLink = document.getElementById(
+		"signin-link",
+	) as HTMLAnchorElement | null;
+	if (signinLink) {
+		signinLink.href = `/signin?returnTo=${encodeURIComponent(returnTo)}`;
+	}
+
+	const intentSelect = document.getElementById(
+		"intent",
+	) as HTMLSelectElement | null;
+	const intentNoteField = document.getElementById("intentNoteField");
+	const intentNote = document.getElementById(
+		"intentNote",
+	) as HTMLTextAreaElement | null;
+
+	function syncIntentNoteVisibility() {
+		const showOtherNote = intentSelect?.value === "other";
+		intentNoteField?.classList.toggle("hidden", !showOtherNote);
+		if (intentNote) intentNote.disabled = !showOtherNote;
+	}
+
+	intentSelect?.addEventListener("change", syncIntentNoteVisibility);
+	syncIntentNoteVisibility();
 
 	function validateEmail(email: string): {
 		isValid: boolean;

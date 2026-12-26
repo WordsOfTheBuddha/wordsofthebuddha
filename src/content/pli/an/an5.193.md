@@ -1,11 +1,11 @@
 ---
 title: Saṅgārava sutta - With Saṅgārava
 description: The Buddha explains to the brahmin Saṅgārava why memorized mantras are sometimes forgotten. Using metaphors of water that is dyed, boiling, overgrown, rippling, or muddy, he illustrates how the five hindrances cloud the mind.
-qualities: ill will, sensual desire, dullness, drowsiness, doubt, anxiety, perceiving escape, muddle-mindedness
+qualities: ill will, sensual desire, dullness, drowsiness, doubt, anxiety, discerning escape, muddle-mindedness
 theme: wisdom, inspiration, inquisitiveness
 slug: an5.193
 priority: 1.3
-character: Brahmin Saṅgārava
+similar: sn46.55
 ---
 
 Atha kho saṅgāravo brāhmaṇo yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavatā saddhiṁ sammodi. Sammodanīyaṁ kathaṁ sāraṇīyaṁ vītisāretvā ekamantaṁ nisīdi. Ekamantaṁ nisinno kho saṅgāravo brāhmaṇo bhagavantaṁ etadavoca:

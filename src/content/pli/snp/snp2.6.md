@@ -1,9 +1,11 @@
 ---
+title: Dhammacariya sutta - Living by the Dhamma
+description: Contrasting genuine spiritual life with a quarrelsome, corrupt monastic, the Buddha urges the community to clear away the impure like chaff so the mindful and harmonious can reach the end of suffering.
+qualities: spiritual life, ethical conduct, unprincipled conduct, argumentativeness, companionship, delusion, ignorance, mindfulness
+theme: training guideline, cultivating discernment
 slug: snp2.6
-source: suttacentral/bilara-data
-title: Kapilasutta (dhammacariyasutta)
-edition: ms
-granularity: paragraph
+simile: cesspit full to the brim, chaff without grain, rubbish and trash, impure and pure
+priority: 1.4
 ---
 
 Dhammacariyaṁ brahmacariyaṁ,
@@ -55,5 +57,3 @@ Suddhā suddhehi saṁvāsaṁ,
 Kappayavho patissatā;
 Tato samaggā nipakā,
 Dukkhassantaṁ karissathāti.
-
-Dhammacariyasuttaṁ chaṭṭhaṁ.

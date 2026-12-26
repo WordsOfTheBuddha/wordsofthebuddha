@@ -1,8 +1,15 @@
 import type { APIRoute } from "astro";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { db } from "../../../service/firebase/server";
-import type { Highlight } from "../../../types/notes";
 import { verifyUser } from "../../../middleware/auth";
+import {
+	deleteHighlightDocs,
+	loadHighlightDocs,
+} from "../../../service/highlightStore";
+import {
+	canonicalHighlightSlug,
+	normalizeHighlightSlug,
+} from "../../../utils/highlightSlug";
+import { sanitizeDiscourseNotes } from "../../../utils/stableHighlight";
 
 export const prerender = false;
 
@@ -21,26 +28,20 @@ function generateOpId(): string {
 	return `op-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 }
 
-function normalizeSlug(slug: string): string {
-	return slug === "/" ? "/home" : slug;
+/** Highlights are stored per canonical slug (pathname for pages, report key for Research). */
+function pathSlug(slug: string): string {
+	return canonicalHighlightSlug(slug);
 }
 
 export const GET: APIRoute = async ({ request, cookies }) => {
 	const opId = generateOpId();
-	console.log(`[${opId}] GET highlights request started`);
 
 	try {
 		const url = new URL(request.url);
 		const slug = url.searchParams.get("slug");
-
 		if (!slug) {
 			throw new Error("Slug parameter is required");
 		}
-
-		const normalizedSlug = normalizeSlug(slug);
-		console.log(
-			`[${opId}] Using normalized slug: ${normalizedSlug} (original: ${slug})`,
-		);
 
 		const sessionCookie = cookies.get("__session")?.value;
 		if (!sessionCookie) throw new Error("No session");
@@ -49,24 +50,8 @@ export const GET: APIRoute = async ({ request, cookies }) => {
 		if (!user) throw new Error("Invalid session");
 
 		const noteId = await getUserNoteId(user.uid);
-
-		console.log(`[${opId}] Fetching highlights for slug: ${slug}`);
-		const highlightDoc = await db
-			.collection("notes")
-			.doc(noteId)
-			.collection("highlights")
-			.doc(normalizedSlug)
-			.get();
-
-		console.log(
-			`[${opId}] Highlights fetch completed. Found: ${highlightDoc.exists}`,
-		);
-		return new Response(
-			JSON.stringify({
-				highlights: highlightDoc.exists ? highlightDoc.data() : null,
-				opId,
-			}),
-		);
+		const lookup = await loadHighlightDocs(db, noteId, pathSlug(slug));
+		return new Response(JSON.stringify({ ...lookup, opId }));
 	} catch (error: any) {
 		console.error(`[${opId}] Error fetching highlights:`, error);
 		return new Response(JSON.stringify({ error: error.message, opId }), {
@@ -78,7 +63,6 @@ export const GET: APIRoute = async ({ request, cookies }) => {
 export const POST: APIRoute = async ({ params, request, cookies }) => {
 	const opId = generateOpId();
 	const operation = params.operation;
-	console.log(`[${opId}] POST ${operation} operation started`);
 
 	try {
 		const sessionCookie = cookies.get("__session")?.value;
@@ -88,43 +72,69 @@ export const POST: APIRoute = async ({ params, request, cookies }) => {
 		if (!user) throw new Error("Invalid session");
 
 		const noteId = await getUserNoteId(user.uid);
-		const { highlights, slug } = await request.json();
-		if (!slug) {
+		const { highlights, slug: rawSlug } = await request.json();
+		if (!rawSlug) {
 			throw new Error("Slug is required");
 		}
-
-		const normalizedSlug = normalizeSlug(slug);
-		console.log(
-			`[${opId}] Using normalized slug: ${normalizedSlug} (original: ${slug})`,
-		);
-
-		const highlightRef = db
-			.collection("notes")
-			.doc(noteId)
-			.collection("highlights")
-			.doc(normalizedSlug);
+		const slug = pathSlug(rawSlug);
 
 		if (operation === "add") {
-			console.log(
-				`[${opId}] Adding/updating highlights for slug: ${slug}`,
-			);
-			await highlightRef.set(
-				{
-					rangyHash: highlights.rangyHash,
-					highlightSegments: highlights.highlightSegments,
+			const document =
+				highlights.highlightDocument &&
+				typeof highlights.highlightDocument === "object"
+					? { ...highlights.highlightDocument }
+					: { version: 3, spans: [] };
+			const pageNotes = sanitizeDiscourseNotes(document.notes);
+			if (pageNotes.length > 0 && user.emailVerified !== true) {
+				const existing = await db
+					.collection("notes")
+					.doc(noteId)
+					.collection("highlights")
+					.doc(normalizeHighlightSlug(slug))
+					.get();
+				const stored = sanitizeDiscourseNotes(
+					existing.data()?.highlightDocument?.notes,
+				);
+				const unchanged =
+					pageNotes.length === stored.length &&
+					pageNotes.every((note, index) => {
+						const previous = stored[index];
+						return (
+							previous &&
+							previous.id === note.id &&
+							previous.text === note.text &&
+							JSON.stringify(previous.spans) === JSON.stringify(note.spans)
+						);
+					});
+				if (!unchanged) {
+					return new Response(
+						JSON.stringify({
+							error: "Verify your email to save notes",
+							opId,
+						}),
+						{ status: 403 },
+					);
+				}
+			}
+			document.notes = pageNotes;
+			// Full overwrite: a merge would keep review-room segments of erased highlights.
+			await db
+				.collection("notes")
+				.doc(noteId)
+				.collection("highlights")
+				.doc(normalizeHighlightSlug(slug))
+				.set({
+					slug,
+					title: highlights.title ?? "",
+					description: highlights.description ?? "",
+					highlightDocument: document,
+					highlightSegments: highlights.highlightSegments ?? {},
 					updatedAt: new Date(),
-					title: highlights.title,
-					description: highlights.description,
-					slug: highlights.slug,
-				},
-				{ merge: true },
-			); // Use merge to preserve any existing fields
+				});
 		} else if (operation === "delete") {
-			console.log(`[${opId}] Deleting highlight doc for slug: ${slug}`);
-			await highlightRef.delete();
+			await deleteHighlightDocs(db, noteId, slug);
 		}
 
-		console.log(`[${opId}] Operation completed successfully`);
 		return new Response(JSON.stringify({ success: true, opId }));
 	} catch (error: any) {
 		console.error(`[${opId}] Error in ${operation} operation:`, error);

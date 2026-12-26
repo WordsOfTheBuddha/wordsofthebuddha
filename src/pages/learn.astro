@@ -1,0 +1,356 @@
+---
+export const prerender = true;
+import Layout from "../layouts/Layout.astro";
+import CourseNotify from "../components/CourseNotify.astro";
+import { passages } from "../data/learnPali/course.json";
+import "../styles/by-heart-home.css";
+
+/** Set to true when the course opens: both email sign-ups then become buttons that lead to it. */
+const courseOpen: boolean = false;
+
+const IMAGES = "/images/learn-pali/home";
+/** Suttas open beside the page, so nobody loses their place. */
+const newTab = (label = "") => ({ target: "_blank", rel: "noopener", "aria-label": `${label}, opens in a new tab` });
+
+const accounts = [
+	{
+		image: "sona",
+		alt: "A monk recites at night beside a lamplit hall.",
+		when: "Near the end of the night",
+		quote: "“You have learned them well, attended to them well, and remembered them well.”",
+		who: "The Buddha to Venerable Soṇa",
+		text: "The Buddha and Ven. Soṇa had sat outside for much of the night. Before dawn, the Buddha asked to hear some Dhamma, and Soṇa recited sixteen discourses from memory. The Buddha named Soṇa foremost among the bhikkhus who speak eloquently.",
+		refs: [["Ud 5.6", "/ud5.6"], ["AN 1.206", "/an1.198-208"]],
+	},
+	{
+		image: "elders",
+		alt: "Seven monks sit in a circle inside a round pavilion.",
+		when: "After the meal",
+		quote: "“You have all spoken well, bhikkhus, each in your own way.”",
+		who: "The Buddha to the elder bhikkhus",
+		text: "Senior monks sat together in the Deer Park and asked what one verse meant. Six of them explained it, each differently, and then they took their answers to the Buddha.",
+		refs: [["AN 6.61", "/an6.61"]],
+	},
+	{
+		image: "nandamata",
+		alt: "A woman in white sits on the step of her lamplit house before sunrise.",
+		when: "Before dawn",
+		quote: "“Well done, sister! Well done!”",
+		who: "The deity King Vessavaṇa to Nandamātā",
+		text: "Nandamātā was a lay disciple and a non-returner, the third of the four stages of awakening. When she recited the Way to the Far Shore, King Vessavaṇa stopped to listen until the end.",
+		refs: [["AN 7.53", "/an7.53"]],
+	},
+];
+
+const causes = [
+	{
+		name: "Hearing",
+		text: "Read each passage in the Buddha’s words, with complete attention.",
+		short: "Read the Buddha’s words closely.",
+		icon: "M17 40c6 2 9-1 10-6 1-6 8-7 8-16a12 12 0 0 0-24 0M17 19a6 6 0 0 1 12 0c0 4-5 4-5 9",
+	},
+	{
+		name: "Teaching",
+		text: "Explain what a passage means in your own words, then see which points you covered.",
+		short: "Explain it in your own words.",
+		icon: "M6 10h24v16H18l-7 6v-6H6zM34 18h8v14h-4v6l-7-6H22v-3",
+	},
+	{
+		name: "Reciting",
+		text: "Say each passage aloud from memory. The course recognizes what you say, and shows you where it heard something else.",
+		short: "Say the Buddha’s words aloud.",
+		icon: "M4 20h40v10H4zM10 25h18M32 25h6M8 14h32M8 36h32M15 20v10M33 20v10",
+	},
+	{
+		name: "Reflecting",
+		text: "Look into each word, and see where the teaching applies in your life.",
+		short: "Find the teaching in your own life.",
+		icon: "M24 42V20M24 30c-9 0-13-5-13-12 8 0 13 4 13 12ZM24 24c0-8 4-14 13-14 0 9-5 14-13 14ZM14 42h20",
+	},
+	{
+		name: "Stillness",
+		text: "This one is yours to practice, away from the screen.",
+		quote: "“Here are the roots of trees; here are the empty huts.”",
+		icon: "M33 32A16 16 0 1 1 22 8a13 13 0 0 0 11 24Z",
+		href: "/an5.73",
+		ref: "AN 5.73",
+	},
+];
+
+/** The cause that is open when the page loads: reciting, since it is what people ask about most. */
+const FIRST = 2;
+
+/** What the course asks and answers for the first passage, SN 56.11. The words match its screens. */
+const line = "saṅkhittena pañcupādānakkhandhā dukkhā.";
+const meaning = "In summary, the five aggregates subject to clinging are suffering.";
+const reciting = ["Say it aloud", "See the word it heard differently", "Say it again, until every word is there"];
+const words = [
+	["saṅkhittena", "in brief, in summary"],
+	["pañcupādānakkhandhā", "the five aggregates subject to clinging", "pañca (five) + upādāna (clinging) + khandha (aggregate)"],
+	["dukkhā.", "suffering"],
+];
+const points = [
+	"Suffering is in more than painful events",
+	"It is found where there is holding on",
+	"We hold on to five things as “me” or “mine”: body, feeling, perception, choices, consciousness",
+];
+/** The first one is picked when the page opens. It is the plainest mistake, so the visitor starts from its hint. */
+const choices: { text: string; reply: string; fits?: boolean }[] = [
+	{ text: "It is a weak feeling, and I should push it away", reply: "This truth asks to be understood, not pushed away." },
+	{ text: "I love her too much, and that is the mistake", reply: "This truth does not ask you to stop caring." },
+	{ text: "Her aging hurts, and so does needing her to stay as she was", reply: "Aging is suffering, and so is holding on to how she was. You can see that, and still take her arm.", fits: true },
+	{ text: "This is not suffering yet. It will be if she falls", reply: "Think of what the Buddha lists first: birth, aging, illness, death." },
+];
+/** What the visitor is told after ticking none, one, two or all three points. */
+const counts = [
+	`The line to explain: “${meaning}”`,
+	...[1, 2].map((n) => `${n} of ${points.length}. The rest is what to look for next time.`),
+	"That’s all three. You could explain this line to a friend.",
+];
+/** How loud each moment of the example's recording is, from 0 to 1. */
+const sound = Array.from({ length: 40 }, (_, i) => (0.3 + 0.6 * Math.abs(Math.sin(i * 0.42) * Math.cos(i * 0.13 + 0.4))) * (i % 13 === 12 ? 0.2 : 1));
+
+const steps = [
+	["Joy", "pāmojja"],
+	["Uplifting joy", "pīti"],
+	["Tranquility", "passaddhi"],
+	["Contentment", "sukha"],
+	["Collectedness", "samādhi"],
+];
+
+const outcomes = [
+	{ image: "recall", title: "Recall the key teachings", text: `Know ${passages.length} passages so well you could recite them if woken from sleep.` },
+	{ image: "understand", title: "Find your way in a Pāli sutta", text: "Recognize about half the words, down to their roots, the next time you read a sutta." },
+	{ image: "carry", title: "Carry the Dhamma with you", text: "Meet harsh words, illness, and loss with the Dhamma in mind." },
+];
+---
+
+<Layout
+	title=""
+	description=""
+	seoTitle="Learn by heart the Dhamma that leads to awakening"
+	seoDescription="Walk the path with the Buddha and learn the teachings by heart, the way the earliest Sangha did: hear them, recite them, reflect on them, and share what they mean."
+	fullWidthSlot={true}
+	showSearch="icon"
+	showAuth={true}
+	favicon="/images/learn-pali/favicon"
+>
+	<div class="bh">
+		<header class="bh-top">
+			<h1><span class="bh-row">Learn <em>by heart</em> the Dhamma</span> <span class="bh-row">that <span class="bh-dawn">leads to awakening
+				<svg class="bh-horizon" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 9.4L18.5 8.7L35 7.6L51.5 6.9L68 6.1L84.5 5.0L101 4.4L117.5 4.5L134 3.7L150.5 3.4L167 3.7L183.5 3.3L200 3.7L216.5 3.6L233 4.1L249.5 4.2L266 5.1L282.5 5.9L299 6.4L315.5 7.5L332 8.4L348.5 8.5L365 9.5L381.5 9.9L398 10.6L398 11.2L381.5 11.2L365 10.8L348.5 9.8L332 9.8L315.5 10.0L299 9.9L282.5 10.3L266 10.2L249.5 10.0L233 10.4L216.5 10.4L200 10.8L183.5 10.7L167 11.2L150.5 10.9L134 11.1L117.5 11.7L101 11.3L84.5 11.5L68 12.0L51.5 12.2L35 12.1L18.5 12.4L2 12.2Z" /></svg>
+				<svg class="bh-sun" viewBox="0 0 100 64" aria-hidden="true"><path d="M29 62C28 45 37 38 50 37.5 63 38 72 46 71 62Z" /><path d="M18.7 56.7Q8.6 57.5 -0.6 52.4Q9.7 50.3 19.1 54.0ZM22.1 45.3Q15.4 44 11.6 37.6Q19 37.7 23.5 42.9ZM27.9 38.3Q19.2 32.1 14.8 22.1Q24.5 27.2 30 36.4ZM37.9 30.6Q34.2 26.9 36 21.2Q41 24.4 40.5 29.6ZM48.5 29.5Q46.3 19.7 49.9 9.8Q53.5 19.7 51.3 29.5ZM59.4 31.4Q59.4 25.2 64.8 21.1Q66.1 27.8 62 32.4ZM69.4 34.8Q74 26 82.9 21.0Q79.5 30.6 71.6 36.6ZM76.7 43.1Q79.8 38.7 85.8 39.4Q83.4 45 78.1 45.5ZM79.8 54.6Q88.3 51.3 97.6 53.7Q89.3 58.4 80.2 57.4Z" /></svg>
+			</span></span></h1>
+			<p>Walk the path with the Buddha, from place to place.</p>
+			{courseOpen
+				? <a class="bh-btn" href="/learn/by-heart">Start learning</a>
+				: <CourseNotify id="start" label="Leave your email, and we’ll write to you when the course opens." />}
+		</header>
+
+		<div class="bh-film" data-bh-film>
+			<div class="bh-lesson">
+				<ol class="bh-cal" aria-hidden="true"></ol>
+				<div class="bh-screens" aria-hidden="true"></div>
+			</div>
+			<div class="bh-grove">
+				<video muted playsinline preload="none" aria-label="As a passage is learned, recalled, explained, and used day by day, its tree grows, flowers, and bears fruit. A wrong answer does it no harm. After three days without practice the words fade, and an elephant eats the fruit. Recalling the passage makes the tree whole again. More trees follow, until the whole grove is grown. Then the view rises to a map, where the road divides at the Deer Park, to Kesamutta and to Gayā, and leads on to Rājagaha and Sāvatthī."></video>
+				<button type="button" data-play aria-label="Play"></button>
+			</div>
+		</div>
+		<div class="bh-under">
+			<h2>Your practice grows a grove</h2>
+			<p>Each passage you learn becomes a tree, beginning in the Deer Park, where the Buddha first taught.</p>
+			<dl class="bh-facts">
+				<div><dt>{passages.length}</dt><dd>passages to know by heart</dd></div>
+				<div><dt>11</dt><dd>places where the Buddha taught</dd></div>
+				<div><dt>6 months</dt><dd>or so, at 20 minutes a day</dd></div>
+			</dl>
+		</div>
+
+		<section aria-labelledby="bh-causes">
+			<div class="bh-head">
+				<h2 id="bh-causes">How the Dhamma leads to liberation</h2>
+				<p>The Buddha named five causes for liberation, for one who is diligent and resolute. This course trains the first four. <span class="bh-src"><a href="/an5.26" {...newTab("AN 5.26")}>AN 5.26</a></span></p>
+			</div>
+			<div class="bh-flow">
+				<div class="bh-tabs" role="tablist" aria-label="The five causes">
+					{causes.map(({ name, icon, href }, i) => (
+						<button type="button" role="tab" id={`t${i}`} aria-controls={`p${i}`} aria-selected={i === FIRST ? "true" : "false"} tabindex={i === FIRST ? 0 : -1} class:list={[{ "is-away": href }]}>
+							<svg viewBox="0 0 48 48" aria-hidden="true"><path d={icon} /></svg>{name}
+						</button>
+					))}
+				</div>
+				<div class="bh-panels">
+					{causes.map(({ name, text, short, quote, href, ref }, i) => (
+						<div role="tabpanel" id={`p${i}`} aria-labelledby={`t${i}`} inert={i !== FIRST}>
+							<div class="bh-how">
+								<p class:list={[{ "bh-long": short }]}>{text}</p>
+								{short && <p class="bh-short">{short}</p>}
+								{quote && <p class="bh-quote">{quote}<span class="bh-src"><a href={href} {...newTab(ref)}>{ref}</a></span></p>}
+								{name === "Reciting" && <ol class="bh-turns">{reciting.map((turn) => <li>{turn}</li>)}</ol>}
+							</div>
+							{name === "Hearing" && (
+								<Fragment><div class="bh-demo" data-bh-hear>
+									<p class="bh-kick">Read the line<span class="bh-try">Try it</span></p>
+									<p class="bh-ask">Tap each word to see what it means.</p>
+									<div class="bh-pali">
+										{words.map(([word, sense, parts]) => (
+											<button type="button" aria-expanded="false">
+												<b lang="pi">{word}</b>
+												<em>{sense}{parts && <small>{parts}</small>}</em>
+											</button>
+										))}
+									</div>
+								</div>
+								<div class="bh-told" role="status">
+									<div class="is-now is-idle"><p>Open all three words, and the whole line comes together here.</p></div>
+									<div>
+										<p><b>{meaning}</b></p>
+										<p class="bh-long">The Buddha closes his description of the first noble truth with this short summary.</p>
+									</div>
+								</div></Fragment>
+							)}
+							{name === "Teaching" && (
+								<Fragment><div class="bh-demo" data-bh-teach>
+									<p class="bh-kick">Say it in your own words<span class="bh-try">Try it</span></p>
+									<p class="bh-ask"><span class="bh-long">The Buddha sums up suffering as five things we cling to. </span>What does this line say about where suffering is found?</p>
+									<fieldset>
+										<legend>Which of these would you have said?</legend>
+										{points.map((point) => <label class="bh-point"><input type="checkbox" autocomplete="off" />{point}</label>)}
+									</fieldset>
+								</div>
+								<div class="bh-told" role="status">
+									{counts.map((text, n) => <div class:list={[{ "is-now is-idle": n === 0 }]}><p>{text}</p></div>)}
+								</div></Fragment>
+							)}
+							{name === "Reciting" && (
+								<div class="bh-demo" data-bh-recite data-way="try" data-turn="1">
+									<p class="bh-kick">Recall<span class="bh-try">Try it</span></p>
+									<div class="bh-line-said">
+										<p class="bh-ask">Say this line aloud.</p>
+										<p lang="pi">{line}</p>
+										<p class="bh-from bh-long">{meaning}</p>
+									</div>
+									<div class="bh-mine"><div data-bh-mine></div></div>
+									{/* Shown only when the visitor's own recording can't be checked. */}
+									<p class="bh-why"><span role="status">&nbsp;</span> <button type="button" hidden>Try it again</button></p>
+									<div class="bh-voice" aria-hidden="true">
+										<div class="bh-sound">
+											<b><svg viewBox="0 0 24 24"><path class="bh-stop" d="M8 8h8v8H8z" /><path class="bh-play" d="M8.5 5.5v13l10-6.5z" /></svg></b>
+											<div>{sound.map((loud, i) => <i style={`--loud:${loud.toFixed(2)};--n:${i}`} />)}</div>
+											<span>0:05</span>
+										</div>
+										<div class="bh-turn">
+											<p class="bh-from">Listening. Say the line, then stop.</p>
+										</div>
+										<div class="bh-turn">
+											<p>Where the line has “dukkhā”, I heard “sukhā”. I can mishear, so listen back: did you say it?</p>
+											<p class="bh-said" lang="pi">{words[0][0]} {words[1][0]} <mark>{words[2][0]}</mark></p>
+											<p class="bh-picks"><b>Yes, I said it all</b><b>No, I missed something</b></p>
+										</div>
+										<div class="bh-turn">
+											<p>I heard every word, as far as I can tell. Listen back for the endings and the short vowels.</p>
+											<p class="bh-said" lang="pi">{line}</p>
+											<p class="bh-picks"><b class="is-main">Continue</b></p>
+										</div>
+									</div>
+								</div>
+							)}
+							{name === "Reflecting" && (
+								<Fragment><div class="bh-demo" data-bh-reflect>
+									<p class="bh-kick">Use it in daily life<span class="bh-try">Try it</span></p>
+									<p class="bh-ask" id="bh-life">Your mother now holds the rail on every stair, and something in you tightens. How does this truth help you see it?</p>
+									<div class="bh-choices" role="group" aria-labelledby="bh-life">
+										{choices.map(({ text, fits }, n) => <button type="button" class:list={["bh-choice", { "is-tried": n === 0 }]} aria-pressed={n === 0 ? "true" : "false"} data-fits={fits}>{text}</button>)}
+									</div>
+								</div>
+								<div class="bh-told" role="status">
+									{choices.map(({ reply, fits }, n) => (
+										<div class:list={[{ "is-now": n === 0, "is-off": !fits }]}>
+											<p><b>{fits ? "Yes, that fits." : "Not quite."}</b> {reply}</p>
+											{!fits && <p><b>Try another answer.</b></p>}
+										</div>
+									))}
+								</div></Fragment>
+							)}
+						</div>
+					))}
+				</div>
+				<svg class="bh-join" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+					{causes.map((_, i) => <path class:list={[{ "is-on": i === FIRST }]} d={`M${100 + i * 200} 0C${100 + i * 200} 62 500 38 500 100`} />)}
+				</svg>
+				<ol>
+					<li class="bh-clear">The meaning becomes clear</li>
+					{steps.map(([name, pali], i) => (
+						<li style={`--bh-i: ${i + 1}`}>
+							<svg class="bh-drop" viewBox="0 0 4 28" aria-hidden="true"><path d="M2 0V28" /></svg>
+							<span>{name} <i lang="pi">{pali}</i></span>
+						</li>
+					))}
+					<li class="bh-free">
+						<svg class="bh-drop" viewBox="0 0 4 28" aria-hidden="true"><path d="M2 0V28" /></svg>
+						<strong>Liberation<i lang="pi">vimutti</i></strong>
+					</li>
+				</ol>
+			</div>
+		</section>
+
+		<section aria-labelledby="bh-voices">
+			<div class="bh-head">
+				<h2 id="bh-voices">Learn the Dhamma the way the earliest Saṅgha did</h2>
+				<p>They learned the teachings by heart, recited them, and asked one another what they meant.</p>
+			</div>
+			<ul class="bh-track" tabindex="0" aria-label="Three accounts">
+				{accounts.map(({ image, alt, when, quote, who, text, refs }) => (
+					<li class="bh-slide">
+						<picture>
+							<source media="(max-width: 699px)" srcset={`${IMAGES}/${image}-tall.webp`} />
+							<img src={`${IMAGES}/${image}-wide.webp`} alt={alt} loading="lazy" />
+						</picture>
+						<div>
+							<p class="bh-when">{when}</p>
+							<blockquote>{quote}</blockquote>
+							<p class="bh-who">{who}</p>
+							<p>{text}</p>
+							<p class="bh-src">{refs.map(([label, href]) => <a href={href} {...newTab(label)}>{label}</a>)}</p>
+						</div>
+					</li>
+				))}
+			</ul>
+			<div class="bh-nav">
+				<button type="button" data-go="-1" aria-label="Previous account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+				<div class="bh-dots"></div>
+				<button type="button" data-go="1" aria-label="Next account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+			</div>
+		</section>
+
+		<section aria-labelledby="bh-able">
+			<div class="bh-head"><h2 id="bh-able">What you’ll be able to do at the end of this course</h2></div>
+			<div class="bh-three">
+				{outcomes.map(({ image, title, text }) => (
+					<article>
+						<img src={`${IMAGES}/${image}.webp`} alt="" width="1100" height="825" loading="lazy" />
+						<div><h3>{title}</h3><p>{text}</p></div>
+					</article>
+				))}
+			</div>
+		</section>
+
+		<section class="bh-end">
+			<img src={`${IMAGES}/night.webp?v=12`} alt="The Buddha teaching, carved in stone, lit by two lamps at night." width="1620" height="1875" loading="lazy" />
+			<div class="bh-close">
+				<h2>Whatever happens, invite the Dhamma to come along with you</h2>
+				<p>The Dhamma recited, examined, and deeply understood bears fruit even beyond this life. <span class="bh-src"><a href="/an4.191" {...newTab("AN 4.191")}>AN 4.191</a></span></p>
+				{courseOpen
+					? <a class="bh-btn" href="/learn/by-heart">Start learning</a>
+					: <CourseNotify id="notify" privacy label="Leave your email, and we’ll write to you when the course opens." />}
+			</div>
+		</section>
+		{/* The photo's license asks for all of this: who took it, both links, the changes, and the same license for the result. */}
+		<p class="bh-src bh-credit">Buddha image: Sarnath, about 475. Photo by <a href="https://commons.wikimedia.org/wiki/File:Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg" {...newTab("The photo, by Tevaprapas")}>Tevaprapas</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" {...newTab("The license, CC BY-SA 3.0")}>CC BY-SA 3.0</a>, cut out and recolored. Picture and film: same license.</p>
+	</div>
+</Layout>
+
+<script>
+	import "../utils/learnPali/homePage";
+</script>

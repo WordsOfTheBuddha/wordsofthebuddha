@@ -1,11 +1,20 @@
 ---
 import { parseMarkdown } from "../utils/mdParser";
 import { isViewFullTextFallbackOnly } from "../utils/contentParser";
+import { extractMdxSectionToc } from "../utils/mdxSectionToc";
+import { prerenderReadingMarkup } from "../utils/prerenderReadingMarkup";
 
 interface Props {
 	content: string;
-	splitEnglish?: string;
-	splitPali?: string;
+	/** ToC labels from MDX section comments (from `parseContent`). */
+	sectionToc?: Record<string, string>;
+	/** Parent discourse slug for subsection ToC links (e.g. `an2.11-20`). */
+	discourseSlug?: string;
+	/**
+	 * Whether the discourse has Pāli to show in a second column. The panels
+	 * themselves are cloned from the interleaved article in the browser.
+	 */
+	splitAvailable?: boolean;
 	/** Paragraph-level Pāli for reference-fallback pages (default view). */
 	refPaliOnlyContent?: string;
 	referenceFallback?: boolean;
@@ -13,23 +22,31 @@ interface Props {
 
 const {
 	content,
-	splitEnglish,
-	splitPali,
+	sectionToc: sectionTocProp,
+	discourseSlug,
+	splitAvailable = false,
 	refPaliOnlyContent,
 	referenceFallback = false,
 } = Astro.props;
-const parsedInterleaved = await parseMarkdown(content);
-const parsedSplitEnglish = splitEnglish
-	? await parseMarkdown(splitEnglish)
-	: null;
-const parsedSplitPali = splitPali ? await parseMarkdown(splitPali) : null;
+const { body: interleavedBody, sectionToc: sectionTocFromBody } =
+	extractMdxSectionToc(content);
+const sectionToc = { ...sectionTocFromBody, ...(sectionTocProp ?? {}) };
+const sectionTocJson =
+	Object.keys(sectionToc).length > 0 ? JSON.stringify(sectionToc) : undefined;
+const { html: parsedInterleaved, ok: markupPrerendered } =
+	prerenderReadingMarkup(await parseMarkdown(interleavedBody));
 const parsedRefPaliOnly = refPaliOnlyContent
 	? await parseMarkdown(refPaliOnlyContent)
 	: null;
 /** Subset URLs with no matched section/paragraphs: skip content-fade (nothing to align). */
-const showFallbackImmediately =
-	isViewFullTextFallbackOnly(content) ||
-	(splitEnglish ? isViewFullTextFallbackOnly(splitEnglish) : false);
+const showFallbackImmediately = isViewFullTextFallbackOnly(content);
+/**
+ * Glosses and collapses are already in their final form, so the interleaved
+ * article can paint before any page JS runs. Only split view (built and
+ * aligned in the browser) still waits behind the fade.
+ */
+const paintInterleavedImmediately =
+	showFallbackImmediately || markupPrerendered;
 ---
 
 {
@@ -47,16 +64,31 @@ const showFallbackImmediately =
 	<article
 		class:list={[
 			"md-content prose prose-lg dark:prose-invert interleaved-article",
-			showFallbackImmediately
-				? "subset-fallback"
-				: "content-fade",
+			showFallbackImmediately && "subset-fallback",
+			!paintInterleavedImmediately && "content-fade",
 		]}
 		aria-hidden="false"
+		data-discourse-slug={discourseSlug}
+		data-section-toc={sectionTocJson}
+		data-glosses-rendered={markupPrerendered ? "" : undefined}
 		set:html={parsedInterleaved}
 	/>
+	{
+		paintInterleavedImmediately && (
+			<script is:inline>
+				(function () {
+					try {
+						if (localStorage.getItem("fontSize") !== "larger") return;
+						var article = document.querySelector("article.interleaved-article");
+						if (article) article.classList.replace("prose-lg", "prose-xl");
+					} catch (e) {}
+				})();
+			</script>
+		)
+	}
 
-	<!-- Split wrapper (only visible when html has split + pali-on) -->
-	{parsedSplitEnglish && parsedSplitPali && !showFallbackImmediately && (
+	<!-- Split wrapper: filled by splitViewClient.ts from the article above -->
+	{splitAvailable && !showFallbackImmediately && (
 		<div
 			class:list={["content-fade split-wrapper"]}
 			aria-hidden="true"
@@ -64,12 +96,10 @@ const showFallbackImmediately =
 			<article
 				id="panel1"
 				class="split-panel md-content prose prose-lg dark:prose-invert"
-				set:html={parsedSplitEnglish}
 			/>
 			<article
 				id="panel2"
 				class="split-panel md-content prose prose-lg dark:prose-invert"
-				set:html={parsedSplitPali}
 			/>
 		</div>
 	)}
@@ -80,7 +110,7 @@ const showFallbackImmediately =
 		opacity: 0.8;
 		margin-bottom: 0;
 		color: var(--text-color);
-		font-family: "Gentium Plus", serif;
+		font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	}
 	/* Hide Pali paragraphs unless globally enabled */
 	:global(html:not(.pali-on)) .md-content :global(.pali-paragraph) {
@@ -161,6 +191,12 @@ const showFallbackImmediately =
 		display: grid;
 	}
 
+	/* Panels are filled in the browser. Until then, keep commentary and the
+	   footer below the fold rather than under the title. */
+	:global(html.split.pali-on) .split-wrapper:not([data-split-built]) {
+		min-height: 100vh;
+	}
+
 	/* Hide interleaved when split + pali-on (except subset fallback notices) */
 	:global(html.split.pali-on) .interleaved-article:not(.subset-fallback) {
 		display: none;
@@ -190,7 +226,8 @@ const showFallbackImmediately =
 		position: relative;
 	}
 
-	/* Add base spacing for paragraphs in split mode */
+	/* Split pair gap (JS may raise --min-para-spacing to align columns).
+	   Copy-break <br>s no longer add 2lh inside these boxes. */
 	.split-wrapper [data-pair-id] {
 		margin-bottom: var(--min-para-spacing, 1rem);
 	}
@@ -249,9 +286,25 @@ const showFallbackImmediately =
 			grid-template-columns: 1fr; /* Stack vertically on mobile */
 		}
 	}
+
+	/* After mobile stacking: print must not collapse split into one column of
+	   English then Pāli. Pair rows are built in JS; keep them two-up. */
+	@media print {
+		:global(.paragraph-pair-grid) {
+			display: grid !important;
+			grid-template-columns: 1fr 1fr !important;
+			column-gap: 1rem;
+			align-items: start;
+			page-break-inside: avoid;
+			break-inside: avoid;
+		}
+	}
 </style>
 
 <script>
+	import { ensureSplitPanels } from "../utils/splitViewClient";
+	import { pairSplitWrapperForPrint } from "../utils/splitPrintLayout";
+
 	function isSplitVisible() {
 		const root = document.documentElement;
 		if (!root.classList.contains("split") || !root.classList.contains("pali-on")) {
@@ -304,166 +357,353 @@ const showFallbackImmediately =
 		});
 	}
 
+	function isHeadingEl(el: Element): boolean {
+		return /^H[1-6]$/.test(el.tagName);
+	}
+
+	type SplitPair = {
+		id: string;
+		eng: HTMLElement;
+		pali: HTMLElement;
+	};
+
+	function prevMarginBottom(el: HTMLElement): number {
+		const prev = el.previousElementSibling as HTMLElement | null;
+		if (!prev) return 0;
+		return parseFloat(getComputedStyle(prev).marginBottom) || 0;
+	}
+
+	/**
+	 * Headings live only in the English column. When the previous English
+	 * paragraph is shorter than its Pāli pair, a heading can sit in that
+	 * leftover gap — but document flow parks it under the previous paragraph.
+	 * If it is closer to that previous end than to the next pair, slide it
+	 * down by moving margin from the next English paragraph onto the heading
+	 * so the pair tops stay put.
+	 *
+	 * Skip when there is no leftover beside taller Pāli: a wrapping heading
+	 * is then taking real English space, not filling a gap, and stealing the
+	 * next pair's margin leaves Pāli starting at the heading's first line.
+	 */
+	function nudgeHeadingsTowardNextPair(
+		leftPanel: Element,
+		paliById: Map<string, HTMLElement>,
+	) {
+		const children = Array.from(leftPanel.children);
+		let i = 0;
+		while (i < children.length) {
+			if (!isHeadingEl(children[i])) {
+				i++;
+				continue;
+			}
+			const groupStart = i;
+			while (i < children.length && isHeadingEl(children[i])) i++;
+			const groupEnd = i - 1;
+
+			let prevPair: HTMLElement | null = null;
+			for (let j = groupStart - 1; j >= 0; j--) {
+				if (children[j].hasAttribute("data-pair-id")) {
+					prevPair = children[j] as HTMLElement;
+					break;
+				}
+			}
+			let nextPair: HTMLElement | null = null;
+			for (let j = groupEnd + 1; j < children.length; j++) {
+				if (children[j].hasAttribute("data-pair-id")) {
+					nextPair = children[j] as HTMLElement;
+					break;
+				}
+			}
+			if (!prevPair || !nextPair) continue;
+
+			const prevPairId = prevPair.getAttribute("data-pair-id");
+			const prevPali = prevPairId ? paliById.get(prevPairId) ?? null : null;
+			if (!prevPali) continue;
+
+			const firstHeading = children[groupStart] as HTMLElement;
+			const lastHeading = children[groupEnd] as HTMLElement;
+
+			const prevEngBottom = prevPair.getBoundingClientRect().bottom;
+			const leftover =
+				prevPali.getBoundingClientRect().bottom - prevEngBottom;
+			const headingHeight =
+				lastHeading.getBoundingClientRect().bottom -
+				firstHeading.getBoundingClientRect().top;
+			if (leftover < headingHeight) continue;
+
+			const distToPrev =
+				firstHeading.getBoundingClientRect().top - prevEngBottom;
+			const distToNext =
+				nextPair.getBoundingClientRect().top -
+				lastHeading.getBoundingClientRect().bottom;
+
+			// Already overlapping the next pair, or already closer to it.
+			if (distToNext <= 1 || distToPrev + 1 >= distToNext) continue;
+
+			const nextMarginBefore =
+				parseFloat(getComputedStyle(nextPair).marginTop) || 0;
+			const shift = Math.min(distToNext, Math.max(0, nextMarginBefore));
+			if (shift <= 1) continue;
+
+			const headingMargin =
+				parseFloat(getComputedStyle(firstHeading).marginTop) || 0;
+			const nextTopBefore = nextPair.getBoundingClientRect().top;
+			firstHeading.style.marginTop = `${headingMargin + shift}px`;
+			const drift =
+				nextPair.getBoundingClientRect().top - nextTopBefore;
+			nextPair.style.marginTop = `${Math.max(0, nextMarginBefore - drift)}px`;
+		}
+	}
+
+	/** Keep pair tops aligned after heading margin moves English without Pāli.
+	 *  Batches all layout reads per pass before writing styles to avoid O(N) reflows. */
+	function resyncPairTops(pairs: SplitPair[]) {
+		const threshold = 0.5;
+		const maxPasses = 3;
+		for (let pass = 0; pass < maxPasses; pass++) {
+			// Single layout read pass across all pairs.
+			const engTops = new Float64Array(pairs.length);
+			const paliTops = new Float64Array(pairs.length);
+			const engMargins = new Float64Array(pairs.length);
+			const paliMargins = new Float64Array(pairs.length);
+			const engPrevMB = new Float64Array(pairs.length);
+			const paliPrevMB = new Float64Array(pairs.length);
+
+			for (let i = 0; i < pairs.length; i++) {
+				const { eng, pali } = pairs[i];
+				engTops[i] = eng.getBoundingClientRect().top;
+				paliTops[i] = pali.getBoundingClientRect().top;
+				engMargins[i] = parseFloat(eng.style.marginTop) || 8;
+				paliMargins[i] = parseFloat(pali.style.marginTop) || 8;
+				engPrevMB[i] = prevMarginBottom(eng);
+				paliPrevMB[i] = prevMarginBottom(pali);
+			}
+
+			// Compute cumulative adjustments in JS without interleaving writes.
+			let engShift = 0;
+			let paliShift = 0;
+			let moved = false;
+			const writes: { el: HTMLElement; marginTop: number }[] = [];
+
+			for (let i = 0; i < pairs.length; i++) {
+				const diff = engTops[i] + engShift - (paliTops[i] + paliShift);
+				if (Math.abs(diff) <= threshold) continue;
+				moved = true;
+				if (diff > 0) {
+					const eff = Math.max(paliMargins[i], paliPrevMB[i]);
+					const nextM = eff + diff;
+					paliShift += nextM - eff;
+					writes.push({ el: pairs[i].pali, marginTop: nextM });
+				} else {
+					const delta = -diff;
+					const eff = Math.max(engMargins[i], engPrevMB[i]);
+					const nextM = eff + delta;
+					engShift += nextM - eff;
+					writes.push({ el: pairs[i].eng, marginTop: nextM });
+				}
+			}
+
+			if (!moved) break;
+			for (const w of writes) {
+				w.el.style.marginTop = `${w.marginTop}px`;
+			}
+		}
+	}
+
 	async function adjustParagraphAlignment() {
 		// Only attempt when split is active and visible
 		if (!isSplitVisible()) {
 			return;
 		}
 
+		// Panels must exist before anything is measured.
+		ensureSplitPanels();
+
 		await waitForFontsReady();
 		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 		const splitWrapper = document.querySelector(".split-wrapper");
 
 		if (splitWrapper) {
-			// Check if there are any verse elements in the English content
-			const verseElements = document.querySelectorAll("#panel1 .verse");
-			if (verseElements.length > 0) {
-				splitWrapper.classList.add("has-verse");
-			} else {
-				splitWrapper.classList.remove("has-verse");
-			}
-
 			const leftPanel = document.querySelector("#panel1");
 			const rightPanel = document.querySelector("#panel2");
 
 			if (!leftPanel || !rightPanel) return;
 
-			// Reset margins and spacer heights to base value
-			document
-				.querySelectorAll(
-					"#panel1 [data-pair-id], #panel2 [data-pair-id]"
-				)
+			// Check if there are any verse elements in the English content
+			if (leftPanel.querySelector(".verse")) {
+				splitWrapper.classList.add("has-verse");
+			} else {
+				splitWrapper.classList.remove("has-verse");
+			}
+
+			// Index both panels once in O(N) instead of O(N^2) querySelector calls.
+			const engNodes = Array.from(
+				leftPanel.querySelectorAll<HTMLElement>("[data-pair-id]"),
+			);
+			const paliNodes = Array.from(
+				rightPanel.querySelectorAll<HTMLElement>("[data-pair-id]"),
+			);
+			const paliById = new Map<string, HTMLElement>();
+			for (const p of paliNodes) {
+				const id = p.getAttribute("data-pair-id");
+				if (id && !paliById.has(id)) paliById.set(id, p);
+			}
+
+			const pairs: SplitPair[] = [];
+			for (const eng of engNodes) {
+				const id = eng.getAttribute("data-pair-id");
+				if (!id) continue;
+				const pali = paliById.get(id);
+				if (pali) pairs.push({ id, eng, pali });
+			}
+
+			// Phase 1 (writes only): reset margins and spacer heights to base value.
+			for (const node of engNodes) {
+				node.style.marginTop = "8px";
+				if (node.classList.contains("english-pair-spacer")) {
+					node.style.minHeight = "";
+				}
+			}
+			for (const node of paliNodes) {
+				node.style.marginTop = "8px";
+			}
+			leftPanel
+				.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")
 				.forEach((el) => {
-					const node = el as HTMLElement;
-					node.style.marginTop = "8px";
-					if (node.classList.contains("english-pair-spacer")) {
-						node.style.minHeight = "";
-					}
+					el.style.marginTop = "";
 				});
 
-			// Get all paragraph pairs
-			const engParas = document.querySelectorAll(
-				"#panel1 [data-pair-id]"
-			);
-			const paraIds = Array.from(engParas).map((p) =>
-				p.getAttribute("data-pair-id")
-			);
-
-			// Empty English rows must match paired Pāli height so the left column
-			// doesn't collapse when Sujato skips peyyāla segments.
-			paraIds.forEach((id) => {
-				const eng = document.querySelector(
-					`#panel1 [data-pair-id="${id}"]`
-				);
-				const pali = document.querySelector(
-					`#panel2 [data-pair-id="${id}"]`
-				);
-				if (!eng || !pali) return;
-
+			// Phase 2 (batched read -> batched write): empty English rows must match
+			// paired Pāli height so the left column doesn't collapse when Sujato skips
+			// peyyāla segments.
+			const emptySpacers: { eng: HTMLElement; height: number }[] = [];
+			for (const { eng, pali } of pairs) {
 				const engText = (eng.textContent || "")
 					.replace(/\u200B/g, "")
 					.replace(/\s+/g, "")
 					.trim();
 				if (!engText) {
-					const paliHeight = (pali as HTMLElement).getBoundingClientRect()
-						.height;
+					const paliHeight = pali.getBoundingClientRect().height;
 					if (paliHeight > 0) {
-						(eng as HTMLElement).style.minHeight = `${paliHeight}px`;
-					}
-				}
-			});
-
-			// First align the tops of each paragraph pair
-			paraIds.forEach((id) => {
-				const eng = document.querySelector(
-					`#panel1 [data-pair-id="${id}"]`
-				);
-				const pali = document.querySelector(
-					`#panel2 [data-pair-id="${id}"]`
-				);
-
-				if (eng && pali) {
-					void (eng as HTMLElement).offsetHeight;
-					void (pali as HTMLElement).offsetHeight;
-
-					const engRect = eng.getBoundingClientRect();
-					const paliRect = pali.getBoundingClientRect();
-
-					const topDiff = engRect.top - paliRect.top;
-					if (Math.abs(topDiff) > 1) {
-						if (topDiff > 0) {
-							(pali as HTMLElement).style.marginTop =
-								`${8 + topDiff}px`;
-						} else {
-							(eng as HTMLElement).style.marginTop =
-								`${8 - topDiff}px`;
-						}
-					}
-				}
-			});
-
-			// Add consistent spacing between paragraph pairs
-			const PARAGRAPH_SPACING = 24; // Constant spacing between paragraph blocks
-
-			for (let i = 0; i < paraIds.length - 1; i++) {
-				const currentId = paraIds[i];
-				const nextId = paraIds[i + 1];
-
-				const currentEng = document.querySelector(
-					`#panel1 [data-pair-id="${currentId}"]`
-				);
-				const currentPali = document.querySelector(
-					`#panel2 [data-pair-id="${currentId}"]`
-				);
-				const nextEng = document.querySelector(
-					`#panel1 [data-pair-id="${nextId}"]`
-				);
-				const nextPali = document.querySelector(
-					`#panel2 [data-pair-id="${nextId}"]`
-				);
-
-				if (currentEng && currentPali && nextEng && nextPali) {
-					// Force reflow for accurate measurements
-					void (currentEng as HTMLElement).offsetHeight;
-					void (currentPali as HTMLElement).offsetHeight;
-
-					const engRect = currentEng.getBoundingClientRect();
-					const paliRect = currentPali.getBoundingClientRect();
-
-					// Find the bottom of the tallest paragraph in current pair
-					const maxBottom = Math.max(engRect.bottom, paliRect.bottom);
-
-					// Set consistent spacing from tallest paragraph
-					const nextEngRect = nextEng.getBoundingClientRect();
-					const nextPaliRect = nextPali.getBoundingClientRect();
-
-					// Calculate how much additional margin is needed
-					const engMarginNeeded =
-						maxBottom + PARAGRAPH_SPACING - nextEngRect.top;
-					const paliMarginNeeded =
-						maxBottom + PARAGRAPH_SPACING - nextPaliRect.top;
-
-					if (engMarginNeeded > 0) {
-						const currentMargin =
-							parseInt(getComputedStyle(nextEng).marginTop) || 8;
-						(nextEng as HTMLElement).style.marginTop =
-							`${currentMargin + engMarginNeeded}px`;
-					}
-
-					if (paliMarginNeeded > 0) {
-						const currentMargin =
-							parseInt(getComputedStyle(nextPali).marginTop) || 8;
-						(nextPali as HTMLElement).style.marginTop =
-							`${currentMargin + paliMarginNeeded}px`;
+						emptySpacers.push({ eng, height: paliHeight });
 					}
 				}
 			}
+			for (const s of emptySpacers) {
+				s.eng.style.minHeight = `${s.height}px`;
+			}
+
+			// Phase 3 (single batched layout read for ALL pairs).
+			const n = pairs.length;
+			const engTop0 = new Float64Array(n);
+			const engBot0 = new Float64Array(n);
+			const paliTop0 = new Float64Array(n);
+			const paliBot0 = new Float64Array(n);
+			const engPrevMB = new Float64Array(n);
+			const paliPrevMB = new Float64Array(n);
+			const engMargins = new Float64Array(n);
+			const paliMargins = new Float64Array(n);
+
+			for (let i = 0; i < n; i++) {
+				const { eng, pali } = pairs[i];
+				const er = eng.getBoundingClientRect();
+				const pr = pali.getBoundingClientRect();
+				engTop0[i] = er.top;
+				engBot0[i] = er.bottom;
+				paliTop0[i] = pr.top;
+				paliBot0[i] = pr.bottom;
+				engPrevMB[i] = prevMarginBottom(eng);
+				paliPrevMB[i] = prevMarginBottom(pali);
+				engMargins[i] = 8;
+				paliMargins[i] = 8;
+			}
+
+			// Phase 4 (pure JS arithmetic, zero DOM reads/writes): align tops and
+			// enforce consistent PARAGRAPH_SPACING between paragraph pairs.
+			const PARAGRAPH_SPACING = 24;
+			let engShift = 0;
+			let paliShift = 0;
+
+			for (let i = 0; i < n; i++) {
+				const curEngTop = engTop0[i] + engShift;
+				const curPaliTop = paliTop0[i] + paliShift;
+				const topDiff = curEngTop - curPaliTop;
+				if (Math.abs(topDiff) > 1) {
+					if (topDiff > 0) {
+						const eff = Math.max(paliMargins[i], paliPrevMB[i]);
+						const nextM = eff + topDiff;
+						paliMargins[i] = nextM;
+						paliShift += nextM - eff;
+					} else {
+						const delta = -topDiff;
+						const eff = Math.max(engMargins[i], engPrevMB[i]);
+						const nextM = eff + delta;
+						engMargins[i] = nextM;
+						engShift += nextM - eff;
+					}
+				}
+
+				if (i < n - 1) {
+					const maxBottom = Math.max(
+						engBot0[i] + engShift,
+						paliBot0[i] + paliShift,
+					);
+					const nextEngTop = engTop0[i + 1] + engShift;
+					const nextPaliTop = paliTop0[i + 1] + paliShift;
+					const engNeeded = maxBottom + PARAGRAPH_SPACING - nextEngTop;
+					const paliNeeded = maxBottom + PARAGRAPH_SPACING - nextPaliTop;
+
+					if (engNeeded > 0) {
+						const eff = Math.max(engMargins[i + 1], engPrevMB[i + 1]);
+						const nextM = eff + engNeeded;
+						engMargins[i + 1] = nextM;
+						engShift += nextM - eff;
+					}
+					if (paliNeeded > 0) {
+						const eff = Math.max(paliMargins[i + 1], paliPrevMB[i + 1]);
+						const nextM = eff + paliNeeded;
+						paliMargins[i + 1] = nextM;
+						paliShift += nextM - eff;
+					}
+				}
+			}
+
+			// Phase 5 (single batched style write pass).
+			for (let i = 0; i < n; i++) {
+				if (engMargins[i] !== 8) {
+					pairs[i].eng.style.marginTop = `${engMargins[i]}px`;
+				}
+				if (paliMargins[i] !== 8) {
+					pairs[i].pali.style.marginTop = `${paliMargins[i]}px`;
+				}
+			}
+
+			nudgeHeadingsTowardNextPair(leftPanel, paliById);
+			resyncPairTops(pairs);
 		}
 
 		showContent();
 	}
 
-	// Run adjustment on load
+	// Split view must measure paragraph pairs before it is shown, so it stays
+	// gated on alignment. The default interleaved view has nothing to align and
+	// must not wait for window.load, which trails every image and script.
+	function revealInitialContent() {
+		updateA11yVisibility();
+		if (isSplitVisible()) {
+			adjustParagraphAlignment();
+		} else {
+			showContent();
+		}
+	}
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", revealInitialContent);
+	} else {
+		revealInitialContent();
+	}
+
+	// Re-align once fonts and images settle, without gating visibility on it.
 	window.addEventListener("load", () => {
 		setTimeout(() => {
 			updateA11yVisibility();
@@ -479,12 +719,6 @@ const showFallbackImmediately =
 		window.resizeTimer = setTimeout(() => {
 			adjustParagraphAlignment();
 		}, 100);
-	});
-
-	window.addEventListener("beforeprint", () => {});
-
-	window.addEventListener("afterprint", () => {
-		restoreSplitLayout();
 	});
 
 	// When layout toggles, ensure visibility state is applied and alignment recalculated
@@ -509,155 +743,24 @@ const showFallbackImmediately =
 		}
 	});
 
-	// Add minimal print formatting function
 	function applyPrintGridLayout() {
-		// Target the print-formatted content area (same as PrintFormatter)
 		const contentArea = document.querySelector(".print-formatted");
 		if (!contentArea || !contentArea.classList.contains("split-wrapper")) {
 			return;
 		}
-
-		(contentArea as HTMLElement).style.display = "block";
-
-		const panel1 = contentArea.querySelector("#panel1");
-		const panel2 = contentArea.querySelector("#panel2");
-
-		if (!panel1 || !panel2) {
-			return;
-		}
-
-		const paraIds = Array.from(
-			panel1.querySelectorAll("[data-pair-id]")
-		).map((p) => p.getAttribute("data-pair-id"));
-
-		const fragment = document.createDocumentFragment();
-
-		// Handle mixed content (paragraphs and headings)
-		const allElements = Array.from(panel1.children);
-
-		allElements.forEach((element) => {
-			const pairId = element.getAttribute("data-pair-id");
-
-			if (pairId) {
-				// This is a paragraph pair
-				const paliPara = panel2.querySelector(
-					`[data-pair-id="${pairId}"]`
-				);
-
-				if (paliPara) {
-					const pairGrid = document.createElement("div");
-					pairGrid.className = "paragraph-pair-grid";
-					pairGrid.appendChild(element.cloneNode(true));
-					pairGrid.appendChild(paliPara.cloneNode(true));
-
-					// Add these inline styles
-					pairGrid.style.display = "grid";
-					pairGrid.style.gridTemplateColumns = "52% 48%";
-					pairGrid.style.gap = "1rem";
-					pairGrid.style.alignItems = "start";
-					pairGrid.style.marginBottom = "1.5rem";
-					pairGrid.style.pageBreakInside = "avoid";
-
-					// Reset margins on children
-					pairGrid
-						.querySelectorAll("[data-pair-id]")
-						.forEach((child) => {
-							(child as HTMLElement).style.margin = "0";
-						});
-
-					fragment.appendChild(pairGrid);
-				}
-			} else if (element.tagName && element.tagName.match(/^H[1-6]$/)) {
-				// This is a heading - create single-column grid
-				const headingRow = document.createElement("div");
-				headingRow.className = "heading-row";
-				headingRow.appendChild(element.cloneNode(true));
-
-				// Add these inline styles
-				headingRow.style.marginBottom = "1rem";
-				headingRow.style.pageBreakAfter = "avoid";
-
-				fragment.appendChild(headingRow);
-			}
-		});
-
-		// Preserve trailing non-panel sections (e.g. numeric footnotes or Key Terms).
-		// Key Terms is now bulleted and no longer uses numeric markers like [1].
-		const trailingSections = Array.from(contentArea.children).filter(
-			(el) =>
-				el instanceof HTMLElement &&
-				el.tagName === "DIV" &&
-				el !== panel1 &&
-				el !== panel2
-		) as HTMLElement[];
-		trailingSections.forEach((section, index) => {
-			const sectionClone = section.cloneNode(true) as HTMLElement;
-			sectionClone.style.marginTop = index === 0 ? "2rem" : "1rem";
-			sectionClone.style.paddingTop = "1rem";
-			sectionClone.style.borderTop = "1px solid #333";
-			fragment.appendChild(sectionClone);
-		});
-
-		// Store original for restoration and replace content
-		window.originalSplitContent = contentArea.innerHTML;
-		contentArea.innerHTML = "";
-		contentArea.appendChild(fragment);
+		pairSplitWrapperForPrint(contentArea);
 	}
 
 	function restoreSplitLayout() {
-		const splitWrapper = document.querySelector(".split-wrapper");
+		const splitWrapper = document.querySelector(
+			".split-wrapper",
+		) as HTMLElement | null;
 		if (!splitWrapper) return;
-
-		// Check if we have the grid structure to restore from
-		const pairGrids = document.querySelectorAll(".paragraph-pair-grid");
-		if (pairGrids.length === 0) {
-			return;
+		splitWrapper.style.display = "";
+		if (splitWrapper.querySelector(".paragraph-pair-grid")) {
+			delete splitWrapper.dataset.splitBuilt;
+			ensureSplitPanels();
 		}
-
-		// Recreate the original panel structure
-		const panel1 = document.createElement("article");
-		panel1.id = "panel1";
-		panel1.className =
-			"split-panel md-content prose prose-lg dark:prose-invert";
-
-		const panel2 = document.createElement("article");
-		panel2.id = "panel2";
-		panel2.className =
-			"split-panel md-content prose prose-lg dark:prose-invert";
-
-		// Extract paragraphs back to their original panels
-		const footnotesSection =
-			splitWrapper.querySelector(".footnotes-section");
-		let footnotesClone = null;
-		if (footnotesSection) {
-			footnotesClone = footnotesSection.cloneNode(true);
-		}
-
-		pairGrids.forEach((grid) => {
-			const children = grid.children;
-			if (children.length >= 2) {
-				// At least 2 children (could be more if footnotes were mixed in)
-				const engPara = children[0].cloneNode(true);
-				const paliPara = children[1].cloneNode(true);
-
-				panel1.appendChild(engPara);
-				panel2.appendChild(paliPara);
-			}
-		});
-
-		// Replace content and restore original styles
-		splitWrapper.innerHTML = "";
-		splitWrapper.appendChild(panel1);
-		splitWrapper.appendChild(panel2);
-
-		// Add footnotes back if they existed
-		if (footnotesClone) {
-			splitWrapper.appendChild(footnotesClone);
-		}
-
-		(splitWrapper as HTMLElement).style.display = "";
-
-		// Reapply normal screen alignment
 		setTimeout(() => {
 			adjustParagraphAlignment();
 		}, 50);
@@ -675,7 +778,6 @@ const showFallbackImmediately =
 	declare global {
 		interface Window {
 			resizeTimer?: ReturnType<typeof setTimeout>;
-			originalSplitContent?: string;
 		}
 	}
 </script>

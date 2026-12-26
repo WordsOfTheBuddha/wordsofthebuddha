@@ -3,12 +3,16 @@ export const prerender = false;
 import { app, isFirebaseInitialized } from "../service/firebase/server";
 import { getAuth } from "firebase-admin/auth";
 import Layout from "../layouts/Layout.astro";
+import { safeAuthReturnUrl } from "../utils/authReturnTo";
 
 /* Check if Firebase is initialized */
 if (!isFirebaseInitialized || !app) {
 	// Redirect to home page with error message
 	return Astro.redirect("/?auth-unavailable=true");
 }
+
+const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
+const showVerifyHint = Astro.url.searchParams.get("verify") === "1";
 
 /* Check if the user is authenticated */
 const auth = getAuth(app);
@@ -18,7 +22,7 @@ if (Astro.cookies.has("__session")) {
 	try {
 		const decodedCookie = await auth.verifySessionCookie(sessionCookie);
 		if (decodedCookie) {
-			return Astro.redirect("/review-room");
+			return Astro.redirect(safeAuthReturnUrl(returnTo, Astro.url.href).toString());
 		}
 	} catch (error) {
 		// Session cookie is invalid or expired - delete it
@@ -26,14 +30,12 @@ if (Astro.cookies.has("__session")) {
 		Astro.cookies.delete("__session", { path: "/" });
 	}
 }
-
-const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 ---
 
-<Layout>
+<Layout showSearch={false}>
 	<div class="flex items-baseline justify-center py-8 px-4 sm:px-6 lg:px-8">
 		<div
-			class="max-w-md w-full space-y-8 bg-[var(--auth-card-bg)] p-8 rounded-lg shadow-lg"
+			class="not-prose max-w-md w-full space-y-8 bg-[var(--auth-card-bg)] p-8 rounded-lg shadow-lg"
 		>
 			<div>
 				<h1
@@ -41,15 +43,14 @@ const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 				>
 					Sign in
 				</h1>
-				<p class="mt-2 text-center text-sm text-[var(--text-color)]">
-					New here?
-					<a
-						href=`/register?returnTo=${encodeURIComponent(returnTo)}`
-						class="font-medium text-[var(--link-color)] hover:text-[var(--link-hover-color)]"
-					>
-						Create an account
-					</a>
-				</p>
+				{
+					showVerifyHint && (
+						<p class="mt-4 text-sm text-center text-[var(--text-color)] bg-[var(--auth-input-bg)] border border-[var(--auth-input-border)] rounded-md px-3 py-2">
+							Account created. Sign in and we’ll email a verification
+							link — verify to unlock the full daily Ask allowance.
+						</p>
+					)
+				}
 			</div>
 			<form class="mt-8 space-y-6" id="signin-form" novalidate>
 				<div class="rounded-md shadow-sm space-y-4">
@@ -103,25 +104,54 @@ const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 						Sign in
 					</button>
 				</div>
+				<p
+					class="text-center text-sm text-[color-mix(in_srgb,var(--text-color)_70%,transparent)]"
+				>
+					Don’t have an account?{" "}
+					<a
+						href={`/register?returnTo=${encodeURIComponent(returnTo)}`}
+						class="font-medium text-[var(--primary-color)] hover:underline"
+					>
+						Register
+					</a>
+				</p>
 			</form>
 		</div>
 	</div>
 </Layout>
 <script>
-	import {
-		getAuth,
-		inMemoryPersistence,
-		signInWithEmailAndPassword,
-	} from "firebase/auth";
-	import { app } from "../service/firebase/client";
+	import { writeNavAuthCache } from "../utils/navAuthClient";
 
 	const returnTo =
 		new URL(window.location.href).searchParams.get("returnTo") ||
 		"/review-room";
 
-	const auth = getAuth(app);
-	// This will prevent the browser from storing session data
-	auth.setPersistence(inMemoryPersistence);
+	// Firebase Auth is ~30 KB gzipped; fetch it once the reader engages with
+	// the form (or the page goes idle) rather than on first paint.
+	let firebaseAuth: Promise<{
+		auth: import("firebase/auth").Auth;
+		sendEmailVerification: typeof import("firebase/auth").sendEmailVerification;
+		signInWithEmailAndPassword: typeof import("firebase/auth").signInWithEmailAndPassword;
+	}> | null = null;
+	function loadFirebaseAuth() {
+		firebaseAuth ??= Promise.all([
+			import("firebase/auth"),
+			import("../service/firebase/client"),
+		]).then(([mod, { app }]) => {
+			const auth = mod.getAuth(app);
+			// This will prevent the browser from storing session data
+			auth.setPersistence(mod.inMemoryPersistence);
+			return {
+				auth,
+				sendEmailVerification: mod.sendEmailVerification,
+				signInWithEmailAndPassword: mod.signInWithEmailAndPassword,
+			};
+		}).catch((error) => {
+			firebaseAuth = null;
+			throw error;
+		});
+		return firebaseAuth;
+	}
 
 	const form = document.getElementById("signin-form") as HTMLFormElement;
 	const emailInput = document.getElementById("email") as HTMLInputElement;
@@ -196,6 +226,12 @@ const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 			// Increase backend timeout to 20s
 			const backendTimeoutMs = 20000;
 
+			const {
+				auth,
+				sendEmailVerification,
+				signInWithEmailAndPassword,
+			} = await loadFirebaseAuth();
+
 			console.log("[Auth-Client] Attempting Firebase signin");
 
 			const signInResult = await Promise.race<
@@ -218,6 +254,33 @@ const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 			console.log(
 				"[Auth-Client] Firebase signin successful, getting token"
 			);
+			if (!signInResult.user.emailVerified) {
+				try {
+					await sendEmailVerification(signInResult.user, {
+						url: new URL(returnTo, window.location.origin).toString(),
+						handleCodeInApp: false,
+					});
+				} catch (verifyError: unknown) {
+					const code =
+						verifyError &&
+						typeof verifyError === "object" &&
+						"code" in verifyError
+							? String((verifyError as { code?: unknown }).code)
+							: "";
+					console.warn(
+						"[Auth-Client] sendEmailVerification failed:",
+						code,
+						verifyError,
+					);
+					// Rate-limit is common after creating several accounts quickly.
+					if (code.includes("too-many-requests")) {
+						showError(
+							passwordError,
+							"Signed in, but we couldn’t send a verification email right now. Wait a few minutes before requesting a link.",
+						);
+					}
+				}
+			}
 			const idToken = await signInResult.user.getIdToken();
 
 			// Shorter timeout for backend call since it's timing out
@@ -266,6 +329,29 @@ const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 				console.log(
 					`[Auth-Client] Total signin took ${Date.now() - startTime}ms`
 				);
+				// First signed-in day counts; merge any anonymous / offline days.
+				try {
+					const [
+						{ noteLearningEngagement, flushLearningActivity },
+						{ flushListenActivity, flushOfflineReadPages },
+					] = await Promise.all([
+						import("../utils/learningActivityClient"),
+						import("../utils/listenActivityClient"),
+					]);
+					noteLearningEngagement();
+					await Promise.all([
+						flushLearningActivity(),
+						flushListenActivity(),
+						flushOfflineReadPages(),
+					]);
+				} catch {
+					/* best-effort; Review Room will retry */
+				}
+				const displayName =
+					signInResult.user.displayName ||
+					signInResult.user.email ||
+					"User";
+				writeNavAuthCache({ signedIn: true, displayName });
 				window.location.assign(response.url);
 			}
 		} catch (error: any) {
@@ -303,12 +389,35 @@ const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 					passwordError,
 					"Server error. Please try again later."
 				);
+			} else if (
+				/dynamically imported module|importing a module script failed/i.test(
+					error.message || ""
+				)
+			) {
+				showError(
+					passwordError,
+					"Could not load sign-in. Please refresh the page and try again."
+				);
 			} else if (error.code === "auth/invalid-email") {
 				showError(emailError, "Invalid email format");
 			} else if (error.code === "auth/user-not-found") {
 				showError(emailError, "No account found with this email");
 			} else if (error.code === "auth/wrong-password") {
 				showError(passwordError, "Incorrect password");
+			} else if (error.code === "auth/invalid-credential") {
+				showError(passwordError, "Incorrect email or password");
+			} else if (error.code === "auth/too-many-requests") {
+				showError(
+					passwordError,
+					"Too many sign-in attempts. Please wait a few minutes and try again."
+				);
+			} else if (error.code === "auth/user-disabled") {
+				showError(passwordError, "This account has been disabled.");
+			} else if (error.code === "auth/network-request-failed") {
+				showError(
+					passwordError,
+					"Network error. Please check your connection and try again."
+				);
 			} else {
 				showError(
 					passwordError,
@@ -330,4 +439,13 @@ const returnTo = Astro.url.searchParams.get("returnTo") || "/review-room";
 			hideError(passwordError);
 		}
 	});
+
+	const warmFirebaseAuth = () => void loadFirebaseAuth().catch(() => {});
+	form.addEventListener("focusin", warmFirebaseAuth, { once: true });
+	form.addEventListener("pointerdown", warmFirebaseAuth, { once: true });
+	if ("requestIdleCallback" in window) {
+		requestIdleCallback(warmFirebaseAuth, { timeout: 4000 });
+	} else {
+		setTimeout(warmFirebaseAuth, 2000);
+	}
 </script>

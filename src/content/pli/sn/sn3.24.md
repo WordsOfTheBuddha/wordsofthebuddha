@@ -1,9 +1,12 @@
 ---
+title: Issatta sutta - Skill in Archery
+description: Comparing renunciates to archers chosen for skill rather than birth, the Buddha explains to King Pasenadi that gifts bear greatest fruit when given to ethical, fully liberated disciples.
+qualities: giving, ethical conduct, wisdom, patience, liberation
+theme: wisdom, cultivating discernment, inspiration
 slug: sn3.24
-source: suttacentral/bilara-data
-title: Issattasutta
-edition: ms
-granularity: paragraph
+character: King Pasenadi of Kosala
+simile: archer, cloud that rains everywhere
+priority: 1.2
 ---
 
 Sāvatthinidānaṁ.

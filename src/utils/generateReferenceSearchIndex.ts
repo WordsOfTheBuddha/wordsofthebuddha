@@ -11,6 +11,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 import { loadCatalogEntries } from "./generateCollectionReferenceIndex";
+import { getPtsDisplay } from "./ptsReferences";
+import { writeGzipCompanion } from "./gzipJsonFile";
 
 export interface ReferenceSearchDoc {
 	slug: string;
@@ -21,6 +23,7 @@ export interface ReferenceSearchDoc {
 	priority?: number;
 	referenceOnly: true;
 	contentSearchable?: boolean;
+	volpage?: string;
 }
 
 function normalizeMdContent(md: string): string {
@@ -87,6 +90,8 @@ export async function buildReferenceSearchIndex(): Promise<ReferenceSearchDoc[]>
 		};
 		if (entry.priority !== undefined) doc.priority = entry.priority;
 		if (contentPali) doc.contentPali = contentPali;
+		const volpage = getPtsDisplay(entry.slug);
+		if (volpage) doc.volpage = volpage;
 		docs.push(doc);
 	}
 
@@ -104,15 +109,12 @@ async function writeReferenceSearchIndex(docs: ReferenceSearchDoc[]) {
 	await mkdir(generatedDir, { recursive: true });
 	const json = JSON.stringify(docs);
 	await writeFile(jsonOutFile, json, "utf8");
+	await writeGzipCompanion(jsonOutFile, json);
 	return json;
 }
 
 export async function fullBuild() {
 	const start = Date.now();
-	const nativeSlugs = await loadNativeSlugs();
-	console.log(
-		`reference-search-index: native index has ${nativeSlugs.size} slugs`,
-	);
 
 	const docs = await buildReferenceSearchIndex();
 	const json = await writeReferenceSearchIndex(docs);

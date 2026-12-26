@@ -1,6 +1,10 @@
 ---
 title: Pattakamma sutta - Suitable Action
+description: The Buddha outlines four rare worldly blessings and the four qualities of faith, virtue, generosity, and wisdom needed to acquire them, showing how lawfully gained wealth should be meaningfully utilized.
+qualities: giving, ethical conduct, faith, wisdom, desire
+theme: wisdom
 slug: an4.61
+priority: 1.2
 ---
 
 Atha kho anāthapiṇḍiko gahapati yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavantaṁ abhivādetvā ekamantaṁ nisīdi. Ekamantaṁ nisinnaṁ kho anāthapiṇḍikaṁ gahapatiṁ bhagavā etadavoca:
@@ -40,6 +44,8 @@ Puna caparaṁ, gahapati, ariyasāvako uṭṭhānavīriyādhigatehi bhogehi bā
 Sa kho so, gahapati, ariyasāvako uṭṭhānavīriyādhigatehi bhogehi bāhābalaparicitehi sedāvakkhittehi dhammikehi dhammaladdhehi imāni cattāri pattakammāni kattā hoti.
 
 Yassa kassaci, gahapati, aññatra imehi catūhi pattakammehi bhogā parikkhayaṁ gacchanti, ime vuccanti, gahapati, bhogā aṭṭhānagatā apattagatā anāyatanaso paribhuttā. Yassa kassaci, gahapati, imehi catūhi pattakammehi bhogā parikkhayaṁ gacchanti, ime vuccanti, gahapati, bhogā ṭhānagatā pattagatā āyatanaso paribhuttāti.
+
+#### Verse
 
 Bhuttā bhogā bhatā bhaccā,
 Vitiṇṇā āpadāsu me;

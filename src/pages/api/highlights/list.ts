@@ -3,6 +3,8 @@ import { getFirestore } from "firebase-admin/firestore";
 import { app } from "../../../service/firebase/server";
 import { formatDate } from "../../../components/PostCard.astro";
 import type { Highlight } from "../../../types/notes";
+import { isResearchHighlightSlug } from "../../../utils/highlightSlug";
+import { sanitizeDiscourseNotes } from "../../../utils/stableHighlight";
 import { verifyUser } from "../../../middleware/auth";
 
 interface HighlightResponse extends Omit<Highlight, "updatedAt"> {
@@ -50,11 +52,26 @@ export const GET: APIRoute = async ({ cookies }) => {
 			`[${opId}] Found ${highlights.docs.length} highlight documents`,
 		);
 
+		// Old per-view docs (`/mn1?pli=true&layout=split`) are superseded once
+		// the page has a pathname-keyed doc; showing both would duplicate it.
+		const currentPaths = new Set(
+			highlights.docs
+				.map((doc) => (doc.data() as Highlight).slug)
+				.filter((slug) => slug && !slug.includes("?")),
+		);
+
 		const processedHighlights = highlights.docs.map((doc) => {
 			const data = doc.data() as Highlight;
 			const updatedDate = data.updatedAt.toDate();
 
-			if (data.slug === "/" || data.slug === "/?pli=true") {
+			if (data.slug === "/" || data.slug === "/?pli=true" || data.slug === "/search") {
+				return null;
+			}
+			if (
+				!isResearchHighlightSlug(data.slug) &&
+				data.slug?.includes("?") &&
+				currentPaths.has(data.slug.split("?")[0])
+			) {
 				return null;
 			}
 
@@ -62,8 +79,8 @@ export const GET: APIRoute = async ({ cookies }) => {
 				slug: data.slug,
 				title: data.title,
 				description: data.description,
-				rangyHash: data.rangyHash,
 				highlightSegments: data.highlightSegments,
+				notes: sanitizeDiscourseNotes(data.highlightDocument?.notes),
 				updatedAt: data.updatedAt.toMillis(),
 				formattedDate: formatDate(updatedDate),
 			};

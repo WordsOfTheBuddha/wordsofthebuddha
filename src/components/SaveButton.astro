@@ -2,9 +2,16 @@
 import SaveOutline from "../assets/save-outline.svg?raw";
 import Check from "../assets/check.svg?raw";
 import SignInPrompt from "./SignInPrompt.astro";
+import { normalizeDiscourseSlug } from "../utils/discourseSlug";
 
-// Get slug for API calls
-const slug = Astro.url.pathname.replace(/^\/+/, "");
+interface Props {
+	slug?: string;
+}
+
+const props = Astro.props as Props;
+const slug = normalizeDiscourseSlug(
+	props.slug || Astro.url.pathname.replace(/^\/+/, ""),
+);
 
 // Initial state will be determined by client-side JS
 const isSaved = false;
@@ -26,17 +33,35 @@ const userId = null;
 		<span id="saveCheckIcon" class="w-4 h-4 hidden" set:html={Check} />
 		<span id="saveLabel">Save</span>
 	</button>
-	<SignInPrompt id="saveSignInPrompt" feature="save this page" />
+	<SignInPrompt
+		id="saveSignInPrompt"
+		title="Save this page"
+		body="Create a free account to save and sync discourses across devices."
+	/>
 </div>
 
 <script>
+	import { readNavAuthCache } from "../utils/navAuthClient";
+	import { loadPageUserState } from "../utils/pageUserStateClient";
+	import { normalizeDiscourseSlug } from "../utils/discourseSlug";
+	import { showSignInPrompt } from "../utils/signInPrompt";
+
 	const btn = document.getElementById("saveButton");
+	// Seed from navbar's cached auth so clicks before page-state resolves
+	// don't flash the sign-in prompt for logged-in users.
+	try {
+		if (readNavAuthCache()?.signedIn) {
+			btn?.setAttribute("data-authenticated", "true");
+		}
+	} catch {
+		/* ignore cache errors */
+	}
 	const outline = document.getElementById("saveIcon");
 	const check = document.getElementById("saveCheckIcon");
 	const saveLabel = document.getElementById("saveLabel");
-	const prompt = document.getElementById("saveSignInPrompt");
-	const slug =
-		btn?.dataset.slug || window.location.pathname.replace(/^\/+/, "");
+	const slug = normalizeDiscourseSlug(
+		btn?.dataset.slug || window.location.pathname.replace(/^\/+/, ""),
+	);
 
 	// Local storage key for offline mode
 	const SAVED_ITEMS_KEY = "offlineSavedItems";
@@ -92,28 +117,18 @@ const userId = null;
 			const cachedState = getOfflineSavedState();
 
 			try {
-				const response = await fetch(`/api/save/${slug}`, {
-					method: "GET",
-					headers: { "Content-Type": "application/json" },
-				});
-
-				if (response.ok) {
-					const data = await response.json();
-					// Update button state based on server data
+				const data = await loadPageUserState();
+				if (data) {
 					updateState(data.isSaved);
-					// Update authentication status
 					btn?.setAttribute(
 						"data-authenticated",
-						data.isAuthenticated.toString()
+						data.signedIn.toString()
 					);
-					// Update offline cache
 					updateOfflineSavedState(data.isSaved);
 				} else {
-					// If API fails, use cached state
 					updateState(cachedState);
 				}
 			} catch (error) {
-				// Network error - offline mode
 				console.log("Using offline mode for saved status");
 				updateState(cachedState);
 			}
@@ -128,15 +143,28 @@ const userId = null;
 		checkSavedStatus();
 
 		btn.addEventListener("click", async () => {
+			// Page-state may still be resolving (Firebase verify + Firestore).
+			// Wait for it instead of flashing the sign-in prompt to logged-in users.
+			if (btn.dataset.loading === "true") {
+				btn.classList.add("animate-pulse");
+				try {
+					const pending = await loadPageUserState();
+					if (pending) {
+						btn.setAttribute(
+							"data-authenticated",
+							pending.signedIn.toString(),
+						);
+					}
+				} catch {
+					/* fall through to cached auth state */
+				} finally {
+					btn.classList.remove("animate-pulse");
+				}
+			}
+
 			const isAuthenticated = btn.dataset.authenticated === "true";
 			if (!isAuthenticated) {
-				// Close all other prompts first
-				document.querySelectorAll("[data-prompt]").forEach((p) => {
-					if (p.id !== "saveSignInPrompt") {
-						p.classList.add("hidden");
-					}
-				});
-				prompt?.classList.remove("hidden");
+				showSignInPrompt("saveSignInPrompt");
 				return;
 			}
 
@@ -171,12 +199,6 @@ const userId = null;
 			} finally {
 				btn?.classList.remove("animate-pulse");
 			}
-		});
-
-		// Fix: Target the close button within this specific prompt
-		const closeBtn = prompt?.querySelector(".close-prompt");
-		closeBtn?.addEventListener("click", () => {
-			prompt?.classList.add("hidden");
 		});
 	}
 </script>

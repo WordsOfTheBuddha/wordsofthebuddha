@@ -1,142 +1,86 @@
 ---
 export const prerender = true; // Allow use in static pages; we'll hydrate auth on the client
-import { verifyUser } from "../middleware/auth";
 import SearchIcon from "../assets/search.svg?raw"; // Add this import
+import NavSearch from "./NavSearch.astro";
 
 interface Props {
-	showAuth?: boolean;
-	showSearch?: boolean;
+	/** `true` shows the user menu or a Sign in CTA. `"signed-in"` shows the menu only when authenticated. */
+	showAuth?: boolean | "signed-in";
+	/** `"icon"` shows only the search icon at every width, with no field. */
+	showSearch?: boolean | "icon";
 	showBrand?: boolean;
+	/** The name of a part of the site with pages of its own. It follows the brand, or goes under it on a phone. */
+	sectionName?: string | null;
+	/** The page that introduces that part. */
+	sectionHref?: string | null;
 }
 
-const { showAuth = false, showSearch = true, showBrand = true } = Astro.props;
-const currentPath = Astro.url.pathname;
+const { showAuth = false, showSearch = true, showBrand = true, sectionName = null, sectionHref = null } = Astro.props;
+const authEnabled = Boolean(showAuth);
+const hideGuestAuth = showAuth === "signed-in";
+const pathOnly = Astro.url.pathname;
 const isInReviewSection =
-	currentPath === "/review-room" || currentPath === "/profile";
+	pathOnly === "/review-room" || pathOnly === "/profile";
 
-// Try SSR user when available (for SSR routes); static routes will show placeholder and hydrate on client
-let user: any = null;
-if (showAuth && Astro.request.headers.get("x-astro-prerender") !== "1") {
-	const sessionCookie = Astro.cookies.get("__session")?.value;
-	if (sessionCookie) {
-		try {
-			user = await verifyUser(sessionCookie);
-		} catch (e) {}
-	}
-}
+// Never personalize HTML with a session lookup. That was a Firebase
+// revocation round-trip on every SSR discourse TTFB. Ship an empty slot —
+// never a guest Register button. Client hydration paints the real control.
 ---
 
 <nav
 	class:list={[
-		"flex items-center px-4 py-3 text-[var(--surface-ink)] min-h-[4rem]",
+		"flex items-center py-3 text-[var(--surface-ink)] min-h-[4rem]",
 		showBrand && "border-b border-[color:var(--surface-border)]",
+		sectionName && "has-section",
 		showBrand ? "justify-between" : "justify-end nav-minimal",
 	]}
 >
 	{
 		showBrand && (
-			<div class="text-lg md:text-xl font-bold flex items-center min-h-[2.25rem]">
+			<div class="nav-brand text-lg md:text-xl font-bold flex items-center min-h-[2.25rem] shrink-0">
 				<a href="/" class="brand-link" aria-label="Words of the Buddha home">
 					<span class="brand-text text-gradient-accent">Words of the Buddha</span>
 				</a>
+				{sectionName && (
+					<span class="section-name">
+						{sectionHref ? <a href={sectionHref} aria-label={`${sectionName}, about the course`}>{sectionName}</a> : sectionName}
+					</span>
+				)}
 			</div>
 		)
 	}
 	<div class="flex items-center gap-2 min-h-[2.25rem] z-50">
 		{
 			showSearch && (
-				<a
-					href="/search"
-					class:list={[
-						"nav-search-link p-2",
-						showBrand
-							? "hover:text-[var(--link-hover-color)]"
-							: "nav-search-link--subtle",
-					]}
-					title="Search"
-					aria-label="Search"
-					role="button"
-				>
-					<Fragment set:html={SearchIcon} />
-				</a>
+				<>
+					<a
+						href="/search"
+						class:list={[
+							"nav-search-link p-2 shrink-0",
+							showSearch !== "icon" && "md:hidden",
+							showBrand
+								? "hover:text-[var(--link-hover-color)]"
+								: "nav-search-link--subtle",
+						]}
+						title="Search"
+						aria-label="Search"
+					>
+						<Fragment set:html={SearchIcon} />
+					</a>
+					{showSearch !== "icon" && <NavSearch />}
+				</>
 			)
 		}
 		{
-			showAuth &&
-				(user ? (
-					<div
-						class="relative"
-						id="nav-auth-slot"
-						data-state="signed-in"
-					>
-						<button
-							type="button"
-							id="user-menu-button"
-							class="flex items-center gap-2 px-1 py-1 text-sm font-medium text-[var(--text-color)] hover:text-[var(--link-hover-color)] focus:outline-none"
-						>
-							<span>{user.displayName}</span>
-							<svg
-								class="w-4 h-4"
-								viewBox="0 0 20 20"
-								fill="currentColor"
-							>
-								<path
-									fill-rule="evenodd"
-									d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-									clip-rule="evenodd"
-								/>
-							</svg>
-						</button>
-						<div
-							id="user-menu"
-							class="hidden absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-[var(--auth-card-bg)] ring-1 ring-black ring-opacity-5"
-						>
-							<div class="py-1">
-								<a
-									href="/discover"
-									class="block px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]"
-								>
-									Discover
-								</a>
-								<a
-									href="/review-room"
-									class="block px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]"
-								>
-									Review Room
-								</a>
-								<a
-									href="/profile"
-									class="block px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]"
-								>
-									Profile
-								</a>
-								<form action="/api/auth/signout" method="post">
-									<input
-										type="hidden"
-										name="returnTo"
-										value={currentPath}
-									/>
-									<button
-										type="submit"
-										class="block w-full text-left px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]"
-									>
-										Sign out
-									</button>
-								</form>
-							</div>
-						</div>
-					</div>
-				) : (
-					// Placeholder that will be hydrated on static pages
-					<div id="nav-auth-slot" data-state="signed-out">
-						<a
-							href={`/signin?returnTo=${encodeURIComponent(currentPath)}`}
-							class="px-3 py-1 text-sm border rounded-md font-medium text-[var(--auth-button-bg)] border-[var(--auth-button-bg)] hover:bg-[var(--auth-button-bg)] hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)]"
-						>
-							Sign in
-						</a>
-					</div>
-				))
+			authEnabled && (
+				<div
+					id="nav-auth-slot"
+					class="relative"
+					data-state="pending"
+					data-guest-cta={hideGuestAuth ? "hidden" : "shown"}
+					aria-busy="true"
+				/>
+			)
 		}
 	</div>
 </nav>
@@ -163,6 +107,71 @@ if (showAuth && Astro.request.headers.get("x-astro-prerender") !== "1") {
 		transform: translateY(0.02em);
 	}
 
+	.section-name {
+		margin-left: 0.7rem;
+		padding-left: 0.75rem;
+		border-left: 1px solid var(--surface-border);
+		color: var(--text-color);
+		font-weight: 600;
+		line-height: 1.1;
+		white-space: nowrap;
+	}
+
+	/* Easier to tap: it reaches below the name, away from the link to the home page above it on a phone. */
+	.section-name a {
+		position: relative;
+		border-radius: 4px;
+	}
+
+	.section-name a::after {
+		content: "";
+		position: absolute;
+		inset: 0 -0.5rem -0.75rem;
+	}
+
+	.section-name a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+
+	.section-name a:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 3px;
+	}
+
+	/* A long name of the reader must not push the row off the screen. */
+	.has-section :global(#user-menu-button > span) {
+		max-width: min(8rem, calc(100vw - 256px));
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 767px) {
+		.has-section .nav-brand {
+			flex-direction: column;
+			align-items: flex-start;
+			justify-content: center;
+			gap: 3px;
+			font-size: 0.86rem;
+		}
+
+		.has-section .brand-text {
+			background: none;
+			color: var(--text-muted);
+			-webkit-text-fill-color: currentColor;
+			font-weight: 600;
+		}
+
+		.section-name {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			font-size: 1.12rem;
+			font-weight: 700;
+		}
+	}
+
 	nav.nav-minimal :global(.nav-search-link--subtle) {
 		color: var(--text-muted);
 	}
@@ -170,68 +179,102 @@ if (showAuth && Astro.request.headers.get("x-astro-prerender") !== "1") {
 	nav.nav-minimal :global(.nav-search-link--subtle:hover) {
 		color: var(--text-color);
 	}
+
+	#nav-auth-slot[data-state="pending"] {
+		min-width: 5.5rem;
+		min-height: 2rem;
+	}
 </style>
 
 <script>
-	// Menu wiring (works for both SSR and client-hydrated DOM)
+	import { installSearchFocusShortcut } from "../utils/searchFocusShortcut";
+	import {
+		clearNavAuthCache,
+		readNavAuthCache,
+		renderNavAuthSlot,
+		seedNavAuthCacheFromSlot,
+		writeNavAuthCache,
+		type NavAuthCache,
+	} from "../utils/navAuthClient";
+	import { loadPageUserState } from "../utils/pageUserStateClient";
+
+	// A section without search keeps the / key from leading out of the page.
+	if (!document.querySelector("nav.has-section")) installSearchFocusShortcut();
+
 	function wireMenu() {
 		const userMenuButton = document.getElementById("user-menu-button");
 		const userMenu = document.getElementById("user-menu");
+		if (!userMenuButton || !userMenu) return;
+		if (userMenuButton.dataset.wired === "1") return;
+		userMenuButton.dataset.wired = "1";
 		let isMenuOpen = false;
-		if (userMenuButton && userMenu) {
-			userMenuButton.addEventListener("click", (e) => {
-				e.stopPropagation();
-				isMenuOpen = !isMenuOpen;
-				userMenu.classList.toggle("hidden");
-			});
-			document.addEventListener("click", (e) => {
-				if (isMenuOpen && !userMenu.contains(e.target as Node)) {
-					isMenuOpen = false;
-					userMenu.classList.add("hidden");
-				}
-			});
-		}
+		userMenuButton.addEventListener("click", (e) => {
+			e.stopPropagation();
+			isMenuOpen = !isMenuOpen;
+			userMenu.classList.toggle("hidden");
+		});
+		document.addEventListener("click", (e) => {
+			if (isMenuOpen && !userMenu.contains(e.target as Node)) {
+				isMenuOpen = false;
+				userMenu.classList.add("hidden");
+			}
+		});
 	}
 
-	wireMenu();
+	function slotOptions(slot: HTMLElement) {
+		const returnTo = `${location.pathname}${location.search}`;
+		return {
+			// Prerendered pages bake `/search` without view-state query params.
+			registerHref: `/register?returnTo=${encodeURIComponent(returnTo)}`,
+			returnTo,
+			hideGuestCta: slot.getAttribute("data-guest-cta") === "hidden",
+		};
+	}
 
-	// Client-side hydration: fetch auth state on static pages and swap placeholder if needed
-	(async () => {
-		const slot = document.getElementById("nav-auth-slot");
-		if (!slot) return;
-		const state = slot.getAttribute("data-state");
-		if (state === "signed-in") return; // Already SSR'd
-		try {
-			const res = await fetch("/api/auth/me", {
-				credentials: "same-origin",
-			});
-			if (!res.ok) return;
-			const data = await res.json();
-			if (data?.signedIn && data.user?.displayName) {
-				// Replace slot with signed-in UI
-				slot.setAttribute("data-state", "signed-in");
-				slot.innerHTML = `
-					<button type="button" id="user-menu-button" class="flex items-center gap-2 px-1 py-1 text-sm font-medium text-[var(--text-color)] hover:text-[var(--link-hover-color)] focus:outline-none">
-						<span>${data.user.displayName}</span>
-						<svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-							<path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-						</svg>
-					</button>
-					<div id="user-menu" class="hidden absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-[var(--auth-card-bg)] ring-1 ring-black ring-opacity-5">
-						<div class="py-1">
-							<a href="/discover" class="block px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]">Discover</a>
-							<a href="/review-room" class="block px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]">Review Room</a>
-							<a href="/profile" class="block px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]">Profile</a>
-							<form action="/api/auth/signout" method="post">
-								<input type="hidden" name="returnTo" value="${location.pathname}" />
-								<button type="submit" class="block w-full text-left px-4 py-2 text-sm text-[var(--text-color)] hover:bg-[var(--auth-input-bg)]">Sign out</button>
-							</form>
-						</div>
-					</div>`;
-				wireMenu();
+	function applyAuth(slot: HTMLElement, state: NavAuthCache) {
+		renderNavAuthSlot(slot, state, slotOptions(slot));
+		writeNavAuthCache(state);
+		if (state.signedIn) wireMenu();
+	}
+
+	const slot = document.getElementById("nav-auth-slot");
+	if (slot) {
+		const alreadySignedIn = slot.getAttribute("data-state") === "signed-in";
+		seedNavAuthCacheFromSlot(slot);
+		slot.addEventListener("submit", (event) => {
+			const form = event.target;
+			if (
+				form instanceof HTMLFormElement &&
+				form.getAttribute("action") === "/api/auth/signout"
+			) {
+				clearNavAuthCache();
 			}
-		} catch (e) {
-			/* ignore */
+		});
+
+		if (alreadySignedIn) {
+			wireMenu();
+		} else {
+			const cached = readNavAuthCache();
+			// Only paint a cached signed-in menu before page-state. A cached
+			// guest Register button would flash again right after sign-in.
+			if (cached?.signedIn) applyAuth(slot, cached);
+
+			(async () => {
+				try {
+					const data = await loadPageUserState();
+					if (!data) return;
+					if (data.signedIn && data.user?.displayName) {
+						applyAuth(slot, {
+							signedIn: true,
+							displayName: data.user.displayName,
+						});
+						return;
+					}
+					applyAuth(slot, { signedIn: false });
+				} catch {
+					/* keep cache / empty pending slot */
+				}
+			})();
 		}
-	})();
+	}
 </script>

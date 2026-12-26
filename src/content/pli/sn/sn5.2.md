@@ -1,9 +1,10 @@
 ---
+title: Somā sutta
 slug: sn5.2
-source: suttacentral/bilara-data
-title: Somāsutta
-edition: ms
-granularity: paragraph
+character:
+  - Māra the Evil One
+  - Bhikkhunī Somā
+  - Bhikkhunī Māro Pāpimā Somāya
 ---
 
 Sāvatthinidānaṁ.

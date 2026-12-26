@@ -1,12 +1,15 @@
 import {
 	createCombinedMarkdown,
+	hasPaliPairs,
 	isViewFullTextFallbackOnly,
 	PALI_ONLY_NOTICE,
 	parseContent,
 	parsePaliOnly,
+	extractPaliParagraphsForTm,
 	REFERENCE_TRANSLATION_CREDIT,
 	toSmartQuotes,
 	type ContentPair,
+	type TmPaliParagraph,
 } from "./contentParser";
 import {
 	hasSegmentMarkers,
@@ -26,8 +29,8 @@ import { findPageDiscourseNeighbors } from "./discourseNeighbors";
 
 export type ReferenceDiscoursePage = {
 	mainContent: string;
-	splitEnglish?: string;
-	splitPali?: string;
+	/** Pāli exists for a second column; panels are built client-side. */
+	splitAvailable: boolean;
 	refPaliOnlyContent?: string;
 	referenceFallbackPage: boolean;
 	/** Paragraph pairs for PDF / polytext export. */
@@ -37,9 +40,11 @@ export type ReferenceDiscoursePage = {
 		title: string;
 		description?: string;
 		qualities?: string[];
+		characters?: string | string[] | null;
 		prev: ContentEntryLike | null;
 		next: ContentEntryLike | null;
 		id: string;
+		requestedSlug?: string;
 		showReadLater: boolean;
 		showSave: boolean;
 		showRead: boolean;
@@ -51,23 +56,37 @@ export type ReferenceDiscoursePage = {
 		contentImage: null;
 		vizPrev: null;
 		vizNext: null;
-		viewSource: "pli" | "en";
+		viewSource: "pli" | "en" | "sujato-reference";
 		referenceFallback: boolean;
+		tmFullPaliParagraphs?: TmPaliParagraph[] | null;
 	};
 };
 
 /** Build a Pāli-only or Sujato reference page for direct discourse URLs. */
 export async function buildReferenceDiscoursePage(
 	id: string,
-	options: ReferenceSubsetFilter & { refMode?: boolean } = {},
+	options: ReferenceSubsetFilter & {
+		refMode?: boolean;
+		/** Explicit /:slug/en/sujato route — requires Sujato content. */
+		sujatoRoute?: boolean;
+	} = {},
 ): Promise<ReferenceDiscoursePage | null> {
-	const { refMode = false, sectionNumber, discourseRange, fullRef, hrf } =
-		options;
-	const paliParagraphEntry = await getPaliEntry(id);
+	const {
+		refMode = false,
+		sujatoRoute = false,
+		sectionNumber,
+		discourseRange,
+		fullRef,
+		hrf,
+	} = options;
+	const [paliParagraphEntry, referenceEntry, paliSegmentEntry] =
+		await Promise.all([
+			getPaliEntry(id),
+			getReferenceSujatoEntry(id),
+			getReferencePliMsEntry(id),
+		]);
 	if (!paliParagraphEntry) return null;
-
-	const referenceEntry = await getReferenceSujatoEntry(id);
-	const paliSegmentEntry = await getReferencePliMsEntry(id);
+	if (sujatoRoute && !referenceEntry) return null;
 	const useReferenceEnglish = Boolean(referenceEntry);
 
 	const paliOnlyPairs = parsePaliOnly(paliParagraphEntry.body);
@@ -82,26 +101,31 @@ export async function buildReferenceDiscoursePage(
 			: undefined;
 
 	let pairs;
+	let sectionToc: Record<string, string> = {};
 	if (referenceEntry) {
 		const paliForReference = paliSegmentEntry ?? paliParagraphEntry;
 		const useSegmentKeys =
 			paliSegmentEntry &&
 			hasSegmentMarkers(paliSegmentEntry.body) &&
 			hasSegmentMarkers(referenceEntry.body);
-		pairs = useSegmentKeys
-			? parseReferenceSegmentContent(
-					paliForReference,
-					referenceEntry,
-					toSmartQuotes,
-				)
-			: await parseContent(
-					paliForReference,
-					referenceEntry,
-					undefined,
-					undefined,
-					null,
-					null,
-				);
+		if (useSegmentKeys) {
+			pairs = parseReferenceSegmentContent(
+				paliForReference,
+				referenceEntry,
+				toSmartQuotes,
+			);
+		} else {
+			const parsed = await parseContent(
+				paliForReference,
+				referenceEntry,
+				undefined,
+				undefined,
+				null,
+				null,
+			);
+			pairs = parsed.pairs;
+			sectionToc = parsed.sectionToc;
+		}
 	} else {
 		pairs = paliOnlyPairs;
 	}
@@ -121,7 +145,6 @@ export async function buildReferenceDiscoursePage(
 		true,
 		"interleaved",
 	);
-	const splitContent = createCombinedMarkdown(pairs, true, "split");
 
 	const leadNotice = useReferenceEnglish
 		? REFERENCE_TRANSLATION_CREDIT
@@ -131,12 +154,7 @@ export async function buildReferenceDiscoursePage(
 		typeof interleavedContent === "string"
 			? `${leadNotice}\n\n${interleavedContent}`
 			: leadNotice;
-	let splitEnglish: string | undefined;
-	let splitPali: string | undefined;
-	if (typeof splitContent !== "string") {
-		splitEnglish = `${leadNotice}${splitContent.english ? `\n\n${splitContent.english}` : ""}`;
-		splitPali = splitContent.pali;
-	}
+	const splitAvailable = hasPaliPairs(pairs);
 
 	const fpParts = (paliParagraphEntry.filePath ?? "").split("/");
 	const folder = fpParts[fpParts.length - 2] || "";
@@ -158,6 +176,9 @@ export async function buildReferenceDiscoursePage(
 		?.split(",")
 		.map((t: string) => t.trim())
 		.filter(Boolean);
+	const characters = (
+		paliParagraphEntry.data as { character?: string | string[] }
+	).character;
 	const filePath = paliParagraphEntry.filePath || "";
 	const lastUpdated = getLastModified(filePath);
 	const subsetFallback =
@@ -167,14 +188,15 @@ export async function buildReferenceDiscoursePage(
 
 	let refPrev = null;
 	let refNext = null;
-	const { prevId, nextId } = findPageDiscourseNeighbors(id, refMode);
+	const neighborRefMode = refMode || sujatoRoute;
+	const { prevId, nextId } = findPageDiscourseNeighbors(id, neighborRefMode);
 	if (prevId) refPrev = await getDiscourseNeighborEntry(prevId);
 	if (nextId) refNext = await getDiscourseNeighborEntry(nextId);
 
 	return {
 		mainContent,
-		splitEnglish,
-		splitPali,
+		sectionToc,
+		splitAvailable,
 		refPaliOnlyContent,
 		referenceFallbackPage: useReferenceEnglish,
 		contentPairs: pairs,
@@ -183,9 +205,11 @@ export async function buildReferenceDiscoursePage(
 			title: displayTitle,
 			description,
 			qualities,
+			characters,
 			prev: refPrev,
 			next: refNext,
 			id,
+			requestedSlug: hrf || id,
 			showReadLater: !subsetFallback,
 			showSave: !subsetFallback,
 			showRead: !subsetFallback,
@@ -197,8 +221,15 @@ export async function buildReferenceDiscoursePage(
 			contentImage: null,
 			vizPrev: null,
 			vizNext: null,
-			viewSource: useReferenceEnglish ? "pli" : "en",
+			viewSource: sujatoRoute
+				? "sujato-reference"
+				: useReferenceEnglish
+					? "pli"
+					: "en",
 			referenceFallback: useReferenceEnglish,
+			tmFullPaliParagraphs: import.meta.env.DEV
+				? extractPaliParagraphsForTm(paliParagraphEntry.body)
+				: null,
 		},
 	};
 }

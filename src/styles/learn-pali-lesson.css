@@ -1,0 +1,31 @@
+/* The second noble truth lesson. Colours come from learn-pali.css. */
+.lpl { max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; }
+.lpl header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.lpl h1 { margin: 0; font-size: 1.25rem; }
+.lpl h2 { margin: 0; font-size: 1.05rem; }
+.lpl p, .lpl ol, .lpl ul { margin: 0; }
+.lpl ol, .lpl ul { padding-left: 1.25rem; }
+.lpl ol { list-style: decimal; }
+.lpl canvas { display: block; width: 100%; border-radius: 1rem; touch-action: manipulation; }
+.lpl-card { background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: 1rem; padding: 1rem; box-shadow: var(--lp-shadow); display: flex; flex-direction: column; gap: 0.65rem; }
+.lpl-body { display: flex; flex-direction: column; gap: 0.5rem; }
+.lpl-body:empty { display: none; }
+.lpl-note { font-size: 0.875rem; color: var(--lp-muted); }
+.lpl-pali { font-size: 1.15rem; line-height: 1.6; }
+.lpl-prompt { font-weight: 600; }
+.lpl button, .lpl input, .lpl textarea, .lpl select { font: inherit; color: var(--lp-ink); background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: 0.75rem; min-height: 2.75rem; padding: 0.4rem 0.8rem; }
+.lpl button { cursor: pointer; }
+.lpl button:disabled { opacity: 0.55; cursor: default; }
+.lpl button[aria-pressed="true"] { border: 2px solid var(--lp-accent); background: var(--lp-accent-soft); opacity: 1; }
+.lpl button.lpl-go { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--lp-accent-ink); }
+.lpl .lpl-option { text-align: left; }
+.lpl .lpl-gloss { display: flex; justify-content: space-between; gap: 1rem; }
+.lpl-match { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.lpl-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lpl-row > button { flex: 1 1 auto; }
+.lpl-line { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 3.25rem; padding: 0.25rem 0; border-bottom: 2px dashed var(--lp-border); }
+.lpl-slot { display: inline-block; min-width: 4rem; text-align: center; border-bottom: 2px solid var(--lp-accent); }
+.lpl-missed { text-decoration: underline wavy var(--lp-rust); text-underline-offset: 0.3em; }
+.lpl-extra { text-decoration: line-through; color: var(--lp-muted); }
+.lpl-test { border-style: dashed; }
+.lpl a { color: var(--lp-accent); text-decoration: underline; }

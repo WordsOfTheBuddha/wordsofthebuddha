@@ -1,9 +1,14 @@
 ---
+title: Vajirā sutta - Vajirā
+description: When Māra asks who created a “being,” bhikkhunī Vajirā compares “a being” to a chariot.
+qualities: recognition of not-self, suffering
+theme: wisdom, principle, inspiration
 slug: sn5.10
-source: suttacentral/bilara-data
-title: Vajirāsutta
-edition: ms
-granularity: paragraph
+simile: chariot
+character:
+  - Māra the Evil One
+  - Bhikkhunī Vajirā
+priority: 1.2
 ---
 
 Sāvatthinidānaṁ.
@@ -39,15 +44,3 @@ Nāññatra dukkhā sambhoti,
 nāññaṁ dukkhā nirujjhatī”ti.
 
 Atha kho māro pāpimā “jānāti maṁ vajirā bhikkhunī”ti dukkhī dummano tatthevantaradhāyīti.
-
-Bhikkhunīvaggo paṭhamo.
-
-Tassuddānaṁ
-
-Āḷavikā ca somā ca,
-Gotamī vijayā saha;
-Uppalavaṇṇā ca cālā,
-Upacālā sīsupacālā ca;
-Selā vajirāya te dasāti.
-
-Bhikkhunīsaṁyuttaṁ samattaṁ.

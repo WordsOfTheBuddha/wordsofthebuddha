@@ -1,0 +1,17 @@
+{
+	"base": "https://hear.wordsofthebuddha.org/course",
+	"files": {
+		"home/film-tall.mp4": {
+			"file": "home/film-tall.be139ddb6840.mp4",
+			"bytes": 4516521,
+			"sha256": "be139ddb6840c544741f170e33b97735b95a33f8d0a55b166fd2d8b21855fb9a",
+			"type": "video/mp4"
+		},
+		"home/film-wide.mp4": {
+			"file": "home/film-wide.d019c3c96ab8.mp4",
+			"bytes": 4934158,
+			"sha256": "d019c3c96ab80aadc9cf691a3588d3033c3db0de95b8dc8f45aa615afd4f72c1",
+			"type": "video/mp4"
+		}
+	}
+}

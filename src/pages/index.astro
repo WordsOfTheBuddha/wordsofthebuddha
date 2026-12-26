@@ -1,5 +1,8 @@
 ---
-export const prerender = false;
+// Static: nothing varies per request, and the only server-side branch,
+// isFirebaseInitialized, is read from the build environment (Vercel exposes
+// project env vars to the build). Served from the CDN with no function call.
+export const prerender = true;
 import { getEntry, render } from "astro:content";
 import Layout from "../layouts/Layout.astro";
 import RedditCommunity from "../components/RedditCommunity.astro";
@@ -13,7 +16,16 @@ const { title, description } = home.data;
 const { Content } = await render(home);
 ---
 
-<Layout title={""} description={""} showAuth={false} showNavbarBrand={false}>
+<Layout
+	title={""}
+	description={""}
+	seoDescription={description}
+	seoTitle={title}
+	ogType="website"
+	showAuth="signed-in"
+	showNavbarBrand={false}
+	showSearch={false}
+>
 	{
 		!isFirebaseInitialized && (
 			<div

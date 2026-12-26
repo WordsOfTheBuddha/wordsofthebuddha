@@ -1,0 +1,38 @@
+---
+export const prerender = false;
+import Layout from "../../layouts/Layout.astro";
+import course from "../../data/learnPali/course.json";
+import rules from "../../data/learnPali/unlocks.json";
+import "../../styles/unlock-planner.css";
+
+// The planner is a tool for the developer's own computer. A deployed site doesn't have it.
+const canSave = import.meta.env.DEV;
+if (!canSave) return new Response("Not found", { status: 404 });
+const passages = course.passages.map(({ id, title, source, place, kind, depth, core, wordsFrom, guides }) => ({
+	id, title, source, place, kind, depth, core, wordsFrom, guides,
+}));
+---
+
+<Layout
+	title=""
+	seoTitle="Unlock planner"
+	robots="noindex, nofollow"
+	fullWidthSlot={true}
+	showAuth={true}
+	showSearch={false}
+>
+	<div
+		class="up"
+		id="unlock-planner"
+		data-can-save={canSave ? "" : undefined}
+		data-start={JSON.stringify({ rules, passages, guides: course.guides })}
+	>
+	</div>
+</Layout>
+
+<script>
+	import { startPlanner } from "../../utils/learnPali/planner/view";
+
+	const root = document.getElementById("unlock-planner");
+	if (root) void startPlanner(root);
+</script>

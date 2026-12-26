@@ -17,15 +17,18 @@ supportedBy:
 leadsTo:
     - contact
 related:
+    - form
     - felt-experience
     - perception
 discourses:
     - id: sn22.56
-      note: "definition of consciousness"
+      note: "Definition of consciousness"
     - id: mn43
       note: "Defines consciousness: it distinguishes; tied to wisdom"
     - id: mn38
       note: "Nutriment + fire simile: consciousness arises only with conditions"
+    - id: sn22.7
+      note: "Consciousness following after the change in aggregates"
     - id: sn12.38
       note: "Intend/plan/tendencies sustain consciousness"
     - id: an3.76
@@ -46,6 +49,8 @@ discourses:
       note: "Six elements incl. consciousness element; ends conceiving"
     - id: an7.44
       note: "Seven planes of consciousness; formless attainments"
+    - id: dn15
+      note: "Consciousness <-> name and form"
     - id: sn33.5
       note: "Not knowing consciousness leads to speculative views"
     - id: an3.61
@@ -66,3 +71,7 @@ discourses:
       note: "Leading to stream-entry"
     - id: snp3.12
       note: "Duality on consciousness"
+    - id: an6.61
+      note: "Consciousness is the middle"
+    - id: sn12.67
+      note: "Consciousness <-> name and form"

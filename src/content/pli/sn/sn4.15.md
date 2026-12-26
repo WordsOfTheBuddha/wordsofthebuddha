@@ -1,5 +1,7 @@
 ---
 slug: sn4.15
+character:
+  - Māra the Evil One
 source: suttacentral/bilara-data
 title: Mānasasutta
 edition: ms

@@ -1,5 +1,9 @@
 ---
 slug: an3.21
+character:
+  - Venerable Sāriputta
+  - Venerable Samiddha
+  - Venerable Mahākoṭṭhika
 source: suttacentral/bilara-data
 translator: sujato
 license: CC0

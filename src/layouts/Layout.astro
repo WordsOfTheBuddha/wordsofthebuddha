@@ -3,8 +3,8 @@ import Analytics from "@vercel/analytics/astro";
 import SpeedInsights from "@vercel/speed-insights/astro";
 // Add content styling with CSS classes
 import "../styles/global.css";
-import "../styles/listen-mode.css";
 import "../styles/listen-button.css";
+import "../styles/discourse-ask.css";
 import Navbar from "../components/Navbar.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import LastUpdated from "../components/LastUpdated.astro";
@@ -12,16 +12,19 @@ import Footer from "../components/Footer.astro";
 import Collapse from "../components/Collapse.astro";
 import BottomDrawer from "../components/BottomDrawer.astro";
 import PrintFormatter from "../components/PrintFormatter.astro";
-import TranslationMatches from "../components/TranslationMatches.astro";
+import TranslationMatchesLazy from "../components/TranslationMatchesLazy.astro";
 import "../styles/content.css";
 import Title from "../components/Title.astro";
 import Description from "../components/Description.astro";
+import ReportIssueLink from "../components/ReportIssueLink.astro";
+import ReportIssueDialog from "../components/ReportIssueDialog.astro";
+import { reportIssueHiddenForPath } from "../utils/reportIssue";
 import FooterNavigation from "../components/FooterNavigation.astro";
 import PlaylistChip from "../components/PlaylistChip.astro";
 import HighlightLayout from "../components/HighlightLayout.astro";
 import ReadLaterButton from "../components/ReadLaterButton.astro";
 import SaveButton from "../components/SaveButton.astro";
-import ReadButton from "../components/ReadButton.astro";
+import DiscourseAsk from "../components/DiscourseAsk.astro";
 import PaliButton from "../components/PaliButton.astro";
 import PaliLayoutToggle from "../components/PaliLayoutToggle.astro";
 import ReferenceTranslationToggle from "../components/ReferenceTranslationToggle.astro";
@@ -29,12 +32,33 @@ import ParagraphToggle from "../components/ParagraphToggle.astro";
 import ListenButton from "../components/ListenButton.astro";
 import ScrollToTop from "../components/ScrollToTop.astro";
 import QualityTags from "../components/QualityTags.astro";
+import CharacterTags from "../components/CharacterTags.astro";
 import Commentary from "../components/Commentary.astro";
+import DhpStoryDrawer from "../components/DhpStoryDrawer.astro";
 import DiscourseImage from "../components/DiscourseImage.astro";
 import ImageToggle from "../components/ImageToggle.astro";
+import TableOfContents from "../components/TableOfContents.astro";
 import type { ContentImageData } from "../utils/contentImage";
+import type { DhpStoryClientPayload } from "../utils/dhpStories";
+import {
+	DISCOURSE_TOC_HEADING_SELECTOR,
+	DISCOURSE_TOC_MIN_HEADINGS,
+} from "../utils/tocClient";
 import { hideBreadcrumbsForPath } from "../utils/breadcrumbVisibility";
-import { debug } from "../utils/contentParser";
+import { buildStructuredData } from "../utils/structuredData";
+import {
+	discourseAlsoKnown,
+	discourseAlternateNames,
+	discourseDocumentTitle,
+	discourseMetaDescription,
+} from "../utils/organicSearch";
+import { debug, type TmPaliParagraph } from "../utils/contentParser";
+import discoursePlainCopyInline from "../utils/discoursePlainCopyInline.js?raw";
+import { getPtsDisplay } from "../utils/ptsReferences";
+import {
+	formatVerseRangeLabel,
+	getVerseRangeForSlug,
+} from "../utils/verseRanges";
 
 const paramTheme = Astro.url.searchParams.get("theme");
 // Server-side theme is always dark initially
@@ -46,6 +70,7 @@ const {
 	title,
 	description,
 	qualities,
+	characters,
 	prev,
 	next,
 	lastUpdated,
@@ -56,25 +81,46 @@ const {
 	showAuth = false,
 	showSearch = true,
 	showPali = false,
+	showPaliByDefault = false,
+	allowSplitView = true,
+	tocPlacement = "fixed",
 	showFilter = false,
 	hideNavbar = false,
 	showNavbarBrand = true,
+	navbarSection = null,
+	navbarSectionHref = null,
+	favicon = null,
 	seoTitle = null, // Add new prop for SEO title
 	paragraphRequest = null,
 	discourseRange = null,
 	commentary,
+	dhpStories = null,
 	contentImage = null, // Optional discourse header image
 	vizPrev = null,
 	vizNext = null,
 	fullWidthSlot = false,
 	viewSource = "en",
+	highlightScope = "page",
 	referenceFallback = false,
+	canonicalPath = null,
+	requestedSlug = null,
+	robots = null,
+	ogType = null,
+	seoDescription = null,
+	tmFullPaliParagraphs = null,
+	hasViz = false,
+	reportIssue = "auto",
+	reportPageKind,
+	breadcrumbLabel = null,
 } = Astro.props as {
+	/** Name of the current page in the breadcrumb when the URL is not readable. */
+	breadcrumbLabel?: string | null;
 	id?: string;
 	fp?: string;
 	title?: string;
 	description?: string;
 	qualities?: string[];
+	characters?: string | string[] | null;
 	prev?: any;
 	next?: any;
 	lastUpdated?: string;
@@ -82,37 +128,90 @@ const {
 	showSave?: boolean;
 	showRead?: boolean;
 	titleIcon?: string | null;
-	showAuth?: boolean;
-	showSearch?: boolean;
+	showAuth?: boolean | "signed-in";
+	showSearch?: boolean | "icon";
 	showPali?: boolean;
+	/** Show both languages unless the URL explicitly disables Pāli. */
+	showPaliByDefault?: boolean;
+	/** Ignore the split layout preference on this page. */
+	allowSplitView?: boolean;
+	/** Use the essay-style grid or the discourse-style fixed contents rail. */
+	tocPlacement?: "grid" | "fixed";
 	showFilter?: boolean;
 	hideNavbar?: boolean;
 	showNavbarBrand?: boolean;
+	/** Shown in the navbar beside the site's name. */
+	navbarSection?: string | null;
+	/** The page that this name leads to. */
+	navbarSectionHref?: string | null;
+	/** A part of the site with an icon of its own: the path of its .svg, -32.png and -180.png, without the ending. */
+	favicon?: string | null;
 	seoTitle?: string | null;
 	paragraphRequest?: any;
 	/** Set when URL is a discourse excerpt (e.g. /dhp185-187); pairs with paragraphRequest for voice subset mode. */
 	discourseRange?: { start: string; end: string } | null;
 	commentary?: string | string[];
+	dhpStories?: DhpStoryClientPayload[] | null;
 	contentImage?: ContentImageData | ContentImageData[] | null;
+	/** Set on non-discourse pages that support ?viz= full-screen illustration lightbox (e.g. /dhp/stories/[story]). */
+	hasViz?: boolean;
 	vizPrev?: { slug: string; title: string } | null;
 	vizNext?: { slug: string; title: string } | null;
 	/** Skip prose + max-w-4xl so pages can use full-width layouts (e.g. design system). */
 	fullWidthSlot?: boolean;
-	viewSource?: "en" | "sujato-reference" | "pli" | "pli-ms";
+	viewSource?: "en" | "sujato-reference" | "pli" | "pli-ms" | "gu";
 	/** Page shows a B. Sujato reference translation fallback; defaults to Pali-only with a translation toggle. */
 	referenceFallback?: boolean;
+	/** Dev-only: full Pāli paragraph list for Discourse Translation Memory. */
+	tmFullPaliParagraphs?: TmPaliParagraph[] | null;
+	/**
+	 * Canonical path, e.g. `/mn1`. Required on middleware-rewritten routes
+	 * (`/discourse-ssr/*`, `/discourse-sujato/*`, `/discourse-gu/*`, `/discourse-dynamic/*`) where
+	 * `Astro.url.pathname` is the internal target rather than the public URL.
+	 * `/:slug/en/sujato` passes `/:slug` so the two translations of one discourse
+	 * consolidate onto the primary page instead of competing.
+	 */
+	canonicalPath?: string | null;
+	/**
+	 * Public URL slug for mark-as-read / read-later / save (`dhp1` on an
+	 * excerpt page). Falls back to `id` (the file) when unset.
+	 */
+	requestedSlug?: string | null;
+	robots?: string | null;
+	ogType?: string | null;
+	/** Meta description only. Lets a page ship SEO copy while keeping the in-page description box empty. */
+	seoDescription?: string | null;
+	/** `manual` lets a page place the report link itself. `off` hides it. */
+	reportIssue?: "auto" | "manual" | "off";
+	/** Used in the report dialog so person/quality pages are named clearly. */
+	reportPageKind?:
+		| "discourse"
+		| "collection"
+		| "person"
+		| "quality"
+		| "topic"
+		| "simile"
+		| "page";
 };
 
 /**
  * When set, mount read-aloud voice controls for this discourse (Pāli layout).
- * Build-time `audioSlugs` speeds up list badges; availability on the page is
- * confirmed asynchronously (single manifest GET + webm HEAD) so new audio
- * works without committing `audioStatus.ts`.
+ * Availability on the page is confirmed asynchronously (single manifest GET +
+ * webm HEAD) so new audio works without committing `audioStatus.ts`.
  */
-import { audioSlugs } from "../data/audioStatus";
 const voiceDiscourseId = showPali && id ? id : undefined;
 /** Paragraph- or discourse-range URLs: voice plays only the visible excerpt. */
 const voiceFilteredSubset = Boolean(paragraphRequest || discourseRange);
+const defaultPali = viewSource === "gu" || showPaliByDefault;
+const hasReadingToc = showPali && !fullWidthSlot;
+const gridToc = hasReadingToc && tocPlacement === "grid";
+const readingTocProps = {
+	contentSelector: ".interleaved-article",
+	headingSelector: DISCOURSE_TOC_HEADING_SELECTOR,
+	nestedTag: "H4" as const,
+	minHeadings: DISCOURSE_TOC_MIN_HEADINGS,
+	requireNamed: true,
+};
 
 // Debug logging in development only
 debug("title is: ", title, " fp: ", fp);
@@ -121,13 +220,18 @@ debug("commentary is: ", commentary);
 
 // Runs before paint on reference-fallback pages so the Pali-only/translation
 // choice (localStorage or ?trans=) applies without a flash of the wrong view.
+const sujatoReferenceRoute = viewSource === "sujato-reference";
+const defaultRefPaliOnly = referenceFallback && !sujatoReferenceRoute;
 const refInitScript = `(function () {
 	var params = new URLSearchParams(window.location.search);
 	var transParam = params.get("trans");
+	var onSujatoRoute = ${sujatoReferenceRoute ? "true" : "false"};
 	var show =
 		transParam !== null
 			? transParam === "true"
-			: localStorage.getItem("refShowTranslation") === "true";
+			: onSujatoRoute
+				? localStorage.getItem("refShowTranslation") !== "false"
+				: localStorage.getItem("refShowTranslation") === "true";
 	if (transParam !== null) {
 		localStorage.setItem("refShowTranslation", String(show));
 	}
@@ -135,14 +239,36 @@ const refInitScript = `(function () {
 })();`;
 
 const hasDescription = String(description ?? "").trim().length > 0;
+const autoReportIssue =
+	reportIssue === "auto" &&
+	!reportIssueHiddenForPath(fp || Astro.url.pathname);
 const breadcrumbsHidden = hideBreadcrumbsForPath(fp || Astro.url.pathname);
+/** Same PTS label as collection PostCards — helps verify PED citation landings. */
+const ptsDisplay = id ? getPtsDisplay(id) : "";
+/** Snp/Dhp verse span in description chrome (not in-text numbering). */
+const verseRange = id ? getVerseRangeForSlug(id) : null;
+const verseLabel = verseRange ? formatVerseRangeLabel(verseRange) : "";
+/** Description box renders for prose and/or citation chrome. */
+const hasDescriptionBox =
+	hasDescription || Boolean(ptsDisplay) || Boolean(verseLabel);
+
+const pageTitleText = String(title ?? "").trim();
+const showPageTitle = pageTitleText.length > 0 || showFilter;
 
 /** Extra space before the page title when there is no breadcrumb strip and no layout description box. */
 const sparseLayoutTitleTop =
-	breadcrumbsHidden &&
-	!hasDescription;
+	showPageTitle && breadcrumbsHidden && !hasDescriptionBox;
 
-const titleNeedsBreadcrumbSpacing = !breadcrumbsHidden && !hasDescription;
+const titleNeedsBreadcrumbSpacing =
+	showPageTitle && !breadcrumbsHidden && !hasDescriptionBox;
+
+/** Anthology discourse pages use seoDescription only; tighten gap before BookCard. */
+const isAnthologyPage = Boolean(fp?.includes("anthologies"));
+const titleBreadcrumbSpacingClasses = titleNeedsBreadcrumbSpacing
+	? isAnthologyPage
+		? "mt-3 sm:mt-4"
+		: "mt-3 sm:mt-4 mb-3 sm:mb-4"
+	: "";
 
 // Extract first image for SEO meta tags (works with single or array)
 const firstContentImage = contentImage
@@ -163,62 +289,148 @@ if (!SEOTitle) {
 			id.replace(/([A-Za-z]+)(\d)/, "$1 $2").toUpperCase() + " " + title;
 	}
 }
+// Gujarati pages stay in Gujarati. Everyone else gets the title people search for
+// when this discourse is one of the well-known ones; the on-page heading is unchanged.
+if (!seoTitle && id && viewSource !== "gu") {
+	const searchedTitle = discourseDocumentTitle(id);
+	if (searchedTitle) SEOTitle = searchedTitle;
+}
+
+const SITE_ORIGIN = Astro.site?.origin ?? "https://www.wordsofthebuddha.org";
+
+/**
+ * View state lives in query params (`?pli`, `?theme`, `?layout`, `?viz`,
+ * `?trans`, `?ref`, `?enablePaliLookup`, `?pl`, `?voice`, `?q`), so every
+ * page is reachable at many URLs. Canonical is always the bare path.
+ * Middleware also sets X-Robots-Tag for prerendered pages where this
+ * build-time check cannot see the request query string.
+ */
+const VIEW_STATE_PARAMS = [
+	"pli",
+	"pl",
+	"voice",
+	"theme",
+	"layout",
+	"viz",
+	"trans",
+	"ref",
+	"enablePaliLookup",
+	"q",
+] as const;
+const hasViewStateParams = VIEW_STATE_PARAMS.some((key) =>
+	Astro.url.searchParams.has(key),
+);
+const localsNoindex = Boolean(
+	(Astro.locals as { wotbNoindexViewState?: boolean }).wotbNoindexViewState,
+);
+const effectiveRobots =
+	robots ??
+	(hasViewStateParams || localsNoindex ? "noindex, follow" : null);
+
+const canonicalRawPath = canonicalPath ?? Astro.url.pathname;
+const canonicalNormalizedPath =
+	canonicalRawPath.length > 1
+		? canonicalRawPath.replace(/\/+$/, "")
+		: canonicalRawPath;
+const canonicalURL = new URL(canonicalNormalizedPath || "/", SITE_ORIGIN).href;
+const actionSlug = (requestedSlug || id || "")
+	.replace(/^\/+/, "")
+	.split("?")[0];
+const offerRead = showRead && !paragraphRequest;
+
+/** No meta description beats a boilerplate one: Google writes a query-relevant snippet instead. */
+const metaDescription =
+	String(seoDescription ?? "").trim() ||
+	(viewSource !== "gu"
+		? discourseMetaDescription(id, description)
+		: String(description ?? "").trim()) ||
+	null;
+const alsoKnown =
+	viewSource === "gu"
+		? null
+		: discourseAlsoKnown(id, title, description);
+
+const resolvedOgType = ogType ?? (id ? "article" : "website");
+
+/** Square site-wide fallback so shares of non-discourse pages aren't bare. */
+const socialImageURL = firstContentImage
+	? new URL(firstContentImage.image.src, SITE_ORIGIN).href
+	: new URL("/og-default.png", SITE_ORIGIN).href;
+
+const structuredData = buildStructuredData({
+	origin: SITE_ORIGIN,
+	canonicalURL,
+	breadcrumbPath: fp,
+	breadcrumbLabel,
+	urlPathname: canonicalNormalizedPath,
+	title,
+	seoTitle: SEOTitle,
+	description: metaDescription,
+	id,
+	alternateNames: discourseAlternateNames(id),
+	imageURL: socialImageURL,
+	lastUpdated,
+	viewSource,
+	isHome: canonicalNormalizedPath === "/",
+});
 ---
 
 <html
-	lang="en"
-	class:list={[serverTheme, referenceFallback && "ref-pali-only"]}
+	lang={viewSource === "gu" ? "gu" : "en"}
+	class:list={[
+		serverTheme,
+		defaultRefPaliOnly && "ref-pali-only",
+		defaultPali && "pali-on",
+		paragraphRequest && "show-paragraph-numbers",
+	]}
 	dir="ltr"
-	data-has-viz={contentImage ? "true" : "false"}
+	data-has-viz={hasViz || contentImage ? "true" : "false"}
+	data-force-pali={defaultPali ? "true" : undefined}
+	data-interleaved-only={!allowSplitView ? "" : undefined}
 >
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+		/>
 
-		<!-- Preload critical fonts -->
+		<!-- Preload the above-the-fold body font. Italic and ṁ fallback load on demand. -->
 		<link
 			rel="preload"
-			href="/assets/fonts/Spectral-Regular.woff2"
+			href="/assets/fonts/Spectral-Regular-core.woff2"
 			as="font"
 			type="font/woff2"
 			crossorigin
 		/>
-		<link
-			rel="preload"
-			href="/assets/fonts/Spectral-Italic.woff2"
-			as="font"
-			type="font/woff2"
-			crossorigin
-		/>
-		<link
-			rel="preload"
-			href="/assets/fonts/GentiumPlus-Regular.ttf"
-			as="font"
-			type="font/ttf"
-			crossorigin="anonymous"
-		/>
-
-		<title>{SEOTitle || "Words of the Buddha"}</title>
-		<meta
-			name="description"
-			content={description || "Default Description"}
-		/>
-
-		<!-- Open Graph / Social Media -->
-		<meta property="og:title" content={SEOTitle || "Words of the Buddha"} />
-		<meta
-			property="og:description"
-			content={description || "Default Description"}
-		/>
-		<meta property="og:type" content="article" />
 		{
-			firstContentImage && (
-				<meta
-					property="og:image"
-					content={new URL(firstContentImage.image.src, Astro.url).href}
+			defaultRefPaliOnly && (
+				<link
+					rel="preload"
+					href="/assets/fonts/GentiumPlus-Regular-core.woff2"
+					as="font"
+					type="font/woff2"
+					crossorigin
 				/>
 			)
 		}
+		<title>{SEOTitle || "Words of the Buddha"}</title>
+		{metaDescription && <meta name="description" content={metaDescription} />}
+		<link rel="canonical" href={canonicalURL} />
+		{effectiveRobots && <meta name="robots" content={effectiveRobots} />}
+
+		<!-- Open Graph / Social Media -->
+		<meta property="og:title" content={SEOTitle || "Words of the Buddha"} />
+		{
+			metaDescription && (
+				<meta property="og:description" content={metaDescription} />
+			)
+		}
+		<meta property="og:type" content={resolvedOgType} />
+		<meta property="og:url" content={canonicalURL} />
+		<meta property="og:site_name" content="Words of the Buddha" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:image" content={socialImageURL} />
 
 		<!-- Twitter Card -->
 		<meta
@@ -229,26 +441,31 @@ if (!SEOTitle) {
 			name="twitter:title"
 			content={SEOTitle || "Words of the Buddha"}
 		/>
-		<meta
-			name="twitter:description"
-			content={description || "Default Description"}
-		/>
 		{
-			firstContentImage && (
-				<meta
-					name="twitter:image"
-					content={new URL(firstContentImage.image.src, Astro.url).href}
+			metaDescription && (
+				<meta name="twitter:description" content={metaDescription} />
+			)
+		}
+		<meta name="twitter:image" content={socialImageURL} />
+
+		{
+			structuredData && (
+				<script
+					type="application/ld+json"
+					set:html={JSON.stringify(structuredData)}
 				/>
 			)
 		}
 
-		<meta
-			name="viewport"
-			content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-		/>
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" type="image/x-icon" href="/favicon.ico" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="icon" type="image/svg+xml" href={favicon ? `${favicon}.svg` : "/favicon.svg"} />
+		{
+			favicon ? (
+				<link rel="icon" type="image/png" sizes="32x32" href={`${favicon}-32.png`} />
+			) : (
+				<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+			)
+		}
+		<link rel="apple-touch-icon" href={favicon ? `${favicon}-180.png` : "/apple-touch-icon.png"} />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="color-scheme" content="light dark" />
 		<meta name="theme-color" content="#faf8f3" data-theme="light" />
@@ -284,10 +501,17 @@ if (!SEOTitle) {
 				const storedTheme = localStorage.getItem("theme");
 				const urlParams = new URLSearchParams(window.location.search);
 				const pliParam = urlParams.get("pli");
+				const forcePali =
+					document.documentElement.dataset.forcePali === "true" &&
+					pliParam === null;
 				let paliMode = localStorage.getItem("paliMode") === "true";
 				if (pliParam !== null) {
 					paliMode = pliParam === "true";
-					localStorage.setItem("paliMode", paliMode.toString());
+					if (document.documentElement.dataset.forcePali !== "true") {
+						localStorage.setItem("paliMode", paliMode.toString());
+					}
+				} else if (forcePali) {
+					paliMode = true;
 				}
 				document.documentElement.classList.toggle("pali-on", paliMode);
 				const paliLookup = urlParams.get("enablePaliLookup");
@@ -318,6 +542,19 @@ if (!SEOTitle) {
 			localStorage.setItem("theme", theme);
 			syncThemeChrome(theme);
 
+			try {
+				if (localStorage.getItem("showParagraphNumbers") === "true") {
+					document.documentElement.classList.add(
+						"show-paragraph-numbers",
+					);
+				}
+			} catch (e) {
+				/* ignore */
+			}
+			if (/^#\d/.test(location.hash)) {
+				document.documentElement.classList.add("show-paragraph-numbers");
+			}
+
 			document.addEventListener("themeChanged", () => {
 				syncThemeChrome(
 					document.documentElement.classList.contains("dark")
@@ -338,7 +575,8 @@ if (!SEOTitle) {
 					requestAnimationFrame(() => {
 						if (
 							!document.getElementById("imageModal") &&
-							!document.getElementById("discourseImageFigure")
+							!document.getElementById("discourseImageFigure") &&
+							!document.getElementById("dhpStoryPageLightbox")
 						) {
 							document.documentElement.style.removeProperty("--viz-preload");
 						}
@@ -347,6 +585,51 @@ if (!SEOTitle) {
 			}
 		</script>
 		{referenceFallback && <script is:inline set:html={refInitScript} />}
+		{
+			showPali && allowSplitView && (
+				<script is:inline>
+					/* Same rule as PaliLayoutToggle's initializeLayout. Applied before
+					   paint because the interleaved article now shows without JS. */
+					(function () {
+						try {
+							if (window.innerWidth < 768) return;
+							var layout =
+								new URLSearchParams(location.search).get("layout") ||
+								localStorage.getItem("layout") ||
+								"interleaved";
+							document.documentElement.classList.toggle(
+								"split",
+								layout === "split",
+							);
+						} catch (e) {}
+					})();
+				</script>
+			)
+		}
+		{
+			!defaultRefPaliOnly && (showPali || referenceFallback) && (
+				<script is:inline>
+					/* Pāli paragraphs use Gentium Plus, which CSS only requests after
+					   global.css arrives — late enough to reflow the article on swap. */
+					(function () {
+						var root = document.documentElement;
+						if (
+							!root.classList.contains("pali-on") &&
+							!root.classList.contains("ref-pali-only")
+						) {
+							return;
+						}
+						var link = document.createElement("link");
+						link.rel = "preload";
+						link.as = "font";
+						link.type = "font/woff2";
+						link.crossOrigin = "anonymous";
+						link.href = "/assets/fonts/GentiumPlus-Regular-core.woff2";
+						document.head.appendChild(link);
+					})();
+				</script>
+			)
+		}
 		<!-- When navigating to a ?viz= URL, hide page content to prevent flash behind the modal -->
 		<style>
 			:root[style*="--viz-preload"] {
@@ -359,7 +642,9 @@ if (!SEOTitle) {
 				overflow: hidden !important;
 			}
 			:root[style*="--viz-preload"] .viz-initial-open,
-			:root[style*="--viz-preload"] .viz-initial-open * {
+			:root[style*="--viz-preload"] .viz-initial-open *,
+			:root[style*="--viz-preload"] #dhpStoryPageLightbox[open],
+			:root[style*="--viz-preload"] #dhpStoryPageLightbox[open] * {
 				visibility: visible !important;
 			}
 		</style>
@@ -370,20 +655,23 @@ if (!SEOTitle) {
 				display: none !important;
 			}
 		</style>
-		<!-- Audio slugs for voice listen icons in client-rendered cards -->
-		<script is:inline define:vars={{ _audioSlugs: [...audioSlugs] }}>
-			window.__audioSlugs = new Set(_audioSlugs);
-		</script>
 		<!-- Optional per-page head slot (e.g., to inject pre-hydration scripts) -->
 		<slot name="head" />
 	</head>
 	<body
 		class="flex flex-col min-h-screen bg-[var(--background-color)] text-[var(--text-color)] [overflow-x:clip]"
 	>
+		<!-- Classic capture listeners must register before any deferred module script,
+		     placed after <head> so font preloads and stylesheets discover immediately. -->
+		<Fragment
+			set:html={"<script type=\"text/javascript\">" +
+				discoursePlainCopyInline +
+				"</script>"}
+		/>
 		<Analytics />
 		<SpeedInsights />
 		<BottomDrawer />
-		{import.meta.env.DEV && <TranslationMatches />}
+		<TranslationMatchesLazy tmFullPaliParagraphs={tmFullPaliParagraphs} />
 		<PrintFormatter />
 		<main class="flex-1 flex flex-col p-4">
 			<div
@@ -391,12 +679,14 @@ if (!SEOTitle) {
 					fullWidthSlot
 						? "max-w-7xl mx-auto flex w-full flex-1 flex-col min-h-0"
 						: "max-w-4xl mx-auto flex w-full flex-1 flex-col min-h-0 prose prose-lg dark:prose-invert",
+					gridToc && "toc-shell toc-reserve",
 				]}
 			>
 				<HighlightLayout
 					currentPath={fp}
 					title={title}
 					description={description}
+					highlightScope={highlightScope}
 				>
 					{
 						!hideNavbar && (
@@ -404,12 +694,30 @@ if (!SEOTitle) {
 								showAuth={showAuth}
 								showSearch={showSearch}
 								showBrand={showNavbarBrand}
+								sectionName={navbarSection}
+								sectionHref={navbarSectionHref}
 							/>
 						)
 					}
-					<Breadcrumbs path={fp || Astro.url.pathname} />
+					<Breadcrumbs
+						path={fp || Astro.url.pathname}
+						currentLabel={breadcrumbLabel}
+					/>
 					<PlaylistChip />
-					{(<Description description={description} />)}
+					{
+						(
+							<Description
+								description={description}
+								volpage={ptsDisplay || undefined}
+								verseLabel={verseLabel || undefined}
+							/>
+						)
+					}
+					{
+						autoReportIssue && hasDescriptionBox && (
+							<ReportIssueLink underDescription />
+						)
+					}
 					{
 						(showPali ||
 							showReadLater ||
@@ -429,8 +737,8 @@ if (!SEOTitle) {
 														"ref-pali-controls",
 												]}
 											>
-												<PaliButton />
-												<PaliLayoutToggle />
+												<PaliButton defaultPali={defaultPali} />
+												{allowSplitView && <PaliLayoutToggle />}
 											</span>
 										)}
 										{contentImage && <ImageToggle />}
@@ -442,35 +750,65 @@ if (!SEOTitle) {
 										)}
 									</div>
 									<div class="flex items-center gap-1">
-										{showReadLater && <ReadLaterButton />}
-										{showSave && <SaveButton />}
+										{showReadLater && (
+											<ReadLaterButton
+												slug={actionSlug}
+											/>
+										)}
+										{showSave && (
+											<SaveButton
+												slug={actionSlug}
+											/>
+										)}
 									</div>
 								</div>
 							</>
 						)
 					}
-					<div
-						class:list={[
-							"flex items-start justify-between",
-							sparseLayoutTitleTop && "pt-2 sm:pt-4",
-							titleNeedsBreadcrumbSpacing && "mt-3 sm:mt-4 mb-3 sm:mb-4",
-						]}
-					>
-						<Title
-							id={id}
-							title={title || ""}
-							showFilter={showFilter}
-						>
-							{
-								titleIcon && (
-									<span
-										class="inline-block w-4 h-4 mr-2 -mt-1 text-primary-color dark:text-primary-color"
-										set:html={titleIcon}
-									/>
-								)
-							}
-						</Title>
-					</div>
+					{
+						showPageTitle && (
+							<div
+								class:list={[
+									"flex items-start justify-between",
+									sparseLayoutTitleTop && "pt-2 sm:pt-4",
+									titleBreadcrumbSpacingClasses,
+								]}
+							>
+								<Title
+									id={id}
+									title={title || ""}
+									showFilter={showFilter}
+									compactBottomSpacing={
+										isAnthologyPage && titleNeedsBreadcrumbSpacing
+									}
+								>
+									{
+										titleIcon && (
+											<span
+												class="inline-block w-4 h-4 mr-2 -mt-1 text-primary-color dark:text-primary-color"
+												set:html={titleIcon}
+											/>
+										)
+									}
+								</Title>
+							</div>
+						)
+					}
+					{
+						autoReportIssue &&
+							!hasDescriptionBox &&
+							showPageTitle && <ReportIssueLink />
+					}
+					{
+						alsoKnown && (
+							<p
+								class="also-known not-prose text-sm mt-1 mb-0"
+								style="color:var(--text-muted);"
+							>
+								{alsoKnown}
+							</p>
+						)
+					}
 					{
 						contentImage && (
 							<DiscourseImage
@@ -481,12 +819,22 @@ if (!SEOTitle) {
 						)
 					}
 					<Collapse defaultState="collapse" />
-					<slot />
+					{gridToc ? (
+						<div class="toc-body">
+							<div class="toc-main"><slot /></div>
+							<TableOfContents {...readingTocProps} placement="grid" />
+						</div>
+					) : (
+						<slot />
+					)}
+					{dhpStories && dhpStories.length > 0 && (
+						<DhpStoryDrawer stories={dhpStories} />
+					)}
 					<Commentary commentary={commentary} />
 					{
-						showRead && (
-							<div class="flex justify-end mt-6 mb-4">
-								<ReadButton />
+						offerRead && (
+							<div class="mt-6 mb-4">
+								<DiscourseAsk slug={actionSlug} title={title} />
 							</div>
 						)
 					}
@@ -495,6 +843,7 @@ if (!SEOTitle) {
 							<QualityTags tags={qualities} />
 						)
 					}
+					<CharacterTags characters={characters} />
 					{
 						lastUpdated && (
 							<LastUpdated
@@ -504,14 +853,33 @@ if (!SEOTitle) {
 							/>
 						)
 					}
-					<FooterNavigation prev={prev} next={next} />
+					<FooterNavigation
+						prev={prev}
+						next={next}
+						pathSuffix={viewSource === "gu" ? "/gu" : ""}
+					/>
 					<Footer />
 				</HighlightLayout>
 			</div>
 		</main>
+		{
+			hasReadingToc && !gridToc && (
+				<TableOfContents {...readingTocProps} placement="fixed" />
+			)
+		}
 		<ScrollToTop />
+		<ReportIssueDialog
+			pageKind={reportPageKind ?? (id ? "discourse" : "page")}
+		/>
 	</body>
 	<script>
+		import { installDiscoursePlainCopy } from "../utils/plainCopy";
+		import { scheduleOfflineSetup } from "../utils/scheduleOfflineSetup";
+
+		// Always install here — CopyButton's script is omitted when highlighting
+		// is disabled, and Safari/WebKit native copy still needs this handler.
+		installDiscoursePlainCopy();
+
 		// In dev, actively remove any previously-installed Service Worker so it
 		// doesn't keep serving stale cached HTML against the dev server.
 		if (import.meta.env.DEV && "serviceWorker" in navigator) {
@@ -533,8 +901,8 @@ if (!SEOTitle) {
 
 		// Register the Service Worker for offline support (prod only)
 		if (import.meta.env.PROD && "serviceWorker" in navigator) {
-			window.addEventListener("load", () => {
-				navigator.serviceWorker.register("/sw.js?v=6").catch(() => {
+			scheduleOfflineSetup(() => {
+				navigator.serviceWorker.register("/sw.js?v=12").catch(() => {
 					/* ignore */
 				});
 
@@ -588,23 +956,9 @@ if (!SEOTitle) {
 							} catch {}
 						}
 
-						// Prewarm the Pāli lookup chunk so it is cached for offline use.
-						// This is intentionally low-priority and guarded by the user's preference.
-						const pref = localStorage.getItem("paliLookup");
-						const enabled = pref == null ? true : pref === "true";
-						if (!enabled || !navigator.onLine) return;
-						// Yield to the event loop/idle time before importing
-						const prewarm = () =>
-							import("../utils/paliLookup")
-								.then((m) => m.warmupPaliDictionary?.())
-								.catch(() => {});
-						if ("requestIdleCallback" in window) {
-							(requestIdleCallback as any)(prewarm, {
-								timeout: 3000,
-							});
-						} else {
-							setTimeout(prewarm, 0);
-						}
+						// The Pāli lookup chunk is not prewarmed here: it is ~1.5MB and
+						// most visits never open a definition. Offline downloads warm it
+						// explicitly from src/pages/offline.astro instead.
 					})
 					.catch(() => {
 						/* ignore */
@@ -613,6 +967,19 @@ if (!SEOTitle) {
 		}
 
 		import { initRefModeFromUrl } from "../utils/refModeClient";
+		import { parseHashRange } from "../utils/paragraphHash";
+		import {
+			hashScrollBehavior,
+			isHashTargetAligned,
+			PARAGRAPH_HASH_OFFSET_PX,
+			scheduleInitialHashScroll,
+		} from "../utils/hashScroll";
+		import {
+			findVisibleElementById,
+			HEADING_HASH_ALIGN_PX,
+			scrollToVisibleId,
+			visibleHeadingElement,
+		} from "../utils/tocClient";
 		import {
 			handleNavigation,
 			synchronizePreferences,
@@ -624,10 +991,14 @@ if (!SEOTitle) {
 			initRefModeFromUrl();
 			const urlParams = new URLSearchParams(window.location.search);
 			const pliParam = urlParams.get("pli");
+			const forcePali = document.documentElement.dataset.forcePali === "true";
+			const storedPali = localStorage.getItem("paliMode");
 			const resolvedShowPali =
 				pliParam !== null
 					? pliParam === "true"
-					: localStorage.getItem("paliMode") === "true";
+					: forcePali
+						? true
+						: storedPali === "true";
 			// Client-side safety net: if width < 768 and layout=split is present, drop it and clean the URL
 			if (
 				window.innerWidth < 768 &&
@@ -649,7 +1020,9 @@ if (!SEOTitle) {
 					localStorage.paliLookup ??
 					false,
 			};
-			preferences.layout = preferences.showPali
+			const interleavedOnly =
+				document.documentElement.hasAttribute("data-interleaved-only");
+			preferences.layout = preferences.showPali && !interleavedOnly
 				? window.innerWidth < 768
 					? "interleaved"
 					: ((urlParams.get("layout") as "split" | "interleaved") ??
@@ -657,6 +1030,10 @@ if (!SEOTitle) {
 						"interleaved")
 				: undefined;
 			synchronizePreferences(preferences);
+			if (forcePali) {
+				if (storedPali === null) localStorage.removeItem("paliMode");
+				else localStorage.setItem("paliMode", storedPali);
+			}
 			// Defensive: strip stray ?layout/pli parameters that may have been appended to the hash fragment by copy/paste
 			if (window.location.hash.includes("?")) {
 				const cleanHash = window.location.hash
@@ -678,182 +1055,92 @@ if (!SEOTitle) {
 			// Add click handler for all navigation
 			document.addEventListener("click", handleNavigation);
 
-			// Helper function to parse hash and return paragraph numbers and scroll target
-			function parseHashRange(hash: string): {
-				paragraphs: number[];
-				scrollTo: number | null;
-			} {
-				if (!hash) return { paragraphs: [], scrollTo: null };
-
-				// Remove leading # and any accidental query-string fragments after the hash
-				let hashValue = hash.startsWith("#") ? hash.slice(1) : hash;
-				// If the hash mistakenly contains ?key=value or &key=value, keep only the paragraph part
-				hashValue = hashValue.split(/[?&]/)[0];
-				try {
-					hashValue = decodeURIComponent(hashValue);
-				} catch {}
-				const paragraphNumbers: number[] = [];
-				let scrollTo: number | null = null;
-
-				// Split by comma to handle multiple values/ranges (e.g., "1,2,4-6")
-				const parts = hashValue
-					.split(",")
-					.map((p) => p.trim())
-					.filter(Boolean);
-
-				for (const part of parts) {
-					const trimmedPart = part.trim();
-					if (!trimmedPart) continue;
-
-					// Check for range format (e.g., "4-6")
-					if (trimmedPart.includes("-")) {
-						const [startStr, endStr] = trimmedPart.split("-");
-						const startNum = Number(startStr);
-						const endNum = Number(endStr);
-
-						if (
-							!isNaN(startNum) &&
-							!isNaN(endNum) &&
-							startNum <= endNum
-						) {
-							for (let i = startNum; i <= endNum; i++) {
-								paragraphNumbers.push(i);
-							}
-							// Set scrollTo to the first paragraph if not already set
-							if (scrollTo === null) {
-								scrollTo = startNum;
-							}
-						}
-					} else {
-						// Single paragraph format (e.g., "1", "2")
-						const paragraphNum = Number(trimmedPart);
-						if (!isNaN(paragraphNum)) {
-							paragraphNumbers.push(paragraphNum);
-							// Set scrollTo to the first paragraph if not already set
-							if (scrollTo === null) {
-								scrollTo = paragraphNum;
-							}
-						}
-					}
-				}
-
-				// Remove duplicates and sort
-				const uniqueParagraphs = [...new Set(paragraphNumbers)].sort(
-					(a, b) => a - b,
-				);
-
-				return {
-					paragraphs: uniqueParagraphs,
-					scrollTo: scrollTo,
-				};
-			}
-
-			// Helper function to apply highlighting and navigation
-			function applyHighlightingAndNavigation(
-				paragraphNumbers: number[],
-				scrollTargetId: number | null,
-			): void {
-				// Clear existing highlights
+			function highlightParagraphs(paragraphNumbers: number[]): void {
 				document
 					.querySelectorAll(".paragraph-highlight")
 					.forEach((element) => {
 						element.classList.remove("paragraph-highlight");
 					});
 
-				// Apply new highlights to all matching paragraph elements (interleaved and split)
+				// Highlight every copy (interleaved article and split columns).
 				paragraphNumbers.forEach((paragraphNum) => {
 					const selector = `[id="${paragraphNum}"]`;
 					document.querySelectorAll(selector).forEach((el) => {
 						el.classList.add("paragraph-highlight");
 					});
 				});
-
-				// Navigate to target paragraph with smooth scroll
-				if (scrollTargetId != null) {
-					const idSel = `[id="${scrollTargetId}"]`;
-
-					// Check if we're in split layout mode (Pali mode with split layout)
-					const isSplitMode =
-						document.documentElement.classList.contains(
-							"pali-on",
-						) && localStorage.getItem("layout") === "split";
-
-					let targetElement: Element | null = null;
-
-					if (isSplitMode) {
-						// Prefer the English panel in split mode if available
-						targetElement = document.querySelector(
-							`#panel1 ${idSel}`,
-						);
-					}
-
-					if (!targetElement) {
-						// Fallback to interleaved article
-						targetElement = document.querySelector(
-							"article.prose " + idSel,
-						);
-					}
-					if (!targetElement) {
-						// Final fallback to any element with that id
-						targetElement = document.querySelector(idSel);
-					}
-
-					if (targetElement) {
-						// Wait for content to fully load and layout to complete
-						const scrollToElement = () => {
-							const rect = targetElement!.getBoundingClientRect();
-							const absoluteTop = rect.top + window.pageYOffset;
-
-							// If rect.top is 0 and we're at the top of the page, the element likely hasn't been laid out yet
-							if (rect.top === 0 && window.pageYOffset === 0) {
-								// Try again after a short delay
-								setTimeout(scrollToElement, 50);
-								return;
-							}
-
-							const scrollToPosition = Math.max(
-								0,
-								absoluteTop - 100,
-							);
-							window.scrollTo({
-								top: scrollToPosition,
-								behavior: "smooth",
-							});
-						};
-
-						// Start with a small delay to let initial render complete
-						setTimeout(scrollToElement, 50);
-					}
-				}
 			}
 
-			// Handle hash navigation for paragraph anchors
-			function handleHashNavigation() {
-				if (window.location.hash) {
-					const hash = window.location.hash.substring(1);
-					const { paragraphs, scrollTo } = parseHashRange(hash);
-					applyHighlightingAndNavigation(paragraphs, scrollTo);
+			function hashTargetAligned(): boolean {
+				if (!window.location.hash) return true;
+				const hash = window.location.hash.substring(1);
+				const { paragraphs, scrollTo } = parseHashRange(hash);
+				if (paragraphs.length > 0) {
+					if (scrollTo == null) return true;
+					const el = findVisibleElementById(String(scrollTo));
+					if (!el) return false;
+					return isHashTargetAligned(el, PARAGRAPH_HASH_OFFSET_PX);
 				}
+				const heading = visibleHeadingElement(hash);
+				if (!heading) return false;
+				return isHashTargetAligned(heading, HEADING_HASH_ALIGN_PX);
 			}
 
-			// Handle initial hash navigation
-			handleHashNavigation();
+			// Paragraph ranges and section headings. `animate` is for in-page
+			// clicks; the first load stays instant so a background tab keeps it.
+			function alignToHash(animate: boolean): void {
+				if (!window.location.hash) return;
+				const hash = window.location.hash.substring(1);
+				const { paragraphs, scrollTo } = parseHashRange(hash);
+				if (paragraphs.length > 0) {
+					highlightParagraphs(paragraphs);
+					if (scrollTo == null) return;
+					const target = findVisibleElementById(String(scrollTo));
+					if (!target) return;
+					const rect = target.getBoundingClientRect();
+					if (rect.width === 0 && rect.height === 0) return;
+					window.scrollTo({
+						top: Math.max(
+							0,
+							rect.top + window.scrollY - PARAGRAPH_HASH_OFFSET_PX,
+						),
+						behavior: hashScrollBehavior(animate),
+					});
+					return;
+				}
 
-			// Listen for hash changes
-			window.addEventListener("hashchange", handleHashNavigation);
-			// Re-apply highlighting when layout or Pali mode changes
-			document.addEventListener("layoutChanged", handleHashNavigation);
-			document.addEventListener("paliModeChanged", handleHashNavigation);
+				highlightParagraphs([]);
+				scrollToVisibleId(hash, hashScrollBehavior(animate));
+			}
+
+			if (window.location.hash) {
+				scheduleInitialHashScroll({
+					align: () => alignToHash(false),
+					aligned: hashTargetAligned,
+				});
+			}
+
+			const onHashChange = () => alignToHash(true);
+			window.addEventListener("hashchange", onHashChange);
+			document.addEventListener("layoutChanged", onHashChange);
+			document.addEventListener("paliModeChanged", onHashChange);
 
 			// Remove empty spans after preferences are applied
-			document.querySelectorAll("span").forEach((span) => {
-				const hasVisibleContent = /\S/.test(span.textContent ?? "");
-				const hasMeaningfulAttributes = span.attributes.length > 0;
+			const stripEmptySpans = () => {
+				document.querySelectorAll("span").forEach((span) => {
+					const hasVisibleContent = /\S/.test(span.textContent ?? "");
+					const hasMeaningfulAttributes = span.attributes.length > 0;
 
-				if (!hasVisibleContent && !hasMeaningfulAttributes) {
-					span.remove();
-				}
-			});
+					if (!hasVisibleContent && !hasMeaningfulAttributes) {
+						span.remove();
+					}
+				});
+			};
+			if ("requestIdleCallback" in window) {
+				requestIdleCallback(stripEmptySpans, { timeout: 2000 });
+			} else {
+				setTimeout(stripEmptySpans, 0);
+			}
 		});
 	</script>
 </html>

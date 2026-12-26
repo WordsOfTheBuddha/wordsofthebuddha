@@ -1,29 +1,92 @@
 ---
 export const prerender = false;
 import { getEntry } from "astro:content";
-import { app, db } from "../service/firebase/server";
+import { db } from "../service/firebase/server";
 import Layout from "../layouts/Layout.astro";
+import EmailVerifyBanner from "../components/EmailVerifyBanner.astro";
 import PostCard from "../components/PostCard.astro";
+import "../styles/review-room.css";
 import ClockSolid from "../assets/clock-solid.svg?raw";
 import SaveSolid from "../assets/save-solid.svg?raw";
 import HighlightIcon from "../assets/highlight.svg?raw";
 import CheckSolid from "../assets/check.svg?raw";
+import BeakerIcon from "../assets/beaker.svg?raw";
+import OverviewIcon from "../assets/unified-view.svg?raw";
+import ChevronDown from "../assets/chevron-down.svg?raw";
 import type { Highlight } from "../types/notes";
+import { highlightHeadingParts } from "../utils/highlightSlug";
 import { transformId } from "../utils/transformId";
 import { verifyUser } from "../middleware/auth";
+import { loadUserAskHistory } from "../utils/aiAskHistoryServer";
+import {
+	askHistoryLaneEntries,
+	formatAskRelativeTime,
+	normalizeAskQuestionKey,
+	orderAskHistoryByRecent,
+	pinnedAskHistoryEntries,
+	type AiAskSessionEntry,
+} from "../utils/aiAskSession";
+import {
+	openAskHistoryHref,
+	openAskResearchHref,
+	openResearchHistoryHref,
+	searchAskHref,
+	searchResearchHref,
+} from "../utils/aiAskHref";
+import {
+	ASK_HISTORY_ARIA,
+	ASK_HISTORY_HINT_RECENT,
+	ASK_HISTORY_LABEL,
+	ASK_OPTIONS_ARIA,
+	isAskResearchEnabled,
+	researchHistoryCardStatsLabel,
+	RESEARCH_OPTIONS_ARIA,
+	RESEARCH_PIN_ACTION,
+	RESEARCH_UNPIN_ACTION,
+	REVIEW_ROOM_ASK_EMPTY,
+	REVIEW_ROOM_ASK_NEW_LABEL,
+	REVIEW_ROOM_REPORT_EMPTY,
+	REVIEW_ROOM_REPORT_NEW_LABEL,
+} from "../utils/aiAskResearchUi";
+import { getReferenceSujatoEntry } from "../utils/getContentEntry";
+import {
+	buildReadableCatalog,
+	computeCanonCoverage,
+	formatMinutesAgo,
+	normalizeDiscourseSlug,
+	oldestPending,
+	type CanonCoverage,
+} from "../utils/reviewRoomStats";
+import {
+	groupLearningDayStrip,
+	learningDayDetailLabel,
+	learningDayDotClassName,
+	learningDayStripRangeLabel,
+	learningDayStripSections,
+	learningDaysFromReadMinutes,
+	learningDaysStatKind,
+	learningDaysStatUnit,
+	mergeLearningDays,
+	overviewLearningDayStrip,
+	readsByDayFromReadMinutes,
+	type LearningDayDot,
+} from "../utils/learningActivity";
+import {
+	loadUserLearningActivity,
+	mergeUserLearningActivity,
+} from "../utils/learningActivityServer";
+import { formatListenStat, type ListenStatDisplay } from "../utils/listenActivity";
+import { loadUserListenActivity } from "../utils/listenActivityServer";
 
-type VerifiedUser = {
-	uid: string;
-	displayName?: string | null;
-	email?: string | null;
-};
+const PIN_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true"><path d="M16 12V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>`;
+const MORE_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>`;
 
 const sessionCookie = Astro.cookies.get("__session")?.value;
 if (!sessionCookie) return Astro.redirect("/signin");
 
-const user = (await verifyUser(sessionCookie, { cookies: Astro.cookies }).catch(
+const user = await verifyUser(sessionCookie, { cookies: Astro.cookies }).catch(
 	() => null
-)) as VerifiedUser | null;
+);
 
 if (!user) {
 	return Astro.redirect("/signin");
@@ -39,44 +102,162 @@ let validHighlights: any[] = [];
 let validReadLaterEntries: any[] = [];
 let validSavedEntries: any[] = [];
 let validReadEntries: any[] = [];
+let askEntries: AiAskSessionEntry[] = [];
+let askLaneEntries: AiAskSessionEntry[] = [];
+let researchLaneEntries: AiAskSessionEntry[] = [];
+let pinnedAskEntries: AiAskSessionEntry[] = [];
+let pinnedResearchEntries: AiAskSessionEntry[] = [];
+let showAskLanes = false;
+let coverage: CanonCoverage = { rows: [], totalRead: 0, totalAvailable: 0 };
+let learningDays = 0;
+let learningDayStrip: LearningDayDot[] = [];
+let learningDayRange = "";
+let learningDaySections = learningDayStripSections(learningDayStrip);
+let learningDaySectionIndex = 0;
+let listenTotalSeconds = 0;
+let listenSecondsByDay: Record<string, number> = {};
+let listenStat: ListenStatDisplay | null = null;
+let readPagesMap: Record<string, number> = {};
+let oldestReadLater: {
+	slug: string;
+	title: string;
+	waiting: string;
+} | null = null;
 
 try {
 	// Fetch highlights API, and the single 'pages' documents for readLater, saves, and read
-	const [highlightsResponse, readLaterDoc, savedDoc, readDoc] =
-		await Promise.all([
-			fetch(`${Astro.url.origin}/api/highlights/list`, {
-				headers: {
-					cookie: `__session=${Astro.cookies.get("__session")?.value || ""}`,
-				},
-			}),
-			db
-				.collection("users")
-				.doc(user.uid)
-				.collection("readLater")
-				.doc("pages") // Fetch single doc
-				.get(),
-			db
-				.collection("users")
-				.doc(user.uid)
-				.collection("saves")
-				.doc("pages") // Fetch single doc
-				.get(),
-			db
-				.collection("users")
-				.doc(user.uid)
-				.collection("read")
-				.doc("pages")
-				.get(),
-		]);
+	const [
+		highlightsResponse,
+		readLaterDoc,
+		savedDoc,
+		readDoc,
+		askHistory,
+		loadedLearningSummary,
+		loadedListenSummary,
+	] = await Promise.all([
+		fetch(`${Astro.url.origin}/api/highlights/list`, {
+			headers: {
+				cookie: `__session=${Astro.cookies.get("__session")?.value || ""}`,
+			},
+		}),
+		db
+			.collection("users")
+			.doc(user.uid)
+			.collection("readLater")
+			.doc("pages") // Fetch single doc
+			.get(),
+		db
+			.collection("users")
+			.doc(user.uid)
+			.collection("saves")
+			.doc("pages") // Fetch single doc
+			.get(),
+		db
+			.collection("users")
+			.doc(user.uid)
+			.collection("read")
+			.doc("pages")
+			.get(),
+		// One capped doc (max 20 entries).
+		loadUserAskHistory(user).catch(() => [] as AiAskSessionEntry[]),
+		// One summary doc for learning days.
+		loadUserLearningActivity(user).catch(() => ({
+			days: {} as Record<string, true>,
+			dayCount: 0,
+		})),
+		// One summary doc for listen minutes.
+		loadUserListenActivity(user).catch(() => ({
+			bySlug: {} as Record<string, number>,
+			secondsByDay: {} as Record<string, number>,
+			totalSeconds: 0,
+		})),
+	]);
+	let learningSummary = loadedLearningSummary;
+	listenTotalSeconds = loadedListenSummary.totalSeconds;
+	listenSecondsByDay = loadedListenSummary.secondsByDay || {};
+	listenStat = formatListenStat(listenTotalSeconds);
 
 	// Process highlights
 	const { highlights: validHighlightsData } = await highlightsResponse.json();
 	validHighlights = validHighlightsData;
 
+	askEntries = orderAskHistoryByRecent(askHistory);
+	askLaneEntries = askHistoryLaneEntries(askEntries, false);
+	researchLaneEntries = askHistoryLaneEntries(askEntries, true);
+	pinnedAskEntries = pinnedAskHistoryEntries(askLaneEntries);
+	pinnedResearchEntries = pinnedAskHistoryEntries(researchLaneEntries);
+	showAskLanes = isAskResearchEnabled() || researchLaneEntries.length > 0;
+
+	// Progress through each collection — readable union (site + reference).
+	readPagesMap = readDoc.exists ? readDoc.data()?.pages || {} : {};
+	coverage = computeCanonCoverage(
+		Object.keys(readPagesMap),
+		buildReadableCatalog(),
+	);
+
+	// Backfill from mark-as-read + credit today (signed-in day counts as day 1).
+	// Browser visit also reseeds with the reader's local timezone.
+	const todayUtc = new Date().toISOString().slice(0, 10);
+	const readDayBackfill = learningDaysFromReadMinutes(
+		readPagesMap,
+		(ms) => new Date(ms).toISOString().slice(0, 10),
+	);
+	const mergedLearningDays = mergeLearningDays(
+		mergeLearningDays(learningSummary.days, readDayBackfill),
+		{ [todayUtc]: true },
+	);
+	if (
+		Object.keys(mergedLearningDays).length >
+		Object.keys(learningSummary.days).length
+	) {
+		learningSummary = await mergeUserLearningActivity(
+			user,
+			mergedLearningDays,
+		).catch(() => ({
+			days: mergedLearningDays,
+			dayCount: Object.keys(mergedLearningDays).length,
+		}));
+	}
+	learningDays = learningSummary.dayCount;
+	learningDayStrip = overviewLearningDayStrip(
+		learningSummary.days,
+		readsByDayFromReadMinutes(
+			readPagesMap,
+			(ms) => new Date(ms).toISOString().slice(0, 10),
+		),
+		listenSecondsByDay,
+	);
+	learningDayRange = learningDayStripRangeLabel(learningDayStrip);
+	learningDaySections = learningDayStripSections(learningDayStrip);
+	learningDaySectionIndex = Math.max(0, learningDaySections.length - 1);
+	learningDayRange =
+		learningDaySections[learningDaySectionIndex]?.label || learningDayRange;
+
 	// Process readLater entries from the 'pages' document
 	if (readLaterDoc.exists && readLaterDoc.data()?.pages) {
 		const readLaterPages = readLaterDoc.data()?.pages || {};
 		const readLaterSlugs = Object.keys(readLaterPages);
+
+		const oldest = oldestPending(readLaterPages);
+		if (oldest) {
+			const slug = normalizeDiscourseSlug(oldest.slug);
+			const entry =
+				(await getEntry("all", slug).catch(() => null)) ||
+				(await getReferenceSujatoEntry(slug).catch(() => null));
+			if (entry) {
+				oldestReadLater = {
+					slug,
+					title: entry.data.title || "",
+					waiting: formatMinutesAgo(oldest.minutes),
+				};
+			} else {
+				oldestReadLater = {
+					slug,
+					title: "",
+					waiting: formatMinutesAgo(oldest.minutes),
+				};
+			}
+		}
 
 		const readLaterEntries = await Promise.all(
 			readLaterSlugs.map(async (slug) => {
@@ -157,28 +338,133 @@ try {
 } catch (error) {
 	console.error("Error fetching data concurrently:", error);
 }
+
+const notePages = validHighlights.filter(
+	(highlight) => Array.isArray(highlight.notes) && highlight.notes.length > 0,
+);
+
+function noteContextBlocks(highlight: {
+	highlightSegments?: Record<
+		string,
+		{ containerHTML?: string; domPath?: string; highlightText?: string }
+	>;
+}, note: { spans?: { block?: string; quote?: string }[] }) {
+	const segments = Object.values(highlight.highlightSegments || {});
+	const seen = new Set<string>();
+	const blocks: { html: string; quote: string }[] = [];
+	for (const span of note.spans || []) {
+		const key = span.block || "";
+		if (!key || seen.has(key)) continue;
+		seen.add(key);
+		const segment = segments.find((item) => item.domPath === key);
+		const html = (segment?.containerHTML || "").replace(
+			/<p([^>]*?)style="[^"]*"([^>]*?)>/g,
+			"<p$1$2>",
+		);
+		blocks.push({ html, quote: span.quote || segment?.highlightText || "" });
+	}
+	return blocks;
+}
+
+/** Color highlights only. A block saved just to show a note has no highlight text. */
+function colorHighlightSegments(highlight: {
+	highlightSegments?: Record<
+		string,
+		{
+			containerHTML?: string;
+			highlightText?: string;
+			order?: number;
+		}
+	>;
+}) {
+	return Object.values(highlight.highlightSegments || {})
+		.filter((segment) => (segment.highlightText || "").trim().length > 0)
+		.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+const highlightPages = validHighlights.filter(
+	(highlight) => colorHighlightSegments(highlight).length > 0,
+);
 ---
 
 <Layout showAuth={true}>
-	<div class="py-4 px-4 sm:px-6 lg:px-8">
+	<div class="not-prose py-4 px-4 sm:px-6 lg:px-8">
 		<div class="max-w-5xl mx-auto" id="dashboard-container">
-			<!-- Tab Navigation as Pills - Mobile scrolling, tablet+ center alignment -->
-			<div
-				class="sticky top-0 z-10 bg-[var(--background-color)] dark:bg-[var(--surface-elevated)] py-2 mb-4"
-			>
-				<!-- Scrollable container with fade indicators for mobile only -->
+			{
+				!user.emailVerified && (
+					<EmailVerifyBanner email={user.email} />
+				)
+			}
+			<!-- Tabs: mobile keeps Overview + Asks; other sections sit in a menu -->
+			<div class="py-2 mb-4">
 				<div class="pills-scroll-container relative">
-					<div
-						class="pills-scroll-fade-left absolute left-0 top-0 h-full w-8 pointer-events-none md:hidden"
-					>
-					</div>
 					<nav
-						class="pills-scroll flex gap-2 sm:gap-4 overflow-x-auto py-1 md:justify-center md:flex-wrap scrollbar-hide"
+						class="pills-scroll flex flex-wrap justify-center gap-2 sm:gap-3 py-1"
 						aria-label="Tabs"
 					>
 						<a
-							href="#highlights"
+							href="#overview"
+							class="tab-pill flex-shrink-0 active"
+							data-tab="overview"
+						>
+							<span
+								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+							>
+								<span class="w-4 h-4" set:html={OverviewIcon} />
+								Overview
+							</span>
+						</a>
+						<a
+							href="#asks"
 							class="tab-pill flex-shrink-0"
+							data-tab="asks"
+						>
+							<span
+								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+							>
+								<span class="w-4 h-4" set:html={BeakerIcon} />
+								Asks
+							</span>
+						</a>
+						<a
+							href="#readlater"
+							class="tab-pill flex-shrink-0 menu-pill"
+							data-tab="readlater"
+						>
+							<span
+								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+							>
+								<span class="w-4 h-4" set:html={ClockSolid} />
+								Read Later
+							</span>
+						</a>
+						<a
+							href="#saves"
+							class="tab-pill flex-shrink-0 menu-pill"
+							data-tab="saves"
+						>
+							<span
+								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+							>
+								<span class="w-4 h-4" set:html={SaveSolid} />
+								Saves
+							</span>
+						</a>
+						<a
+							href="#read"
+							class="tab-pill flex-shrink-0 menu-pill"
+							data-tab="read"
+						>
+							<span
+								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+							>
+								<span class="w-4 h-4" set:html={CheckSolid} />
+								Read
+							</span>
+						</a>
+						<a
+							href="#highlights"
+							class="tab-pill flex-shrink-0 menu-pill"
 							data-tab="highlights"
 						>
 							<span
@@ -191,68 +477,883 @@ try {
 								Highlights
 							</span>
 						</a>
-						<a
-							href="#read"
-							class="tab-pill flex-shrink-0"
-							data-tab="read"
-						>
-							<span
-								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+						<div class="more-menu md:hidden relative flex-shrink-0">
+							<button
+								type="button"
+								id="more-menu-btn"
+								class="tab-pill"
+								aria-haspopup="menu"
+								aria-expanded="false"
+								aria-controls="more-menu"
+								aria-label="More tabs"
 							>
-								<span class="w-4 h-4" set:html={CheckSolid} />
-								Read
-							</span>
-						</a>
-						<a
-							href="#saves"
-							class="tab-pill flex-shrink-0"
-							data-tab="saves"
-						>
-							<span
-								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+								<span
+									id="more-menu-face"
+									class="inline-flex items-center gap-1 text-sm"
+								>
+									<span
+										id="more-menu-icon"
+										class="w-4 h-4"
+										set:html={ClockSolid}
+									/>
+									<span id="more-menu-label">Read Later</span>
+								</span>
+								<span
+									id="more-menu-chevron"
+									class="w-3.5 h-3.5 opacity-70"
+									set:html={ChevronDown}
+								/>
+							</button>
+							<div
+								id="more-menu"
+								class="more-menu-panel"
+								role="menu"
+								hidden
 							>
-								<span class="w-4 h-4" set:html={SaveSolid} />
-								Saves
-							</span>
-						</a>
-						<a
-							href="#readlater"
-							class="tab-pill flex-shrink-0"
-							data-tab="readlater"
-						>
-							<span
-								class="inline-flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
-							>
-								<span class="w-4 h-4" set:html={ClockSolid} />
-								Read Later
-							</span>
-						</a>
+								<button
+									type="button"
+									role="menuitem"
+									class="more-menu-item"
+									data-tab="readlater"
+									data-more-option
+								>
+									<span class="w-4 h-4" set:html={ClockSolid} />
+									Read Later
+								</button>
+								<button
+									type="button"
+									role="menuitem"
+									class="more-menu-item"
+									data-tab="saves"
+									data-more-option
+								>
+									<span class="w-4 h-4" set:html={SaveSolid} />
+									Saves
+								</button>
+								<button
+									type="button"
+									role="menuitem"
+									class="more-menu-item"
+									data-tab="read"
+									data-more-option
+								>
+									<span class="w-4 h-4" set:html={CheckSolid} />
+									Read
+								</button>
+								<button
+									type="button"
+									role="menuitem"
+									class="more-menu-item"
+									data-tab="highlights"
+									data-more-option
+								>
+									<span class="w-4 h-4" set:html={HighlightIcon} />
+									Highlights
+								</button>
+							</div>
+						</div>
 					</nav>
-					<div
-						class="pills-scroll-fade-right absolute right-0 top-0 h-full w-8 pointer-events-none md:hidden"
-					>
-					</div>
 				</div>
 			</div>
 
-			<!-- Greeting Message -->
-			<div
-				id="greeting"
-				class="text-xl sm:text-2xl font-light mt-6 mb-6 text-center text-gradient-accent"
-			>
+			<!-- Overview (default tab): greeting + reading stats -->
+			<div id="overview" class="tab-content">
+				<div
+					id="greeting"
+					class="text-xl sm:text-2xl font-light mt-6 mb-6 text-center text-gradient-accent"
+				>
+				</div>
+
+				<section class="overview-stats" aria-label="Your reading">
+					{
+						(coverage.totalRead > 0 ||
+							learningDays > 0 ||
+							listenStat) && (
+							<div
+								class:list={[
+									"overview-aggregates",
+									{
+										"is-single":
+											(coverage.totalRead > 0 ? 1 : 0) +
+												(learningDays > 0 ? 1 : 0) +
+												(listenStat ? 1 : 0) ===
+											1,
+										"is-triple":
+											(coverage.totalRead > 0 ? 1 : 0) +
+												(learningDays > 0 ? 1 : 0) +
+												(listenStat ? 1 : 0) >=
+											3,
+									},
+								]}
+							>
+								{learningDays > 0 && (
+									<div
+										id="learning-days-tile"
+										class="stat-tile"
+									>
+										<span class="stat-kind">
+											{learningDaysStatKind()}
+										</span>
+										<span
+											class="stat-value"
+											id="learning-days-value"
+											data-learning-days={learningDays}
+										>
+											{learningDays}
+										</span>
+										<span class="stat-unit">
+											{learningDaysStatUnit()}
+										</span>
+									</div>
+								)}
+								{coverage.totalRead > 0 && (
+									<div
+										id="discourses-read-tile"
+										class="stat-tile"
+									>
+										<span class="stat-kind">Read</span>
+										<span
+											class="stat-value"
+											id="discourses-read-value"
+											data-discourses-read={
+												coverage.totalRead
+											}
+										>
+											{coverage.totalRead}
+										</span>
+										<span class="stat-unit">
+											discourses
+										</span>
+									</div>
+								)}
+								{listenStat && (
+									<div
+										id="listen-minutes-tile"
+										class="stat-tile"
+									>
+										<span
+											class="stat-kind"
+											id="listen-minutes-kind"
+										>
+											{listenStat.kind}
+										</span>
+										<span
+											class="stat-value"
+											id="listen-minutes-value"
+											data-listen-seconds={
+												listenTotalSeconds
+											}
+										>
+											{listenStat.value}
+										</span>
+										<span
+											class="stat-unit"
+											id="listen-minutes-unit"
+											hidden={!listenStat.unit}
+										>
+											{listenStat.unit}
+										</span>
+									</div>
+								)}
+							</div>
+						)
+					}
+
+					{
+						learningDays > 0 && (
+							<div
+								id="learning-day-strip"
+								class="learning-day-strip"
+								aria-label={learningDayRange
+									? `Days of learning, ${learningDayRange}`
+									: "Days of learning"}
+							>
+								<div class="learning-day-view">
+									<p
+										class="learning-day-range"
+										hidden={!learningDayRange}
+									>
+										{learningDayRange}
+									</p>
+									<div
+										class={`learning-day-frame${learningDaySections.length > 1 ? " has-nav" : ""}`}
+									>
+										{
+											learningDaySections.length > 1 && (
+												<button
+													type="button"
+													class="learning-day-nav-btn is-prev"
+													aria-label="Earlier days"
+													hidden={
+														learningDaySectionIndex <=
+														0
+													}
+												>
+													<span aria-hidden="true">
+														‹
+													</span>
+												</button>
+											)
+										}
+										<div class="learning-day-panels">
+											{learningDaySections.map(
+												(section, index) => (
+													<div
+														class="learning-day-panel"
+														data-label={
+															section.label
+														}
+														hidden={
+															index !==
+															learningDaySectionIndex
+														}
+													>
+														<div class="learning-day-rows">
+															{groupLearningDayStrip(
+																section.dots,
+															).map((row) => (
+																<div class="learning-day-row">
+																	{row.map(
+																		(
+																			dot,
+																		) => {
+																			const label =
+																				learningDayDetailLabel(
+																					dot,
+																				);
+																			const className =
+																				learningDayDotClassName(
+																					dot,
+																				);
+																			return label ? (
+																				<button
+																					type="button"
+																					class={
+																						className
+																					}
+																					data-day={
+																						dot.key
+																					}
+																					aria-label={
+																						label
+																					}
+																				/>
+																			) : (
+																				<span
+																					class={
+																						className
+																					}
+																					aria-hidden="true"
+																				/>
+																			);
+																		},
+																	)}
+																</div>
+															))}
+														</div>
+													</div>
+												),
+											)}
+										</div>
+										{
+											learningDaySections.length > 1 && (
+												<button
+													type="button"
+													class="learning-day-nav-btn is-next"
+													aria-label="Later days"
+													hidden={
+														learningDaySectionIndex >=
+														learningDaySections.length -
+															1
+													}
+												>
+													<span aria-hidden="true">
+														›
+													</span>
+												</button>
+											)
+										}
+									</div>
+								</div>
+								<div
+									class="learning-day-tip"
+									role="tooltip"
+									hidden
+								/>
+							</div>
+						)
+					}
+
+					<div class="overview-card">
+						<div class="overview-head">
+							<h2>By collection</h2>
+						</div>
+						{
+							coverage.rows.length > 0 ? (
+								<ul class="coverage-list">
+									{coverage.rows.map((row) => (
+										<li>
+											<a
+												href={row.href}
+												class="coverage-row"
+												title={`${row.title}: ${row.read} of ${row.total} readable`}
+											>
+												<span class="coverage-id">
+													<span class="coverage-label">
+														{row.label}
+													</span>
+													<span class="coverage-name">
+														{row.title}
+													</span>
+												</span>
+												<span class="coverage-bar">
+													<span
+														class="coverage-fill"
+														style={`width:${row.percent}%`}
+													/>
+												</span>
+												<span class="coverage-count">
+													<span class="coverage-read">
+														{row.read}
+													</span>
+													<span class="coverage-total">
+														/ {row.total}
+													</span>
+												</span>
+											</a>
+										</li>
+									))}
+								</ul>
+							) : (
+								<p class="overview-empty overview-empty-in-card">
+									Mark discourses as read and your progress through
+									each collection will appear here.
+								</p>
+							)
+						}
+					</div>
+					{
+						validReadLaterEntries.length > 0 && (
+							<div class="overview-later">
+								<p class="overview-line">
+									<a href="#readlater" data-tab-link="readlater">
+										{validReadLaterEntries.length === 1
+											? "1 discourse waiting in Read Later"
+											: `${validReadLaterEntries.length} discourses waiting in Read Later`}
+									</a>
+								</p>
+								{oldestReadLater && (
+									<p class="overview-line">
+										Longest waiting:{" "}
+										<a href={`/${oldestReadLater.slug}`}>
+											{transformId(oldestReadLater.slug)}
+											{oldestReadLater.title
+												? ` ${oldestReadLater.title}`
+												: ""}
+										</a>
+										{oldestReadLater.waiting
+											? `, added ${oldestReadLater.waiting}.`
+											: "."}
+									</p>
+								)}
+							</div>
+						)
+					}
+				</section>
 			</div>
 
 			<!-- Tab Content Area -->
 			<div id="tab-content-area" class="px-2">
-				<div id="highlights" class="tab-content hidden">
-					<div class="mt-4 space-y-4">
+				<div id="asks" class="tab-content hidden">
+					<div
+						class="mt-4 ask-panel"
+						data-ask-history
+						data-ask-count-ask={askLaneEntries.length}
+						data-ask-count-research={researchLaneEntries.length}
+						data-ask-pinned-ask={pinnedAskEntries.length}
+						data-ask-pinned-research={pinnedResearchEntries.length}
+					>
+						<div class="ask-panel-chrome">
+							{
+								showAskLanes && (
+									<div class="ask-panel-lanes">
+										<div
+											class="ask-history-tabs ask-lane-tabs"
+											role="tablist"
+											aria-label="Ask and Research history"
+										>
+											<button
+												type="button"
+												class="ask-history-tab"
+												role="tab"
+												aria-selected="true"
+												data-ask-history-lane="ask"
+											>
+												Asks
+												{askLaneEntries.length > 0 && (
+													<span class="ask-history-tab-count">
+														{askLaneEntries.length}
+													</span>
+												)}
+											</button>
+											<button
+												type="button"
+												class="ask-history-tab"
+												role="tab"
+												aria-selected="false"
+												data-ask-history-lane="research"
+											>
+												Research
+												{researchLaneEntries.length > 0 && (
+													<span class="ask-history-tab-count">
+														{researchLaneEntries.length}
+													</span>
+												)}
+											</button>
+										</div>
+									</div>
+								)
+							}
+							<div class="ask-panel-bar">
+								<a
+									href={searchAskHref()}
+									class="ask-new-btn"
+									data-ask-new
+									data-ask-new-ask={searchAskHref()}
+									data-ask-new-research={searchResearchHref()}
+									data-ask-new-ask-label={
+										REVIEW_ROOM_ASK_NEW_LABEL
+									}
+									data-ask-new-research-label={
+										REVIEW_ROOM_REPORT_NEW_LABEL
+									}
+								>
+									{REVIEW_ROOM_ASK_NEW_LABEL}
+								</a>
+								<div
+									class="ask-panel-meta"
+									data-ask-history-meta
+									hidden={askLaneEntries.length === 0}
+								>
+									<div
+										class="ask-history-tabs"
+										role="tablist"
+										aria-label={ASK_HISTORY_ARIA}
+										data-ask-pin-tabs
+										hidden={pinnedAskEntries.length === 0}
+									>
+										<button
+											type="button"
+											class="ask-history-tab"
+											role="tab"
+											aria-selected="true"
+											data-ask-history-tab="recent"
+										>
+											Recent
+										</button>
+										<button
+											type="button"
+											class="ask-history-tab"
+											role="tab"
+											aria-selected="false"
+											data-ask-history-tab="pinned"
+										>
+											Pinned
+											<span
+												class="ask-history-tab-count"
+												data-ask-pin-count
+											>
+												{pinnedAskEntries.length}
+											</span>
+										</button>
+									</div>
+									<p
+										class="ask-history-label"
+										data-ask-history-label
+										hidden={pinnedAskEntries.length > 0}
+									>
+										{ASK_HISTORY_LABEL}
+									</p>
+									<p
+										class="ask-history-hint"
+										data-ask-history-hint
+									>
+										{ASK_HISTORY_HINT_RECENT}
+									</p>
+								</div>
+							</div>
+						</div>
+						<p
+							class="ask-empty"
+							data-ask-empty="ask"
+							hidden={askLaneEntries.length > 0}
+						>
+							{REVIEW_ROOM_ASK_EMPTY}
+						</p>
 						{
-							validHighlights.length === 0 ? (
+							showAskLanes && (
+								<p
+									class="ask-empty"
+									data-ask-empty="research"
+									hidden
+								>
+									{REVIEW_ROOM_REPORT_EMPTY}
+								</p>
+							)
+						}
+						{
+							askLaneEntries.length > 0 && (
+								<div
+									class="ask-history-list"
+									data-ask-lane-list="ask"
+								>
+									{askLaneEntries.map((entry) => {
+									const threadCount = entry.thread?.length || 0;
+									const rootQuestion =
+										threadCount > 1 && entry.thread?.[0]?.question
+											? entry.thread[0].question
+											: "";
+									const showRoot =
+										Boolean(rootQuestion) &&
+										normalizeAskQuestionKey(rootQuestion) !==
+											normalizeAskQuestionKey(entry.question);
+									const showThread = threadCount > 1;
+									const pinLabel = entry.saved ? "Unpin" : "Pin";
+									return (
+										<div
+											class:list={[
+												"ask-row",
+												{ "is-pinned": entry.saved },
+											]}
+											data-ask-lane="ask"
+											data-ask-pinned={
+												entry.saved ? "1" : "0"
+											}
+											data-ask-q={entry.question}
+										>
+											<a
+												class="ask-row-main"
+												href={openAskHistoryHref(
+													entry.question,
+												)}
+											>
+												<div class="ask-row-head">
+													<p class="ask-row-q">
+														{entry.question}
+													</p>
+													<span class="ask-row-meta">
+														{entry.saved && (
+															<span
+																class="ask-row-pin"
+																title="Pinned"
+																aria-label="Pinned"
+																set:html={
+																	PIN_ICON_SVG
+																}
+															/>
+														)}
+														<span class="ask-row-when">
+															{formatAskRelativeTime(
+																entry.at,
+															)}
+														</span>
+													</span>
+												</div>
+												{showRoot && (
+													<p class="ask-row-root">
+														Started with: {rootQuestion}
+													</p>
+												)}
+												{showThread && (
+													<p class="ask-row-thread">
+														{threadCount} turns in this
+														conversation
+													</p>
+												)}
+												<p class="ask-row-results">
+													{entry.results
+														.slice(0, 6)
+														.map((hit) =>
+															transformId(hit.slug),
+														)
+														.join(" · ")}
+												</p>
+											</a>
+											<div class="ask-row-menu">
+												<button
+													type="button"
+													class="ask-row-menu-btn"
+													data-ask-menu-toggle
+													data-ask-q={entry.question}
+													aria-label={ASK_OPTIONS_ARIA}
+													aria-expanded="false"
+													title={ASK_OPTIONS_ARIA}
+													set:html={MORE_ICON_SVG}
+												/>
+												<div
+													class="ask-row-menu-panel"
+													hidden
+													role="menu"
+												>
+													<button
+														type="button"
+														role="menuitem"
+														data-ask-pin
+														data-ask-q={entry.question}
+													>
+														{pinLabel}
+													</button>
+													<button
+														type="button"
+														role="menuitem"
+														data-ask-share
+														data-ask-q={entry.question}
+													>
+														Share link
+													</button>
+													<button
+														type="button"
+														role="menuitem"
+														class="is-danger"
+														data-ask-delete
+														data-ask-q={entry.question}
+													>
+														Delete
+													</button>
+												</div>
+											</div>
+										</div>
+									);
+								})}
+								</div>
+							)
+						}
+						{
+							showAskLanes &&
+								researchLaneEntries.length > 0 && (
+									<div
+										class="ask-history-list"
+										data-ask-lane-list="research"
+										hidden
+									>
+										{researchLaneEntries.map((entry) => {
+											const stats =
+												researchHistoryCardStatsLabel({
+													report: entry.report,
+													results: entry.results,
+													reportStats: entry.reportStats,
+													versionIndex: entry.versionIndex,
+												});
+											const status =
+												entry.researchPending
+													? "Researching…"
+													: entry.researchUnread
+														? "Research ready"
+														: "";
+											const pinLabel = entry.saved
+												? RESEARCH_UNPIN_ACTION
+												: RESEARCH_PIN_ACTION;
+											const href = entry.researchJobId
+												? openAskResearchHref(
+														entry.researchJobId,
+													)
+												: openResearchHistoryHref(
+														entry.question,
+													);
+											return (
+												<div
+													class:list={[
+														"ask-row",
+														"is-report",
+														{
+															"is-pinned":
+																entry.saved,
+															"is-unread":
+																entry.researchUnread,
+															"is-pending":
+																entry.researchPending,
+														},
+													]}
+													data-ask-lane="research"
+													data-ask-pinned={
+														entry.saved ? "1" : "0"
+													}
+													data-ask-q={entry.question}
+													data-ask-job={
+														entry.researchJobId || ""
+													}
+												>
+													<a class="ask-row-main" href={href}>
+														<div class="ask-row-head">
+															<p class="ask-row-q">
+																{entry.question}
+															</p>
+															<span class="ask-row-meta">
+																{entry.researchUnread && (
+																	<span
+																		class="ask-row-unread"
+																		title="Unread"
+																		aria-label="Unread"
+																	/>
+																)}
+																{entry.saved && (
+																	<span
+																		class="ask-row-pin"
+																		title="Pinned"
+																		aria-label="Pinned"
+																		set:html={
+																			PIN_ICON_SVG
+																		}
+																	/>
+																)}
+																<span class="ask-row-when">
+																	{formatAskRelativeTime(
+																		entry.at,
+																	)}
+																</span>
+															</span>
+														</div>
+														{status && (
+															<p
+																class:list={[
+																	"ask-row-status",
+																	{
+																		"is-pending":
+																			entry.researchPending,
+																		"is-ready":
+																			entry.researchUnread,
+																	},
+																]}
+															>
+																{status}
+															</p>
+														)}
+														{stats && (
+															<p class="ask-row-results">
+																{stats}
+															</p>
+														)}
+													</a>
+													<div class="ask-row-menu">
+														<button
+															type="button"
+															class="ask-row-menu-btn"
+															data-ask-menu-toggle
+															data-ask-q={entry.question}
+															data-ask-job={
+																entry.researchJobId || ""
+															}
+															aria-label={RESEARCH_OPTIONS_ARIA}
+															aria-expanded="false"
+															title={RESEARCH_OPTIONS_ARIA}
+															set:html={MORE_ICON_SVG}
+														/>
+														<div
+															class="ask-row-menu-panel"
+															hidden
+															role="menu"
+														>
+															<button
+																type="button"
+																role="menuitem"
+																data-ask-pin
+																data-ask-q={entry.question}
+																data-ask-job={
+																	entry.researchJobId || ""
+																}
+															>
+																{pinLabel}
+															</button>
+															<button
+																type="button"
+																role="menuitem"
+																data-ask-share
+																data-ask-q={entry.question}
+																data-ask-job={
+																	entry.researchJobId || ""
+																}
+															>
+																Share link
+															</button>
+															<button
+																type="button"
+																role="menuitem"
+																class="is-danger"
+																data-ask-delete
+																data-ask-q={entry.question}
+																data-ask-job={
+																	entry.researchJobId || ""
+																}
+															>
+																Delete
+															</button>
+														</div>
+													</div>
+												</div>
+											);
+										})}
+									</div>
+								)
+						}
+					</div>
+				</div>
+
+				<div id="highlights" class="tab-content hidden">
+					<div class="mt-4">
+						<div class="ask-panel-lanes markup-lanes">
+							<div
+								class="ask-history-tabs"
+								role="tablist"
+								aria-label="Highlights and notes"
+							>
+								<button
+									type="button"
+									class="ask-history-tab"
+									role="tab"
+									aria-selected="true"
+									data-markup-lane="highlights"
+								>
+									Highlights
+								</button>
+								<button
+									type="button"
+									class="ask-history-tab"
+									role="tab"
+									aria-selected="false"
+									data-markup-lane="notes"
+								>
+									Notes
+								</button>
+							</div>
+						</div>
+						<input
+							id="markup-search"
+							class="note-search"
+							type="search"
+							placeholder="Search highlights..."
+							aria-label="Search highlights"
+						/>
+						<p
+							id="markup-search-empty"
+							class="note-search-empty text-center py-8 text-gray-500"
+							hidden
+						>
+							No matches.
+						</p>
+						<div data-markup-panel="highlights" class="space-y-4">
+						{
+							highlightPages.length === 0 ? (
 								<div class="text-center py-8 text-gray-500">
 									<p>No highlights found.</p>
 								</div>
 							) : (
-								validHighlights.map((highlight: Highlight) => (
+								highlightPages.map((highlight: Highlight) => {
+									const heading = highlightHeadingParts(
+										highlight.slug,
+										highlight.title,
+										transformId,
+									);
+									return (
 									<div class="highlight-page">
 										<div class="flex items-start">
 											<div class="min-w-0 pr-4">
@@ -261,17 +1362,19 @@ try {
 														href={highlight.slug}
 														class="text-gray-500 hover:text-link-color"
 													>
-														{transformId(
-															highlight.slug
-																?.replace(
-																	/^\//,
-																	""
-																)
-																.split(
-																	"?"
-																)[0] || ""
+														{heading.isResearch ? (
+															<>
+																<span class="highlight-kind-badge">
+																	{heading.prefix}
+																</span>{" "}
+																{heading.title}
+															</>
+														) : (
+															<>
+																{heading.prefix}{" "}
+																{heading.title}
+															</>
 														)}
-														{highlight.title}
 													</a>
 												</h2>
 												{highlight.description && (
@@ -282,36 +1385,117 @@ try {
 											</div>
 										</div>
 										<div class="highlight-content">
-											{Object.values(
-												highlight.highlightSegments
-											)
-												.sort(
-													(a, b) => a.order - b.order
-												)
-												.map((segment) => {
-													// Remove style attribute from p elements, handling any style content
+											{colorHighlightSegments(highlight).map(
+												(segment) => {
 													const cleanedHTML =
 														segment.containerHTML?.replace(
 															/<p([^>]*?)style="[^"]*"([^>]*?)>/g,
-															"<p$1$2>"
+															"<p$1$2>",
 														);
 													return (
-														<Fragment
-															set:html={
-																cleanedHTML
-															}
-														/>
+														<Fragment set:html={cleanedHTML} />
 													);
-												})}
+												},
+											)}
 										</div>
 										<p class="text-gray-500 text-xs my-0 text-right">
 											Highlighted on{" "}
 											{highlight.formattedDate}
 										</p>
 									</div>
-								))
+									);
+								})
 							)
 						}
+						</div>
+						<div data-markup-panel="notes" class="space-y-4" hidden>
+						{
+							notePages.length === 0 ? (
+								<div class="text-center py-8 text-gray-500">
+									<p>No notes yet.</p>
+								</div>
+							) : (
+								notePages.map((highlight) => {
+									const heading = highlightHeadingParts(
+										highlight.slug,
+										highlight.title,
+										transformId,
+									);
+									return (
+										<div class="highlight-page note-page">
+											<div class="min-w-0 pr-4">
+												<h2 class="text-base sm:text-lg font-semibold mb-2">
+													<a
+														href={highlight.slug}
+														class="text-gray-500 hover:text-link-color"
+													>
+														{heading.isResearch ? (
+															<>
+																<span class="highlight-kind-badge">
+																	{heading.prefix}
+																</span>{" "}
+																{heading.title}
+															</>
+														) : (
+															<>
+																{heading.prefix}{" "}
+																{heading.title}
+															</>
+														)}
+													</a>
+												</h2>
+											</div>
+											{highlight.notes.map(
+												(note: {
+													id: string;
+													text: string;
+													spans?: {
+														block?: string;
+														quote?: string;
+													}[];
+												}) => {
+													const blocks = noteContextBlocks(
+														highlight,
+														note,
+													);
+													const search = [
+														highlight.title,
+														note.text,
+														...(note.spans || []).map(
+															(span) => span.quote || "",
+														),
+													]
+														.join(" ")
+														.toLowerCase();
+													return (
+														<article
+															class="note-entry"
+															data-note-search={search}
+														>
+															<p class="note-entry-text">
+																{note.text}
+															</p>
+															<div class="highlight-content">
+																{blocks.map((block) =>
+																	block.html ? (
+																		<Fragment
+																			set:html={block.html}
+																		/>
+																	) : (
+																		<p>{block.quote}</p>
+																	),
+																)}
+															</div>
+														</article>
+													);
+												},
+											)}
+										</div>
+									);
+								})
+							)
+						}
+						</div>
 					</div>
 				</div>
 
@@ -393,143 +1577,527 @@ try {
 	</div>
 </Layout>
 
-<style>
-	.tab-pill {
-		@apply inline-flex items-center gap-1 px-3 py-1.5 sm:px-4 sm:py-2 text-sm rounded-full transition-all duration-300;
-		@apply border border-gray-300 dark:border-gray-700;
-		color: var(--text-color);
-		background-color: transparent;
-		&:hover {
-			@apply bg-gray-100 dark:bg-gray-800;
+<script
+	type="application/json"
+	id="review-room-data"
+	set:html={JSON.stringify({
+		userDisplayName,
+		readPagesMap,
+		listenTotalSeconds,
+		listenSecondsByDay,
+		askCount: askEntries.length,
+		askKeys: askEntries.map((entry) =>
+			entry.question.replace(/\s+/g, " ").trim().toLowerCase(),
+		),
+	}).replace(/</g, "\\u003c")}
+/>
+
+<script>
+	import { syncLearningDaysFromReadPages } from "../utils/learningActivityClient";
+	import {
+		groupLearningDayStrip,
+		learningDayDetailLabel,
+		learningDayDotClassName,
+		learningDayStripSections,
+		learningDaysStatKind,
+		learningDaysStatUnit,
+		overviewLearningDayStrip,
+		readsByDayFromReadMinutes,
+		type LearningDayDot,
+	} from "../utils/learningActivity";
+	import {
+		formatListenStat,
+		mergeListenSecondsByDay,
+	} from "../utils/listenActivity";
+	import {
+		flushListenActivity,
+		flushOfflineReadPages,
+		readListenActivityBuffer,
+	} from "../utils/listenActivityClient";
+	import {
+		filterDeletedResearchJobs,
+		findAiAskSessionEntry,
+		normalizeAskQuestionKey,
+		preservePendingResearchHistory,
+		readAiAskSession,
+		readDeletedResearchJobIds,
+		removeAskHistoryEntriesByJobIds,
+		removeAskHistoryEntriesByQuestions,
+		sanitizeAskHistoryEntries,
+		slimAskHistoryEntriesForSync,
+		upsertAiAskSessionEntry,
+		writeAiAskSession,
+	} from "../utils/aiAskSession";
+	import {
+		ASK_DELETE_CONFIRM,
+		RESEARCH_DELETE_CONFIRM,
+	} from "../utils/aiAskResearchUi";
+	import {
+		reviewRoomAsksHashId,
+		reviewRoomHistoryLaneFromHash,
+	} from "../utils/aiAskHref";
+	import {
+		reviewRoomAskHistoryView,
+		reviewRoomHistoryRowHidden,
+	} from "../utils/reviewRoomAskHistory";
+
+	const DEFAULT_TAB = "overview";
+	/** Tabs that collapse into the mobile More menu. */
+	const MORE_TABS = new Set(["readlater", "saves", "read", "highlights"]);
+	const DEFAULT_MORE_TAB = "readlater";
+	const MORE_LABELS = {
+		readlater: "Read Later",
+		saves: "Saves",
+		read: "Read",
+		highlights: "Highlights",
+	};
+	const ASK_SYNC_FLAG = "review-room-ask-history-synced";
+	let latestLearningDays: Record<string, true> | null = null;
+	/** -1 until the reader moves; then kept across refreshes of the strip. */
+	let learningSectionIndex = -1;
+
+	function syncLearningDayPanel(container: HTMLElement, index: number): void {
+		const panels = [
+			...container.querySelectorAll<HTMLElement>(".learning-day-panel"),
+		];
+		if (panels.length === 0) return;
+		const next = Math.max(0, Math.min(panels.length - 1, index));
+		learningSectionIndex = next;
+		panels.forEach((panel, panelIndex) => {
+			panel.hidden = panelIndex !== next;
+		});
+		const label = panels[next]?.dataset.label || "";
+		const range = container.querySelector<HTMLElement>(".learning-day-range");
+		if (range) {
+			range.textContent = label;
+			range.hidden = !label;
 		}
-	}
-
-	.tab-pill.active {
-		color: var(--layout-active-color);
-		border-color: var(--layout-active-color);
-		background-color: var(--layout-active-bg, transparent);
-	}
-
-	/* Pill scrolling styles - only apply scrolling behavior on mobile */
-	.pills-scroll {
-		-ms-overflow-style: none;
-		scrollbar-width: none;
-		padding-bottom: 4px;
-
-		/* On medium screens and up, return to standard flex layout */
-		@media (min-width: 768px) {
-			overflow-x: visible;
-		}
-	}
-
-	.pills-scroll::-webkit-scrollbar {
-		display: none;
-	}
-
-	/* Horizontal scroll container */
-	.pills-scroll-container {
-		@apply w-full;
-	}
-
-	/* Fade indicators for scrollable content */
-	.pills-scroll-fade-left {
-		background: linear-gradient(
-			to right,
-			var(--bg-color, #ffffff) 20%,
-			rgba(255, 255, 255, 0) 100%
+		const prev = container.querySelector<HTMLButtonElement>(
+			".learning-day-nav-btn.is-prev",
 		);
-		opacity: 0; /* Start hidden */
-	}
-
-	.pills-scroll-fade-right {
-		background: linear-gradient(
-			to left,
-			var(--bg-color, #ffffff) 20%,
-			rgba(255, 255, 255, 0) 100%
+		const nextBtn = container.querySelector<HTMLButtonElement>(
+			".learning-day-nav-btn.is-next",
+		);
+		if (prev) prev.hidden = next <= 0;
+		if (nextBtn) nextBtn.hidden = next >= panels.length - 1;
+		container.setAttribute(
+			"aria-label",
+			label ? `Days of learning, ${label}` : "Days of learning",
 		);
 	}
 
-	/* Dark mode support for fade indicators */
-	@media (prefers-color-scheme: dark) {
-		.pills-scroll-fade-left {
-			background: linear-gradient(
-				to right,
-				var(--dark-bg-color, #1a202c) 20%,
-				rgba(26, 32, 44, 0) 100%
+	function escapeAttr(value: string): string {
+		return value
+			.replace(/&/g, "&amp;")
+			.replace(/"/g, "&quot;")
+			.replace(/</g, "&lt;");
+	}
+
+	function currentListenSecondsByDay(): Record<string, number> {
+		return mergeListenSecondsByDay(
+			boot.listenSecondsByDay,
+			readListenActivityBuffer().secondsByDay,
+		);
+	}
+
+	function currentReadsByDay(): Record<string, number> {
+		return readsByDayFromReadMinutes(boot.readPagesMap);
+	}
+
+	function learningDotMarkup(dot: LearningDayDot): string {
+		const className = learningDayDotClassName(dot);
+		const label = learningDayDetailLabel(dot);
+		if (!label) {
+			return `<span class="${className}" aria-hidden="true"></span>`;
+		}
+		return `<button type="button" class="${className}" data-day="${escapeAttr(dot.key)}" aria-label="${escapeAttr(label)}"></button>`;
+	}
+
+	function placeOverviewNode(
+		section: Element,
+		node: HTMLElement,
+		kind: "aggregates" | "strip",
+	): void {
+		const card = section.querySelector(".overview-card");
+		if (kind === "aggregates") {
+			const strip = document.getElementById("learning-day-strip");
+			const before = strip || card;
+			if (before) section.insertBefore(node, before);
+			else section.prepend(node);
+			return;
+		}
+		if (card) section.insertBefore(node, card);
+		else section.appendChild(node);
+	}
+
+	function bindLearningDayStrip(container: HTMLElement): void {
+		if (container.dataset.bound === "1") return;
+		container.dataset.bound = "1";
+		let sticky = false;
+
+		const tip = (): HTMLElement | null =>
+			container.querySelector(".learning-day-tip");
+
+		const hideTip = () => {
+			const el = tip();
+			if (!el) return;
+			el.hidden = true;
+			el.textContent = "";
+			delete el.dataset.day;
+		};
+
+		const showTipFor = (cell: HTMLElement) => {
+			const el = tip();
+			const label = cell.getAttribute("aria-label");
+			if (!el || !label) return;
+			el.textContent = label;
+			el.hidden = false;
+			el.dataset.day = cell.dataset.day || "";
+			const stripRect = container.getBoundingClientRect();
+			const cellRect = cell.getBoundingClientRect();
+			const desired =
+				cellRect.left - stripRect.left + cellRect.width / 2;
+			const tipWidth = el.offsetWidth || 160;
+			const min = tipWidth / 2 + 8;
+			const max = Math.max(min, stripRect.width - tipWidth / 2 - 8);
+			el.style.left = `${Math.min(max, Math.max(min, desired))}px`;
+			const showBelow = cellRect.top < el.offsetHeight + 12;
+			el.classList.toggle("is-below", showBelow);
+			el.style.top = showBelow
+				? `${cellRect.bottom - stripRect.top}px`
+				: `${cellRect.top - stripRect.top}px`;
+		};
+
+		container.addEventListener("pointerover", (event) => {
+			if (event.pointerType === "touch") return;
+			const cell = (event.target as HTMLElement | null)?.closest?.(
+				"button.learning-day-dot",
 			);
-		}
-
-		.pills-scroll-fade-right {
-			background: linear-gradient(
-				to left,
-				var(--dark-bg-color, #1a202c) 20%,
-				rgba(26, 32, 44, 0) 100%
+			if (cell instanceof HTMLElement && container.contains(cell)) {
+				showTipFor(cell);
+			}
+		});
+		container.addEventListener("pointerout", (event) => {
+			if (event.pointerType === "touch" || sticky) return;
+			const next = event.relatedTarget as Node | null;
+			if (next && container.contains(next)) {
+				const stillOnCell =
+					next instanceof Element &&
+					next.closest("button.learning-day-dot");
+				if (stillOnCell) return;
+			}
+			hideTip();
+		});
+		container.addEventListener("click", (event) => {
+			const navBtn = (event.target as HTMLElement | null)?.closest?.(
+				".learning-day-nav-btn",
 			);
+			if (navBtn instanceof HTMLElement && container.contains(navBtn)) {
+				const panels = container.querySelectorAll(".learning-day-panel");
+				const current = [...panels].findIndex(
+					(panel) => !(panel as HTMLElement).hidden,
+				);
+				const start = current >= 0 ? current : panels.length - 1;
+				const delta = navBtn.classList.contains("is-prev") ? -1 : 1;
+				hideTip();
+				sticky = false;
+				syncLearningDayPanel(container, start + delta);
+				return;
+			}
+			const cell = (event.target as HTMLElement | null)?.closest?.(
+				"button.learning-day-dot",
+			);
+			if (!(cell instanceof HTMLElement) || !container.contains(cell)) {
+				sticky = false;
+				hideTip();
+				return;
+			}
+			const el = tip();
+			if (el && !el.hidden && el.dataset.day === cell.dataset.day) {
+				sticky = false;
+				hideTip();
+				return;
+			}
+			sticky = true;
+			showTipFor(cell);
+		});
+		container.addEventListener("focusin", (event) => {
+			const cell = (event.target as HTMLElement | null)?.closest?.(
+				"button.learning-day-dot",
+			);
+			if (cell instanceof HTMLElement) showTipFor(cell);
+		});
+		container.addEventListener("focusout", () => {
+			if (!sticky) hideTip();
+		});
+		document.addEventListener("click", (event) => {
+			if (!container.contains(event.target as Node)) {
+				sticky = false;
+				hideTip();
+			}
+		});
+		document.addEventListener("keydown", (event) => {
+			if (event.key !== "Escape") return;
+			sticky = false;
+			hideTip();
+		});
+	}
+
+	function ensureLearningDayStrip(): HTMLElement | null {
+		const existing = document.getElementById("learning-day-strip");
+		if (existing) {
+			bindLearningDayStrip(existing);
+			return existing;
 		}
+		const section = document.querySelector(".overview-stats");
+		if (!section) return null;
+		const wrap = document.createElement("div");
+		wrap.id = "learning-day-strip";
+		wrap.className = "learning-day-strip";
+		wrap.setAttribute("aria-label", "Days of learning");
+		wrap.innerHTML = `<div class="learning-day-view"></div><div class="learning-day-tip" role="tooltip" hidden></div>`;
+		placeOverviewNode(section, wrap, "strip");
+		bindLearningDayStrip(wrap);
+		return wrap;
 	}
 
-	.highlight-page {
-		@apply relative flex flex-col w-full p-5 rounded-lg;
-		@apply bg-[var(--surface-paper)];
-		@apply text-gray-800 dark:text-gray-200;
-		@apply transition-all duration-200;
-		@apply shadow-md dark:shadow-[0_0_10px_rgba(255,255,255,0.1)];
-		@apply hover:shadow-lg dark:hover:shadow-[0_0_15px_rgba(255,255,255,0.2)];
-		@apply opacity-50 hover:opacity-80;
-		max-height: 400px;
-		overflow-y: auto;
+	function renderLearningDayStrip(
+		days: Record<string, true> | null | undefined,
+	): void {
+		if (days) latestLearningDays = days;
+		const useDays = days || latestLearningDays;
+		if (!useDays) return;
+		const container = ensureLearningDayStrip();
+		if (!container) return;
+		const view = container.querySelector(".learning-day-view");
+		if (!view) return;
+		const strip = overviewLearningDayStrip(
+			useDays,
+			currentReadsByDay(),
+			currentListenSecondsByDay(),
+		);
+		const daySections = learningDayStripSections(strip);
+		const index =
+			learningSectionIndex < 0
+				? daySections.length - 1
+				: Math.min(learningSectionIndex, daySections.length - 1);
+		learningSectionIndex = index;
+		const hasNav = daySections.length > 1;
+		const navButton = (kind: "prev" | "next", hidden: boolean) =>
+			`<button type="button" class="learning-day-nav-btn is-${kind}" aria-label="${kind === "prev" ? "Earlier days" : "Later days"}"${hidden ? " hidden" : ""}><span aria-hidden="true">${kind === "prev" ? "‹" : "›"}</span></button>`;
+		const visibleLabel = daySections[index]?.label || "";
+		const panels = daySections
+			.map((section, panelIndex) => {
+				const rows = groupLearningDayStrip(section.dots)
+					.map(
+						(row) =>
+							`<div class="learning-day-row">${row
+								.map((dot) => learningDotMarkup(dot))
+								.join("")}</div>`,
+					)
+					.join("");
+				return `<div class="learning-day-panel" data-label="${escapeAttr(section.label)}"${panelIndex === index ? "" : " hidden"}><div class="learning-day-rows">${rows}</div></div>`;
+			})
+			.join("");
+		view.innerHTML = `<p class="learning-day-range"${visibleLabel ? "" : " hidden"}>${escapeAttr(visibleLabel)}</p><div class="learning-day-frame${hasNav ? " has-nav" : ""}">${hasNav ? navButton("prev", index <= 0) : ""}<div class="learning-day-panels">${panels}</div>${hasNav ? navButton("next", index >= daySections.length - 1) : ""}</div>`;
+		container.setAttribute(
+			"aria-label",
+			visibleLabel
+				? `Days of learning, ${visibleLabel}`
+				: "Days of learning",
+		);
 	}
 
-	.highlight-content {
-		@apply mt-4 space-y-4 overflow-y-auto text-sm;
-		max-height: 300px;
-	}
-
-	.highlight-content mark {
-		@apply bg-opacity-50;
-	}
-
-	.highlight-page h1 {
-		@apply text-xl font-semibold mb-2;
-	}
-
-	.highlight-page a {
-		color: var(--link-color);
-		text-decoration: none;
-		&:hover {
-			color: var(--link-hover-color);
-			text-decoration: underline;
+	const rawData = document.getElementById("review-room-data")?.textContent;
+	let boot: {
+		userDisplayName: string;
+		readPagesMap: Record<string, unknown>;
+		listenTotalSeconds: number;
+		listenSecondsByDay: Record<string, number>;
+		askCount: number;
+		askKeys: string[];
+	} = {
+		userDisplayName: "there",
+		readPagesMap: {},
+		listenTotalSeconds: 0,
+		listenSecondsByDay: {},
+		askCount: 0,
+		askKeys: [],
+	};
+	try {
+		if (rawData) {
+			boot = {
+				askCount: 0,
+				askKeys: [],
+				listenTotalSeconds: 0,
+				listenSecondsByDay: {},
+				...JSON.parse(rawData),
+			};
 		}
+	} catch {
+		/* keep defaults */
 	}
 
-	.highlight-date {
-		@apply text-xs text-gray-500 dark:text-gray-400 my-0 text-right;
+	const ssrStrip = document.getElementById("learning-day-strip");
+	if (ssrStrip) bindLearningDayStrip(ssrStrip);
+
+	function syncOverviewAggregateLayout(): void {
+		const aggregates = document.querySelector(".overview-aggregates");
+		if (!aggregates) return;
+		const count = aggregates.querySelectorAll(".stat-tile").length;
+		aggregates.classList.toggle("is-single", count === 1);
+		aggregates.classList.toggle("is-triple", count >= 3);
 	}
 
-	mark {
-		@apply rounded px-0.5;
+	function listenStatMarkup(
+		totalSeconds: number,
+		display: { kind: string; value: string; unit: string },
+	): string {
+		const unitHidden = display.unit ? "" : " hidden";
+		return `<span class="stat-kind" id="listen-minutes-kind">${display.kind}</span><span class="stat-value" id="listen-minutes-value" data-listen-seconds="${totalSeconds}">${display.value}</span><span class="stat-unit" id="listen-minutes-unit"${unitHidden}>${display.unit}</span>`;
 	}
 
-	.highlight-yellow {
-		@apply bg-yellow-200 bg-opacity-50;
-	}
-	.highlight-pink {
-		@apply bg-pink-200 bg-opacity-50;
-	}
-	.highlight-green {
-		@apply bg-green-200 bg-opacity-50;
-	}
-	.highlight-blue {
-		@apply bg-blue-200 bg-opacity-50;
+	function learningDaysStatMarkup(dayCount: number): string {
+		return `<span class="stat-kind">${learningDaysStatKind()}</span><span class="stat-value" id="learning-days-value" data-learning-days="${dayCount}">${dayCount}</span><span class="stat-unit">${learningDaysStatUnit()}</span>`;
 	}
 
-	#dashboard-container {
-		scroll-margin-top: 1rem;
+	function renderListenStatTile(totalSeconds: number): void {
+		const display = formatListenStat(totalSeconds);
+		if (!display) return;
+		const valueEl = document.getElementById("listen-minutes-value");
+		const kindEl = document.getElementById("listen-minutes-kind");
+		const unitEl = document.getElementById("listen-minutes-unit");
+		if (valueEl && kindEl && unitEl) {
+			valueEl.textContent = display.value;
+			valueEl.dataset.listenSeconds = String(totalSeconds);
+			kindEl.textContent = display.kind;
+			unitEl.textContent = display.unit;
+			unitEl.hidden = !display.unit;
+			syncOverviewAggregateLayout();
+			return;
+		}
+		const section = document.querySelector(".overview-stats");
+		if (!section) return;
+		let aggregates = section.querySelector(".overview-aggregates");
+		if (!aggregates) {
+			aggregates = document.createElement("div");
+			aggregates.className = "overview-aggregates";
+			placeOverviewNode(section, aggregates as HTMLElement, "aggregates");
+		}
+		const tile = document.createElement("div");
+		tile.id = "listen-minutes-tile";
+		tile.className = "stat-tile";
+		tile.innerHTML = listenStatMarkup(totalSeconds, display);
+		aggregates.appendChild(tile);
+		syncOverviewAggregateLayout();
 	}
-</style>
 
-<script define:vars={{ userDisplayName }}>
-	// Greeting Script
+	// Merge anonymous / offline listen minutes + any listen-completed reads.
+	void Promise.all([flushListenActivity(), flushOfflineReadPages()]).then(
+		([result]) => {
+			const seconds = Math.max(
+				boot.listenTotalSeconds || 0,
+				result?.totalSeconds || 0,
+			);
+			renderListenStatTile(seconds);
+			if (latestLearningDays || document.getElementById("learning-day-strip")) {
+				renderLearningDayStrip(latestLearningDays);
+			}
+		},
+	);
+
+	// Backfill from mark-as-read timestamps in the reader's local timezone,
+	// then merge any anonymous / offline learning days into the account.
+	void syncLearningDaysFromReadPages(boot.readPagesMap).then((result) => {
+		if (!result?.signedIn || result.dayCount <= 0) return;
+		const valueEl = document.getElementById("learning-days-value");
+		if (valueEl) {
+			valueEl.textContent = String(result.dayCount);
+			valueEl.dataset.learningDays = String(result.dayCount);
+			renderLearningDayStrip(result.days);
+			return;
+		}
+		// First paint had 0 days — insert the days tile now that sign-in day counted.
+		const section = document.querySelector(".overview-stats");
+		if (!section) return;
+		let aggregates = section.querySelector(".overview-aggregates");
+		if (!aggregates) {
+			aggregates = document.createElement("div");
+			aggregates.className = "overview-aggregates is-single";
+			placeOverviewNode(section, aggregates as HTMLElement, "aggregates");
+		}
+		const tile = document.createElement("div");
+		tile.id = "learning-days-tile";
+		tile.className = "stat-tile";
+		tile.innerHTML = learningDaysStatMarkup(result.dayCount);
+		// Days reading leads; insert before discourses read / listen when present.
+		const readTile = document.getElementById("discourses-read-tile");
+		const listenTile = document.getElementById("listen-minutes-tile");
+		if (readTile) aggregates.insertBefore(tile, readTile);
+		else if (listenTile) aggregates.insertBefore(tile, listenTile);
+		else aggregates.appendChild(tile);
+		renderLearningDayStrip(result.days);
+		syncOverviewAggregateLayout();
+	});
+
+	// Ask history lives in localStorage and Firestore. Review Room only SSR-reads
+	// Firestore, so merge local Asks into the account when the tab looks empty
+	// or behind (common after a quick ask, or switching Gmail-dot accounts).
+	void (async () => {
+		try {
+			if (sessionStorage.getItem(ASK_SYNC_FLAG) === "1") return;
+			const local = readAiAskSession();
+			if (local.length === 0) return;
+			const deletedIds = readDeletedResearchJobIds(
+				typeof localStorage === "undefined" ? null : localStorage,
+			);
+			const syncable =
+				deletedIds.length > 0
+					? filterDeletedResearchJobs(local, deletedIds)
+					: local;
+			if (syncable.length === 0) {
+				writeAiAskSession(syncable);
+				sessionStorage.setItem(ASK_SYNC_FLAG, "1");
+				return;
+			}
+			const response = await fetch("/api/ai/history", {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					action: "sync",
+					entries: slimAskHistoryEntriesForSync(syncable),
+				}),
+			});
+			const data = (await response.json()) as {
+				success?: boolean;
+				entries?: unknown[];
+			};
+			if (!response.ok || !data.success || !Array.isArray(data.entries)) {
+				return;
+			}
+			const merged = preservePendingResearchHistory(
+				syncable,
+				sanitizeAskHistoryEntries(data.entries),
+			);
+			const visible =
+				deletedIds.length > 0
+					? filterDeletedResearchJobs(merged, deletedIds)
+					: merged;
+			writeAiAskSession(visible);
+			sessionStorage.setItem(ASK_SYNC_FLAG, "1");
+			const known = new Set(boot.askKeys);
+			const missingOnPage = visible.some(
+				(entry) => !known.has(normalizeAskQuestionKey(entry.question)),
+			);
+			if (missingOnPage || visible.length !== boot.askCount) {
+				window.location.reload();
+			}
+		} catch {
+			/* keep SSR asks */
+		}
+	})();
+
 	const greetingEl = document.getElementById("greeting");
 	if (greetingEl) {
 		const hour = new Date().getHours();
@@ -541,155 +2109,638 @@ try {
 		} else {
 			timeOfDayGreeting = "Good evening";
 		}
-		const displayName = userDisplayName || "there";
-		greetingEl.textContent = `${timeOfDayGreeting}, ${displayName}.`;
+		greetingEl.textContent = `${timeOfDayGreeting}, ${boot.userDisplayName || "there"}.`;
 	}
 
-	// Tab Script - Simplified Direct Approach
-	const tabLinks = document.querySelectorAll(".tab-pill");
+	const tabLinks = document.querySelectorAll(".tab-pill[data-tab]");
 	const tabContents = document.querySelectorAll(".tab-content");
-	const greetingContainer = document.getElementById("greeting");
-	const pillsScroll = document.querySelector(".pills-scroll");
-	const fadeLeft = document.querySelector(".pills-scroll-fade-left");
-	const fadeRight = document.querySelector(".pills-scroll-fade-right");
-
-	// Simple function to directly show greeting and hide all tabs
-	function showGreeting() {
-		// Hide all tabs first
-		tabContents.forEach((content) => content.classList.add("hidden"));
-
-		// Deactivate all pills
-		tabLinks.forEach((link) => link.classList.remove("active"));
-
-		// Show greeting
-		greetingContainer?.classList.remove("hidden");
-
-		// Update URL without hash
-		const currentPath = window.location.pathname + window.location.search;
-		history.replaceState(null, "", currentPath);
-	}
-
-	// Simple function to directly show a specific tab and hide greeting
-	function showTabContent(tabId) {
-		if (!tabId) {
-			showGreeting();
-			return;
+	const moreMenuBtn = document.getElementById("more-menu-btn");
+	const moreMenu = document.getElementById("more-menu");
+	const moreMenuLabel = document.getElementById("more-menu-label");
+	const moreMenuIcon = document.getElementById("more-menu-icon");
+	const moreOptions = document.querySelectorAll("[data-more-option]");
+	const moreIconHtml = {
+		readlater: "",
+		saves: "",
+		read: "",
+		highlights: "",
+	};
+	moreOptions.forEach((option) => {
+		const tabId = option.getAttribute("data-tab");
+		const icon = option.querySelector(".w-4");
+		if (tabId && icon && tabId in moreIconHtml) {
+			moreIconHtml[tabId] = icon.innerHTML;
 		}
-
-		// Get target elements
-		const targetContent = document.getElementById(tabId);
-		const targetLink = document.querySelector(`[data-tab="${tabId}"]`);
-
-		// Ensure elements exist
-		if (!targetContent || !targetLink) {
-			showGreeting();
-			return;
-		}
-
-		// Hide all content and deactivate all pills first
-		tabContents.forEach((content) => content.classList.add("hidden"));
-		tabLinks.forEach((link) => link.classList.remove("active"));
-
-		// Hide greeting
-		greetingContainer?.classList.add("hidden");
-
-		// Show target tab
-		targetContent.classList.remove("hidden");
-		targetLink.classList.add("active");
-
-		// Update URL with hash
-		history.replaceState(null, "", `#${tabId}`);
-
-		// Scroll the active pill into view - helps on mobile
-		if (pillsScroll && targetLink) {
-			// Scroll the tab into view with some padding
-			const padding = 40;
-			const scrollContainer = pillsScroll;
-			const scrollLeft = targetLink.offsetLeft - padding;
-
-			// Use smooth scrolling for a nicer experience
-			scrollContainer.scrollTo({
-				left: scrollLeft,
-				behavior: "smooth",
-			});
-		}
-	}
-
-	// Handle click events on tabs
-	tabLinks.forEach((link) => {
-		link.addEventListener(
-			"click",
-			function (e) {
-				// Stop event from propagating to other handlers
-				e.preventDefault();
-				e.stopPropagation();
-
-				const tabId = this.getAttribute("data-tab");
-				const isAlreadyActive = this.classList.contains("active");
-
-				if (isAlreadyActive) {
-					// Force removal of active state right away
-					this.classList.remove("active");
-					// Show greeting view
-					setTimeout(() => showGreeting(), 0);
-				} else {
-					// Show the tab content (after any other handlers)
-					setTimeout(() => showTabContent(tabId), 0);
-				}
-
-				// Return false to prevent default and bubbling
-				return false;
-			},
-			true
-		); // Use capture phase to ensure our handler runs first
 	});
 
-	// Handle scroll indicators for pill container - only affects mobile
-	function updateScrollFadeIndicators() {
-		if (!pillsScroll || !fadeLeft || !fadeRight) return;
+	function closeMoreMenu() {
+		if (!moreMenu || !moreMenuBtn) return;
+		moreMenu.hidden = true;
+		moreMenuBtn.setAttribute("aria-expanded", "false");
+	}
 
-		// Only update indicators on mobile screens
-		if (window.innerWidth >= 768) {
-			fadeLeft.style.opacity = "0";
-			fadeRight.style.opacity = "0";
-			return;
+	function openMoreMenu() {
+		if (!moreMenu || !moreMenuBtn) return;
+		moreMenu.hidden = false;
+		moreMenuBtn.setAttribute("aria-expanded", "true");
+	}
+
+	function syncMoreMenu(activeTabId) {
+		const isMore = MORE_TABS.has(activeTabId);
+		const faceTab = isMore ? activeTabId : DEFAULT_MORE_TAB;
+		moreMenuBtn?.classList.toggle("active", isMore);
+		if (moreMenuLabel) {
+			moreMenuLabel.textContent =
+				MORE_LABELS[faceTab] || MORE_LABELS[DEFAULT_MORE_TAB];
+		}
+		if (moreMenuIcon && moreIconHtml[faceTab]) {
+			moreMenuIcon.innerHTML = moreIconHtml[faceTab];
+		}
+		moreOptions.forEach((option) => {
+			option.classList.toggle(
+				"active",
+				option.getAttribute("data-tab") === activeTabId,
+			);
+		});
+	}
+
+	let markupLane = "highlights";
+
+	function applyMarkupSearch(): void {
+		const input = document.getElementById("markup-search") as HTMLInputElement | null;
+		const query = input?.value.trim().toLowerCase() ?? "";
+		const panel = document.querySelector<HTMLElement>(
+			`[data-markup-panel="${markupLane}"]`,
+		);
+		const empty = document.getElementById("markup-search-empty");
+		if (!panel) return;
+		let any = false;
+		let counted = 0;
+		if (markupLane === "notes") {
+			panel.querySelectorAll<HTMLElement>(".note-page").forEach((page) => {
+				counted += 1;
+				let visible = false;
+				page.querySelectorAll<HTMLElement>("[data-note-search]").forEach((entry) => {
+					const show =
+						!query || (entry.dataset.noteSearch || "").includes(query);
+					entry.hidden = !show;
+					if (show) visible = true;
+				});
+				page.hidden = !visible;
+				if (visible) any = true;
+			});
+		} else {
+			panel.querySelectorAll<HTMLElement>(".highlight-page").forEach((page) => {
+				counted += 1;
+				const show =
+					!query || (page.textContent || "").toLowerCase().includes(query);
+				page.hidden = !show;
+				if (show) any = true;
+			});
+		}
+		if (empty) empty.hidden = !query || any || counted === 0;
+	}
+
+	function showMarkupLane(lane: string, options?: { skipHash?: boolean }): void {
+		markupLane = lane === "notes" ? "notes" : "highlights";
+		document.querySelectorAll<HTMLElement>("[data-markup-lane]").forEach((button) => {
+			button.setAttribute(
+				"aria-selected",
+				button.dataset.markupLane === markupLane ? "true" : "false",
+			);
+		});
+		document.querySelectorAll<HTMLElement>("[data-markup-panel]").forEach((panel) => {
+			panel.hidden = panel.dataset.markupPanel !== markupLane;
+		});
+		const search = document.getElementById("markup-search");
+		if (search instanceof HTMLInputElement) {
+			const label = markupLane === "notes" ? "Search notes..." : "Search highlights...";
+			search.placeholder = label;
+			search.setAttribute("aria-label", label.replace(/\.\.\.$/, ""));
+		}
+		applyMarkupSearch();
+		const highlights = document.getElementById("highlights");
+		if (!options?.skipHash && highlights && !highlights.classList.contains("hidden")) {
+			history.replaceState(null, "", `#${markupLane}`);
+		}
+	}
+
+	document.querySelectorAll("[data-markup-lane]").forEach((button) => {
+		button.addEventListener("click", () => {
+			showMarkupLane(button.getAttribute("data-markup-lane") || "highlights");
+		});
+	});
+	document.getElementById("markup-search")?.addEventListener("input", applyMarkupSearch);
+
+	let askLaneIsResearch = false;
+	/** Set by bindAskHistoryPanel — no-op until the Asks chrome exists. */
+	let showAskHistoryLane = (_lane, _options) => {};
+
+	function asksTabHashId() {
+		return reviewRoomAsksHashId(askLaneIsResearch);
+	}
+
+	function showTabContent(tabId) {
+		const nextTab = tabId && document.getElementById(tabId) ? tabId : DEFAULT_TAB;
+		const targetContent = document.getElementById(nextTab);
+		const targetLink = document.querySelector(
+			`.tab-pill[data-tab="${nextTab}"]`,
+		);
+		if (!targetContent || !targetLink) return;
+
+		tabContents.forEach((content) => content.classList.add("hidden"));
+		tabLinks.forEach((link) => link.classList.remove("active"));
+		targetContent.classList.remove("hidden");
+		targetLink.classList.add("active");
+		targetLink.scrollIntoView({ inline: "nearest", block: "nearest" });
+		syncMoreMenu(nextTab);
+		closeMoreMenu();
+
+		const hashId =
+			nextTab === "asks"
+				? asksTabHashId()
+				: nextTab === "highlights"
+					? markupLane
+					: nextTab;
+		const url =
+			nextTab === DEFAULT_TAB
+				? window.location.pathname + window.location.search
+				: `#${hashId}`;
+		history.replaceState(null, "", url);
+	}
+
+	tabLinks.forEach((link) => {
+		link.addEventListener("click", (e) => {
+			e.preventDefault();
+			const tabId = link.getAttribute("data-tab");
+			if (link.classList.contains("active")) {
+				// Already here — Overview is the way home; no toggle-off.
+				closeMoreMenu();
+				return;
+			}
+			showTabContent(tabId);
+		});
+	});
+
+	moreMenuBtn?.addEventListener("click", (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		if (!moreMenu) return;
+		if (moreMenu.hidden) openMoreMenu();
+		else closeMoreMenu();
+	});
+
+	moreOptions.forEach((option) => {
+		option.addEventListener("click", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			const tabId = option.getAttribute("data-tab");
+			const pill = document.querySelector(`.tab-pill[data-tab="${tabId}"]`);
+			if (pill?.classList.contains("active")) {
+				closeMoreMenu();
+				return;
+			}
+			showTabContent(tabId);
+		});
+	});
+
+	document.addEventListener("click", (e) => {
+		const menuRoot = document.querySelector(".more-menu");
+		if (!menuRoot || !(e.target instanceof Node)) return;
+		if (!menuRoot.contains(e.target)) closeMoreMenu();
+	});
+
+	document.addEventListener("keydown", (e) => {
+		if (e.key === "Escape") closeMoreMenu();
+	});
+
+	document.querySelectorAll("[data-tab-link]").forEach((link) => {
+		link.addEventListener("click", (e) => {
+			e.preventDefault();
+			showTabContent(link.getAttribute("data-tab-link"));
+		});
+	});
+
+	function bindAskHistoryPanel() {
+		const panel = document.querySelector("[data-ask-history]");
+		if (!panel) return;
+		const laneTabs = [
+			...panel.querySelectorAll("[data-ask-history-lane]"),
+		];
+		const pinTabs = [...panel.querySelectorAll("[data-ask-history-tab]")];
+		const newBtn = panel.querySelector("[data-ask-new]");
+		const meta = panel.querySelector("[data-ask-history-meta]");
+		const hint = panel.querySelector("[data-ask-history-hint]");
+		const label = panel.querySelector("[data-ask-history-label]");
+		const pinTablist = panel.querySelector("[data-ask-pin-tabs]");
+		const pinCountEl = panel.querySelector("[data-ask-pin-count]");
+		const counts = {
+			ask: Number(panel.getAttribute("data-ask-count-ask") || "0"),
+			research: Number(panel.getAttribute("data-ask-count-research") || "0"),
+			pinnedAsk: Number(panel.getAttribute("data-ask-pinned-ask") || "0"),
+			pinnedResearch: Number(
+				panel.getAttribute("data-ask-pinned-research") || "0",
+			),
+		};
+		const pinTabByLane = { ask: "recent", research: "recent" };
+
+		function currentView() {
+			const lane = askLaneIsResearch ? "research" : "ask";
+			return reviewRoomAskHistoryView(lane, pinTabByLane[lane], counts);
 		}
 
-		// Show/hide left fade based on scroll position
-		fadeLeft.style.opacity = pillsScroll.scrollLeft > 10 ? "1" : "0";
+		function applyPinFilter() {
+			const view = currentView();
+			pinTabByLane[view.lane] = view.pinTab;
+			pinTabs.forEach((button) => {
+				button.setAttribute(
+					"aria-selected",
+					button.getAttribute("data-ask-history-tab") === view.pinTab
+						? "true"
+						: "false",
+				);
+			});
+			panel.querySelectorAll(".ask-row").forEach((row) => {
+				row.hidden = reviewRoomHistoryRowHidden(
+					row.getAttribute("data-ask-lane"),
+					row.getAttribute("data-ask-pinned") === "1",
+					view.lane,
+					view.pinTab,
+				);
+			});
+			if (hint) hint.textContent = view.hint;
+		}
 
-		// Show/hide right fade based on whether there's more content to scroll
-		const isScrolledToEnd =
-			pillsScroll.scrollWidth - pillsScroll.scrollLeft <=
-			pillsScroll.clientWidth + 10;
-		fadeRight.style.opacity = isScrolledToEnd ? "0" : "1";
+		showAskHistoryLane = (lane, options) => {
+			if (lane !== "ask" && lane !== "research") return;
+			if (laneTabs.length === 0 && lane === "research") return;
+			askLaneIsResearch = lane === "research";
+			const view = currentView();
+			laneTabs.forEach((button) => {
+				button.setAttribute(
+					"aria-selected",
+					button.getAttribute("data-ask-history-lane") === lane
+						? "true"
+						: "false",
+				);
+			});
+			panel.querySelectorAll("[data-ask-lane-list]").forEach((list) => {
+				list.hidden =
+					list.getAttribute("data-ask-lane-list") !== lane;
+			});
+			panel.querySelectorAll("[data-ask-empty]").forEach((empty) => {
+				empty.hidden =
+					empty.getAttribute("data-ask-empty") !== view.empty;
+			});
+			if (newBtn instanceof HTMLAnchorElement) {
+				const href = askLaneIsResearch
+					? newBtn.getAttribute("data-ask-new-research")
+					: newBtn.getAttribute("data-ask-new-ask");
+				const text = askLaneIsResearch
+					? newBtn.getAttribute("data-ask-new-research-label")
+					: newBtn.getAttribute("data-ask-new-ask-label");
+				if (href) newBtn.setAttribute("href", href);
+				if (text) newBtn.textContent = text;
+			}
+			if (meta) meta.hidden = !view.showMeta;
+			if (pinTablist) {
+				pinTablist.hidden = !view.showPinTabs;
+				pinTablist.setAttribute("aria-label", view.pinAria);
+			}
+			if (label) {
+				label.hidden = !view.showLabel;
+				label.textContent = view.label;
+			}
+			if (pinCountEl) {
+				pinCountEl.textContent = String(
+					askLaneIsResearch
+						? counts.pinnedResearch
+						: counts.pinnedAsk,
+				);
+			}
+			applyPinFilter();
+			if (!options?.skipHash) {
+				const asksEl = document.getElementById("asks");
+				if (asksEl && !asksEl.classList.contains("hidden")) {
+					history.replaceState(null, "", `#${view.hashId}`);
+				}
+			}
+		};
+
+		laneTabs.forEach((button) => {
+			button.addEventListener("click", () => {
+				showAskHistoryLane(
+					button.getAttribute("data-ask-history-lane"),
+				);
+			});
+		});
+		pinTabs.forEach((button) => {
+			button.addEventListener("click", () => {
+				const tab = button.getAttribute("data-ask-history-tab");
+				if (tab !== "recent" && tab !== "pinned") return;
+				pinTabByLane[askLaneIsResearch ? "research" : "ask"] = tab;
+				applyPinFilter();
+			});
+		});
+
+		function closeAllAskMenus() {
+			panel
+				.querySelectorAll<HTMLElement>(".ask-row-menu-panel")
+				.forEach((menuPanel) => {
+					menuPanel.hidden = true;
+				});
+			panel
+				.querySelectorAll<HTMLButtonElement>("[data-ask-menu-toggle]")
+				.forEach((toggle) => {
+					toggle.setAttribute("aria-expanded", "false");
+				});
+		}
+
+		function findReviewEntry(
+			question: string,
+			jobId: string,
+			rowLane: string,
+		) {
+			const entries = readAiAskSession();
+			if (jobId) {
+				const byJob = entries.find(
+					(item) => (item.researchJobId || "") === jobId,
+				);
+				if (byJob) return byJob;
+			}
+			return findAiAskSessionEntry(entries, question, {
+				research: rowLane === "research",
+				...(jobId ? { researchJobId: jobId } : {}),
+			});
+		}
+
+		async function copyReviewLink(text: string): Promise<boolean> {
+			if (!text) return false;
+			try {
+				const clipboard = globalThis.navigator?.clipboard;
+				if (clipboard?.writeText) {
+					await clipboard.writeText(text);
+					return true;
+				}
+			} catch {
+				/* fall through */
+			}
+			try {
+				const doc = globalThis.document;
+				if (!doc?.body) return false;
+				const area = doc.createElement("textarea");
+				area.value = text;
+				area.setAttribute("readonly", "");
+				area.style.cssText =
+					"position:fixed;top:0;left:0;opacity:0;pointer-events:none;";
+				doc.body.appendChild(area);
+				area.select();
+				const done = doc.execCommand("copy");
+				area.remove();
+				return done === true;
+			} catch {
+				return false;
+			}
+		}
+
+		panel
+			.querySelectorAll<HTMLButtonElement>("[data-ask-menu-toggle]")
+			.forEach((toggle) => {
+				toggle.addEventListener("click", (event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					const menu = toggle.closest(".ask-row-menu");
+					const menuPanel =
+						menu?.querySelector<HTMLElement>(".ask-row-menu-panel");
+					if (!menuPanel) return;
+					const willOpen = menuPanel.hidden;
+					closeAllAskMenus();
+					if (willOpen) {
+						menuPanel.hidden = false;
+						toggle.setAttribute("aria-expanded", "true");
+					}
+				});
+			});
+
+		panel
+			.querySelectorAll<HTMLButtonElement>("[data-ask-pin]")
+			.forEach((button) => {
+				button.addEventListener("click", (event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					const question = button.getAttribute("data-ask-q") || "";
+					const jobId = button.getAttribute("data-ask-job") || "";
+					const row = button.closest(".ask-row");
+					const lane =
+						row?.getAttribute("data-ask-lane") || "ask";
+					closeAllAskMenus();
+					const entry = findReviewEntry(question, jobId, lane);
+					if (!entry) {
+						window.location.reload();
+						return;
+					}
+					const next = { ...entry, saved: !entry.saved };
+					const updated = upsertAiAskSessionEntry(
+						readAiAskSession(),
+						next,
+					);
+					writeAiAskSession(updated);
+					void fetch("/api/ai/history", {
+						method: "POST",
+						credentials: "same-origin",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							entry: slimAskHistoryEntriesForSync([next])[0] || next,
+						}),
+					}).finally(() => {
+						window.location.reload();
+					});
+				});
+			});
+
+		panel
+			.querySelectorAll<HTMLButtonElement>("[data-ask-share]")
+			.forEach((button) => {
+				button.addEventListener("click", (event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					const question = button.getAttribute("data-ask-q") || "";
+					const jobId = button.getAttribute("data-ask-job") || "";
+					const row = button.closest(".ask-row");
+					const lane =
+						row?.getAttribute("data-ask-lane") || "ask";
+					const originalText = button.textContent || "Share link";
+					const entry = findReviewEntry(question, jobId, lane);
+					if (!entry || entry.results.length === 0) {
+						closeAllAskMenus();
+						return;
+					}
+					button.disabled = true;
+					button.textContent = "Sharing…";
+					const thread =
+						entry.thread && entry.thread.length > 1
+							? entry.thread.map((item) => ({
+									question: item.question,
+									lookingFor: item.lookingFor,
+									queries: item.queries,
+									fallbackQueries: item.fallbackQueries,
+									summary: item.summary || "",
+									results: item.results,
+									model: item.model,
+									...(item.requestId
+										? { requestId: item.requestId }
+										: {}),
+									...(typeof item.candidateCount === "number" &&
+									item.candidateCount > 0
+										? { candidateCount: item.candidateCount }
+										: {}),
+								}))
+							: undefined;
+					void fetch("/api/ai/share", {
+						method: "POST",
+						credentials: "same-origin",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							question: entry.question,
+							lookingFor: entry.lookingFor,
+							queries: entry.queries,
+							fallbackQueries: entry.fallbackQueries,
+							summary: entry.summary || "",
+							results: entry.results,
+							model: entry.model,
+							requestId: entry.requestId,
+							shareSlug: entry.shareSlug,
+							...(entry.research ? { research: true } : {}),
+							...(entry.report ? { report: entry.report } : {}),
+							...(thread ? { thread } : {}),
+							...(entry.researchJobId
+								? { researchJobId: entry.researchJobId }
+								: {}),
+						}),
+					})
+						.then(async (response) => {
+							const data = (await response.json()) as {
+								success?: boolean;
+								path?: string;
+							};
+							if (!response.ok || !data.success || !data.path) {
+								throw new Error("share failed");
+							}
+							const url = new URL(data.path, window.location.origin).toString();
+							const copied = await copyReviewLink(url);
+							button.textContent = copied
+								? "Link copied"
+								: "Share saved — copy failed";
+							if (!copied) {
+								window.prompt("Copy share link:", url);
+							}
+						})
+						.catch(() => {
+							button.textContent = "Could not share";
+						})
+						.finally(() => {
+							closeAllAskMenus();
+							window.setTimeout(() => {
+								button.disabled = false;
+								button.textContent = originalText;
+							}, 1600);
+						});
+				});
+			});
+
+		panel
+			.querySelectorAll<HTMLButtonElement>("[data-ask-delete]")
+			.forEach((button) => {
+				button.addEventListener("click", (event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					const question = button.getAttribute("data-ask-q") || "";
+					const jobId = button.getAttribute("data-ask-job") || "";
+					const row = button.closest(".ask-row");
+					const lane =
+						row?.getAttribute("data-ask-lane") || "ask";
+					const isResearch = lane === "research";
+					closeAllAskMenus();
+					if (
+						!window.confirm(
+							isResearch ? RESEARCH_DELETE_CONFIRM : ASK_DELETE_CONFIRM,
+						)
+					) {
+						return;
+					}
+					const keys = [question].filter(Boolean);
+					if (jobId) {
+						const updated = removeAskHistoryEntriesByJobIds(
+							readAiAskSession(),
+							[jobId],
+						);
+						writeAiAskSession(updated);
+						void fetch("/api/ai/history", {
+							method: "POST",
+							credentials: "same-origin",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({
+								action: "delete",
+								researchJobId: jobId,
+								research: true,
+							}),
+						}).finally(() => {
+							window.location.reload();
+						});
+						return;
+					}
+					if (keys.length === 0) return;
+					const updated = removeAskHistoryEntriesByQuestions(
+						readAiAskSession(),
+						keys,
+						{ research: isResearch },
+					);
+					writeAiAskSession(updated);
+					void fetch("/api/ai/history", {
+						method: "POST",
+						credentials: "same-origin",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							action: "delete",
+							questions: keys,
+							research: isResearch,
+						}),
+					}).finally(() => {
+						window.location.reload();
+					});
+				});
+			});
+
+		document.addEventListener("click", (event) => {
+			if (!(event.target instanceof Node)) return;
+			if (!panel.contains(event.target)) closeAllAskMenus();
+		});
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") closeAllAskMenus();
+		});
 	}
 
-	// Set up scroll handling for pill container
-	if (pillsScroll) {
-		pillsScroll.addEventListener("scroll", updateScrollFadeIndicators);
-		// Initial check for fade indicators
-		setTimeout(updateScrollFadeIndicators, 100);
-
-		// Update when window resizes
-		window.addEventListener("resize", updateScrollFadeIndicators);
-	}
-
-	// Handle initial page load based on URL hash
 	function handleInitialLoad() {
 		const hash = window.location.hash.slice(1);
-
-		if (hash && document.getElementById(hash)) {
+		const lane = reviewRoomHistoryLaneFromHash(hash);
+		if (lane) {
+			showAskHistoryLane(lane, { skipHash: true });
+			showTabContent("asks");
+			return;
+		}
+		if (hash === "notes" || hash === "highlights") {
+			showMarkupLane(hash, { skipHash: true });
+			showTabContent("highlights");
+			return;
+		}
+		if (hash && hash !== DEFAULT_TAB && document.getElementById(hash)) {
 			showTabContent(hash);
 		} else {
-			showGreeting();
+			showTabContent(DEFAULT_TAB);
 		}
 	}
 
-	// Set up event listeners
-	window.addEventListener("load", handleInitialLoad);
+	bindAskHistoryPanel();
 	window.addEventListener("popstate", handleInitialLoad);
-
-	// Call this once on script execution to set the initial state
-	setTimeout(handleInitialLoad, 0);
+	handleInitialLoad();
 </script>

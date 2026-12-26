@@ -1,5 +1,7 @@
 ---
 slug: sn4.5
+character:
+  - Māra the Evil One
 source: suttacentral/bilara-data
 title: Dutiyamārapāsasutta
 edition: ms

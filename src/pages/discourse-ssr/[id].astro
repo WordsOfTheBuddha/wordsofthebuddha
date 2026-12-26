@@ -20,19 +20,17 @@ if (!refPage) {
 
 const {
 	mainContent,
-	splitEnglish,
-	splitPali,
+	splitAvailable,
 	refPaliOnlyContent,
 	referenceFallbackPage,
 	suttaProps,
 } = refPage;
 ---
 
-<Layout {...suttaProps}>
+<Layout {...suttaProps} canonicalPath={`/${id}`}>
 	<MDContent
 		content={mainContent}
-		splitEnglish={splitEnglish}
-		splitPali={splitPali}
+		splitAvailable={splitAvailable}
 		refPaliOnlyContent={refPaliOnlyContent}
 		referenceFallback={referenceFallbackPage}
 	/>

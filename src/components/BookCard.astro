@@ -1,6 +1,8 @@
 ---
 import { getEntry } from "astro:content";
 import PlayAll from "./PlayAll.astro";
+import CoverImage from "./CoverImage.astro";
+import ReportIssueLink from "./ReportIssueLink.astro";
 import { playlists } from "../data/playlists.generated";
 
 // src/components/BookCard.astro
@@ -13,12 +15,24 @@ interface Props {
 	summary?: string;
 	author?: string;
 	lastUpdated?: string | Date;
+	/** Top margin when the card follows a page title (default keeps grid/list spacing). */
+	marginTop?: string;
 }
 
-const { title, description, summary, imagePath, slug, author, lastUpdated } =
-	Astro.props;
+const {
+	title,
+	description,
+	summary,
+	imagePath,
+	slug,
+	author,
+	lastUpdated,
+	marginTop = "mt-6",
+} = Astro.props;
 
 const bookItem = await getEntry("anthologies", slug);
+const anthologyPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const showReportIssue = anthologyPath === `/anthologies/${slug}`;
 // Render <PlayAll> inline only when this anthology is a known playlist —
 // otherwise it would render nothing and we'd waste markup.
 const hasPlaylist = Boolean(playlists[slug]);
@@ -33,13 +47,20 @@ export const formatDate = (date: string | Date) => {
 ---
 
 <div
-	class="relative flex flex-col sm:flex-row items-start w-full p-5 mt-6 rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] transition-shadow duration-200 shadow-md hover:shadow-lg"
+	class:list={[
+		"relative flex flex-col sm:flex-row items-start w-full p-5 rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] transition-shadow duration-200 shadow-md hover:shadow-lg",
+		marginTop,
+		showReportIssue && "mb-2",
+	]}
 >
-	<img
-		src={imagePath || bookItem.data.imagePath}
-		alt={`Cover for ${title}`}
-		class="w-full h-96 sm:h-auto w-auto my-1 sm:w-[30%] object-contain sm:mr-4 rounded-lg"
-	/>
+	<div class="book-cover not-prose w-full sm:w-[30%] sm:mr-4 shrink-0">
+		<CoverImage
+			src={imagePath || bookItem.data.imagePath}
+			alt={`Cover for ${title || bookItem.data.title}`}
+			variant="card"
+			class="w-full h-96 sm:h-auto mt-4 object-contain rounded-lg"
+		/>
+	</div>
 
 	<div class="flex-1 flex flex-col">
 		<div class="flex items-start justify-between">
@@ -81,7 +102,7 @@ export const formatDate = (date: string | Date) => {
 			}
 			{
 				hasPlaylist && (
-					<div class="flex justify-center sm:justify-end sm:ml-4">
+					<div class="flex justify-center sm:ml-auto sm:justify-end">
 						<PlayAll group={slug} />
 					</div>
 				)
@@ -97,8 +118,14 @@ export const formatDate = (date: string | Date) => {
 		}
 	</div>
 </div>
+{showReportIssue && <ReportIssueLink underDescription />}
 
 <style>
+	.book-cover :global(picture) {
+		display: block;
+		width: 100%;
+	}
+
 	/* Maintain existing theme variables integration */
 	.text-text {
 		color: var(--text-color);

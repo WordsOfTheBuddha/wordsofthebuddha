@@ -139,7 +139,7 @@
 		"unification",
 		"patience",
 		"perceiving drawback",
-		"perceiving escape",
+		"discerning escape",
         "penetrative vision",
 		"politeness",
 		"psychic power",
@@ -176,6 +176,7 @@
 		"wakefulness",
 		"wholesome",
 		"wisdom",
+		"radical comprehension",
 		"radical attention",
 		"with nothing",
 		"without fear"
@@ -289,7 +290,7 @@
 			"fault-finding mindset",
 			"upset",
 			"Supported by:{ignorance, perceiving gratification}",
-			"Leads to:{contempt, displeasure, fear, harm, ill will, impatience, irritability, lack of discernment}",
+			"Leads to:{contempt, displeasure, fear, harm, ill will, impatience, irritability, lack of discernment, superficial attention}",
 			"Opposite:{patience}",
 			"Context: A rejecting mental quality rooted in perception, where one instinctively turns away from or resists unpleasant experiences or objects; it manifests as a tendency to push away discomfort, obstructing patience and acceptance.",
 			"[dosa, paṭighasaññā, vera]"
@@ -467,7 +468,7 @@
 			"Context: A driving ‘thirst’ that reaches out toward experiences, identities, or outcomes as the place to find satisfaction—“if only I had that.” It spins stories of lack, binds the mind to becoming, and invariably leads to suffering.",
 			"Related:{self-erasure, self-making, sensual desire}",
 			"Supported by:{ignorance}",
-			"Leads to:{mental proliferation, passion, recognition of diversity, wrong mindfulness}",
+			"Leads to:{mental proliferation, passion, recognition of diversity, superficial attention, wrong mindfulness}",
 			"[taṇha, abhijjhā]"
 		],
 		"cruelty": [
@@ -555,6 +556,17 @@
 			"Opposite:{negligence}",
 			"[appamāda]"
 		],
+		"discerning escape": [
+			"observing the release",
+			"seeing the way out",
+			"contemplating the remedy",
+			"recognizing the way leading beyond suffering",
+			"Context: The knowing, understanding, or discerning of the way out—recognizing true escape from bondage after direct comprehension of gratification and danger, seeing cessation of unsatisfactory experience as its genuine release.",
+			"Supported by:{perceiving drawback, discernment}",
+			"Leads to:{giving up, formless, ending}",
+			"Opposite:{perceiving gratification}",
+			"[nissaraṇapañña, nissaraṇaṁ yathābhūtaṁ pajānāti]"
+		],
 		"discernment": [
 			"ability to make out distinctions",
 			"ability to discriminate, distinguish",
@@ -562,7 +574,7 @@
 			"penetrating internal vision",
 			"Context: Clear seeing that distinguishes what is wholesome from unwholesome, true from false.",
 			"Supported by:{examination, clear awareness}",
-			"Leads to:{perceiving drawback, perceiving escape, wisdom}",
+			"Leads to:{perceiving drawback, discerning escape, wisdom}",
 			"[viveka, nipaka, niccheyya]"
 		],
 		"discontentment": [
@@ -628,15 +640,6 @@
 			"Leads to:{faithlessness, ignorance}",
 			"[vicikiccha, kaṅkhā, vimati]"
 		],
-		"penetrative vision": [
-			"insight into phenomena",
-			"clear seeing of the Dhammas",
-			"Context: Penetrative vision that discerns phenomena as they arise and pass away, clearly seeing their conditioned nature without clinging.",
-			"Related:{insight}",
-			"Supported by:{stream-entry}",
-			"Leads to:{recognition of impermanence, recognition of unsatisfactoriness, recognition of not-self, recognition of unattractiveness}",
-			"[vipassanā, dhammavipassanā, anupadadhammavipassanā]"
-		],
 		"drowsiness": [
 			"sleepiness",
 			"torpor",
@@ -675,7 +678,7 @@
 			"gradual ending",
 			"wearing away",
 			"Context: The complete exhaustion and ending of craving, aversion, and delusion—the three roots of suffering. It refers to both the gradual wearing away of defilements through practice and the final cessation that constitutes Nibbāna.",
-			"Supported by:{complete comprehension, free from attachment, perceiving escape, stream-entry}",
+			"Supported by:{complete comprehension, free from attachment, discerning escape, stream-entry}",
 			"Leads to:{liberation}",
 			"[khaya, khīṇa, nirodha]"
 		],
@@ -748,7 +751,7 @@
 			"Related:{shyness}",
 			"Leads to:{suffering}",
 			"Opposite:{faith}",
-			"[assadha]"
+			"[assaddha]"
 		],
 		"fear": [
 			"feeling afraid",
@@ -806,7 +809,7 @@
 			"immaterial",
 			"surpassing forms",
 			"Context: A meditative domain that transcends all perception of material form, progressing through the bases of infinite space, infinite consciousness, nothingness, and neither-perception-nor-non-perception. These states represent refined levels of collectedness beyond attachment to physical phenomena.",
-			"Supported by:{imperturbable, perceiving escape}",
+			"Supported by:{imperturbable, discerning escape}",
 			"Leads to:{non-proliferation}",
 			"Opposite:{recognition of diversity}",
 			"[arūpa]"
@@ -854,7 +857,7 @@
 			"letting go",
 			"abandonment",
 			"Context: The mental quality of renunciation and release from attachment. It delights in simplicity and freedom rather than in sensual pleasure. Giving up is not loss but the joyful abandoning of burden, opening the way to peace and insight.",
-			"Supported by:{perceiving escape, spiritual life}",
+			"Supported by:{discerning escape, spiritual life}",
 			"Leads to:{free from attachment}",
 			"Opposite:{sensual desire}",
 			"[nekkhamma]"
@@ -997,7 +1000,7 @@
 			"Context: Represents the nature of an awakened being - steady, incorruptible, not favoring or rejecting based on personal bias.",
 			"Related:{sorrow-free, without fear}",
 			"Supported by:{quenching}",
-			"[tādibhāva]"
+			"[tādī]"
 		],
 		"impatience": [
 			"eagerness for results",
@@ -1210,11 +1213,11 @@
 			"keeping in mind",
 			"presence",
 			"awareness",
-			"Context: Remembering to be present with continuous effort, observing the body, feelings, mind, and mental qualities in and of themselves.",
-			"Supported by:{right view, right effort, wakefulness}",
+			"Context: Active presence of mind and lucid retention; the faculty that remembers the Dhamma, anchors attention to the chosen object or present experience, and guards the mind against unwholesome states.",
+			"Supported by:{right view, right effort, wakefulness, radical attention}",
 			"Leads to:{examination, clear awareness}",
 			"Opposite:{muddle-mindedness, wrong mindfulness}",
-			"[sati, anupassanā]"
+			"[sati, anussati]"
 		],
 		"moral recklessness": [
 			"fearlessness of wrongdoing",
@@ -1229,8 +1232,8 @@
 		],
 		"muddle-mindedness": [
 			"forgetfulness",
-			"not mindful",
-			"Context: Forgetful, scattered awareness where mindfulness is absent or lost. The mind drifts through distraction or dullness, unable to stay with its object or purpose.",
+			"unmindful",
+			"Context: Lapsed presence of mind and failure of retention; a scattered or oblivious mental state that forgets its purpose, loses its anchor to the present experience, and leaves the mind passively drifting through distraction or dullness.",
 			"Related:{wrong mindfulness}",
 			"Supported by:{distraction, wrong mindfulness}",
 			"Leads to:{displeasure, distraction}",
@@ -1295,7 +1298,7 @@
 			"Supported by:{negligence}",
 			"Leads to:{adventurousness, discontentment}",
 			"Opposite:{sense restraint, self-control}",
-			"[asaṁvara, asaṁyama]"
+			"[asaṁvara, asaṁyama, aguttadvāra]"
 		],
 		"not taking what is not given": [
 			"not stealing",
@@ -1307,18 +1310,6 @@
 			"Leads to:{right livelihood}",
 			"Opposite:{stealing}",
 			"[adinnādāna veramaṇī]"
-		],
-		"unification": [
-			"unification of mind",
-			"being collected",
-			"integration",
-			"oneness",
-			"singleness of mind",
-			"Context: Mind becoming single and integrated with the settling down of reflection and examination.",
-			"Related:{collectedness}",
-			"Supported by:{uplifting joy}",
-			"Leads to:{tranquility}",
-			"[ekagga, ekodibhāva]"
 		],
 		"passion": [
 			"burning fever",
@@ -1344,12 +1335,21 @@
 			"Opposite:{impatience}",
 			"[khanti, khama]"
 		],
+		"penetrative vision": [
+			"insight into phenomena",
+			"clear seeing of the Dhammas",
+			"Context: Penetrative vision that discerns phenomena as they arise and pass away, clearly seeing their conditioned nature without clinging.",
+			"Related:{insight}",
+			"Supported by:{stream-entry}",
+			"Leads to:{recognition of impermanence, recognition of unsatisfactoriness, recognition of not-self, recognition of unattractiveness}",
+			"[vipassanā, dhammavipassanā, anupadadhammavipassanā]"
+		],
 		"perceiving drawback": [
 			"observing the disadvantage",
 			"contemplating the unsatisfactoriness",
 			"Context: The contemplative perception that discerns the danger, inadequacy, and unsatisfactoriness of conditioned pleasures, leading the mind to turn away from clinging.",
 			"Supported by:{examination}",
-			"Leads to:{disenchantment, recognition of impermanence, recognition of not-self, recognition of unattractiveness, recognition of unsatisfactoriness, perceiving escape}",
+			"Leads to:{disenchantment, recognition of impermanence, recognition of not-self, recognition of unattractiveness, recognition of unsatisfactoriness, discerning escape}",
 			"Opposite:{perceiving gratification}",
 			"[ādīnavānupassī]"
 		],
@@ -1360,19 +1360,8 @@
 			"Context: The contemplative perception that focuses on the attractive or pleasurable aspect of experience, fueling delight and attachment to sense pleasures.",
 			"Supported by:{passion, distraction}",
 			"Leads to:{delight, sensual desire}",
-			"Opposite:{perceiving drawback, perceiving escape}",
+			"Opposite:{perceiving drawback, discerning escape}",
 			"[assādānupassī]"
-		],
-		"perceiving escape": [
-			"observing the release",
-			"seeing the way out",
-			"contemplating the remedy",
-			"recognizing the way leading beyond suffering",
-			"Context: The contemplative perception that recognizes the way out of bondage after understanding gratification and danger, seeing cessation of an unsatisfactory experience as its true escape.",
-			"Supported by:{perceiving drawback, discernment}",
-			"Leads to:{giving up, formless, ending}",
-			"Opposite:{perceiving gratification}",
-			"[nissaraṇānupassī, nissaraṇaṁ yathābhūtaṁ pajānāti]"
 		],
 		"personal existence view": [
 			"identity view",
@@ -1383,7 +1372,7 @@
 			"Context: The view that there is a real self within or a substantial reality outside. This mistaken grasp of self and world sustains attachment, conceit, and the cycle of suffering.",
 			"Supported by:{self-making, self-erasure}",
 			"Leads to:{boastfulness, entitlement, vanity}",
-			"[sakkāya-diṭṭhi]"
+			"[sakkāyadiṭṭhi]"
 		],
 		"perturbation": [
 			"agitation",
@@ -1451,6 +1440,7 @@
 			"[aniccasaññā]"
 		],
 		"recognition of not-self": [
+			"recognition of non-self or no-self",
 			"perception of not being suitable to identify with",
 			"realization of being subject to change",
 			"recognition of alteration and changing nature",
@@ -1510,6 +1500,8 @@
 			"[saṅghānussati, saṅghānusmṛti]"
 		],
 		"regret": [
+			"compunction",
+			"guilt",
 			"to be burned",
 			"to be consumed",
 			"to suffer remorse",
@@ -1659,10 +1651,10 @@
 			"moderation in eating",
 			"Context: A practice of guarding the sense doors by not grasping at the general features or details of sense objects when seeing, hearing, sensing, and cognizing.",
 			"Related:{self-control}",
-			"Supported by:{conscience, diligence, fear of wrongdoing}",
+			"Supported by:{conscience, fear of wrongdoing, radical comprehension}",
 			"Leads to:{contentment, ethical conduct, wakefulness}",
 			"Opposite:{non-restraint}",
-			"[indriya saṁvara]"
+			"[indriyasaṁvara]"
 		],
 		"sensual desire": [
 			"craving for sensuality",
@@ -1723,7 +1715,7 @@
 			"Leads to:{humility}",
 			"Opposite:{hypocrisy}",
 			"Context: Inner alignment of intention and speech with what is true—nothing hidden or embellished; willing to admit faults or uncertainty and to keep one’s word without manipulating appearances.",
-			"[amāyā]"
+			"[amāyā, ajjava]"
 		],
 		"slaughtering": [
 			"killing",
@@ -1746,6 +1738,7 @@
 		],
 		"sorrow": [
 			"grief",
+			"sadness",
 			"Context: Grief or sadness that follows loss or disappointment, dimming the mind’s natural brightness. It clouds clear perception.",
 			"Supported by:{attachment, dearness, lamentation}",
 			"Leads to:{suffering}",
@@ -1897,6 +1890,18 @@
 			"Opposite:{cultivation}",
 			"[abhāvita]"
 		],
+		"unification": [
+			"unification of mind",
+			"being collected",
+			"integration",
+			"oneness",
+			"singleness of mind",
+			"Context: Mind becoming single and integrated with the settling down of reflection and examination.",
+			"Related:{collectedness}",
+			"Supported by:{uplifting joy}",
+			"Leads to:{tranquility}",
+			"[ekagga, ekodibhāva]"
+		],
 		"unprincipled conduct": [
 			"lacking in moral principles",
 			"lacking in ethics",
@@ -1920,12 +1925,11 @@
 			"[akusala]"
 		],
 		"superficial attention": [
-			"unwise attention",
-			"attention to the foreground",
+			"unwise steering of attention",
 			"content-bound reflection",
-			"Context: Attention that misses the structural matrix, fixating entirely on the surface features and foreground content of an experience. By remaining bound to the periphery, it feeds mental proliferation and drives reactions of craving, aversion, and delusion.",
-			"Supported by:{negligence, ignorance}",
-			"Leads to:{lack of discernment, speculation}",
+			"Context: The passive, automatic drifting of the mind into habitual, automated reaction patterns. It is the unskillful steering of attention based on the enticing or repulsive surface features of an object.",
+			"Supported by:{aversion, craving, negligence, ignorance}",
+			"Leads to:{lack of discernment, speculation, wrong mindfulness}",
 			"Opposite:{radical attention}",
 			"[ayonisomanasikāra]"
 		],
@@ -2008,16 +2012,26 @@
 			"Context: Lived understanding and sound judgment that steers the mind away from suffering, distinct from mere accumulation of facts.",
 			"Leads to:{good friendship, good habits, insight, patience}",
 			"Opposite:{delusion, immaturity, lack of discernment}",
-			"[paññā, medhā, dhīra, paṇḍita, asammūḷha]"
+			"[paññā, medhāvī, dhīra, paṇḍita, asammūḷha]"
+		],
+		"radical comprehension": [
+			"discerning mindfulness",
+			"sati-sampajañña",
+			"structural comprehension",
+			"Context: Complete comprehension of the arising, persisting, and fading away of phenomena. Paired mindfulness and clear awareness that knows experiences as they arise, remain, and pass away—rather than blind absorption in their surface content.",
+			"Supported by:{radical attention, mindfulness, clear awareness}",
+			"Leads to:{sense restraint, collectedness}",
+			"Opposite:{superficial attention}",
+			"[satisampajañña]"
 		],
 		"radical attention": [
-			"wise attention",
+			"wise steering of attention",
 			"root-level attention",
 			"attention to the structural source",
 			"contextual reflection",
-			"Context: Attending to the structural container or matrix from which an experience originates. Rather than fixating on the foreground content, it discerns the underlying conditions and framework of the experience, preventing the mind from getting swept up in proliferation.",
+			"Context: The active, deliberate steering of the mind away from habitual, automated reaction patterns. It is the wise steering of attention based on a theme of the Dhamma.",
 			"Supported by:{wisdom, perceiving drawback}",
-			"Leads to:{right view}",
+			"Leads to:{mindfulness, right view, radical comprehension, stream-entry}",
 			"Opposite:{superficial attention}",
 			"[yonisomanasikāra]"
 		],
@@ -2075,9 +2089,10 @@
 			"[micchāājīva]"
 		],
 		"wrong mindfulness": [
-			"Context: Remembering in the wrong way. It holds to the signs of craving and aversion, or attends carefully to what sustains delusion. Such mindfulness appears clear but lacks right view, turning awareness into a servant of defilement. It remembers what should be forgotten and forgets what should be remembered.",
+			"inferior recollection",
+			"Context: Misdirected presence of mind and unwholesome retention; the faculty that remembers worldly or harmful narratives, anchors attention to objects of craving and distress, and leaves the mind unguarded against unwholesome states.",
 			"Related:{muddle-mindedness}",
-			"Supported by:{craving, aversion, wrong effort}",
+			"Supported by:{superfical attention, wrong effort}",
 			"Leads to:{distraction, wrong collectedness}",
 			"Opposite:{mindfulness}",
 			"[micchāsati]"

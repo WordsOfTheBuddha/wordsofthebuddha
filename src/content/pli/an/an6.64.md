@@ -1,8 +1,7 @@
 ---
 title: Sīhanāda sutta - Lion's Roar
+theme: directly knowing, inspiration
 description: The Buddha explains the six powers of a Tathāgata and the importance of collectedness.
-fetter: ignorance
-tags: tathāgata, collectedness, powers, an, an6
 slug: an6.64
 ---
 

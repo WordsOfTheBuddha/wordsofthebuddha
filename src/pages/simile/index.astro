@@ -3,8 +3,8 @@ import Layout from "../../layouts/Layout.astro";
 import simileMappings from "../../data/simileMappings.json";
 import { transformId } from "../../utils/transformId";
 
-// Ensure this page is server-rendered
-export const prerender = false;
+// Built from generated mappings only; nothing varies per request.
+export const prerender = true;
 
 // Define types for simileMappings
 interface Discourse {
@@ -45,8 +45,12 @@ const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const similesByLetter = groupByFirstLetter(typedSimileMappings);
 ---
 
-<Layout seoTitle="Simile - Words of the Buddha" showAuth={true}>
-	<main class="container mx-auto px-4 py-8">
+<Layout
+	seoTitle="Similes and Parables - Words of the Buddha"
+	seoDescription="An index of the similes and parables the Buddha used to teach — the raft, the burning house, the lute, the mountain lake — linked to the discourses in which each appears."
+	showAuth={true}
+>
+	<main class="container mx-auto py-8">
 		<div class="flex justify-between items-baseline mb-4 border-b pb-2">
 			<h3 class="text-2xl font-bold flex-grow mr-4">
 				Discover Discourses by Simile
@@ -143,9 +147,9 @@ const similesByLetter = groupByFirstLetter(typedSimileMappings);
 																	}
 																>
 																	{transformId(
-																		discourse.id
+																		discourse.id,
 																	)}
-																	-{" "}
+																	{" - "}
 																	{
 																		discourse.title
 																	}

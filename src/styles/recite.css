@@ -1,0 +1,124 @@
+/* “Say it aloud”, beside the typing field of a recall question. */
+
+.rc {
+	display: flex;
+	flex-direction: column;
+	gap: 0.7em;
+}
+
+.rc:not([data-step="ready"], [data-step="asking"]) {
+	padding: 0.85em 1em;
+	border: 1px solid var(--lp-border);
+	border-radius: 16px;
+	background: var(--lp-paper);
+}
+
+.rc p {
+	margin: 0;
+}
+
+.rc-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.55em 0.65em;
+}
+
+.rc-playback {
+	flex-wrap: nowrap;
+}
+
+.rc svg {
+	width: 1.2em;
+	height: 1.2em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.rc-round {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2.6em;
+	height: 2.6em;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--lp-accent);
+	color: var(--lp-accent-ink);
+	font-size: calc(1.1rem * var(--lp-font-scale, 1));
+	cursor: pointer;
+}
+
+.rc-round.is-recording {
+	background: var(--lp-rust);
+	box-shadow: 0 0 0 5px var(--lp-rust-soft);
+}
+
+.rc-round:focus-visible {
+	outline: 2px solid var(--lp-accent);
+	outline-offset: 3px;
+}
+
+.rc-bars {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 0.6%;
+	min-width: 0;
+	height: 2.4em;
+}
+
+.rc-bars i {
+	flex: 1;
+	min-width: 0;
+	height: calc(8% + 92% * var(--loud, 0));
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--lp-accent) 38%, var(--lp-border));
+}
+
+.rc-bars i.is-played {
+	background: var(--lp-accent);
+}
+
+[data-step="recording"] .rc-bars i {
+	background: var(--lp-rust);
+}
+
+.rc-time {
+	flex: none;
+	min-width: 2.4em;
+	color: var(--lp-muted);
+	font-size: calc(0.85rem * var(--lp-font-scale, 1));
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+/* The typing field makes room for a recording, and opens again when it is used. */
+.lp-question-shell:has(.rc:is([data-step="recording"], [data-step="kept"], [data-step="checking"])) textarea:not(:focus) {
+	height: 3rem;
+	min-height: 0;
+}
+
+.rc-note:empty {
+	display: none;
+}
+
+.rc-line {
+	white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.rc-waiting {
+		animation: rc-wait 1.8s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes rc-wait {
+	to {
+		opacity: 0.55;
+	}
+}

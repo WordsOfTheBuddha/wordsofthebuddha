@@ -1,0 +1,31 @@
+---
+import "../styles/reportIssue.css";
+
+interface Props {
+	/** Sit tight under a description, aligned to the right like PTS chrome. */
+	underDescription?: boolean;
+	/** Inside a header card: align with the discourse badge and hug the bottom. */
+	inCard?: boolean;
+	/** Pin to the top-right of a sparse page, such as Learn by Heart. */
+	corner?: boolean;
+}
+
+const {
+	underDescription = false,
+	inCard = false,
+	corner = false,
+} = Astro.props;
+---
+
+<p
+	class:list={[
+		"report-issue-cta not-prose print:hidden",
+		underDescription && "report-issue-cta--under-description",
+		inCard && "report-issue-cta--in-card",
+		corner && "report-issue-cta--corner",
+	]}
+>
+	<button type="button" class="report-issue-cta__button" data-report-issue-open>
+		Spot an error? Report it
+	</button>
+</p>

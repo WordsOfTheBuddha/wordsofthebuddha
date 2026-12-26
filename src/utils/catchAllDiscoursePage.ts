@@ -1,6 +1,8 @@
 import {
 	parseContent,
 	createCombinedMarkdown,
+	hasPaliPairs,
+	extractPaliParagraphsForTm,
 	compareHierarchicalNumber,
 	constructHierarchicalEnd,
 	isValidParagraphRange,
@@ -13,6 +15,7 @@ import { routes } from "./routes";
 import { referenceOnlyRoutes } from "./referenceOnlyRoutes";
 import { transformId } from "./transformId";
 import { findContentImages } from "./contentImage";
+import { resolveDhpStoriesForDiscourse } from "./dhpStories";
 import { buildReferenceDiscoursePage } from "./referenceDiscoursePage";
 import { findParentDiscourseRoute } from "./referenceSegmentParser";
 
@@ -21,10 +24,18 @@ const discourseRoutes = [...routes, ...referenceOnlyRoutes];
 export type CatchAllDiscoursePage = {
 	suttaProps: Record<string, unknown>;
 	mainContent: string;
-	splitEnglish?: string;
-	splitPali?: string;
+	/** Pāli exists for a second column; panels are built client-side. */
+	splitAvailable: boolean;
 	refPaliOnlyContent?: string;
 	referenceFallbackPage: boolean;
+	/**
+	 * Slug of the discourse the request resolved to, which is not always the
+	 * slug that was asked for: `/an1.1` is a section of `an1.1-10`, and
+	 * `/sn1.1.1-2` is two paragraphs of `sn1.1`. Both serve a subset of the
+	 * parent under the parent's title and description, so they canonicalize to
+	 * it rather than declaring themselves originals.
+	 */
+	canonicalId: string;
 };
 
 type RedirectFn = (url: string) => Response;
@@ -38,8 +49,7 @@ export async function resolveCatchAllDiscoursePage(
 
 	let suttaProps: Record<string, unknown> | undefined;
 	let mainContent = "";
-	let splitEnglish: string | undefined;
-	let splitPali: string | undefined;
+	let splitAvailable = false;
 	let refPaliOnlyContent: string | undefined;
 	let referenceFallbackPage = false;
 
@@ -178,11 +188,17 @@ export async function resolveCatchAllDiscoursePage(
 
 			return {
 				mainContent: refPage.mainContent,
-				splitEnglish: refPage.splitEnglish,
-				splitPali: refPage.splitPali,
+				sectionToc: refPage.sectionToc,
+				splitAvailable: refPage.splitAvailable,
 				refPaliOnlyContent: refPage.refPaliOnlyContent,
 				referenceFallbackPage: refPage.referenceFallbackPage,
-				suttaProps: refPage.suttaProps,
+				suttaProps: {
+					...refPage.suttaProps,
+					requestedSlug: originalId || id,
+					showRead:
+						Boolean(refPage.suttaProps.showRead) && !paragraphRequest,
+				},
+				canonicalId: id,
 			};
 		}
 	}
@@ -200,7 +216,7 @@ export async function resolveCatchAllDiscoursePage(
 	const paliEntry = await getPaliEntry(id);
 	if (paliEntry) paliContent = paliEntry;
 
-	const pairs = await parseContent(
+	const { pairs, sectionToc } = await parseContent(
 		paliContent,
 		contentItem,
 		!paragraphRequest && !discourseRange ? sectionNumber : undefined,
@@ -216,20 +232,11 @@ export async function resolveCatchAllDiscoursePage(
 		"interleaved",
 		paragraphRequest,
 	);
-	const splitContent = createCombinedMarkdown(
-		pairs,
-		true,
-		"split",
-		paragraphRequest,
-	);
 
 	if (typeof interleavedContent === "string") {
 		mainContent = interleavedContent;
 	}
-	if (typeof splitContent !== "string") {
-		splitEnglish = splitContent.english;
-		splitPali = splitContent.pali;
-	}
+	splitAvailable = hasPaliPairs(pairs);
 
 	const fpParts = (contentItem.filePath ?? "").split("/");
 	const folder = fpParts[fpParts.length - 2] || "";
@@ -327,29 +334,39 @@ export async function resolveCatchAllDiscoursePage(
 		qualities: contentItem.data.qualities
 			?.split(",")
 			.map((tag: string) => tag.trim()),
+		characters: contentItem.data.character,
 		prev,
 		next,
 		id,
 		showReadLater: !subsetFallback,
 		showSave: !subsetFallback,
-		showRead: !subsetFallback,
+		showRead: !subsetFallback && !paragraphRequest,
+		requestedSlug: originalId || id,
 		lastUpdated,
 		showAuth: true,
 		showPali: !subsetFallback,
 		paragraphRequest,
 		discourseRange,
 		commentary: contentItem.data.commentary,
+		dhpStories: resolveDhpStoriesForDiscourse(id, {
+			sectionNumber,
+			discourseRange,
+		}),
 		contentImage,
 		vizPrev: prevViz,
 		vizNext: nextViz,
+		tmFullPaliParagraphs: import.meta.env.DEV
+			? extractPaliParagraphsForTm(paliContent.body)
+			: null,
 	};
 
 	return {
 		suttaProps,
 		mainContent,
-		splitEnglish,
-		splitPali,
+		sectionToc,
+		splitAvailable,
 		refPaliOnlyContent,
 		referenceFallbackPage,
+		canonicalId: id,
 	};
 }

@@ -9,7 +9,8 @@
  *     → jsdom tooltip→footnote pass
  *     → clean HTML string ready for Playwright
  *
- * The full collection HTML document is assembled by buildPdfHtml().
+ * The full collection HTML document is assembled by buildPdfHtml() for PDF,
+ * or split into XHTML chapters by buildCollectionEpub() for EPUB.
  */
 
 import { JSDOM } from "jsdom";
@@ -23,19 +24,26 @@ import { resolve as resolvePath } from "node:path";
 import { findSvgSafeCuts, cutsToSlices } from "./svgSafeCuts";
 import {
 	createCombinedMarkdown,
-	formatBlock,
 	parseContent,
 	PALI_ONLY_NOTICE,
 	REFERENCE_TRANSLATION_CREDIT,
 	type ContentPair,
 } from "./contentParser";
+import { replaceGlossMarkup } from "./glossDisplay";
 import { getChapterDiscourseLinesForPdf } from "./collectionPdfExportTree";
+import type { PdfExportDiscourseLine } from "./collectionPdfExportTree";
 import { buildReferenceDiscoursePage } from "./referenceDiscoursePage";
+import { buildSplitPdfHtmlFromPairs } from "./splitPdfHtml";
 import {
 	formatVaggaDisplayTitle,
 	getEffectiveVaggaSections,
 	groupDiscoursesByVaggaSection,
 } from "./vaggaSections";
+import {
+	renderAskBriefingHtml,
+	renderResearchReportHtml,
+} from "./aiAskResearchReport";
+import { askExportCitationHits } from "./askExportTurns";
 
 // ---------------------------------------------------------------------------
 // Isolated marked instance – avoids polluting the global marked used by mdParser
@@ -103,17 +111,10 @@ export function stripMdxSyntax(body: string): string {
 // ---------------------------------------------------------------------------
 
 export function convertGlossToSpans(text: string): string {
-	return text.replace(
-		/\|(.+?)::(.+?)\|/g,
-		(_, term, rest) => {
-			// Strip TTS override (third ::segment) from definition if present
-			const ttsSep = rest.indexOf("::");
-			const def = ttsSep >= 0 ? rest.slice(0, ttsSep) : rest;
-			// Pure TTS-override (empty def) — render term as plain text, no footnote span
-			if (!def.trim()) return term.trim();
-			return `<span class="tt" data-def="${def.trim().replace(/"/g, "&quot;").replace(/'/g, "&#39;")}">${term.trim()}</span>`;
-		},
-	);
+	return replaceGlossMarkup(text, (term, tooltip) => {
+		const def = tooltip.trim();
+		return `<span class="tt" data-def="${def.replace(/"/g, "&quot;").replace(/'/g, "&#39;")}">${term.trim()}</span>`;
+	});
 }
 
 // ---------------------------------------------------------------------------
@@ -133,76 +134,8 @@ function polytextMarkdownToHtml(markdown: string): string {
 	return pdfMarked.parse(withSpans) as string;
 }
 
-/**
- * Split layout: one grid row per content pair so English and Pāli stay aligned
- * (same logical pairing as `data-pair-id` in MDContent — not two independent columns).
- */
-function buildSplitPdfHtmlFromPairs(pairs: ContentPair[]): string {
-	let pairIndex = 0;
-	const rows: string[] = [];
-
-	for (const pair of pairs) {
-		if (pair.type === "other") {
-			rows.push(
-				`<div class="pdf-poly-row pdf-poly-row-full"><div class="pdf-poly-full">${pair.english}</div></div>`,
-			);
-			continue;
-		}
-
-		if (pair.english.startsWith("#")) {
-			const enRaw = formatBlock(
-				pair.english,
-				false,
-				undefined,
-				undefined,
-				pair.actualParagraphNumber,
-			);
-			const piRaw = pair.pali
-				? formatBlock(
-						pair.pali,
-						true,
-						undefined,
-						undefined,
-						pair.actualParagraphNumber,
-					)
-				: "";
-			rows.push(
-				`<div class="pdf-poly-row pdf-poly-row-heading">
-  <div class="pdf-poly-cell pdf-poly-en">${polytextMarkdownToHtml(enRaw)}</div>
-  <div class="pdf-poly-cell pdf-poly-pi">${piRaw ? polytextMarkdownToHtml(piRaw) : '<div class="pdf-poly-cell-empty"></div>'}</div>
-</div>`,
-			);
-			continue;
-		}
-
-		const idx = pairIndex++;
-		const enRaw = formatBlock(
-			pair.english,
-			false,
-			idx,
-			undefined,
-			pair.actualParagraphNumber,
-		);
-		const piRaw =
-			pair.pali !== undefined
-				? formatBlock(
-						pair.pali,
-						true,
-						idx,
-						undefined,
-						pair.actualParagraphNumber,
-					)
-				: "";
-
-		rows.push(
-			`<div class="pdf-poly-row">
-  <div class="pdf-poly-cell pdf-poly-en">${polytextMarkdownToHtml(enRaw)}</div>
-  <div class="pdf-poly-cell pdf-poly-pi">${piRaw ? polytextMarkdownToHtml(piRaw) : '<div class="pdf-poly-cell-empty"></div>'}</div>
-</div>`,
-		);
-	}
-
-	return `<div class="pdf-poly-split">${rows.join("\n")}</div>`;
+function splitPdfHtmlFromPairs(pairs: ContentPair[]): string {
+	return buildSplitPdfHtmlFromPairs(pairs, polytextMarkdownToHtml);
 }
 
 function referenceEnglishMarkdownFromPairs(pairs: ContentPair[]): string {
@@ -229,7 +162,7 @@ async function fetchReferenceDiscourseHtml(
 	if (paliOptions?.enabled) {
 		const layout = paliOptions.layout === "split" ? "split" : "interleaved";
 		if (layout === "split") {
-			html = `${credit}${buildSplitPdfHtmlFromPairs(pairs)}`;
+			html = `${credit}${splitPdfHtmlFromPairs(pairs)}`;
 		} else {
 			const combined = createCombinedMarkdown(pairs, true, "interleaved");
 			const body =
@@ -397,6 +330,8 @@ export interface DiscoursePdf {
 	title: string;
 	description: string;
 	html: string;
+	/** Disambiguates the same slug across Ask turns (anchors / EPUB files). */
+	exportKey?: string;
 }
 
 export interface VaggaPdf {
@@ -422,6 +357,14 @@ export interface CollectionPdf {
 	chapters: ChapterPdf[];
 	/** True when the collection has named sub-collections (e.g. SN 1-11 → SN 1, SN 2 …) */
 	hasChapters: boolean;
+	/** Ask / Research exports: question + briefing + per-turn ToC before discourses. */
+	layout?: "collection" | "ask" | "research";
+}
+
+export function isAskExportLayout(
+	layout?: CollectionPdf["layout"],
+): boolean {
+	return layout === "ask" || layout === "research";
 }
 
 /** Discourse count for one chapter, including vagga-grouped discourses. */
@@ -442,6 +385,15 @@ export function countCollectionDiscourses(collection: CollectionPdf): number {
 	);
 }
 
+/** Discourses, or a research write-up with none attached. */
+export function collectionHasExportContent(collection: CollectionPdf): boolean {
+	if (countCollectionDiscourses(collection) > 0) return true;
+	return (
+		collection.layout === "research" &&
+		collection.chapters.some((chapter) => chapter.description.trim().length > 0)
+	);
+}
+
 /** When Pali mode is on in the client, collection PDFs mirror interleaved vs split layout. */
 export type PdfPaliOptions = {
 	enabled: boolean;
@@ -453,6 +405,8 @@ export type PdfExportContentOptions = {
 	paliOptions?: PdfPaliOptions;
 	/** When false, glossed terms stay bold in the body but the Key Terms appendix is omitted. Default true. */
 	includeKeyTermsSection?: boolean;
+	/** EPUB: keep diagrams as one SVG instead of PDF print slices. */
+	keepSvgIntact?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -473,6 +427,7 @@ async function fetchDiscourseHtml(
 	imageMode: PdfImageMode,
 	paliOptions?: PdfPaliOptions,
 	includeKeyTermsSection = true,
+	keepSvgIntact = false,
 ): Promise<string> {
 	const entry = await findEntry("en", { slug });
 	if (!entry?.body) return "<p><em>(Content not available)</em></p>";
@@ -522,23 +477,26 @@ async function fetchDiscourseHtml(
 									);
 									if (existsSync(abs)) {
 										let svg = readFileSync(abs, "utf-8");
-										// Strip explicit width/height so the SVG scales
-										// via its viewBox to fit the container.
-										svg = svg.replace(
-											/(<svg[^>]*?)\s+width="[^"]*"/i,
-											"$1",
-										);
-										svg = svg.replace(
-											/(<svg[^>]*?)\s+height="[^"]*"/i,
-											"$1",
-										);
+										// PDF print slices scale via viewBox. EPUB
+										// rasterizes at the authored pixel size, so
+										// keep width/height when the SVG stays intact.
+										if (!keepSvgIntact) {
+											svg = svg.replace(
+												/(<svg[^>]*?)\s+width="[^"]*"/i,
+												"$1",
+											);
+											svg = svg.replace(
+												/(<svg[^>]*?)\s+height="[^"]*"/i,
+												"$1",
+											);
+										}
 
 										// Slice SVGs at content-aware safe cut points
 										// to avoid cutting through text/shapes.
 										const vbMatch = svg.match(
 											/viewBox="([\d.\s,]+)"/i,
 										);
-										if (vbMatch) {
+										if (vbMatch && !keepSvgIntact) {
 											const [vbX, , vbW] =
 												vbMatch[1]
 													.split(/[\s,]+/)
@@ -615,7 +573,7 @@ async function fetchDiscourseHtml(
 	let html: string;
 	if (paliOptions?.enabled) {
 		const paliEntry = await findEntry("pli", { slug });
-		const pairs = parseContent(
+		const { pairs } = parseContent(
 			{ body: paliEntry?.body ?? "" },
 			entry,
 			undefined,
@@ -626,7 +584,7 @@ async function fetchDiscourseHtml(
 		const layout = paliOptions.layout === "split" ? "split" : "interleaved";
 
 		if (layout === "split") {
-			html = buildSplitPdfHtmlFromPairs(pairs);
+			html = splitPdfHtmlFromPairs(pairs);
 		} else {
 			const combined = createCombinedMarkdown(pairs, true, "interleaved");
 			html = polytextMarkdownToHtml(combined as string);
@@ -647,6 +605,7 @@ async function fetchChapterDiscourses(
 	paliOptions?: PdfPaliOptions,
 	includeKeyTermsSection = true,
 	selectedDiscourseSlugs?: Set<string> | null,
+	keepSvgIntact = false,
 ): Promise<DiscoursePdf[]> {
 	const lines = await getChapterDiscourseLinesForPdf(chapterSlug, range);
 	const filtered =
@@ -667,6 +626,7 @@ async function fetchChapterDiscourses(
 						imageMode,
 						paliOptions,
 						includeKeyTermsSection,
+						keepSvgIntact,
 					);
 			return {
 				slug: line.slug,
@@ -766,6 +726,7 @@ export async function fetchCollectionPdfData(
 					paliOptions,
 					includeKeyTermsSection,
 					selectedDiscourseSlugs,
+					options?.keepSvgIntact === true,
 				);
 				return chapterWithOptionalVaggas(
 					childSlug,
@@ -783,6 +744,7 @@ export async function fetchCollectionPdfData(
 			paliOptions,
 			includeKeyTermsSection,
 			selectedDiscourseSlugs,
+			options?.keepSvgIntact === true,
 		);
 		chapters = [
 			chapterWithOptionalVaggas(slug, metadata, discourses),
@@ -798,6 +760,178 @@ export async function fetchCollectionPdfData(
 		description: metadata.description || "",
 		chapters: nonEmpty,
 		hasChapters,
+	};
+}
+
+/**
+ * Resolve discourse content for a topic/quality `/on/{slug}` page PDF.
+ */
+export async function fetchOnPagePdfData(
+	pageSlug: string,
+	title: string,
+	description: string,
+	discourseLines: PdfExportDiscourseLine[],
+	imageMode: PdfImageMode = "svgPrimaryOnly",
+	options?: PdfExportContentOptions,
+	selectedDiscourseSlugs?: Set<string> | null,
+): Promise<CollectionPdf> {
+	const paliOptions = options?.paliOptions;
+	const includeKeyTermsSection = options?.includeKeyTermsSection !== false;
+	const filtered =
+		selectedDiscourseSlugs && selectedDiscourseSlugs.size > 0
+			? discourseLines.filter((line) =>
+					selectedDiscourseSlugs.has(line.slug),
+				)
+			: discourseLines;
+
+	const discourses = await Promise.all(
+		filtered.map(async (line) => {
+			const html = line.isReference
+				? await fetchReferenceDiscourseHtml(
+						line.slug,
+						paliOptions,
+						includeKeyTermsSection,
+					)
+				: await fetchDiscourseHtml(
+						line.slug,
+						imageMode,
+						paliOptions,
+						includeKeyTermsSection,
+						options?.keepSvgIntact === true,
+					);
+			return {
+				slug: line.slug,
+				title: line.title,
+				description: line.description || "",
+				html,
+			};
+		}),
+	);
+
+	return {
+		slug: pageSlug,
+		title,
+		description,
+		chapters: [
+			{
+				slug: pageSlug,
+				title,
+				description,
+				discourses,
+			},
+		],
+		hasChapters: false,
+	};
+}
+
+export class AskExportDiscourseError extends Error {
+	readonly slug: string;
+	constructor(slug: string) {
+		super(`Discourse not found: ${slug}`);
+		this.name = "AskExportDiscourseError";
+		this.slug = slug;
+	}
+}
+
+export type AskExportTurnInput = {
+	question: string;
+	summary: string;
+	slugs: string[];
+};
+
+async function fetchAskDiscoursePdf(
+	slug: string,
+	imageMode: PdfImageMode,
+	paliOptions?: PdfPaliOptions,
+	includeKeyTermsSection = true,
+	keepSvgIntact = false,
+): Promise<DiscoursePdf | null> {
+	const entry = await findEntry("en", { slug });
+	if (entry?.body) {
+		const html = await fetchDiscourseHtml(
+			slug,
+			imageMode,
+			paliOptions,
+			includeKeyTermsSection,
+			keepSvgIntact,
+		);
+		const data = entry.data as
+			| { title?: string; description?: string }
+			| undefined;
+		return {
+			slug,
+			title: String(data?.title || slug).trim(),
+			description: String(data?.description || "").trim(),
+			html,
+		};
+	}
+
+	const refPage = await buildReferenceDiscoursePage(slug, { refMode: true });
+	if (!refPage) return null;
+	const html = await fetchReferenceDiscourseHtml(
+		slug,
+		paliOptions,
+		includeKeyTermsSection,
+	);
+	if (/<em>\(Content not available\)<\/em>/.test(html)) return null;
+	return {
+		slug,
+		title: refPage.suttaProps.title || slug,
+		description: refPage.suttaProps.description || "",
+		html,
+	};
+}
+
+/**
+ * Cross-nikāya Ask export: each turn is a chapter (question + briefing),
+ * with that turn's selected discourses inside.
+ */
+export async function fetchAskPdfData(
+	turns: AskExportTurnInput[],
+	imageMode: PdfImageMode = "svgPrimaryOnly",
+	options?: PdfExportContentOptions,
+	coverTitle?: string,
+	kind: "ask" | "research" = "ask",
+): Promise<CollectionPdf> {
+	const paliOptions = options?.paliOptions;
+	const includeKeyTermsSection = options?.includeKeyTermsSection !== false;
+	const keepSvgIntact = options?.keepSvgIntact === true;
+
+	const chapters: ChapterPdf[] = [];
+	for (let i = 0; i < turns.length; i++) {
+		const turn = turns[i];
+		if (!turn) continue;
+		const discourses = await Promise.all(
+			turn.slugs.map(async (slug) => {
+				const discourse = await fetchAskDiscoursePdf(
+					slug,
+					imageMode,
+					paliOptions,
+					includeKeyTermsSection,
+					keepSvgIntact,
+				);
+				if (!discourse) throw new AskExportDiscourseError(slug);
+				return { ...discourse, exportKey: `t${i}-${slug}` };
+			}),
+		);
+		chapters.push({
+			slug: `ask-turn-${i + 1}`,
+			title: turn.question,
+			description: turn.summary,
+			discourses,
+		});
+	}
+
+	const title =
+		(coverTitle || turns[0]?.question || (kind === "research" ? "Research report" : "Ask")).trim() ||
+		(kind === "research" ? "Research report" : "Ask");
+	return {
+		slug: kind === "research" ? "research" : "ask",
+		title,
+		description: "",
+		chapters,
+		hasChapters: true,
+		layout: kind === "research" ? "research" : "ask",
 	};
 }
 
@@ -835,6 +969,10 @@ function extractPaliName(title: string): string {
 	return title.slice(0, idx).trim();
 }
 
+function discourseAnchor(d: DiscoursePdf): string {
+	return d.exportKey || d.slug;
+}
+
 function buildTocDiscourseEntry(d: DiscoursePdf): string {
 	const id = formatSlugId(d.slug);
 	const displayTitle = stripPaliPrefix(d.title);
@@ -843,9 +981,70 @@ function buildTocDiscourseEntry(d: DiscoursePdf): string {
 		? `<span class="toc-pali">${paliName}</span>`
 		: "";
 	return `<div class="toc-entry">
-  <a href="#d-${d.slug}" class="toc-link"><span class="toc-id">${id}</span>&ensp;${displayTitle}${paliSpan}</a>
+  <a href="#d-${discourseAnchor(d)}" class="toc-link"><span class="toc-id">${id}</span>&ensp;${displayTitle}${paliSpan}</a>
   ${d.description ? `<div class="toc-desc">${d.description}</div>` : ""}
 </div>\n`;
+}
+
+function buildChapterToc(chapter: ChapterPdf): string {
+	return chapter.discourses.map((d) => buildTocDiscourseEntry(d)).join("");
+}
+
+function askSummaryHtml(
+	summary: string,
+	discourses: readonly { slug: string; exportKey?: string }[],
+	research: boolean,
+): string {
+	const text = summary.trim();
+	if (!text) return "";
+	const hits = askExportCitationHits(
+		text,
+		discourses.map((d) => ({
+			slug: d.slug,
+			href: `#d-${discourseAnchor(d)}`,
+		})),
+		research,
+	);
+	const html = research
+		? renderResearchReportHtml(text, hits)
+		: renderAskBriefingHtml(text, hits);
+	return `<div class="ask-summary${research ? " ask-report" : ""}">${html}</div>`;
+}
+
+function buildAskContent(collection: CollectionPdf): string {
+	const research = collection.layout === "research";
+	let html = "";
+	collection.chapters.forEach((ch, index) => {
+		const breakAttr = index === 0 ? "" : ' style="page-break-before:always"';
+		const toc =
+			ch.discourses.length === 0
+				? ""
+				: `  <div class="ask-turn-toc">
+    <h2 class="toc-heading">${research ? "Discourses in this report" : "Discourses in this answer"}</h2>
+    ${buildChapterToc(ch)}
+  </div>
+`;
+		const questionLine =
+			ch.title.trim() &&
+			`<p class="ask-preface-kicker">Question</p>
+    <h2 class="ask-question">${escapeHtml(ch.title)}</h2>
+    `;
+		html += `<section class="ask-turn"${breakAttr}>
+  <div class="ask-preface">
+    ${questionLine}
+    ${askSummaryHtml(ch.description, ch.discourses, research)}
+  </div>
+${toc}`;
+		for (const d of ch.discourses) {
+			html += buildDiscourseSection(
+				d,
+				"h3",
+				' style="page-break-before:always"',
+			);
+		}
+		html += `</section>\n`;
+	});
+	return html;
 }
 
 function buildToc(collection: CollectionPdf): string {
@@ -898,7 +1097,7 @@ function buildDiscourseSection(
 		? `<p class="discourse-pali">${paliName}</p>`
 		: "";
 
-	return `<section id="d-${d.slug}" class="discourse"${breakAttr}>
+	return `<section id="d-${discourseAnchor(d)}" class="discourse"${breakAttr}>
   <${hLevel} class="discourse-title">${id} ${displayTitle}</${hLevel}>
   ${paliLine}
   ${d.description ? `<p class="discourse-desc">${d.description}</p>` : ""}
@@ -984,11 +1183,12 @@ export function buildPdfHtml(
 		options.vizImageMode === "thermal"
 			? options.vizImageMode
 			: "dark";
-	const toc = buildToc(collection);
-	const content = buildContent(collection);
+	const isAsk = isAskExportLayout(collection.layout);
+	const toc = isAsk ? "" : buildToc(collection);
+	const content = isAsk ? buildAskContent(collection) : buildContent(collection);
 
 	// Split title into Pali subtitle + English main title
-	const hasSeparator = collection.title.includes(" - ");
+	const hasSeparator = !isAsk && collection.title.includes(" - ");
 	let paliName = "";
 	let englishTitle = collection.title;
 	if (hasSeparator) {
@@ -997,23 +1197,44 @@ export function buildPdfHtml(
 		englishTitle = collection.title.slice(idx + 3).trim();
 	}
 
-	// Format the sub-title line: "Paliname · ID" or just "ID" when no Pali
-	const formattedId = formatSlugId(collection.slug);
-	const subtitleParts: string[] = [];
-	if (paliName) subtitleParts.push(paliName);
-	subtitleParts.push(formattedId);
-	const subtitleLine = subtitleParts.join(" \u00B7 ");
+	const subtitleLine = isAsk
+		? collection.layout === "research"
+			? collection.chapters.length > 1
+				? `Research report \u00B7 ${collection.chapters.length} questions`
+				: "Research report"
+			: collection.chapters.length > 1
+				? `Ask \u00B7 ${collection.chapters.length} questions`
+				: "Ask"
+		: (() => {
+				const formattedId = formatSlugId(collection.slug);
+				const subtitleParts: string[] = [];
+				if (paliName) subtitleParts.push(paliName);
+				subtitleParts.push(formattedId);
+				return subtitleParts.join(" \u00B7 ");
+			})();
 
-	// "from Udāna — Inspired Utterances" context line for sub-collections
-	const fromLine = parentTitle
-		? `<p class="cover-from">from ${parentTitle}</p>`
-		: "";
+	const fromLine =
+		!isAsk && parentTitle
+			? `<p class="cover-from">from ${parentTitle}</p>`
+			: "";
+
+	const coverTitle = isAsk ? escapeHtml(englishTitle) : englishTitle;
+	const docTitle = isAsk ? escapeHtml(collection.title) : collection.title;
+	const tocBlock = isAsk
+		? ""
+		: `
+<!-- ── Table of Contents ──────────────────────────────────────────── -->
+<div class="toc-page">
+  <h2 class="toc-heading">Table of Contents</h2>
+  ${toc}
+</div>
+`;
 
 	return `<!DOCTYPE html>
 <html lang="en" data-viz-image-mode="${vizImageMode}">
 <head>
   <meta charset="utf-8">
-  <title>${collection.title}</title>
+  <title>${docTitle}</title>
   <style>${PDF_CSS}</style>
 </head>
 <body>
@@ -1022,7 +1243,7 @@ export function buildPdfHtml(
 <div class="cover-page">
   <p class="cover-brand">Words of the Buddha</p>
   <div class="cover-main">
-    <h1 class="cover-title">${englishTitle}</h1>
+    <h1 class="cover-title">${coverTitle}</h1>
     <p class="cover-subtitle">${subtitleLine}</p>
     ${fromLine}
     <hr class="cover-rule" />
@@ -1033,13 +1254,7 @@ export function buildPdfHtml(
     <p class="cover-date">Downloaded on ${date}</p>
   </div>
 </div>
-
-<!-- ── Table of Contents ──────────────────────────────────────────── -->
-<div class="toc-page">
-  <h2 class="toc-heading">Table of Contents</h2>
-  ${toc}
-</div>
-
+${tocBlock}
 <!-- ── Discourse content ──────────────────────────────────────────── -->
 <div class="content-pages">
   ${content}
@@ -1091,6 +1306,7 @@ body {
 /* ── Page breaks ───────────────────── */
 .cover-page  { page-break-after: always; }
 .toc-page    { page-break-after: always; }
+.ask-turn-toc { page-break-after: always; }
 
 h1, h2, h3, h4, h5, h6 { page-break-after: avoid; }
 p { orphans: 3; widows: 3; margin: 0.5em 0; }
@@ -1124,6 +1340,8 @@ p { orphans: 3; widows: 3; margin: 0.5em 0; }
   font-weight: bold;
   line-height: 1.4;
   margin-bottom: 0.4em;
+  text-align: center;
+  width: 100%;
 }
 .cover-pali {
   font-size: 13pt;
@@ -1241,6 +1459,84 @@ p { orphans: 3; widows: 3; margin: 0.5em 0; }
   color: #333;
   margin-bottom: 1em;
 }
+.ask-preface-kicker {
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-size: 10pt;
+  color: #888;
+  margin-bottom: 0.35em;
+}
+.ask-question {
+  font-size: 15pt;
+  font-weight: bold;
+  margin-bottom: 0.8em;
+  line-height: 1.35;
+}
+.ask-summary {
+  margin-bottom: 1.2em;
+}
+.ask-summary p {
+  font-size: 11pt;
+  line-height: 1.7;
+}
+.ask-summary a {
+  color: #1a365d;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+.ask-report h2,
+.ask-report h3 {
+  font-size: 12.5pt;
+  font-weight: bold;
+  margin: 1.1em 0 0.45em;
+  line-height: 1.35;
+}
+.ask-report h2:first-child,
+.ask-report h3:first-child {
+  margin-top: 0.2em;
+}
+.ask-report p,
+.ask-report ul,
+.ask-report ol {
+  font-size: 11pt;
+  line-height: 1.7;
+  margin: 0 0 0.7em;
+}
+.ask-report li {
+  margin: 0.15em 0;
+}
+.ask-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+  margin: 0 0 0.9em;
+}
+.ask-report th,
+.ask-report td {
+  border: 1px solid #ccc;
+  padding: 0.35em 0.5em;
+  text-align: left;
+  vertical-align: top;
+}
+.ask-report th {
+  font-weight: bold;
+}
+.ask-report svg,
+.ask-report .ai-report-diagram,
+.ask-report .ai-report-html {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 0.9em;
+}
+.ask-report pre {
+  font-family: ui-monospace, Menlo, Monaco, Consolas, monospace;
+  font-size: 9pt;
+  white-space: pre-wrap;
+  border: 1px solid #ccc;
+  padding: 0.5em 0.65em;
+  margin: 0 0 0.9em;
+}
 .vagga-heading {
   font-size: 13pt;
   font-weight: bold;
@@ -1273,6 +1569,8 @@ p { orphans: 3; widows: 3; margin: 0.5em 0; }
   font-style: italic;
 }
 .discourse-body > p { margin: 0.55em 0; }
+.discourse-body .paragraph-num { display: none !important; }
+.discourse-body .copy-para-break { display: none !important; }
 
 /* Pāli + English polytext — match web (MDContent) + verse quote bar (global .verse) */
 .discourse-body .pali-paragraph {
@@ -1309,7 +1607,8 @@ p { orphans: 3; widows: 3; margin: 0.5em 0; }
   color: #333;
   opacity: inherit;
 }
-/* Split: one row per EN/Pāli pair (aligns with web split + data-pair-id) */
+/* Split: one row per EN/Pāli pair (aligns with web split + data-pair-id).
+   Do not use two tall columns — Chromium print fragments those sequentially. */
 .pdf-poly-split {
   display: flex;
   flex-direction: column;
@@ -1320,6 +1619,8 @@ p { orphans: 3; widows: 3; margin: 0.5em 0; }
   grid-template-columns: 1fr 1fr;
   column-gap: 14pt;
   align-items: start;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 .pdf-poly-row-full {
   display: block;

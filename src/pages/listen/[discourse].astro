@@ -1,13 +1,14 @@
 ---
 /**
- * Prerendered listen-mode entry per discourse.
+ * Prerendered listen-mode entry per discourse file slug (`/listen/dhp1-20`).
  *
- * Whitelist-vs-blacklist note: `audioSlugs` is a build-time hint regenerated
- * on every prebuild. It can go stale between builds (audio gets recorded /
- * uploaded after the last build). We therefore emit a listen page for every
- * `routes` entry — the runtime `loadVoiceManifestForDiscourse` is the final
- * source of truth. If the manifest 404s the client renders an empty stage
- * (no paragraphs, no audio) but the page itself loads.
+ * Excerpt URLs (`/listen/dhp2`) miss these static paths; middleware rewrites
+ * them to `/listen-dynamic/[discourse]`, the same pattern as reading-mode
+ * `/discourse-dynamic` for `/dhp2`.
+ *
+ * `audioSlugs` is a build-time hint and can go stale between builds. The
+ * runtime `loadVoiceManifestForDiscourse` is the final source of truth. If
+ * the manifest 404s the client renders an empty stage but the page loads.
  */
 export const prerender = true;
 import { getEntry } from "astro:content";
@@ -41,7 +42,6 @@ const title: string = item.data.title ?? id;
 const description: string | undefined = item.data.description;
 const displayId = formatDisplayId(id);
 
-// Build-time sibling lookup for queue prev/next + lock-screen pre-binding.
 const nextSlug = nextAudioSlug(id);
 const prevSlug = prevAudioSlug(id);
 
@@ -73,6 +73,7 @@ const prevDescription = await lookupDescription(prevSlug);
 <ListenLayout title={title} description={description} displayId={displayId} slug={id}>
 	<ListenShell
 		slug={id}
+		requestedSlug={id}
 		displayId={displayId}
 		title={title}
 		description={description}

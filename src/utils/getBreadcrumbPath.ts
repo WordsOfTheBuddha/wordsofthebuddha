@@ -2,11 +2,36 @@ import { directoryStructure } from "../data/directoryStructure";
 import { transformId } from "../utils/transformId";
 import { keyMap } from "./transformId";
 import { vaggaSectionHref } from "./vaggaSections";
+import { findContentBySlug } from "./discover-data";
+import { findWotbNode, wotbHref } from "./wordOfTheBuddha";
+import { formatDhpVerseLabel, getDhpStoryBySlug } from "./dhpStories";
 
 export interface BreadcrumbItem {
 	label: string;
 	path: string;
 	title?: string;
+}
+
+const wordOfTheBuddhaChapters: Record<string, string> = {
+	introduction: "Introduction",
+	"the-four-noble-truths": "The Four Noble Truths",
+	suffering: "I. The Noble Truth of Suffering",
+	origin: "II. The Noble Truth of the Origin of Suffering",
+	extinction: "III. The Noble Truth of the Extinction of Suffering",
+	path: "IV. The Path that Leads to the Extinction of Suffering",
+	"gradual-development": "Gradual Development of the Eightfold Path",
+	"chain-of-causes": "The Path as a Chain of Causes",
+};
+
+function anthologyChapterTitle(book: string, chapter: string): string {
+	if (book === "the-word-of-the-buddha") {
+		return (
+			findWotbNode([chapter])?.title ||
+			wordOfTheBuddhaChapters[chapter] ||
+			chapter
+		);
+	}
+	return chapter;
 }
 
 export function getBreadcrumbPath(idPath: string[]): BreadcrumbItem[] {
@@ -22,11 +47,28 @@ export function getBreadcrumbPath(idPath: string[]): BreadcrumbItem[] {
 		// On the listing page itself (`/anthologies`), `idPath` is just
 		// ["anthologies"]; emitting another crumb here would duplicate the
 		// label. Only push the per-book crumb when we have a child segment.
-		if (idPath.length > 1) {
+		const book = idPath[1];
+		if (book) {
 			path.push({
-				label: keyMap[id],
-				path: `/${id}`,
+				label: keyMap[book] || book,
+				path: `/anthologies/${book}`,
 			});
+		}
+		const chapter = idPath[2];
+		if (book && chapter) {
+			path.push({
+				label: anthologyChapterTitle(book, chapter),
+				path: `/anthologies/${book}/${chapter}`,
+			});
+		}
+		if (book === "the-word-of-the-buddha" && idPath.length > 3) {
+			const section = findWotbNode(idPath.slice(2));
+			if (section && section.segments.length > 1) {
+				path.push({
+					label: section.title,
+					path: wotbHref(section.segments),
+				});
+			}
 		}
 		return path;
 	}
@@ -49,17 +91,71 @@ export function getBreadcrumbPath(idPath: string[]): BreadcrumbItem[] {
 		return path;
 	}
 
-	// Handle topic paths
+	if (idPath[0] === "dhp" && idPath[1] === "stories") {
+		const dhpCollection = directoryStructure.dhp;
+		path.push({
+			label: "DHP",
+			path: "/dhp",
+			title: dhpCollection?.title,
+		});
+		path.push({
+			label: "Illustrated Stories",
+			path: "/dhp/stories",
+		});
+		const storySlug = idPath[2];
+		if (storySlug) {
+			const story = getDhpStoryBySlug(storySlug);
+			path.push({
+				label: story
+					? formatDhpVerseLabel(story.verses)
+					: transformId(storySlug),
+				path: `/dhp/stories/${storySlug}`,
+				title: story?.title,
+			});
+		}
+		return path;
+	}
+
+	if (idPath[0] === "encyclopedia") {
+		path.push({
+			label: "Encyclopedia",
+			path: "/encyclopedia",
+		});
+		const norm = idPath[1];
+		if (norm) {
+			path.push({
+				label: norm,
+				path: `/encyclopedia/${encodeURIComponent(norm)}`,
+			});
+		}
+		return path;
+	}
+
+	// Legacy /topic index now lives on /qualities
 	if (idPath[0] === "topic") {
 		path.push({
-			label: "Topic",
-			path: "/topic",
+			label: "Qualities",
+			path: "/qualities",
 		});
 		return path;
 	}
 
-	// Don't add a prefix for "on" paths
+	// Don't add a prefix for "on" paths unless this is a person page.
 	if (idPath[0] === "on") {
+		const onSlug = idPath[1];
+		if (onSlug) {
+			const { item, type } = findContentBySlug(onSlug);
+			if (type === "person" && item) {
+				path.push({
+					label: "Persons",
+					path: "/person",
+				});
+				path.push({
+					label: item.title,
+					path: `/on/${onSlug}`,
+				});
+			}
+		}
 		return path;
 	}
 

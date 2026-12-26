@@ -10,6 +10,8 @@
  * - Pagination helpers
  */
 
+import { compareDiscourseIds } from "./discourseSort";
+
 // ==================== STOPWORDS ====================
 
 /** Common English stopwords that should have lower weight in search */
@@ -161,11 +163,12 @@ export function isStopword(word: string): boolean {
 }
 
 /**
- * Strip annotation/gloss syntax from text: |visible::tooltip| → visible
- * Keeps the visible part so glosses in content can still match
+ * Strip annotation/gloss syntax from text, keeping the visible term.
+ * - `|term::tooltip|` / `|term::tooltip::tts|` → term
+ * - `|term::::pronunciation|` (TTS-only) → term
  */
 export function stripAnnotations(text: string): string {
-	return (text || "").replace(/\|(.+?)::[^|]+\|/g, "$1");
+	return (text || "").replace(/\|([^|]*?)::[^|]*\|/g, "$1");
 }
 
 /**
@@ -174,12 +177,155 @@ export function stripAnnotations(text: string): string {
  * Returns lowercase slug without spaces.
  */
 export function normalizeSlugForMatching(input: string): string {
-	return input.toLowerCase().replace(/\s+/g, "");
+	return input.toLowerCase().replace(/[–—]/g, "-").replace(/\s+/g, "");
+}
+
+const DISCOURSE_ID_QUERY = /^[a-z]{2,5}\d[\d.\-]*$/;
+const NUMERAL_DISCOURSE_ID_QUERY = /^\d[\d.\-]*$/;
+
+/** Compact form: "MN 10" → "mn10", "AN 6.12" → "an6.12", "36.3" → "36.3". Null if not ID-shaped. */
+export function compactDiscourseIdQuery(raw: string): string | null {
+	const compact = normalizeSlugForMatching(raw.trim());
+	if (
+		!DISCOURSE_ID_QUERY.test(compact) &&
+		!NUMERAL_DISCOURSE_ID_QUERY.test(compact)
+	) {
+		return null;
+	}
+	return compact;
+}
+
+export function isDiscourseIdQuery(raw: string): boolean {
+	return compactDiscourseIdQuery(raw) !== null;
+}
+
+/** True when the compact ID includes collection letters (mn10), not just numerals (36.3). */
+export function isPrefixedDiscourseId(compact: string): boolean {
+	return DISCOURSE_ID_QUERY.test(compact);
+}
+
+/** Numeric tail of a slug: sn36.3 → "36.3", mn10 → "10". */
+export function discourseNumericId(slug: string): string | null {
+	const m = /^[a-z]+(\d[\d.\-]*)$/i.exec(slug);
+	return m?.[1] ?? null;
+}
+
+/**
+ * ID string to match against a compact query: full slug for `sn36.3`,
+ * numeric tail for `36.3`.
+ */
+export function discourseIdKey(slug: string, compact: string): string | null {
+	if (isPrefixedDiscourseId(compact)) return slug;
+	return discourseNumericId(slug);
+}
+
+function discourseCollectionPrefix(slug: string): string | null {
+	const m = /^([a-z]+)/i.exec(slug);
+	return m?.[1]?.toLowerCase() ?? null;
+}
+
+function parseHierarchicalParts(
+	num: string,
+): { major: number; minor: number } | null {
+	if (!num || !/^\d+(?:\.\d+)*$/.test(num)) return null;
+	const parts = num.split(".");
+	return {
+		major: Number.parseInt(parts[0]!, 10),
+		minor: parts[1] ? Number.parseInt(parts[1], 10) : 0,
+	};
+}
+
+/**
+ * Parse a range numeric id: "1.1-10" → start 1.1 / end 1.10; "100-115" → 100 / 115.
+ */
+export function parseDiscourseIdRange(
+	numericId: string,
+): { start: string; end: string } | null {
+	const m = /^(\d+(?:\.\d+)*)-(\d+)$/.exec(numericId);
+	if (!m) return null;
+	const start = m[1]!;
+	const endPart = m[2]!;
+	const end = start.includes(".")
+		? `${start.slice(0, start.lastIndexOf("."))}.${endPart}`
+		: endPart;
+	return { start, end };
+}
+
+/** True when `queryNumeric` falls inside a range id like 1.1-10 (inclusive). */
+export function isNumericInDiscourseRange(
+	queryNumeric: string,
+	rangeNumericId: string,
+): boolean {
+	const range = parseDiscourseIdRange(rangeNumericId);
+	if (!range) return false;
+	const num = parseHierarchicalParts(queryNumeric);
+	const start = parseHierarchicalParts(range.start);
+	const end = parseHierarchicalParts(range.end);
+	if (!num || !start || !end) return false;
+	const atOrAfterStart =
+		num.major > start.major ||
+		(num.major === start.major && num.minor >= start.minor);
+	const atOrBeforeEnd =
+		num.major < end.major ||
+		(num.major === end.major && num.minor <= end.minor);
+	return atOrAfterStart && atOrBeforeEnd;
+}
+
+/**
+ * Range file containment: an1.1-10 matches queries 1.1, 1.8, 1.10, an1.8.
+ * Prefixed queries stay within that collection.
+ */
+export function isDiscourseRangeContainment(
+	slug: string,
+	compact: string,
+): boolean {
+	const slugNumeric = discourseNumericId(slug);
+	if (!slugNumeric?.includes("-")) return false;
+
+	const queryNumeric = isPrefixedDiscourseId(compact)
+		? discourseNumericId(compact)
+		: compact;
+	if (!queryNumeric) return false;
+
+	if (isPrefixedDiscourseId(compact)) {
+		const slugCollection = discourseCollectionPrefix(slug);
+		const queryCollection = discourseCollectionPrefix(compact);
+		if (!slugCollection || slugCollection !== queryCollection) return false;
+	}
+
+	if (queryNumeric.includes("-")) {
+		const queryRange = parseDiscourseIdRange(queryNumeric);
+		if (!queryRange) return false;
+		return (
+			isNumericInDiscourseRange(queryRange.start, slugNumeric) &&
+			isNumericInDiscourseRange(queryRange.end, slugNumeric)
+		);
+	}
+
+	return isNumericInDiscourseRange(queryNumeric, slugNumeric);
+}
+
+/**
+ * Prefix that continues at a segment boundary (an6 → an6.1, not an60).
+ * After a dotted query, also allow last-segment digit growth (an6.1 → an6.12).
+ * mn10 is not a prefix of mn100.
+ */
+export function isDiscourseIdPrefix(slug: string, compact: string): boolean {
+	if (slug === compact) return false;
+	if (slug.startsWith(`${compact}.`) || slug.startsWith(`${compact}-`)) {
+		return true;
+	}
+	if (compact.includes(".") && slug.startsWith(compact)) {
+		const next = slug.charAt(compact.length);
+		return next >= "0" && next <= "9";
+	}
+	return false;
 }
 
 /**
  * Check if a slug matches a query (handles both raw and formatted forms).
- * e.g., "mn38" matches "mn 38", "MN 38", "mn38", "MN38"
+ * e.g., "mn38" matches "mn 38", "MN 38", "mn38", "MN38".
+ * Numeric IDs are tokens: "mn10" is not a prefix of "mn100".
  */
 export function slugMatchesQuery(
 	slug: string,
@@ -191,6 +337,19 @@ export function slugMatchesQuery(
 	if (normalizedSlug === normalizedQuery) {
 		return "exact";
 	}
+
+	const compactQuery = compactDiscourseIdQuery(query);
+	if (compactQuery) {
+		const id = discourseIdKey(normalizedSlug, compactQuery);
+		if (!id) return "none";
+		if (id === compactQuery) return "exact";
+		// Range files contain the queried sutta (an1.1-10 ↔ 1.8).
+		if (isDiscourseRangeContainment(normalizedSlug, compactQuery)) {
+			return "exact";
+		}
+		return isDiscourseIdPrefix(id, compactQuery) ? "prefix" : "none";
+	}
+
 	if (normalizedSlug.startsWith(normalizedQuery)) {
 		return "prefix";
 	}
@@ -557,7 +716,10 @@ export function stripSearchOperators(term: string): string {
 
 export interface ParsedSearchTerm {
 	term: string;
-	/** True for `'term` or `"term"` (phrase quotes) exact-word mode */
+	/**
+	 * True for `'term` or `"term"` exact-word mode:
+	 * case-insensitive, diacritic-exact, whole word only (no suffix).
+	 */
 	exact: boolean;
 	isStopword: boolean;
 }
@@ -599,6 +761,11 @@ export function getCleanQueryString(query: string): string {
 export function tokenizeQuery(
 	query: string,
 ): { term: string; isStopword: boolean }[] {
+	const compactId = compactDiscourseIdQuery(query);
+	if (compactId) {
+		return [{ term: compactId, isStopword: false }];
+	}
+
 	const terms = query
 		.toLowerCase()
 		.split(/\s+/)
@@ -633,6 +800,98 @@ export function countNonStopwordMatches(text: string, query: string): number {
 
 	const textLower = text.toLowerCase();
 	return nonStopwords.filter((term) => textLower.includes(term)).length;
+}
+
+/** Fields scanned for topic/quality/simile/person category matching. */
+export type CategorySearchable = {
+	slug: string;
+	title?: string;
+	description?: string;
+	synonyms?: string[];
+	pali?: string[];
+};
+
+/** Combined, annotation-stripped text used for cross-field category term checks. */
+export function getCategoryCombinedSearchText(
+	item: CategorySearchable,
+): string {
+	return stripAnnotations(
+		[
+			item.title || "",
+			item.slug || "",
+			item.description || "",
+			...(item.synonyms || []),
+			...(item.pali || []),
+		].join(" "),
+	).toLowerCase();
+}
+
+/**
+ * Count non-stopword terms that match at a word boundary in category text.
+ * Uses prefix-at-boundary (e.g. "rain" in "rainless", "rains").
+ */
+export function countCategoryNonStopwordTermMatches(
+	combinedText: string,
+	terms: string[],
+): { count: number; matchedTerms: string[] } {
+	const cleanedText = stripAnnotations(combinedText).toLowerCase();
+	const matchedTerms: string[] = [];
+	for (const term of terms) {
+		const escaped = escapeRegExpForSearch(term.toLowerCase());
+		if (new RegExp(`\\b${escaped}`, "i").test(cleanedText)) {
+			matchedTerms.push(term.toLowerCase());
+		}
+	}
+	return { count: matchedTerms.length, matchedTerms };
+}
+
+/** True when every non-stopword term appears somewhere in the category fields. */
+export function categoryMatchesAllNonStopwordTerms(
+	item: CategorySearchable,
+	query: string,
+): boolean {
+	const terms = getNonStopwordTerms(query);
+	if (terms.length < 2) return false;
+	const { count } = countCategoryNonStopwordTermMatches(
+		getCategoryCombinedSearchText(item),
+		terms,
+	);
+	return count === terms.length;
+}
+
+/** Fuse score for items found only via all-term supplement (order-agnostic). */
+const CATEGORY_SUPPLEMENT_FUSE_SCORE = 0.45;
+
+/**
+ * Fuse treats multi-word queries as one fuzzy phrase, so word order can hide
+ * valid simile/topic matches (e.g. "rain cloud" vs "cloud rain"). Add any
+ * category whose fields contain all non-stopword terms.
+ */
+export function supplementCategoryFuseResults<
+	T extends CategorySearchable,
+>(
+	fuseResults: Array<{ item: T; score?: number; refIndex?: number }>,
+	allCategories: T[],
+	query: string,
+): Array<{ item: T; score?: number; refIndex?: number }> {
+	const terms = getNonStopwordTerms(query);
+	if (terms.length < 2) return fuseResults;
+
+	const seen = new Set(fuseResults.map((r) => r.item.slug));
+	const supplemented = [...fuseResults];
+
+	for (const item of allCategories) {
+		if (seen.has(item.slug)) continue;
+		if (!categoryMatchesAllNonStopwordTerms(item, query)) continue;
+		supplemented.push({
+			item,
+			refIndex: supplemented.length,
+			score: CATEGORY_SUPPLEMENT_FUSE_SCORE,
+		});
+		seen.add(item.slug);
+	}
+
+	return supplemented;
 }
 
 // ==================== PHRASE PROXIMITY MATCHING ====================
@@ -1466,40 +1725,47 @@ export function textContainsWholeWordNormalized(
 	return regex.test(normalizedText);
 }
 
-/** Max extra characters after a query prefix for strict/exact-word search (`'term`). */
-export const STRICT_WORD_MAX_SUFFIX = 2;
+/**
+ * Max extra characters after a query prefix for strict/exact-word search (`'term` / `"term"`).
+ * Exact quotes are fully literal (whole word only), so this is 0.
+ */
+export const STRICT_WORD_MAX_SUFFIX = 0;
+
+/** Lowercase + NFC — keeps Pāli diacritics (ā ≠ a) while folding case and composition. */
+function normalizeExactLiteral(text: string): string {
+	return text.toLowerCase().normalize("NFC");
+}
 
 /**
- * True when `word` equals `query` or starts with `query` with at most
- * {@link STRICT_WORD_MAX_SUFFIX} trailing characters (e.g. sati → satima).
- * Diacritic-insensitive.
+ * True when `word` equals `query` as a literal whole word.
+ * Case-insensitive; diacritic-exact (sammasati ≠ sammāsati). No suffix flexibility.
  */
 export function wordMatchesStrict(
 	word: string,
 	query: string,
 	maxSuffix: number = STRICT_WORD_MAX_SUFFIX,
 ): boolean {
-	const normalizedWord = normalizeDiacritics(word.toLowerCase());
-	const normalizedQuery = normalizeDiacritics(query.toLowerCase());
+	const normalizedWord = normalizeExactLiteral(word);
+	const normalizedQuery = normalizeExactLiteral(query);
+	if (!normalizedQuery) return false;
 	if (normalizedWord === normalizedQuery) return true;
+	if (maxSuffix <= 0) return false;
 	if (!normalizedWord.startsWith(normalizedQuery)) return false;
 	return normalizedWord.length - normalizedQuery.length <= maxSuffix;
 }
 
 /**
- * Check if text contains `query` as a strict word: not as an infix inside a longer
- * word, but as a whole word or with a short inflection suffix (0–2 chars).
- * Used for `'term` exact-word search. Diacritic-insensitive.
+ * Check if text contains `query` as a literal whole word (not an infix).
+ * Used for `'term` / `"term"` exact-word search.
+ * Case-insensitive; diacritic-exact (sammasati ≠ sammāsati). No suffix by default.
  */
 export function textContainsStrictWord(
 	text: string,
 	query: string,
 	maxSuffix: number = STRICT_WORD_MAX_SUFFIX,
 ): boolean {
-	const normalizedText = normalizeDiacritics(
-		stripAnnotations(text).toLowerCase(),
-	);
-	const normalizedQuery = normalizeDiacritics(query.toLowerCase());
+	const normalizedText = normalizeExactLiteral(stripAnnotations(text));
+	const normalizedQuery = normalizeExactLiteral(query);
 	if (!normalizedQuery) return false;
 
 	const escaped = escapeRegExpForSearch(normalizedQuery);
@@ -1508,6 +1774,14 @@ export function textContainsStrictWord(
 		"u",
 	);
 	return regex.test(normalizedText);
+}
+
+/**
+ * Format a query for the “Found N results for …” line.
+ * Shows the query as typed — never adds wrapping quotes.
+ */
+export function formatSearchResultsQueryLabel(query: string): string {
+	return query.trim();
 }
 
 /** Match a single term; exact mode uses strict word boundaries (no infix). */
@@ -1776,8 +2050,9 @@ export const SCORE = {
 	DISCOURSE_CONTENT_EXACT_MIN: 40,
 	DISCOURSE_CONTENT_FUZZY_BASE: 30,
 	DISCOURSE_CONTENT_FUZZY_MIN: 15,
-	/** Penalty so native translations outrank reference at equal match quality */
-	DISCOURSE_REFERENCE_ONLY_PENALTY: 2,
+	/** Penalty so native translations outrank reference at equal match quality.
+	 * Less than a tier (~20–30), more than a tiebreak: exact native 95 vs exact ref 87. */
+	DISCOURSE_REFERENCE_ONLY_PENALTY: 8,
 
 	// Minimum score threshold
 	MIN_SCORE: 15,
@@ -1994,11 +2269,32 @@ function calculateSnippetOverlap(
 	return matchCount / snippetSignatures.size;
 }
 
+function discourseIdOf(result: ScoredResult): string {
+	return String(result.item?.slug || result.item?.id || "");
+}
+
+/** Canonical discourse-ID order for PTS citation hits (mn1, mn2, … mn10). */
+export function sortPtsMatchResults(results: ScoredResult[]): ScoredResult[] {
+	return [...results].sort((a, b) =>
+		compareDiscourseIds(discourseIdOf(a), discourseIdOf(b)),
+	);
+}
+
 export function rankResultsWithDiversity(
 	results: ScoredResult[],
 	config: SearchConfig = DEFAULT_SEARCH_CONFIG,
 ): ScoredResult[] {
 	if (results.length === 0) return [];
+
+	// PTS citation lookups are exact volume/page matches — relevance ranking
+	// and diversity interleaving are meaningless. Keep canonical ID order.
+	const ptsHits = results.filter((r) => r.item?.ptsMatch === true);
+	if (ptsHits.length > 0) {
+		const rest = results.filter((r) => r.item?.ptsMatch !== true);
+		const sortedPts = sortPtsMatchResults(ptsHits);
+		if (rest.length === 0) return sortedPts;
+		return [...sortedPts, ...rankResultsWithDiversity(rest, config)];
+	}
 
 	// Score already includes priority boost from the search logic
 	// So we just use the raw score for ranking

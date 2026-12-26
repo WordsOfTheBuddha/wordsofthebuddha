@@ -1,9 +1,12 @@
 ---
+title: Andhakavinda sutta - At Andhakavinda
+description: Sitting in the open during a pitch-black, stormy night, the Buddha is visited by Brahmā Sahampati, who speaks on the courage of solitary practice and the countless beings who have found release.
+qualities: mindfulness, solitude, without fear, stream-entry, ethical conduct, trainee
+theme: inspiration
+character:
+  - Brahmā Sahampati
 slug: sn6.13
-source: suttacentral/bilara-data
-title: Andhakavindasutta
-edition: ms
-granularity: paragraph
+priority: 1.2
 ---
 
 Ekaṁ samayaṁ bhagavā māgadhesu viharati andhakavinde.

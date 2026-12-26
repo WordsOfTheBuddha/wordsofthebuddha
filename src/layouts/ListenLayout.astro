@@ -5,6 +5,7 @@
  */
 import "../styles/global.css";
 import "../styles/listen-mode.css";
+import discoursePlainCopyInline from "../utils/discoursePlainCopyInline.js?raw";
 
 interface Props {
 	title: string;
@@ -15,6 +16,15 @@ interface Props {
 const { title, description, displayId, slug } = Astro.props;
 
 const seoTitle = `Listen · ${displayId} ${title}`;
+const metaDescription = description ?? `Listen to ${displayId} ${title}.`;
+/**
+ * Listen mode is an alternate surface for the same discourse, so ranking signals
+ * consolidate onto the reading page rather than splitting across two URLs.
+ */
+const canonicalURL = new URL(
+	`/${slug}`,
+	Astro.site ?? "https://www.wordsofthebuddha.org",
+).href;
 ---
 
 <!doctype html>
@@ -22,8 +32,14 @@ const seoTitle = `Listen · ${displayId} ${title}`;
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<Fragment
+			set:html={"<script type=\"text/javascript\">" +
+				discoursePlainCopyInline +
+				"</script>"}
+		/>
 		<title>{seoTitle}</title>
-		<meta name="description" content={description ?? `Listen to ${displayId} ${title}.`} />
+		<meta name="description" content={metaDescription} />
+		<link rel="canonical" href={canonicalURL} />
 		<meta name="theme-color" content="#0e0c0a" />
 		<meta name="color-scheme" content="dark" />
 		<meta name="robots" content="index, follow" />
@@ -31,7 +47,7 @@ const seoTitle = `Listen · ${displayId} ${title}`;
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link
 			rel="preload"
-			href="/assets/fonts/Spectral-Regular.woff2"
+			href="/assets/fonts/Spectral-Regular-core.woff2"
 			as="font"
 			type="font/woff2"
 			crossorigin
@@ -41,8 +57,10 @@ const seoTitle = `Listen · ${displayId} ${title}`;
 
 		<!-- Open Graph -->
 		<meta property="og:title" content={seoTitle} />
-		<meta property="og:description" content={description ?? `Listen to ${displayId} ${title}.`} />
+		<meta property="og:description" content={metaDescription} />
 		<meta property="og:type" content="music.song" />
+		<meta property="og:url" content={canonicalURL} />
+		<meta property="og:site_name" content="Words of the Buddha" />
 
 		<script is:inline>
 			// Listen mode is dark-only. Sync theme-color meta + html class without
@@ -55,4 +73,8 @@ const seoTitle = `Listen · ${displayId} ${title}`;
 	<body class="listen-body">
 		<slot />
 	</body>
+	<script>
+		import { installDiscoursePlainCopy } from "../utils/plainCopy";
+		installDiscoursePlainCopy();
+	</script>
 </html>

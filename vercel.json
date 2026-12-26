@@ -1,3 +1,76 @@
 {
-	"installCommand": "git config --global url.\"https://github.com/\".insteadOf \"ssh://git@github.com/\" && yarn install"
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"installCommand": "git config --global url.\"https://github.com/\".insteadOf \"ssh://git@github.com/\" && yarn install",
+	"routes": [
+		{
+			"src": "^/learn(?:/.*)?$",
+			"has": [
+				{
+					"type": "header",
+					"key": "user-agent",
+					"value": {
+						"re": ".*(?:GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|Claude-Web|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Bytespider|Amazonbot|Amzn-SearchBot|Amzn-User|meta-externalagent|meta-externalfetcher|meta-webindexer|cohere-ai|cohere-training-data-crawler|MistralAI-User|MistralAI-Index|MistralAI-Training|DuckAssistBot|YouBot|Diffbot|AI2Bot|DeepSeekBot|GrokBot|xAI-Grok|Kimi-User|KimiBot|QwenBot|DoubaoBot|Google-CloudVertexBot|Google-NotebookLM|Gemini-Deep-Research|GoogleAgent-URLContext|GoogleAgent-Mariner|Timpibot|PhindBot|ExaBot|TavilyBot|FirecrawlAgent).*"
+					}
+				}
+			],
+			"mitigate": {
+				"action": "deny"
+			}
+		}
+	],
+	"headers": [
+		{
+			"source": "/_astro/(.*)",
+			"headers": [
+				{
+					"key": "Cache-Control",
+					"value": "public, max-age=31536000, immutable"
+				}
+			]
+		},
+		{
+			"source": "/assets/fonts/(.*)",
+			"headers": [
+				{
+					"key": "Cache-Control",
+					"value": "public, max-age=31536000, immutable"
+				}
+			]
+		},
+		{
+			"source": "/sw.js",
+			"headers": [
+				{
+					"key": "Cache-Control",
+					"value": "public, max-age=0, must-revalidate"
+				}
+			]
+		},
+		{
+			"source": "/learn/text/(.*)",
+			"headers": [
+				{
+					"key": "X-Robots-Tag",
+					"value": "noindex"
+				}
+			]
+		},
+		{
+			"source": "/api/ai/ask",
+			"headers": [
+				{
+					"key": "Cache-Control",
+					"value": "no-cache, no-store, no-transform"
+				},
+				{
+					"key": "Content-Encoding",
+					"value": "identity"
+				},
+				{
+					"key": "X-Accel-Buffering",
+					"value": "no"
+				}
+			]
+		}
+	]
 }

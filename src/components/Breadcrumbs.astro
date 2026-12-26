@@ -1,33 +1,30 @@
 ---
-import { getBreadcrumbPath } from "../utils/getBreadcrumbPath";
 import { hideBreadcrumbsForPath } from "../utils/breadcrumbVisibility";
-import { transformId } from "../utils/transformId";
+import {
+	buildBreadcrumbTrail,
+	currentBreadcrumbIndex,
+} from "../utils/breadcrumbTrail";
 
-const { path } = Astro.props;
-
-const urlPathSegments = Astro.url.pathname.split("/");
-const urlPath = urlPathSegments[urlPathSegments.length - 1];
+const { path, currentLabel = null } = Astro.props;
 
 const hideBreadcrumbs = hideBreadcrumbsForPath(path);
 
 const segments = path.split("/").filter(Boolean);
 const lastSegment = segments[segments.length - 1];
-let breadcrumbs = segments.length > 0 ? getBreadcrumbPath(segments) : [];
-if (breadcrumbs.length > 0) {
-	if (breadcrumbs[breadcrumbs.length - 1].path.substring(1) !== urlPath) {
-		breadcrumbs.push({
-			label: transformId(urlPath).replace(/-/g, " "),
-			path: !path.startsWith("/qualities") ? `/${urlPath}` : ``,
-		});
-	}
-}
+const breadcrumbs = buildBreadcrumbTrail(
+	path,
+	Astro.url.pathname,
+	currentLabel,
+);
+const currentIndex = currentBreadcrumbIndex(breadcrumbs, lastSegment);
+const parentIndex = currentIndex > 0 ? currentIndex - 1 : -1;
 ---
 
 {
 	!hideBreadcrumbs && (
 		<div
 			id="breadcrumbs-strip"
-			class="breadcrumbs text-sm py-2 px-4 text-[var(--text-color)] border-b border-[var(--border-color)] overflow-x-auto scrollbar-hide"
+			class="breadcrumbs text-sm py-2 text-[var(--text-color)] border-b border-[var(--border-color)] overflow-x-auto scrollbar-hide"
 		>
 			<div class="flex items-center whitespace-nowrap min-w-max">
 				{breadcrumbs.map((item, index) => (
@@ -47,8 +44,7 @@ if (breadcrumbs.length > 0) {
 								/>
 							</svg>
 						)}
-						{index === breadcrumbs.length - 1 &&
-						path.split("/")[1] === lastSegment ? (
+						{index === currentIndex ? (
 							<span
 								class="text-[var(--text-muted)] flex-shrink-0"
 								title={item.title}
@@ -62,8 +58,23 @@ if (breadcrumbs.length > 0) {
 								class="text-[var(--text-color)] hover:text-[var(--link-hover-color)] transition-colors duration-200 flex-shrink-0"
 								title={item.title}
 								aria-label={`Go to ${item.label}`}
+								aria-keyshortcuts={
+									index === parentIndex
+										? "Meta+ArrowUp Alt+ArrowUp"
+										: undefined
+								}
+								data-nav-up={
+									index === parentIndex ? "" : undefined
+								}
 							>
 								{item.label}
+								{index === parentIndex && (
+									<kbd
+										class="parent-nav-kbd"
+										data-parent-nav-kbd
+										aria-hidden="true"
+									></kbd>
+								)}
 							</a>
 						)}
 					</>
@@ -81,4 +92,41 @@ if (breadcrumbs.length > 0) {
 	.scrollbar-hide::-webkit-scrollbar {
 		display: none;
 	}
+
+	.parent-nav-kbd {
+		display: none;
+		margin-left: 0.4em;
+		padding: 1px 4px;
+		border: 1px solid var(--border-color);
+		border-bottom-width: 2px;
+		border-radius: 4px;
+		background: var(--background-color);
+		color: var(--text-muted);
+		font:
+			600 10px/1.4 system-ui,
+			-apple-system,
+			Segoe UI,
+			Roboto,
+			sans-serif;
+		vertical-align: 0.1em;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		[data-nav-up]:hover .parent-nav-kbd,
+		[data-nav-up]:focus-visible .parent-nav-kbd {
+			display: inline-block;
+		}
+	}
+
+	@media print {
+		.parent-nav-kbd {
+			display: none !important;
+		}
+	}
 </style>
+
+<script>
+	import { installParentNavShortcut } from "../utils/parentNavShortcut";
+
+	installParentNavShortcut();
+</script>

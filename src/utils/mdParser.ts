@@ -1,5 +1,18 @@
 import { marked } from "marked";
 import type { Tokens } from "marked";
+import { parseSectionHeadingSource } from "./sectionHeading";
+import { allocateUniqueSlug, slugify } from "./slugify";
+
+function escapeHtml(text: string): string {
+	return text
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;");
+}
+
+function escapeAttr(text: string): string {
+	return escapeHtml(text).replace(/"/g, "&quot;");
+}
 
 // Configure marked options
 marked.setOptions({
@@ -11,13 +24,7 @@ marked.setOptions({
 // Custom renderer
 const renderer = new marked.Renderer();
 
-// Add slugify helper
-function slugify(text: string): string {
-	return text
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/(^-|-$)/g, "");
-}
+let headingSlugIds: Set<string> | null = null;
 
 // Heading renderer using token-based API; render inline tokens to support links/emphasis
 renderer.heading = function (this: any, token: Tokens.Heading) {
@@ -25,8 +32,12 @@ renderer.heading = function (this: any, token: Tokens.Heading) {
 		? this.parser.parseInline(token.tokens)
 		: token.text ?? "";
 	const raw = (token.text ?? html).replace(/<[^>]*>/g, "");
-	const id = slugify(raw);
-	return `<h${token.depth} id="${id}">${html}</h${token.depth}>`;
+	const { display, sectionId } = parseSectionHeadingSource(raw);
+	const used = headingSlugIds ?? new Set<string>();
+	const id = allocateUniqueSlug(display, used, slugify);
+	let attrs = `id="${id}"`;
+	if (sectionId) attrs += ` data-section="${escapeAttr(sectionId)}"`;
+	return `<h${token.depth} ${attrs}>${html}</h${token.depth}>`;
 };
 
 // Customize paragraph rendering without heading logic
@@ -40,6 +51,12 @@ renderer.paragraph = function (this: any, token: Tokens.Paragraph) {
 	}
 	if (t.startsWith('<div class="english-paragraph"')) {
 		return html; // Don't wrap English divs in paragraphs
+	}
+	if (
+		t.startsWith('<p class="english-paragraph') ||
+		t.startsWith('<p class="pali-paragraph')
+	) {
+		return html;
 	}
 	return `<p>${html}</p>`;
 };
@@ -243,5 +260,18 @@ function parseTableRow(rowText: string): string[] {
 }
 
 export async function parseMarkdown(content: string): Promise<string> {
-	return marked.parse(content);
+	headingSlugIds = new Set<string>();
+	try {
+		return await marked.parse(content);
+	} finally {
+		headingSlugIds = null;
+	}
+}
+
+/** Link numbered note markers at paragraph start back to discourse commentary-ref anchors. */
+export function linkCommentaryNoteMarkers(html: string): string {
+	return html.replace(
+		/<p>\[(\d+)\]/g,
+		'<p><a href="#commentary-ref-$1" class="note-marker">[$1]</a>',
+	);
 }

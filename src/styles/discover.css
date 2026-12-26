@@ -2,6 +2,13 @@
 	transform: translateY(-2px);
 }
 
+/* /search sets data-query-on-load before first paint for ?q= links. Results
+   render only after the index downloads; until then the page is short enough
+   to show the footer, which they would push away. */
+[data-query-on-load] #search-results {
+	min-height: 100vh;
+}
+
 .alphabet-link {
 	transition: all 0.2s ease;
 }
@@ -34,10 +41,6 @@ html.dark .alphabet-link:disabled:hover {
 	border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
-/* Smooth scrolling for anchor links */
-html {
-	scroll-behavior: smooth;
-}
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
@@ -77,6 +80,43 @@ html.dark .post-item:hover {
 
 html.dark .sticky-button-container {
 	--bg-color: rgb(31, 41, 55); /* gray-800 */
+}
+
+/* Note rides the title row and drops under it only when the row is full. */
+.discourse-row-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 0.5rem;
+	row-gap: 0.3rem;
+	max-width: 100%;
+}
+
+.discourse-row-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	flex: 0 1 auto;
+	min-width: min(100%, max-content);
+	max-width: 100%;
+}
+
+.discourse-row-name {
+	margin-left: 0.25em;
+}
+
+/* Icon is a flex item, so the global baseline nudge does not apply. */
+.discourse-row-title .voice-listen-icon {
+	margin-left: 0.35rem;
+	align-self: center;
+}
+
+.discourse-row-note {
+	flex: 0 0 auto;
+	width: max-content;
+	max-width: 100%;
+	white-space: normal;
+	line-height: 1.35;
 }
 
 .discourse-list::-webkit-scrollbar {
@@ -169,6 +209,26 @@ html.dark #filter-collapsed {
 	transition: all 0.2s ease;
 	margin-left: 0.5rem;
 	z-index: 10;
+}
+
+/* Outline-only person chip, matching AI search person badges. */
+.content-tag.content-tag-person {
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 1.25;
+	text-transform: none !important;
+	color: var(--primary-color);
+	border: 1px solid
+		color-mix(in srgb, var(--primary-color) 45%, var(--surface-border));
+	background: transparent;
+	padding: 0.1rem 0.5rem;
+}
+
+.content-tag.content-tag-person:hover {
+	transform: none;
+	box-shadow: none;
+	background: color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 
 .content-tag:hover {

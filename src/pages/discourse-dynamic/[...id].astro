@@ -13,19 +13,25 @@ if (result instanceof Response) return result;
 const {
 	suttaProps,
 	mainContent,
-	splitEnglish,
-	splitPali,
+	sectionToc,
+	splitAvailable,
 	refPaliOnlyContent,
 	referenceFallbackPage,
+	canonicalId,
 } = result;
 ---
 
-<Layout {...suttaProps}>
+<Layout
+	{...suttaProps}
+	canonicalPath={`/${canonicalId}`}
+	requestedSlug={originalId || canonicalId}
+>
 	<MDContent
 		content={mainContent}
-		splitEnglish={splitEnglish}
-		splitPali={splitPali}
+		sectionToc={sectionToc}
+		splitAvailable={splitAvailable}
 		refPaliOnlyContent={refPaliOnlyContent}
 		referenceFallback={referenceFallbackPage}
+		discourseSlug={canonicalId}
 	/>
 </Layout>

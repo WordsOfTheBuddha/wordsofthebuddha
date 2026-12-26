@@ -1,5 +1,7 @@
 ---
 slug: an4.243
+character:
+  - Venerable Ānanda
 source: suttacentral/bilara-data
 title: Saṅghabhedakasutta
 edition: ms

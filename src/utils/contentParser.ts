@@ -1,3 +1,9 @@
+import { extractMdxSectionToc, isMdxSectionTocLine } from "./mdxSectionToc";
+import { paragraphNumberMarkerHtml } from "./paragraphNumbers";
+import {
+	isPlainPaliSectionHeading,
+	stripSectionTocTitleSuffix,
+} from "./sectionHeading";
 import { transformId } from "./transformId";
 
 // Debug helper for development-only console output
@@ -18,6 +24,25 @@ export type ContentPair = {
 	english: string;
 	pali?: string;
 	actualParagraphNumber?: number;
+	/** 1-based position among the Pāli file's content paragraphs (highlight key). */
+	paliOrdinal?: number;
+};
+
+/** Pāli blocks that count as content paragraphs (same filter as `parsePaliOnly`). */
+function isPaliContentParagraph(p: string): boolean {
+	return !p.startsWith("#") && !END_MARKER.test(p);
+}
+
+function paliOrdinals(paliParagraphs: string[]): (number | undefined)[] {
+	let n = 0;
+	return paliParagraphs.map((p) =>
+		isPaliContentParagraph(p) ? ++n : undefined,
+	);
+}
+
+export type ParseContentResult = {
+	pairs: ContentPair[];
+	sectionToc: Record<string, string>;
 };
 
 type ContentEntry = {
@@ -104,7 +129,7 @@ export function headingMatchesSectionNumber(
 	heading: string,
 	targetSection: string | number,
 ): boolean {
-	const headingContent = heading.replace(/^#+\s+/, "");
+	const headingContent = stripSectionTocTitleSuffix(heading);
 	const rangeMatch = headingContent.match(
 		/^(\d+(?:\.\d+)?)(?:[–-])(\d+(?:\.\d+)?)(?:\s|$)/,
 	);
@@ -129,7 +154,7 @@ export function headingMatchesSectionNumber(
 }
 
 function extractHeadingNumber(heading: string): string | undefined {
-	const headingContent = heading.replace(/^#+\s+/, "");
+	const headingContent = stripSectionTocTitleSuffix(heading);
 	return headingContent.match(/^(\d+(?:\.\d+)?)/)?.[1];
 }
 
@@ -200,11 +225,16 @@ export function parseContent(
 	discourseRange?: { start: string; end: string } | null,
 	/** Current URL slug (HRF): shown in subset fallback copy; link uses fullReference. */
 	hrf?: string,
-) {
-	const pairs: ContentPair[] = [];
+): ParseContentResult {
 	const paliText = paliContent?.body?.trim?.() ? paliContent.body : "";
-	const englishText = toSmartQuotes(englishContent?.body || "");
+	const { body: englishText, sectionToc } = extractMdxSectionToc(
+		toSmartQuotes(englishContent?.body || ""),
+	);
 	const displaySlug = hrf ?? (fullReference ? formatDiscourseHref(fullReference) : "");
+	const finish = (pairs: ContentPair[]): ParseContentResult => ({
+		pairs,
+		sectionToc,
+	});
 
 	// Handle paragraph requests
 	if (paragraphRequest) {
@@ -285,7 +315,7 @@ export function parseContent(
 			}
 		}
 
-		return filteredPairs;
+		return finish(filteredPairs);
 	}
 
 	// Handle discourse range requests (e.g., an1.306-308)
@@ -443,7 +473,7 @@ export function parseContent(
 			targetPali.join("\n\n"),
 			{ type: "discourse", originalContent: englishText }, // Pass original content for paragraph numbering
 		);
-		return result;
+		return finish(result);
 	}
 
 	// Handle existing section logic (for discourse ranges like an1.308 -> an1.306-315)
@@ -510,15 +540,16 @@ export function parseContent(
 			targetPali.join("\n\n"),
 			{ type: "discourse", originalContent: englishText }, // Use discourse logic for proper paragraph numbering
 		);
-		return result;
+		return finish(result);
 	}
 
 	const result = processBlocks(englishText, paliText, null);
-	return result;
+	return finish(result);
 }
 
+/** Collection ordinal closers, e.g. `Dutiyaṁ.` / `Paṭhamaṁ.` */
 const END_MARKER =
-	/^(Paṭhama|Dutiya|Tatiya|Catuttha|Pañcama|Chaṭṭha|Sattama|Aṭṭhama|Navama|Dasama|Ekādasama)\.(ṁ)?$/;
+	/^(Paṭhama|Dutiya|Tatiya|Catuttha|Pañcama|Chaṭṭha|Sattama|Aṭṭhama|Navama|Dasama|Ekādasama)ṁ?\.$/;
 
 function processBlocks(
 	englishText: string,
@@ -533,6 +564,7 @@ function processBlocks(
 				.map((p) => p.trim())
 				.filter((p) => p.length > 0 && !p.startsWith("---"))
 		: [];
+	const paliOrdinalAt = paliOrdinals(paliParagraphs);
 
 	const englishBlocks = englishText
 		.split(/\n\n+/)
@@ -597,6 +629,10 @@ function processBlocks(
 			return; // Don't advance paliIndex or paragraph numbering
 		}
 
+		if (isMdxSectionTocLine(block)) {
+			return;
+		}
+
 		// Convert MDX <Image> components to plain <img> tags
 		if (/^<[A-Z]/.test(block)) {
 			const resolvedImg = resolveImageComponent(block, importMap);
@@ -641,6 +677,7 @@ function processBlocks(
 				actualParagraphNumber: isPlainParagraph
 					? actualParagraphNumber
 					: undefined,
+				paliOrdinal: paliOrdinalAt[paliIndex],
 			});
 		} else {
 			pairs.push({
@@ -663,7 +700,7 @@ function processBlocks(
 	// Skip sutta end markers (e.g. "Dutiyaṁ.") and omit the English placeholder
 	// when only a single trailing paragraph remains.
 	if (import.meta.env.DEV && paliIndex < paliParagraphs.length) {
-		const remaining: string[] = [];
+		const remaining: { pali: string; ordinal?: number }[] = [];
 		for (let i = paliIndex; i < paliParagraphs.length; i++) {
 			const nextPali = paliParagraphs[i];
 			if (
@@ -671,7 +708,7 @@ function processBlocks(
 				!nextPali.startsWith("#") &&
 				!END_MARKER.test(nextPali.trim())
 			) {
-				remaining.push(nextPali);
+				remaining.push({ pali: nextPali, ordinal: paliOrdinalAt[i] });
 			}
 		}
 
@@ -679,7 +716,7 @@ function processBlocks(
 		const soleTrailingParagraph =
 			toAdd.length === 1 && remaining.length === 1;
 
-		for (const pali of toAdd) {
+		for (const { pali, ordinal } of toAdd) {
 			pairs.push({
 				type: "paragraph",
 				english: soleTrailingParagraph
@@ -687,6 +724,7 @@ function processBlocks(
 					: '<span class="text-gray-400 italic">Translation in progress...</span>',
 				pali,
 				// No actualParagraphNumber for unpaired Pali
+				paliOrdinal: ordinal,
 			});
 		}
 	}
@@ -718,11 +756,45 @@ export function parsePaliOnly(paliText: string): ContentPair[] {
 				!END_MARKER.test(p),
 		);
 
-	return paragraphs.map((pali) => ({
+	return paragraphs.map((pali, i) => ({
 		type: "paragraph" as const,
 		english: "",
 		pali,
+		paliOrdinal: i + 1,
 	}));
+}
+
+/** Plain Pāli paragraph for dev-mode Discourse Translation Memory (full file). */
+export type TmPaliParagraph = {
+	num: number;
+	text: string;
+};
+
+/**
+ * Numbered plain Pāli paragraphs from a discourse body (dev TM embed).
+ * Skips frontmatter separators, headings (markdown and bare numbered
+ * section lines), and collection end markers so numbering matches translated
+ * ¶ numbers (1…N content paragraphs).
+ */
+export function extractPaliParagraphsForTm(paliText: string): TmPaliParagraph[] {
+	if (!paliText?.trim()) return [];
+
+	const blocks = paliText
+		.split(/\n\n+/)
+		.map((p) => p.trim())
+		.filter((p) => p.length > 0 && !p.startsWith("---"));
+
+	const result: TmPaliParagraph[] = [];
+	let num = 1;
+	for (const block of blocks) {
+		if (block.startsWith("#")) continue;
+		if (isPlainPaliSectionHeading(block)) continue;
+		if (END_MARKER.test(block)) continue;
+		const text = block.replace(/\s+/g, " ").trim();
+		if (!text) continue;
+		result.push({ num: num++, text });
+	}
+	return result;
 }
 
 // Helper to process quotes in a paragraph based on boundaries.
@@ -822,14 +894,8 @@ function wrapPaliWords(text: string): string {
 							} else if (
 								/[a-zA-ZāīūṅñṭḍṇḷṃṁĀĪŪṄÑŢĎŅĻṂ]/.test(part)
 							) {
-								// Word part gets pali-word span
-								const cleanWord = part
-									.toLowerCase()
-									.replace(
-										/[''.,;:!?…"'"'\(\)\[\]\{\}«»"“”‘’]/g,
-										"",
-									);
-								return `<span class="pali-word" data-word="${cleanWord}" data-original="${part}">${part}</span>`;
+								// Lookup key is derived from textContent at click time
+								return `<span class="pali-word">${part}</span>`;
 							} else {
 								// Other punctuation (attached to words)
 								return part;
@@ -838,10 +904,7 @@ function wrapPaliWords(text: string): string {
 						.join("");
 				} else {
 					// No breaking punctuation, treat as single word
-					const cleanWord = token
-						.toLowerCase()
-						.replace(/[''.,;:!?…—"'"'\(\)\[\]\{\}«»"“”‘’]/g, "");
-					return `<span class="pali-word" data-word="${cleanWord}" data-original="${token}">${token}</span>`;
+					return `<span class="pali-word">${token}</span>`;
 				}
 			}
 
@@ -866,6 +929,7 @@ export function formatBlock(
 		end?: number;
 	} | null,
 	actualParagraphNumber?: number,
+	paliOrdinal?: number,
 ): string {
 	// Helper to convert bold (**text**), italic (*text*), and superscript (^text^) markdown to HTML
 	// Must process bold first to avoid conflicts with italic
@@ -898,12 +962,13 @@ export function formatBlock(
 	// Generate paragraph number and anchor ID (just the number, no prefix)
 	// Only add anchor IDs to English paragraphs to avoid conflicts
 	// Skip anchor IDs for "View full text" links
+	let paragraphNum: number | undefined;
 	let anchorId = "";
 	const isViewFullTextLink = text.includes("View full text for:");
 
 	if (index !== undefined && !isPali && !isViewFullTextLink) {
 		// Use actual paragraph number if available, otherwise calculate from request
-		let paragraphNum = actualParagraphNumber;
+		paragraphNum = actualParagraphNumber;
 
 		if (!paragraphNum) {
 			// Fall back to old logic if no actual paragraph number
@@ -922,6 +987,17 @@ export function formatBlock(
 
 	// Add data-pair-id to track corresponding paragraphs
 	const pairAttr = index !== undefined ? ` data-pair-id="${index}"` : "";
+	// View-independent highlight anchor (split view renumbers data-pair-id).
+	const highlightKey = isPali
+		? paliOrdinal !== undefined
+			? `pli:${paliOrdinal}`
+			: ""
+		: paragraphNum !== undefined
+			? `en:${paragraphNum}`
+			: "";
+	const highlightAttr = highlightKey
+		? ` data-hl-block="${highlightKey}"`
+		: "";
 	const isVerseText = isVerse(text);
 	const className = isPali ? "pali-paragraph" : "english-paragraph";
 	const verseClass = isVerseText ? (isPali ? "verse-basic" : "verse") : "";
@@ -970,9 +1046,26 @@ export function formatBlock(
 	// Convert bold, italic, and superscript markdown to HTML
 	processedText = processInlineEmphasis(processedText);
 
-	return `<p${anchorId}${pairAttr} class="${className} ${verseClass}">${
+	// Real DOM marker (not CSS ::before): WebKit copies generated content
+	// into text/plain (the old `Park.¶ 2Then` glue). Numbers stay in skipped
+	// `.paragraph-num` spans. Paragraph gaps are inserted by the copy handler.
+	const numberMarker =
+		paragraphNum !== undefined
+			? paragraphNumberMarkerHtml(paragraphNum)
+			: "";
+
+	return `<p${anchorId}${pairAttr}${highlightAttr} class="${className} ${verseClass}">${numberMarker}${
 		isVerseText ? transformVerseNewlines(processedText) : processedText
 	}</p>`;
+}
+
+/**
+ * Whether a page can offer the split (two-column) layout, i.e. whether there is
+ * any Pāli to put in the second column. The panels are built in the browser
+ * from the interleaved article, so pages only need this flag.
+ */
+export function hasPaliPairs(pairs: ContentPair[]): boolean {
+	return pairs.some((pair) => Boolean(pair.pali?.trim()));
 }
 
 export function createCombinedMarkdown(
@@ -1008,6 +1101,7 @@ export function createCombinedMarkdown(
 						pairIndex++,
 						paragraphRequest,
 						pair.actualParagraphNumber,
+						pair.paliOrdinal,
 					);
 				}
 				return formatBlock(
@@ -1096,6 +1190,7 @@ export function createCombinedMarkdown(
 					currentIndex,
 					paragraphRequest,
 					pair.actualParagraphNumber,
+					pair.paliOrdinal,
 				);
 			}
 			return `${formatBlock(
@@ -1104,6 +1199,7 @@ export function createCombinedMarkdown(
 				currentIndex,
 				paragraphRequest,
 				pair.actualParagraphNumber,
+				pair.paliOrdinal,
 			)}\n\n${formatBlock(
 				pair.english,
 				false,

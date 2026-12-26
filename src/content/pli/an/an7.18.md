@@ -1,11 +1,10 @@
 ---
+title: Anattānupassī sutta - Observing Not-self
+description: Noble persons attain liberation by observing not-self in all phenomena.
+qualities: recognition of not-self
+theme: cultivating discernment
 slug: an7.18
-source: suttacentral/bilara-data
-title: Anattānupassīsutta
-edition: ms
-granularity: paragraph
+similar: an7.16
 ---
 
 Sabbesu dhammesu anattānupassī viharati …pe….
-
-Aṭṭhamaṁ.

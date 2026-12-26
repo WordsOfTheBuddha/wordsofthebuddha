@@ -2,9 +2,16 @@
 import ClockOutline from "../assets/clock-outline.svg?raw";
 import Check from "../assets/check.svg?raw";
 import SignInPrompt from "./SignInPrompt.astro";
+import { normalizeDiscourseSlug } from "../utils/discourseSlug";
 
-// Get slug for API calls
-const slug = Astro.url.pathname.replace(/^\/+/, "");
+interface Props {
+	slug?: string;
+}
+
+const props = Astro.props as Props;
+const slug = normalizeDiscourseSlug(
+	props.slug || Astro.url.pathname.replace(/^\/+/, ""),
+);
 
 // Initial state will be determined by client-side JS
 const userId = null;
@@ -27,18 +34,33 @@ const userId = null;
 	</button>
 	<SignInPrompt
 		id="readLaterSignInPrompt"
-		feature="add this page for later reading"
+		title="Read this later"
+		body="Create a free account to add a discourse to Read Later."
 	/>
 </div>
 
 <script>
+	import { readNavAuthCache } from "../utils/navAuthClient";
+	import { loadPageUserState } from "../utils/pageUserStateClient";
+	import { normalizeDiscourseSlug } from "../utils/discourseSlug";
+	import { showSignInPrompt } from "../utils/signInPrompt";
+
 	const btn = document.getElementById("readLaterButton");
+	// Seed from navbar's cached auth so clicks before page-state resolves
+	// don't flash the sign-in prompt for logged-in users.
+	try {
+		if (readNavAuthCache()?.signedIn) {
+			btn?.setAttribute("data-authenticated", "true");
+		}
+	} catch {
+		/* ignore cache errors */
+	}
 	const outline = document.getElementById("readLaterIcon");
 	const check = document.getElementById("readLaterCheckIcon");
 	const readLaterLabel = document.getElementById("readLaterLabel");
-	const prompt = document.getElementById("readLaterSignInPrompt");
-	const slug =
-		btn?.dataset.slug || window.location.pathname.replace(/^\/+/, "");
+	const slug = normalizeDiscourseSlug(
+		btn?.dataset.slug || window.location.pathname.replace(/^\/+/, ""),
+	);
 
 	// Local storage key for offline mode
 	const READ_LATER_ITEMS_KEY = "offlineReadLaterItems";
@@ -94,28 +116,18 @@ const userId = null;
 			const cachedState = getOfflineReadLaterState();
 
 			try {
-				const response = await fetch(`/api/readlater/${slug}`, {
-					method: "GET",
-					headers: { "Content-Type": "application/json" },
-				});
-
-				if (response.ok) {
-					const data = await response.json();
-					// Update button state based on server data
+				const data = await loadPageUserState();
+				if (data) {
 					updateState(data.isInReadLater);
-					// Update authentication status
 					btn?.setAttribute(
 						"data-authenticated",
-						data.isAuthenticated.toString()
+						data.signedIn.toString()
 					);
-					// Update offline cache
 					updateOfflineReadLaterState(data.isInReadLater);
 				} else {
-					// If API fails, use cached state
 					updateState(cachedState);
 				}
 			} catch (error) {
-				// Network error - offline mode
 				console.log("Using offline mode for read later status");
 				updateState(cachedState);
 			}
@@ -130,15 +142,28 @@ const userId = null;
 		checkReadLaterStatus();
 
 		btn.addEventListener("click", async () => {
+			// Page-state may still be resolving (Firebase verify + Firestore).
+			// Wait for it instead of flashing the sign-in prompt to logged-in users.
+			if (btn.dataset.loading === "true") {
+				btn.classList.add("animate-pulse");
+				try {
+					const pending = await loadPageUserState();
+					if (pending) {
+						btn.setAttribute(
+							"data-authenticated",
+							pending.signedIn.toString(),
+						);
+					}
+				} catch {
+					/* fall through to cached auth state */
+				} finally {
+					btn.classList.remove("animate-pulse");
+				}
+			}
+
 			const isAuthenticated = btn.dataset.authenticated === "true";
 			if (!isAuthenticated) {
-				// Close all other prompts first
-				document.querySelectorAll("[data-prompt]").forEach((p) => {
-					if (p.id !== "readLaterSignInPrompt") {
-						p.classList.add("hidden");
-					}
-				});
-				prompt?.classList.remove("hidden");
+				showSignInPrompt("readLaterSignInPrompt");
 				return;
 			}
 
@@ -175,13 +200,5 @@ const userId = null;
 				btn?.classList.remove("animate-pulse");
 			}
 		});
-
-		// Handle sign-in prompt close button if prompt exists
-		if (prompt) {
-			const closeBtn = prompt.querySelector(".close-prompt");
-			closeBtn?.addEventListener("click", () => {
-				prompt.classList.add("hidden");
-			});
-		}
 	}
 </script>

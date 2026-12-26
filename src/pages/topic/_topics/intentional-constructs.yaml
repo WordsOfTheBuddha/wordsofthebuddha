@@ -24,6 +24,7 @@ supportedBy:
 leadsTo:
   - consciousness
 related:
+  - form
   - felt-experience
   - perception
 discourses:
@@ -72,3 +73,5 @@ discourses:
   - id: an4.235
   - id: snp3.12
     note: "Duality on constructs"
+  - id: mn57
+    note: "A case-study"

@@ -16,6 +16,7 @@ post:
 supportedBy:
     - contact
 related:
+    - form
     - perception
     - consciousness
 discourses:
@@ -31,6 +32,10 @@ discourses:
       note: "Three feelings; discern arising, cessation, and the path"
     - id: sn12.11
       note: "Contact conditions felt experience, which in turn conditions craving"
+    - id: sn36.21
+      note: "Eight causes for everything we feel"
+    - id: dn15
+      note: "The duality of the cycle of existence and of conflict converge in felt experience"
     - id: mn38
       note: "Taking pleasure in feelings is clinging"
     - id: mn9
@@ -39,6 +44,8 @@ discourses:
       note: "Three feelings; discern arising, cessation, and the path"
     - id: iti53
       note: "Pleasure as dukkha, pain as thorn, neutral impermanent"
+    - id: dn1
+      note: "Various views of past and future arise with feeling"
     - id: sn14.9
       note: "In the context of other mental factors"
     - id: sn14.10
@@ -59,3 +66,5 @@ discourses:
       note: "attraction to feeling leads to growth and expansion of consciousness"
     - id: snp3.12
       note: "Duality on felt experience"
+    - id: an6.61
+      note: "Pleasant feeling is the first end"

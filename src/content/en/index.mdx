@@ -1,17 +1,17 @@
 ---
-title: Words of the Buddha
-description: Explore the earliest recorded teachings of the Buddha with parallel Pāli-English texts, contextual tooltips, and personal study tools.
-tags: introduction,buddha,words,wisdom,translation,project
-fetter: ignorance
+title: Words of the Buddha — Pāli Canon Suttas in English
+description: Read the suttas of the Pāli canon in parallel Pāli and English. Free, public-domain translations of the Dhammapada, the Majjhima Nikāya, and more.
 slug: index
 ---
 
+import AnthologyCards from '../../components/AnthologyCards.astro'
 import CollectionCards from '../../components/CollectionCards.astro'
 import LatestDiscourses from '../../components/LatestDiscourses.astro'
 import DailyQuote from '../../components/DailyQuote.astro'
 import SacredMandala from '../../components/SacredMandala.astro'
-import StartHere from '../../components/StartHere.astro'
-import { discoverStartHereEntries } from '../../data/discoverStartHere'
+import HomeSearch from '../../components/HomeSearch.astro'
+import { Picture } from 'astro:assets'
+import fireImage from '../../assets/content-images/fire.webp'
 
 {/* ── Hero ── */}
 <SacredMandala variant="hero" />
@@ -19,21 +19,13 @@ import { discoverStartHereEntries } from '../../data/discoverStartHere'
   <h1 class="inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-4xl sm:text-5xl font-bold tracking-tight leading-tight mb-4 text-gradient-accent" style="font-family:'Spectral', serif;">
     <span class="text-center">Words of the Buddha</span>
   </h1>
-  <p class="text-lg sm:text-xl max-w-2xl mb-8" style="color:var(--text-muted);">
-    Read early Buddhist discourses in parallel Pāli and English — from memorable verses to the full Nikāyas.
+  <p class="text-lg sm:text-xl max-w-2xl mb-6" style="color:var(--text-muted);">
+    Read the suttas of the Pāli canon in parallel Pāli and English — from memorable verses to the long discourses.
   </p>
-  <div class="flex flex-wrap gap-2 justify-center">
-    <a href="/discover" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-md text-white text-sm font-medium shadow-sm transition-colors hover:opacity-95" style="background-color:var(--primary-color);">
-      Explore
-    </a>
-    <a href="/random" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-md text-sm font-medium border transition-colors hover:bg-[rgba(44,44,44,0.08)] dark:hover:bg-[rgba(231,220,196,0.12)]" style="border-color:var(--surface-border); color:var(--text-color);">
-      Random Reading
-    </a>
+  <div class="w-full mb-6">
+    <HomeSearch />
   </div>
 </section>
-
-{/* ── Start Here ── */}
-<StartHere items={discoverStartHereEntries} />
 
 {/* ── Daily Quote ── */}
 <DailyQuote variant="simple" />
@@ -41,8 +33,19 @@ import { discoverStartHereEntries } from '../../data/discoverStartHere'
 {/* ── Featured Essay ── */}
 <section class="max-w-4xl mx-auto px-4 mb-14">
   <a href="/fire" class="group rounded-2xl border overflow-hidden flex flex-col sm:flex-row transition-shadow hover:shadow-md no-underline" style="border-color:var(--surface-border); background:var(--surface-elevated); color:var(--text-color);">
-    <div class="sm:w-2/5 flex-shrink-0 !p-0 !m-0">
-      <img src="/content-images/fire.webp" alt="The Magdalen with the Smoking Flame" class="w-full h-48 sm:h-full object-cover !m-0 !p-0" loading="lazy" />
+    <div class="sm:w-2/5 flex-shrink-0 !p-0 !m-0 [&_picture]:block [&_picture]:h-full [&_picture]:w-full">
+      <Picture
+        src={fireImage}
+        alt="The Magdalen with the Smoking Flame"
+        formats={['avif', 'webp']}
+        widths={[320, 480, 720, 900]}
+        sizes="(min-width: 640px) 40vw, 100vw"
+        width={900}
+        height={1280}
+        class="w-full h-48 sm:h-full object-cover !m-0 !p-0"
+        loading="lazy"
+        decoding="async"
+      />
     </div>
     <div class="flex-1 p-5 sm:p-6 flex flex-col justify-center">
       <div class="flex items-center gap-2 flex-wrap mb-2">
@@ -86,13 +89,13 @@ import { discoverStartHereEntries } from '../../data/discoverStartHere'
     Why study the words of the Buddha &rarr;
   </button>
 </div>
-<script is:inline>{`
+<script is:inline set:html={`
 (function() {
   var trigger = document.getElementById("testimonials-trigger");
   if (!trigger) return;
 
   var quotes = [
-    { text: "\u201CMore than two thousand five hundred years have passed since our kind teacher, Buddha \u015a\u0101kyamuni, taught in India. He offered advice to all who wished to heed it, inviting them to listen, reflect, and critically examine what he had to say.\u201D<br><br>\u201CThe P\u0101li Canon is one of the earliest of these written records and the only complete early version that has survived intact. Within the P\u0101li Canon, the texts known as the Nik\u0101yas have the special value of being a single cohesive collection of the Buddha\x27s teachings in his own words.\u201D", author: "Venerable Tenzin Gyatso, the Fourteenth Dalai Lama" },
+    { text: "\u201CMore than two thousand five hundred years have passed since our kind teacher, Buddha \u015a\u0101kyamuni, taught in India. He offered advise to all who wished to heed it, inviting them to listen, reflect, and critically examine what he had to say.\u201D<br><br>\u201CThe P\u0101li Canon is one of the earliest of these written records and the only complete early version that has survived intact. Within the P\u0101li Canon, the texts known as the Nik\u0101yas have the special value of being a single cohesive collection of the Buddha\x27s teachings in his own words.\u201D", author: "Venerable Tenzin Gyatso, the Fourteenth Dalai Lama" },
     { text: "\u201CThe suttas, along with their counterparts, constitute the most ancient records of the Buddha\x27s teachings available to us; they are the closest we can come to what the historical Buddha Gotama himself actually taught. The teachings found in them have served as the fountainhead, the primal source, for all the evolving streams of Buddhist doctrine and practice through the centuries. For this reason, they constitute the common heritage of the entire Buddhist tradition, and Buddhists of all schools who wish to understand the taproot of Buddhism should make a close and careful study of them a priority.\u201D", author: "Bhikkhu Bodhi, <em>In the Buddha\x27s Words</em>" },
     { text: "\u201CIt was, and is, my attitude towards the Suttas that, if I find anything in them that is against my own view, they are right, and I am wrong.\u201D", author: "Venerable \u00d1\u0101\u1e47av\u012bra Thera" },
     { text: "\u201CAT PRESENT, ALL THAT IS LEFT of Buddhism are the words of the Buddha.\u201D", author: "Venerable \u0100cariya Mah\u0101 Boowa" },
@@ -156,10 +159,20 @@ import { discoverStartHereEntries } from '../../data/discoverStartHere'
 
   trigger.addEventListener("click", openTestimonials);
 })();
-`}</script>
+`}></script>
+
+{/* ── Anthologies ── */}
+<section class="w-full max-w-5xl mx-auto px-4 mb-14">
+  <div class="flex items-baseline justify-between mb-2">
+    <h2 class="text-2xl font-semibold !mt-0 !mb-0">Anthologies</h2>
+    <a href="/anthologies" class="text-sm font-medium" style="color:var(--link-color);">See all &rarr;</a>
+  </div>
+  <p class="mb-5 text-sm" style="color:var(--text-muted);">Curated reading paths through the canon — a good place to begin.</p>
+  <AnthologyCards limit={3} />
+</section>
 
 {/* ── Collections ── */}
-<section class="max-w-5xl mx-auto px-4 mb-14">
+<section class="w-full max-w-5xl mx-auto px-4 mb-14">
   <h2 class="text-2xl font-semibold mb-2">Explore the Collections</h2>
   <p class="mb-5 text-sm" style="color:var(--text-muted);">Browse the major texts of the Pāli Canon, with parallel Pāli and English on every page.</p>
   <CollectionCards />
@@ -169,7 +182,7 @@ import { discoverStartHereEntries } from '../../data/discoverStartHere'
 <section class="max-w-4xl mx-auto px-4 mb-14">
   <div class="flex items-baseline justify-between mb-2">
     <h2 class="text-2xl font-semibold">Latest Discourses</h2>
-    <a href="/discover" class="text-sm font-medium" style="color:var(--link-color);">View all &rarr;</a>
+    <a href="/recent" class="text-sm font-medium" style="color:var(--link-color);">See more &rarr;</a>
   </div>
   <LatestDiscourses />
 </section>

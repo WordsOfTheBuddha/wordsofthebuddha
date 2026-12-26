@@ -1,5 +1,8 @@
 ---
 slug: an9.13
+character:
+  - Venerable Sāriputta
+  - Venerable Mahākoṭṭhika
 source: suttacentral/bilara-data
 title: Koṭṭhikasutta
 edition: ms

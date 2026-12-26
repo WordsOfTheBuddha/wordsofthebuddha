@@ -9,9 +9,13 @@ export const keyMap: { [key: string]: string } = {
 	an: "Numerical Discourses",
 	iti: "As It Was Said",
 	kp: "Minor Passages",
+	kd: "The Great Chapter",
 	anthologies: "Anthologies",
 	"noble-truths-noble-path": "Noble Truths, Noble Path",
 	"in-the-buddhas-words": "In the Buddha's Words",
+	"inquisitive-mind": "Teachings of the Buddha for an Inquisitive Mind",
+	"the-word-of-the-buddha": "The Word of the Buddha",
+	"word-of-the-buddha": "The Word of the Buddha",
 };
 
 // Function to transform the ID based on character and digit boundaries
@@ -22,6 +26,14 @@ export const transformId = (id: string) => {
 	id = id.split("#")[0];
 
 	id = keyMap[id] || id;
+
+	// Handle dotted collection ranges like "an8.91-117"
+	const dottedRangePattern = /^([a-zA-Z]+)(\d+)\.(\d+)-(\d+)$/;
+	const dottedRangeMatch = id.match(dottedRangePattern);
+	if (dottedRangeMatch) {
+		const [, chars, book, start, end] = dottedRangeMatch;
+		return `${chars.toUpperCase()} ${book}.${start}–${end}`;
+	}
 
 	// Handle range-based collection IDs like "sn1-11", "mn1-50", "iti1-27"
 	const rangePattern = /^([a-zA-Z]+)(\d+)-(\d+)$/;

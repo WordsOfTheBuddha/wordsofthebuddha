@@ -29,6 +29,8 @@ Environment variables:
   TTS_PARAGRAPH_BREAK_MS            Verse/section break in ms (default: 1200)
   TTS_CONSECUTIVE_PARAGRAPH_BREAK_MS  Prose break in ms (default: 800)
   GOOGLE_APPLICATION_CREDENTIALS   Path to GCP service account JSON
+  GRPC_DNS_RESOLVER                 gRPC DNS backend (default: native).
+                                    Set to ares to use c-ares instead.
 
 Optional SSML <prosody> (voice:gen): --prosody-pitch / --prosody-rate / --prosody-volume
 (see Google Cloud TTS SSML). Combining SSML rate with TTS_SPEAKING_RATE may compound speed.
@@ -51,6 +53,7 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 from audio_headings import apply_heading_metadata
+from mdx_section_toc import extract_mdx_section_toc
 
 # Repo root = parent of scripts/
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -68,6 +71,14 @@ def load_dotenv() -> None:
         _load(REPO_ROOT / ".env")
     except ImportError:
         pass
+    # c-ares reads /etc/resolv.conf and sometimes cancels the lookup when IPv6
+    # nameservers are listed first but do not answer. The system resolver already
+    # skips those. Set this before the first gRPC channel; it does not change
+    # the TTS request or the audio. Export GRPC_DNS_RESOLVER=ares to opt out.
+    os.environ.setdefault("GRPC_DNS_RESOLVER", "native")
+
+
+load_dotenv()
 
 
 def load_routes() -> list[str]:
@@ -167,6 +178,13 @@ def strip_frontmatter(raw: str) -> str:
         if end != -1:
             return raw[end + 4 :].lstrip("\n")
     return raw
+
+
+def mdx_body_for_voice(raw: str) -> tuple[str, dict[str, str]]:
+    """Strip frontmatter and MDX/HTML section ToC metadata before paragraph extraction."""
+    body = strip_frontmatter(raw)
+    cleaned, section_toc = extract_mdx_section_toc(body)
+    return cleaned, section_toc
 
 
 def strip_glosses_display(text: str) -> str:
@@ -2946,7 +2964,7 @@ def enrich_manifest_v2(manifest: dict, slug: str) -> None:
 
     raw = mdx_path.read_text(encoding="utf-8")
     fm = _parse_frontmatter(raw)
-    body = strip_frontmatter(raw)
+    body, _section_toc = mdx_body_for_voice(raw)
     raw_chunks = extract_paragraph_chunks_auto(body)
     by_id: dict[int, tuple[str, bool]] = {pid: (rc, isv) for pid, rc, isv in raw_chunks}
 
@@ -3006,7 +3024,7 @@ def process_one_discourse(
 ) -> int:
     mdx_path = resolve_mdx_path(slug)
     raw = mdx_path.read_text(encoding="utf-8")
-    body = strip_frontmatter(raw)
+    body, _section_toc = mdx_body_for_voice(raw)
     raw_chunks = extract_paragraph_chunks_auto(body)
     # Display text: canonical page text (used for text hash and diagnostics).
     paragraph_specs = extract_paragraphs_auto(body)

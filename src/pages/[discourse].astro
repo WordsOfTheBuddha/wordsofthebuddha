@@ -12,15 +12,29 @@ import Layout from "../layouts/Layout.astro";
 import MDContent from "../components/MDContent.astro";
 import { routes } from "../utils/routes";
 import { referenceOnlyRouteSet } from "../utils/referenceOnlyRoutes";
-import { parseContent, createCombinedMarkdown } from "../utils/contentParser";
+import { isAnthologySlug } from "../utils/anthologySlugs";
+import {
+	parseContent,
+	createCombinedMarkdown,
+	hasPaliPairs,
+	extractPaliParagraphsForTm,
+} from "../utils/contentParser";
 import { getLastModified } from "../utils/getLastModified";
 import { findContentImages } from "../utils/contentImage";
+import { resolveDhpStoriesForDiscourse } from "../utils/dhpStories";
 
 /** Subset/paragraph slugs like sn49.1 (mirrors src/middleware.ts). */
 const DISCOURSE_SLICE = /^[a-z]+\d[\d]*\.\d/i;
 
 export async function getStaticPaths() {
-	return routes.map((discourse) => ({ params: { discourse } }));
+	// Anthologies redirect → /anthologies/:slug. Homepage content is `/`, not /index.
+	// Neither has a pliAll entry; prerendering them as discourses only warns/fails.
+	return routes
+		.filter(
+			(discourse) =>
+				!isAnthologySlug(discourse) && discourse !== "index",
+		)
+		.map((discourse) => ({ params: { discourse } }));
 }
 
 const { discourse: id } = Astro.params as { discourse?: string };
@@ -45,16 +59,12 @@ let paliContent: { body: string } = { body: "" };
 const paliEntry = await getPaliEntry(id);
 if (paliEntry) paliContent = paliEntry;
 
-const pairs = await parseContent(paliContent, contentItem);
+const { pairs, sectionToc } = await parseContent(paliContent, contentItem);
 const interleavedContent = createCombinedMarkdown(pairs, true, "interleaved");
-const splitContent = createCombinedMarkdown(pairs, true, "split");
 
 const mainContent =
 	typeof interleavedContent === "string" ? interleavedContent : "";
-const splitEnglish =
-	typeof splitContent !== "string" ? splitContent.english : undefined;
-const splitPali =
-	typeof splitContent !== "string" ? splitContent.pali : undefined;
+const splitAvailable = hasPaliPairs(pairs);
 
 const filePath = contentItem.filePath || "";
 const lastUpdated = getLastModified(filePath);
@@ -81,27 +91,34 @@ const suttaProps = {
 	title: contentItem.data.title,
 	description: contentItem.data.description,
 	qualities: contentItem.data.qualities?.split(",").map((t: string) => t.trim()),
+	characters: contentItem.data.character,
 	prev,
 	next,
 	id,
 	showReadLater: true,
 	showSave: true,
 	showRead: true,
+	requestedSlug: id,
 	lastUpdated,
 	showAuth: true,
 	showPali: true,
 	paragraphRequest: null,
 	discourseRange: null,
 	commentary: contentItem.data.commentary,
+	dhpStories: resolveDhpStoriesForDiscourse(id),
 	contentImage,
+	tmFullPaliParagraphs: import.meta.env.DEV
+		? extractPaliParagraphsForTm(paliContent.body)
+		: null,
 };
 ---
 
 <Layout {...suttaProps}>
 	<MDContent
 		content={mainContent}
-		splitEnglish={splitEnglish}
-		splitPali={splitPali}
+		sectionToc={sectionToc}
+		splitAvailable={splitAvailable}
+		discourseSlug={id}
 	/>
 
 	<!-- Paragraph ranges (e.g. /sn1.1.1-2) are SSR at src/pages/[...id].astro. -->

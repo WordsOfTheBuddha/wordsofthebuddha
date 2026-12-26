@@ -1,5 +1,8 @@
 ---
 slug: sn3.16
+character:
+  - King Pasenadi of Kosala
+  - Queen Mallikā
 source: suttacentral/bilara-data
 title: Mallikāsutta
 edition: ms

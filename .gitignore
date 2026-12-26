@@ -22,7 +22,7 @@ pnpm-debug.log*
 .env.production
 
 # TTS / voice (local credentials, venv, whisper cache, audio assets)
-project-208b2b47-e2f3-4390-82f-17a86b1153e0.json
+project-208b2b47-e2f3-4390-82f-*.json
 *.service-account.json
 .venv-voice/
 .cache/
@@ -58,6 +58,7 @@ src/data/personMappings.json
 src/data/topicMappings.json
 src/data/searchIndex.ts
 src/data/referenceSearchIndex.ts
+src/data/collectionAvailability.ts
 src/data/collectionReferenceIndex.ts
 src/data/discourseReferenceTitles.generated.ts
 public/search-index.json
@@ -76,5 +77,21 @@ src/search-tests/snapshots/**
 # image-output
 public/content-images/*
 
+# local comic page scans (not for the repo)
+public/comics/
+
+# mermaid ESM copied from node_modules for Ask/Research diagrams
+public/vendor/mermaid/
+
 # audio-output
 public/audio/*
+# Dhammapada commentary full-res 800px artwork (synced to Cloudflare R2 via scripts/sync_dhp_art_r2.py)
+# Small 280px fallback thumbnails in public/dhp-art/thumbs/ remain tracked in git.
+public/dhp-art/dhp-*.webp
+public/dhp-art/*.tmp
+# By-heart course films, sound and large pictures (kept in Cloudflare R2 by scripts/course-media-r2.mjs)
+/course-media/
+tmp/
+
+# MCP browser tooling artifacts
+.playwright-mcp/

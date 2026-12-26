@@ -1,6 +1,7 @@
 title: "Loving Kindness"
 description: "The practice of developing boundless love and goodwill toward all beings, starting with oneself and extending outward."
 synonyms:
+    - loving-kindness meditation
     - metta practice
     - unconditional love
     - goodwill meditation
@@ -18,6 +19,8 @@ opposite:
     - resentment
     - anger
 discourses:
+    - id: "dn31"
+      note: "Loving-kindness in body, speech, and mind toward ascetics and brahmins"
     - id: "snp1.8"
       note: "training guideline on cultivating loving-kindness"
     - id: "an11.15"

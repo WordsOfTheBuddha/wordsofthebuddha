@@ -1,20 +1,7 @@
 ---
 import CopyButton from "./CopyButton.astro";
-import { verifyUser } from "../middleware/auth";
 import Eraser from "../assets/eraser.svg?raw";
 import "../styles/highlight.css";
-
-// Get authentication status
-let isAuthenticated = false;
-try {
-	const sessionCookie = Astro.cookies.get("__session")?.value;
-	if (sessionCookie) {
-		const user = await verifyUser(sessionCookie);
-		isAuthenticated = !!user;
-	}
-} catch (error) {
-	// Invalid cookie
-}
 
 // HighlightLayout.astro
 const currentPath = Astro.url.pathname;
@@ -30,6 +17,7 @@ const COLOR_MAP = {
 const HIGHLIGHT_BLACKLIST = [
 	"/review-room",
 	"/search",
+	"/support",
 	"/profile",
 	"/signin",
 	"/register",
@@ -37,10 +25,19 @@ const HIGHLIGHT_BLACKLIST = [
 	"/topic",
 	"/quality",
 	"/simile",
+	"/person",
 	"/discover",
+	"/recent",
+	"/ai",
+	"/ask",
+	"/research",
+	"/shared-ask",
+	"/admin",
 	"/on/",
 	"/api/",
 	"/anthologies/",
+	"/encyclopedia",
+	"/learn/by-heart",
 	"/offline",
 	"/privacy",
 	"/public-domain",
@@ -49,11 +46,19 @@ const HIGHLIGHT_BLACKLIST = [
 	"/design-system",
 ];
 
-const isHighlightingDisabled = HIGHLIGHT_BLACKLIST.some((path) =>
-	currentPath.startsWith(path)
-);
+const { title, description, highlightScope = "page" } = Astro.props;
+const isReportScope = highlightScope === "report";
+const isHome = currentPath === "/" || currentPath === "";
+const isLearnHome = currentPath === "/learn" || currentPath === "/learn/";
+const isHighlightingDisabled =
+	!isReportScope &&
+	(isHome ||
+		isLearnHome ||
+		HIGHLIGHT_BLACKLIST.some((path) => currentPath.startsWith(path)));
 
-const { title, description } = Astro.props;
+// Never verify the session while rendering HTML. That was a Firebase
+// revocation round-trip on SSR discourse TTFB. Client hydration sets this.
+const isAuthenticated = false;
 ---
 
 <div
@@ -66,73 +71,142 @@ const { title, description } = Astro.props;
 	data-title={title}
 	data-description={description}
 	data-highlight-disabled={isHighlightingDisabled}
+	data-highlight-scope={highlightScope}
 >
 	<slot />
 
-	<div id="highlight-menu" class="highlight-menu" style="display: none;">
-		<div class="menu-items">
-			<CopyButton />
-			{
-				Object.entries(COLOR_MAP).map(([colorName, bgColor]) => (
+	{
+		!isHighlightingDisabled && (
+			<div id="highlight-menu" class="highlight-menu" style="display: none;">
+				<div class="menu-items">
+					<CopyButton />
 					<button
-						data-color={colorName}
-						style={`background-color: ${bgColor}`}
-						class="color-swatch"
-					/>
-				))
-			}
-			<button
-				id="highlight-eraser"
-				class="eraser-btn"
-				style="display: none;"
-			>
-				<Fragment set:html={Eraser} />
-			</button>
-		</div>
-	</div>
-
-
+						id="highlight-eraser"
+						class="eraser-btn"
+						style="display: none;"
+					>
+						<Fragment set:html={Eraser} />
+					</button>
+					{Object.entries(COLOR_MAP).map(([colorName, bgColor]) => (
+						<button
+							data-color={colorName}
+							style={`background-color: ${bgColor}`}
+							class="color-swatch"
+						/>
+					))}
+					<button
+						id="highlight-note"
+						class="note-btn"
+						type="button"
+						aria-label="Add a note"
+						style="display: none;"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M4.5 3.75h15A2.25 2.25 0 0 1 21.75 6v9a2.25 2.25 0 0 1-2.25 2.25H10.3l-4.4 3.52a.75.75 0 0 1-1.22-.59v-2.93h-.18A2.25 2.25 0 0 1 2.25 15V6A2.25 2.25 0 0 1 4.5 3.75z" />
+						</svg>
+					</button>
+					{
+						isReportScope && (
+							<>
+								<span
+									id="highlight-revise-sep"
+									class="highlight-menu-sep"
+									style="display: none;"
+									aria-hidden="true"
+								/>
+								<button
+									id="highlight-revise"
+									class="revise-btn"
+									type="button"
+									style="display: none;"
+								>
+									Revise
+								</button>
+							</>
+						)
+					}
+				</div>
+			</div>
+			<div id="note-card" class="note-card" hidden>
+				<p class="note-card-text"></p>
+				<textarea
+					class="note-card-input"
+					maxlength="2000"
+					rows="4"
+					placeholder="Write a note"
+					aria-label="Note"
+				></textarea>
+				<div class="note-card-actions">
+					<button type="button" data-note-action="save">
+						Save
+						<span class="note-save-hint" data-note-save-hint></span>
+					</button>
+					<button type="button" data-note-action="edit">Edit</button>
+					<button type="button" data-note-action="delete">Del</button>
+					<button type="button" data-note-action="cancel">Cancel</button>
+				</div>
+			</div>
+		)
+	}
 </div>
 
 <script>
-	// Remove duplicate interface definitions since they're now in rangy.d.ts
+	import {
+		loadPageUserState,
+		type PageUserState,
+	} from "../utils/pageUserStateClient";
+	import { highlightSlugFromUrl } from "../utils/highlightSlug";
+	import { selectionQualifiesForRevise } from "../utils/aiAskResearchRevise";
+	import {
+		activeReportAnswerBody,
+		dispatchResearchReviseSelection,
+		getResearchReportHighlightContext,
+		RESEARCH_HIGHLIGHT_CONTEXT_EVENT,
+		selectionWithinReportBody,
+		type ResearchReportHighlightContext,
+	} from "../utils/researchHighlightBridge";
+	import type { HighlightColor } from "../utils/stableHighlight";
+
 	declare global {
 		interface Window {
-			rangy: RangyStatic;
 			selectionHandler: any;
 			highlightService: any;
 		}
 	}
 
-	// Import rangy dynamically to ensure proper typing
-	const importRangy = async () => {
-		const rangy = (await import("rangy")).default;
-		await import("rangy/lib/rangy-classapplier");
-		await import("rangy/lib/rangy-highlighter");
-		await import("rangy/lib/rangy-selectionsaverestore");
-		return rangy;
-	};
-
-	let highlighter: Highlighter | null = null;
-	let currentRange: Range | null = null;
 	let menu = document.getElementById("highlight-menu") as HTMLDivElement;
 	let rootElement: HTMLElement | null = null;
 	let outsideClickListener: ((e: MouseEvent) => void) | null = null;
-	let restoreScheduled = false; // prevent duplicate restore scheduling
+	let restoreStarted = false;
+	let repaintTimer: ReturnType<typeof setTimeout> | null = null;
+	let isReportScope = false;
+	let reportContext: ResearchReportHighlightContext | null = null;
+	let initialPageState: PageUserState | null = null;
+	let initialPageStateSlug: string | null = null;
+	let loadedReportSlug: string | null = null;
+	let authHydrating = false;
+	let selectionSettleTimer: ReturnType<typeof setTimeout> | null = null;
 
-	// Mobile detection and range preservation
-	let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+	// Tapping a swatch can collapse the selection (mobile), so keep a copy.
 	let savedRange: Range | null = null;
-	let isMouseDown = false;
+	/** Range a new note will be saved against. */
+	let noteDraftRange: Range | null = null;
+	let openNoteId: string | null = null;
+	let noteCardMode: "view" | "edit" = "view";
+	let hoveredNoteId: string | null = null;
 
-	const COLOR_MAP = {
-		yellow: "#FEF08A",
-		pink: "#FBCFE8",
-		green: "#BBF7D0",
-		blue: "#BFDBFE",
-	} as const;
-
-	type ColorName = keyof typeof COLOR_MAP;
+	let selectionHandler: typeof import("../service/selectionHandler") | null =
+		null;
+	let highlightService: typeof import("../service/highlightService") | null =
+		null;
 
 	// Theme handling
 	function updateDarkMode(): void {
@@ -141,11 +215,7 @@ const { title, description } = Astro.props;
 		if (!rootElement) return;
 
 		const isDark = document.documentElement.classList.contains("dark");
-		if (isDark) {
-			rootElement.classList.add("dark-mode");
-		} else {
-			rootElement.classList.remove("dark-mode");
-		}
+		rootElement.classList.toggle("dark-mode", isDark);
 	}
 
 	function updateTheme(): void {
@@ -160,66 +230,18 @@ const { title, description } = Astro.props;
 		updateDarkMode();
 	}
 
-	// Initialize everything after Rangy is loaded
-	async function initializeHighlighter(): Promise<void> {
-		try {
-			// Check if highlighting is disabled for this page
-			if (rootElement?.dataset.highlightDisabled === "true") {
-				return;
-			}
-			const rangy = await importRangy();
-			window.rangy = rangy;
-			rangy.init();
-			highlighter = rangy.createHighlighter();
-
-			Object.entries(COLOR_MAP).forEach(([colorName, bgColor]) => {
-				const applier = rangy.createClassApplier(
-					`highlight-${colorName}`,
-					{
-						elementTagName: "mark",
-						splitExisting: true,
-						normalize: true,
-					}
-				);
-				if (highlighter) {
-					highlighter.addClassApplier(applier);
-				}
-			});
-
-			// Set up event listeners first
-			setupEventListeners();
-
-			// Schedule restore (will no-op if unauthenticated yet)
-			scheduleRestore();
-		} catch (error) {
-			console.error("[highlight] Failed to initialize:", error);
-		}
-	}
-
-	// Client-side imports need to be dynamic or use the ?inline suffix
-	const selectionHandler = await import("../service/selectionHandler");
-	const highlightService = await import("../service/highlightService");
-
-	function scheduleRestore(attempt: number = 0) {
-		if (!rootElement)
-			rootElement = document.getElementById("highlight-root");
-		if (!rootElement) return;
-		if (rootElement.dataset.highlightsLoaded === "true") return;
-		if (restoreScheduled && attempt === 0) return; // skip duplicate first call
-		if (!highlighter) {
-			// Highlighter not ready yet; retry a few times (max ~1s)
-			if (attempt < 10) {
-				setTimeout(() => scheduleRestore(attempt + 1), 100);
-			}
-			return;
-		}
+	function scheduleRestore() {
+		if (!rootElement || !highlightService || restoreStarted) return;
 		if (rootElement.dataset.authenticated !== "true") return; // only restore for authed users
-		restoreScheduled = true;
+		restoreStarted = true;
 		const run = async () => {
-			if (!highlighter) return;
-			if (rootElement!.dataset.highlightsLoaded === "true") return;
 			try {
-				await highlightService.fetchHighlights(highlighter);
+				const state = await loadPageUserState();
+				if (state) {
+					highlightService!.restoreHighlights(state);
+				} else {
+					await highlightService!.fetchAndRestoreHighlights();
+				}
 				rootElement!.dataset.highlightsLoaded = "true";
 			} catch (e) {
 				console.warn("[highlight] restore failed", e);
@@ -232,212 +254,259 @@ const { title, description } = Astro.props;
 		}
 	}
 
+	/** Every copy is painted already; this catches views rebuilt from scratch. */
+	function scheduleRepaint() {
+		if (rootElement?.dataset.highlightsLoaded !== "true") return;
+		if (repaintTimer) clearTimeout(repaintTimer);
+		closeNoteCard();
+		repaintTimer = setTimeout(() => {
+			highlightService?.repaintHighlights();
+		}, 50);
+	}
+
+	function applyReportContext(ctx: ResearchReportHighlightContext | null): void {
+		reportContext = ctx;
+		if (!isReportScope || !rootElement || !highlightService) return;
+
+		if (!ctx || !ctx.slug) {
+			highlightService.setHighlightContext({ slug: null });
+			highlightService.clearHighlightState();
+			loadedReportSlug = null;
+			closeNoteCard();
+			if (menu) menu.style.display = "none";
+			return;
+		}
+
+		rootElement.dataset.title = ctx.title;
+		rootElement.dataset.description = ctx.description;
+		const scope = activeReportAnswerBody(rootElement);
+		const slugChanged = highlightService.setHighlightContext({
+			slug: ctx.slug,
+			title: ctx.title,
+			description: ctx.description,
+			scope,
+		});
+
+		if (rootElement.dataset.authenticated !== "true") {
+			void hydrateAuth();
+			return;
+		}
+		if (!scope) return;
+
+		if (slugChanged || loadedReportSlug !== ctx.slug) {
+			closeNoteCard();
+			loadedReportSlug = ctx.slug;
+			if (initialPageState && initialPageStateSlug === ctx.slug) {
+				highlightService.restoreHighlights(initialPageState);
+				initialPageState = null;
+			} else {
+				highlightService.clearHighlightState();
+				void highlightService.fetchAndRestoreHighlights(ctx.slug);
+			}
+			rootElement.dataset.highlightsLoaded = "true";
+		} else {
+			highlightService.repaintHighlights();
+		}
+	}
+
 	// Hydrate auth state on client (mirrors navbar logic) so prerendered pages can enable highlights
 	async function hydrateAuth() {
+		if (authHydrating) return;
+		authHydrating = true;
 		try {
-			if (!rootElement)
-				rootElement = document.getElementById("highlight-root");
 			if (!rootElement) return;
-			// Already authenticated or tried
-			if (rootElement.dataset.authenticated === "true") return;
-			const res = await fetch("/api/auth/me", {
-				credentials: "same-origin",
-			});
-			if (!res.ok) return;
-			const data = await res.json();
-			if (data?.signedIn) {
+			if (rootElement.dataset.authenticated !== "true") {
+				const data = await loadPageUserState();
+				if (!data?.signedIn) return;
+				initialPageState = data;
 				rootElement.dataset.authenticated = "true";
-				// Now that we're authenticated, attempt restoration
+				if (data.user?.emailVerified) {
+					rootElement.dataset.emailVerified = "true";
+				}
+			}
+			if (isReportScope) {
+				const reviseFloat = document.querySelector<HTMLElement>(
+					"[data-ai-revise-float]",
+				);
+				if (reviseFloat) reviseFloat.hidden = true;
+				applyReportContext(
+					getResearchReportHighlightContext() ?? reportContext,
+				);
+			} else {
 				scheduleRestore();
 			}
 		} catch (e) {
 			/* ignore */
+		} finally {
+			authHydrating = false;
 		}
 	}
 
-	function handleSelection(e: MouseEvent | TouchEvent) {
-		if (!window.rangy || !highlighter) {
-			return;
+	function liveRange(): Range | null {
+		const selection = window.getSelection();
+		if (!selection || selection.isCollapsed || !selection.rangeCount) {
+			return null;
+		}
+		return selection.getRangeAt(0);
+	}
+
+	/** The range a menu action applies to. */
+	function actionRange(): Range | null {
+		const live = liveRange();
+		if (live && live.toString().trim()) return live;
+		return savedRange;
+	}
+
+	function elementOf(node: Node): Element | null {
+		return node.nodeType === Node.ELEMENT_NODE
+			? (node as Element)
+			: node.parentElement;
+	}
+
+	function showMenuForLiveSelection(target: HTMLElement | null): boolean {
+		if (!menu || !selectionHandler || !rootElement) return false;
+		if (target && (menu.contains(target) || target.closest?.("#note-card"))) {
+			return false;
 		}
 
 		menu.style.display = "none";
 
-		const target = e.target as HTMLElement;
-
-		// Skip if selection is inside Translation Memory popover or Bottom Drawer
 		// SEARCH & FIND: Skip highlighting on components like Translation Memory popover
-		if (target.closest(".tm-popover-overlay") || target.closest(".bottom-popover")) {
-			return;
+		if (target?.closest?.(".tm-popover-overlay, .bottom-popover")) {
+			return false;
 		}
 
-		const selection = window.rangy.getSelection();
+		const selection = window.getSelection();
+		if (!selectionHandler.isSelectionValid(selection)) return false;
+		const range = selection!.getRangeAt(0);
 
-		// Also check if the selection range itself is inside the TM popover or Bottom Drawer
-		if (selection.rangeCount) {
-			const rangeContainer = selection.getRangeAt(0).commonAncestorContainer;
-			const containerEl = rangeContainer.nodeType === Node.ELEMENT_NODE
-				? (rangeContainer as Element)
-				: rangeContainer.parentElement;
-			if (containerEl?.closest(".tm-popover-overlay") || containerEl?.closest(".bottom-popover")) {
-				return;
+		const containerEl = elementOf(range.commonAncestorContainer);
+		if (containerEl?.closest(".tm-popover-overlay, .bottom-popover")) {
+			return false;
+		}
+		if (!rootElement.contains(range.commonAncestorContainer)) return false;
+
+		if (isReportScope) {
+			if (rootElement.dataset.authenticated !== "true") return false;
+			const liveContext = getResearchReportHighlightContext() ?? reportContext;
+			if (liveContext && liveContext !== reportContext) {
+				applyReportContext(liveContext);
 			}
+			if (!reportContext?.slug) return false;
+			if (!selectionWithinReportBody(range)) return false;
 		}
 
-		// Early validations
-		if (
-			selection.isCollapsed ||
-			!selection.rangeCount ||
-			!selectionHandler.isSelectionValid(selection)
-		) {
-			return;
-		}
+		if (target && checkPaliContext(target, selection!)) return false;
 
-		// Guard against invisible/programmatic selections that have text content
-		// but no visible highlight on screen (e.g. extension activity, stale ranges)
-		const nativeSel = window.getSelection();
-		if (!nativeSel || nativeSel.isCollapsed || !nativeSel.toString().trim()) {
-			return;
-		}
+		const intersectsCollapse = checkCollapseIntersection(range);
 
-		// Handle tooltip and Pali cases
-		const isPaliContext = checkPaliContext(target, selection);
-		if (isPaliContext) {
-			return;
-		}
-
-		// Check if selection intersects with collapse elements
-		const intersectsCollapse = checkCollapseIntersection(selection);
-
-		// Show appropriate menu based on auth status
-		const isAuthenticated = rootElement?.dataset.authenticated === "true";
-
-		// Show menu and configure based on collapse intersection
-		menu.style.display = "block";
-		const { savedRange: newSavedRange } =
-			selectionHandler.updateMenuPosition(
-				selection,
-				menu,
-				rootElement,
-				currentRange,
-				menu,
-				highlighter
-			);
-		savedRange = newSavedRange;
-
+		const isAuthenticated = rootElement.dataset.authenticated === "true";
 		if (!isAuthenticated) {
 			// Non-authenticated users can only copy
-			document.querySelectorAll(".color-swatch").forEach((swatch) => {
-				(swatch as HTMLElement).style.display = "none";
+			document.querySelectorAll<HTMLElement>(".color-swatch").forEach((swatch) => {
+				swatch.style.display = "none";
 			});
 			const eraserBtn = document.getElementById("highlight-eraser");
 			if (eraserBtn) eraserBtn.style.display = "none";
+			const noteBtn = document.getElementById("highlight-note");
+			if (noteBtn) noteBtn.style.display = "none";
+			const reviseBtn = document.getElementById("highlight-revise");
+			if (reviseBtn) reviseBtn.style.display = "none";
+			const reviseSep = document.getElementById("highlight-revise-sep");
+			if (reviseSep) reviseSep.style.display = "none";
 		} else {
-			// Show/hide highlight colors based on collapse intersection
-			updateHighlightingAvailability(intersectsCollapse);
+			updateHighlightingAvailability(intersectsCollapse, range);
 		}
 
-		// Add outside click listener
+		// Visible before positioning: placement reads the menu's width.
+		menu.style.display = "block";
+		if (!selectionHandler.updateMenuPosition(range, menu, rootElement)) {
+			menu.style.display = "none";
+			return false;
+		}
+		savedRange = range.cloneRange();
+		closeNoteCard();
+
 		setupOutsideClickListener();
+		return true;
 	}
 
-	function checkCollapseIntersection(selection: RangySelection): boolean {
-		if (!selection.rangeCount) return false;
-
-		for (let i = 0; i < selection.rangeCount; i++) {
-			const range = selection.getRangeAt(i).nativeRange;
-			if (!range) continue;
-
-			// Check if selection starts or ends within a collapse element
-			const startElement =
-				range.startContainer.nodeType === Node.ELEMENT_NODE
-					? (range.startContainer as Element)
-					: range.startContainer.parentElement;
-			const endElement =
-				range.endContainer.nodeType === Node.ELEMENT_NODE
-					? (range.endContainer as Element)
-					: range.endContainer.parentElement;
-
-			// Check if start or end is within a collapse element
-			if (startElement && isWithinCollapseElement(startElement)) {
-				return true;
-			}
-			if (endElement && isWithinCollapseElement(endElement)) {
-				return true;
-			}
-
-			// Check if any collapse elements are contained within the range
-			const commonAncestor = range.commonAncestorContainer;
-			if (commonAncestor.nodeType === Node.ELEMENT_NODE) {
-				const collapseElements = (
-					commonAncestor as Element
-				).querySelectorAll(".collapse-toggle");
-
-				for (const collapseEl of collapseElements) {
-					if (range.intersectsNode(collapseEl)) {
-						return true;
-					}
-				}
-			} else if (commonAncestor.parentElement) {
-				// If common ancestor is a text node, check its parent
-				const collapseElements =
-					commonAncestor.parentElement.querySelectorAll(
-						".collapse-toggle"
-					);
-
-				for (const collapseEl of collapseElements) {
-					if (range.intersectsNode(collapseEl)) {
-						return true;
-					}
-				}
-			}
+	function handleSelection(e: MouseEvent | TouchEvent) {
+		if (!menu || !selectionHandler || !rootElement) return;
+		const target = e.target as HTMLElement | null;
+		if (target && (menu.contains(target) || target.closest?.("#note-card"))) {
+			return;
 		}
+		if (selectionSettleTimer) {
+			clearTimeout(selectionSettleTimer);
+			selectionSettleTimer = null;
+		}
+		if (showMenuForLiveSelection(target)) return;
+		// Some browsers finalize double/triple-click or touch-handle selections
+		// on the tick after mouseup/touchend.
+		selectionSettleTimer = setTimeout(() => {
+			selectionSettleTimer = null;
+			showMenuForLiveSelection(target);
+		}, 0);
+	}
 
+	function isWithinCollapseElement(element: Element | null): boolean {
+		return Boolean(element?.closest(".collapse-toggle"));
+	}
+
+	function checkCollapseIntersection(range: Range): boolean {
+		if (isWithinCollapseElement(elementOf(range.startContainer))) return true;
+		if (isWithinCollapseElement(elementOf(range.endContainer))) return true;
+		const ancestor = elementOf(range.commonAncestorContainer);
+		if (!ancestor) return false;
+		for (const collapseEl of ancestor.querySelectorAll(".collapse-toggle")) {
+			if (range.intersectsNode(collapseEl)) return true;
+		}
 		return false;
 	}
 
-	function updateHighlightingAvailability(intersectsCollapse: boolean): void {
-		// Show/hide color swatches based on collapse intersection
-		const colorSwatches = document.querySelectorAll(".color-swatch");
-		const eraserBtn = document.getElementById("highlight-eraser");
+	function updateHighlightingAvailability(
+		intersectsCollapse: boolean,
+		range: Range,
+	): void {
+		const readOnlyReport = isReportScope && Boolean(reportContext?.readOnly);
+		const canMutate = !intersectsCollapse && !readOnlyReport;
 
-		colorSwatches.forEach((swatch) => {
-			const display = intersectsCollapse ? "none" : "block";
-			(swatch as HTMLElement).style.display = display;
+		document.querySelectorAll<HTMLElement>(".color-swatch").forEach((swatch) => {
+			swatch.style.display = canMutate ? "block" : "none";
 		});
 
-		// Also hide eraser if highlighting is disabled
+		const eraserBtn = document.getElementById("highlight-eraser");
 		if (eraserBtn) {
-			if (intersectsCollapse) {
-				eraserBtn.style.display = "none";
-			} else {
-				// Keep existing eraser visibility logic (show only if there are existing highlights)
-				if (highlighter && window.rangy) {
-					const selection = window.rangy.getSelection();
-					const existing =
-						highlighter.getHighlightsInSelection(selection);
-					const display = existing.length > 0 ? "flex" : "none";
-					eraserBtn.style.display = display;
-				}
+			const canErase =
+				canMutate && Boolean(highlightService?.rangeHasHighlight(range));
+			eraserBtn.style.display = canErase ? "flex" : "none";
+		}
+
+		const noteBtn = document.getElementById("highlight-note");
+		if (noteBtn) {
+			const canNote =
+				canMutate && rootElement?.dataset.emailVerified === "true";
+			noteBtn.style.display = canNote ? "flex" : "none";
+		}
+
+		const reviseBtn = document.getElementById("highlight-revise");
+		const reviseSep = document.getElementById("highlight-revise-sep");
+		if (reviseBtn) {
+			const canRevise =
+				isReportScope &&
+				!intersectsCollapse &&
+				Boolean(reportContext?.canRevise) &&
+				selectionQualifiesForRevise(range.toString());
+			reviseBtn.style.display = canRevise ? "inline-flex" : "none";
+			if (reviseSep) {
+				reviseSep.style.display = canRevise ? "block" : "none";
 			}
 		}
 	}
 
-	function isWithinCollapseElement(element: Element): boolean {
-		let current = element;
-		while (current && current !== rootElement) {
-			if (current.classList?.contains("collapse-toggle")) {
-				return true;
-			}
-			current = current.parentElement!;
-		}
-		return false;
-	}
-
-	function checkPaliContext(
-		target: HTMLElement,
-		selection: RangySelection
-	): boolean {
-		const isPaliParagraph = target.closest(".pali-paragraph");
+	function checkPaliContext(target: HTMLElement, selection: Selection): boolean {
+		const isPaliParagraph = target.closest?.(".pali-paragraph");
 		const isPaliLookupEnabled =
 			localStorage.getItem("paliLookup") === "true";
 		const selectedText = selection.toString().trim();
@@ -446,169 +515,486 @@ const { title, description } = Astro.props;
 	}
 
 	function setupOutsideClickListener() {
+		if (outsideClickListener) {
+			document.removeEventListener("mousedown", outsideClickListener);
+		}
 		outsideClickListener = (e: MouseEvent) => {
 			const target = e.target as Node;
 			if (!menu.contains(target)) {
 				menu.style.display = "none";
+				savedRange = null;
 				window.getSelection()?.removeAllRanges();
-				document.removeEventListener(
-					"mousedown",
-					outsideClickListener!
-				);
+				document.removeEventListener("mousedown", outsideClickListener!);
+				outsideClickListener = null;
 			}
 		};
 		document.addEventListener("mousedown", outsideClickListener);
 	}
 
-	// Keep core highlight application
-	function applyHighlight(colorName: ColorName): void {
-		if (!highlighter || !window.rangy) return;
+	function finishMenuAction(): void {
+		menu.style.display = "none";
+		savedRange = null;
+		window.getSelection()?.removeAllRanges();
+	}
 
-		// Double check that we're not trying to highlight collapse intersections
-		const selection = window.rangy.getSelection();
-		const intersectsCollapse = checkCollapseIntersection(selection);
-		if (intersectsCollapse) {
+	function applyHighlight(color: HighlightColor): void {
+		const range = actionRange();
+		if (!range || !highlightService) return;
+		if (checkCollapseIntersection(range)) {
 			console.warn(
 				"Attempted to highlight selection that intersects with collapse elements"
 			);
 			return;
 		}
-
-		if (isMobile && savedRange) {
-			setTimeout(() => {
-				try {
-					selection.removeAllRanges();
-					selection.addRange(savedRange!);
-					selection.refresh();
-					applyHighlightToSelection(colorName, selection);
-				} catch (e) {
-					console.log("Range restoration error:", e);
-				}
-			}, 100);
-		} else {
-			applyHighlightToSelection(colorName, selection);
-		}
-	}
-
-	function applyHighlightToSelection(
-		colorName: ColorName,
-		selection: RangySelection
-	) {
-		if (!selection.rangeCount) return;
-
-		highlighter!.highlightSelection(`highlight-${colorName}`, {
-			selection: selection,
-			containerElementId: "highlight-root",
-			exclusive: true, // Remove existing highlights in selection
-		});
-
-		persist();
-		menu.style.display = "none";
-
-		if (!isMobile) {
-			window.getSelection()?.removeAllRanges();
-		}
+		highlightService.highlightRange(range, color);
+		finishMenuAction();
 	}
 
 	function handleClear(): void {
-		if (!highlighter || !window.rangy) return;
+		const range = actionRange();
+		if (!range || !highlightService) return;
+		if (checkCollapseIntersection(range)) return;
+		highlightService.eraseRange(range);
+		finishMenuAction();
+	}
 
-		const selection = window.rangy.getSelection();
+	function handleReviseSelection(): void {
+		const range = actionRange();
+		if (!range) return;
+		const text = range.toString().trim();
+		const kept = range.cloneRange();
+		finishMenuAction();
+		dispatchResearchReviseSelection({ range: kept, text });
+	}
 
-		// Double check that we're not trying to clear highlights in collapse intersections
-		const intersectsCollapse = checkCollapseIntersection(selection);
-		if (intersectsCollapse) {
-			console.warn(
-				"Attempted to clear highlights in selection that intersects with collapse elements"
-			);
-			return;
+	function noteCard(): HTMLElement | null {
+		return document.getElementById("note-card");
+	}
+
+	function canWriteNotes(): boolean {
+		return (
+			rootElement?.dataset.emailVerified === "true" &&
+			!(isReportScope && Boolean(reportContext?.readOnly))
+		);
+	}
+
+	function setActiveNote(id: string | null): void {
+		rootElement
+			?.querySelectorAll(".note-range.is-active")
+			.forEach((el) => el.classList.remove("is-active"));
+		if (!id) return;
+		rootElement
+			?.querySelectorAll(`.note-range[data-note="${CSS.escape(id)}"]`)
+			.forEach((el) => el.classList.add("is-active"));
+	}
+
+	function closeNoteCard(): void {
+		const card = noteCard();
+		if (card) card.hidden = true;
+		noteDraftRange = null;
+		openNoteId = null;
+		setActiveNote(null);
+	}
+
+	function isShown(el: Element): boolean {
+		return el.getClientRects().length > 0;
+	}
+
+	/** Where a note's card hangs: its visible marker, else its first visible range. */
+	function noteAnchor(id: string): Element | null {
+		const sel = CSS.escape(id);
+		const cue = [
+			...(rootElement?.querySelectorAll(`.note-cue[data-note="${sel}"]`) ?? []),
+		].find(isShown);
+		if (cue) return cue;
+		return (
+			[
+				...(rootElement?.querySelectorAll(`.note-range[data-note="${sel}"]`) ??
+					[]),
+			].find(isShown) ?? null
+		);
+	}
+
+	const NOTE_SIDE_GAP = 10;
+	const NOTE_SIDE_MIN = 168;
+
+	/** Left edge of the reading column, including a visible paragraph number. */
+	function contentLeftEdge(startEl: Element | null): {
+		edge: number;
+		column: Element | null;
+	} {
+		const column =
+			startEl?.closest(".md-content, article, .ai-answer-body") ?? null;
+		const block = startEl?.closest(
+			"[data-hl-block], p, li, td, th, blockquote, pre",
+		);
+		const base = (column ?? block)?.getBoundingClientRect().left ?? 0;
+		const num = block?.querySelector(".paragraph-num");
+		const numRect = num?.getClientRects()[0];
+		const edge = numRect ? Math.min(base, numRect.left) : base;
+		return { edge, column };
+	}
+
+	/** Another reading column already occupies the left margin (split view). */
+	function sideIsTaken(
+		column: Element | null,
+		left: number,
+		right: number,
+	): boolean {
+		if (!rootElement) return false;
+		for (const el of rootElement.querySelectorAll(".md-content")) {
+			if (column && (el === column || column.contains(el))) continue;
+			const rect = el.getBoundingClientRect();
+			if (rect.width < 2 || rect.height < 2) continue;
+			if (rect.right > left + 4 && rect.left < right - 4) return true;
 		}
+		return false;
+	}
 
-		if (isMobile && savedRange) {
-			try {
-				selection.removeAllRanges();
-				selection.addRange(savedRange);
-				selection.refresh();
-			} catch (e) {
-				console.log("Clear range error:", e);
+	/**
+	 * Beside the reading column when the margin can hold the card.
+	 * Otherwise above the selection, so the noted text stays visible.
+	 */
+	function placeNoteCard(target: Range | Element): void {
+		const card = noteCard();
+		if (!card || !rootElement) return;
+		card.hidden = false;
+		const lineRect =
+			(target instanceof Range
+				? target.getClientRects()[0]
+				: target.getClientRects()[0]) ?? target.getBoundingClientRect();
+		if (lineRect.width === 0 && lineRect.height === 0) return;
+		const startNode =
+			target instanceof Range ? target.startContainer : (target as Node);
+		const startEl =
+			startNode.nodeType === Node.ELEMENT_NODE
+				? (startNode as Element)
+				: startNode.parentElement;
+		const rootRect = rootElement.getBoundingClientRect();
+		const { edge, column } = contentLeftEdge(startEl);
+		const maxWidth = Math.min(20 * 16, window.innerWidth - 32);
+		const available = edge - 8 - NOTE_SIDE_GAP;
+
+		if (available >= NOTE_SIDE_MIN) {
+			const width = Math.min(maxWidth, available);
+			const viewLeft = edge - NOTE_SIDE_GAP - width;
+			if (!sideIsTaken(column, viewLeft, edge - NOTE_SIDE_GAP)) {
+				card.style.width = `${width}px`;
+				const height = card.offsetHeight;
+				const minTop = 8 - rootRect.top;
+				const maxTop = window.innerHeight - 8 - height - rootRect.top;
+				const top = Math.min(
+					Math.max(lineRect.top - rootRect.top, minTop),
+					Math.max(minTop, maxTop),
+				);
+				card.style.left = `${viewLeft - rootRect.left}px`;
+				card.style.top = `${top}px`;
 				return;
 			}
 		}
 
-		const existing = highlighter.getHighlightsInSelection(selection);
-		if (existing.length > 0) {
-			highlighter.removeHighlights(existing);
-
-			// Get the updated state after removal
-			const updatedRangyHash = highlighter.serialize();
-			persist(updatedRangyHash, "delete");
-		}
-
-		if (!isMobile) {
-			window.getSelection()?.removeAllRanges();
-		}
-
-		menu.style.display = "none";
+		card.style.width = "";
+		const width = card.offsetWidth;
+		const minLeft = 8 - rootRect.left;
+		const maxLeft = window.innerWidth - 8 - width - rootRect.left;
+		const left = Math.min(
+			Math.max(edge - rootRect.left, minLeft),
+			Math.max(minLeft, maxLeft),
+		);
+		const minTop = 8 - rootRect.top;
+		const top = Math.max(
+			lineRect.top - rootRect.top - card.offsetHeight - NOTE_SIDE_GAP,
+			minTop,
+		);
+		card.style.left = `${left}px`;
+		card.style.top = `${top}px`;
 	}
 
-	function persist(
-		rangyHash?: string,
-		operation: "add" | "delete" = "add"
-	): void {
-		if (!highlighter) return;
-		const serialized = rangyHash || highlighter.serialize();
-		highlightService.persistToFirestore(serialized, highlighter);
+	function renderNoteCard(): void {
+		const card = noteCard();
+		if (!card) return;
+		const textEl = card.querySelector<HTMLElement>(".note-card-text");
+		const input = card.querySelector<HTMLTextAreaElement>(".note-card-input");
+		const note = openNoteId
+			? highlightService?.getDiscourseNotes().find((item) => item.id === openNoteId)
+			: null;
+		const writing = noteCardMode === "edit";
+		card.classList.toggle("is-writing", writing);
+		card.classList.remove("is-actions-open");
+		if (textEl) {
+			textEl.hidden = writing;
+			textEl.textContent = note?.text ?? "";
+		}
+		if (input) {
+			input.hidden = !writing;
+			if (writing && document.activeElement !== input) {
+				input.value = note?.text ?? "";
+				input.focus();
+			}
+		}
+		const show = (action: string, visible: boolean) => {
+			const button = card.querySelector<HTMLButtonElement>(
+				`[data-note-action="${action}"]`,
+			);
+			if (button) button.hidden = !visible;
+		};
+		const writable = canWriteNotes();
+		show("save", writing && writable);
+		const hint = card.querySelector<HTMLElement>("[data-note-save-hint]");
+		if (hint) {
+			hint.textContent = /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+				? "⌘↵"
+				: "Ctrl+↵";
+		}
+		show("edit", !writing && writable && Boolean(note));
+		show("delete", !writing && writable && Boolean(note));
+		show("cancel", writing);
 	}
 
-	// Keep event setup and initialization
+	function openNoteViewer(id: string, fallback?: Range | Element): void {
+		openNoteId = id;
+		noteDraftRange = null;
+		noteCardMode = "view";
+		renderNoteCard();
+		setActiveNote(id);
+		const anchor = noteAnchor(id) ?? fallback;
+		if (anchor) placeNoteCard(anchor);
+	}
+
+	function openNoteComposer(range: Range): void {
+		openNoteId = null;
+		noteDraftRange = range;
+		noteCardMode = "edit";
+		renderNoteCard();
+		const input = noteCard()?.querySelector<HTMLTextAreaElement>(".note-card-input");
+		if (input) input.value = "";
+		placeNoteCard(range);
+		input?.focus();
+	}
+
+	function handleAddNote(): void {
+		const range = actionRange();
+		if (!range || !highlightService || !canWriteNotes()) return;
+		if (checkCollapseIntersection(range)) return;
+		const kept = range.cloneRange();
+		const existing = highlightService.noteForRange(range);
+		finishMenuAction();
+		if (existing) openNoteViewer(existing.id, kept);
+		else openNoteComposer(kept);
+	}
+
+	function handleNoteCardAction(action: string): void {
+		if (!highlightService) return;
+		if (action === "cancel") {
+			if (openNoteId) {
+				noteCardMode = "view";
+				renderNoteCard();
+			} else {
+				closeNoteCard();
+			}
+			return;
+		}
+		if (action === "edit" && openNoteId) {
+			noteCardMode = "edit";
+			renderNoteCard();
+			return;
+		}
+		if (action === "delete" && openNoteId) {
+			const id = openNoteId;
+			highlightService.deleteNote(id);
+			closeNoteCard();
+			return;
+		}
+		if (action === "save") {
+			const input = noteCard()?.querySelector<HTMLTextAreaElement>(".note-card-input");
+			const text = input?.value ?? "";
+			if (openNoteId) {
+				if (!highlightService.updateNote(openNoteId, text)) return;
+				noteCardMode = "view";
+				renderNoteCard();
+				return;
+			}
+			if (!noteDraftRange) return;
+			const saved = highlightService.saveNote(noteDraftRange, text);
+			if (!saved) return;
+			openNoteViewer(saved.id);
+		}
+	}
+
 	function setupEventListeners(): void {
-		document.addEventListener("mousedown", () => {
-			isMouseDown = true;
-		});
-		document.addEventListener("mouseup", handleMouseUp);
+		document.addEventListener("mouseup", handleSelection);
 		document.addEventListener("touchend", handleSelection);
-		document.addEventListener("selectionchange", handleSelectionChange);
-		setupSwatchListeners();
-		const eraserBtn = document.getElementById("highlight-eraser");
-		if (eraserBtn) {
-			eraserBtn.addEventListener("click", handleClear);
-			eraserBtn.addEventListener("touchend", handleClear);
-		}
-	}
+		document.addEventListener("keyup", (e) => {
+			if (
+				e.key !== "Shift" &&
+				!e.key.startsWith("Arrow") &&
+				e.key !== "Home" &&
+				e.key !== "End"
+			) {
+				return;
+			}
+			const target = e.target as HTMLElement | null;
+			if (
+				target &&
+				(target.tagName === "INPUT" ||
+					target.tagName === "TEXTAREA" ||
+					target.isContentEditable)
+			) {
+				return;
+			}
+			showMenuForLiveSelection(target);
+		});
+		document.addEventListener("selectionchange", () => {
+			if (!liveRange()) menu.style.display = "none";
+		});
 
-	function handleMouseUp(e: MouseEvent) {
-		isMouseDown = false;
-		handleSelection(e);
-	}
-
-	// Add handleSelectionChange function that was missing
-	function handleSelectionChange() {
-		if (!window.rangy || !highlighter) return;
-		menu.style.display = "none";
-		const selection = window.rangy.getSelection();
-		if (selection.isCollapsed || selection.rangeCount === 0) return;
-	}
-
-	// Add setupSwatchListeners function that was missing
-	function setupSwatchListeners() {
 		document
 			.querySelectorAll<HTMLButtonElement>(".color-swatch")
 			.forEach((swatch) => {
+				const apply = () => {
+					const color = swatch.dataset.color as HighlightColor;
+					if (color) applyHighlight(color);
+				};
 				swatch.addEventListener("touchend", (e) => {
 					e.preventDefault();
-					const colorName = swatch.dataset.color as ColorName;
-					if (colorName) applyHighlight(colorName);
+					apply();
 				});
-				swatch.addEventListener("click", () => {
-					const colorName = swatch.dataset.color as ColorName;
-					if (colorName) applyHighlight(colorName);
-				});
+				swatch.addEventListener("click", apply);
 			});
+
+		const eraserBtn = document.getElementById("highlight-eraser");
+		if (eraserBtn) {
+			eraserBtn.addEventListener("touchend", (e) => {
+				e.preventDefault();
+				handleClear();
+			});
+			eraserBtn.addEventListener("click", handleClear);
+		}
+
+		const noteBtn = document.getElementById("highlight-note");
+		if (noteBtn) {
+			noteBtn.addEventListener("touchend", (e) => {
+				e.preventDefault();
+				handleAddNote();
+			});
+			noteBtn.addEventListener("click", handleAddNote);
+		}
+
+		const reviseBtn = document.getElementById("highlight-revise");
+		if (reviseBtn) {
+			reviseBtn.addEventListener("mousedown", (e) => {
+				e.preventDefault();
+			});
+			reviseBtn.addEventListener("touchend", (e) => {
+				e.preventDefault();
+				handleReviseSelection();
+			});
+			reviseBtn.addEventListener("click", handleReviseSelection);
+		}
+
+		noteCard()?.addEventListener("click", (e) => {
+			const action = (e.target as HTMLElement).closest<HTMLButtonElement>(
+				"[data-note-action]",
+			)?.dataset.noteAction;
+			if (action) {
+				handleNoteCardAction(action);
+				return;
+			}
+			const card = noteCard();
+			if (!card || card.classList.contains("is-writing")) return;
+			const hoverable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+			if (hoverable) return;
+			card.classList.toggle("is-actions-open");
+		});
+
+		function setHoveredNote(id: string | null): void {
+			if (hoveredNoteId === id) return;
+			rootElement
+				?.querySelectorAll(".note-range.is-hovered")
+				.forEach((el) => el.classList.remove("is-hovered"));
+			hoveredNoteId = id;
+			if (!id || !rootElement) return;
+			rootElement
+				.querySelectorAll(`.note-range[data-note="${CSS.escape(id)}"]`)
+				.forEach((el) => el.classList.add("is-hovered"));
+		}
+
+		rootElement?.addEventListener("mouseover", (e) => {
+			const target = e.target as HTMLElement;
+			if (target.closest?.(".tooltip-text")) {
+				setHoveredNote(null);
+				return;
+			}
+			const mark = target.closest?.(".note-range[data-note]");
+			setHoveredNote(mark?.getAttribute("data-note") ?? null);
+		});
+		rootElement?.addEventListener("mouseout", (e) => {
+			const next = e.relatedTarget;
+			if (next instanceof Node && rootElement?.contains(next)) return;
+			setHoveredNote(null);
+		});
+
+		rootElement?.addEventListener("click", (e) => {
+			const target = e.target as HTMLElement;
+			const cue = target.closest?.(".note-cue");
+			if (cue) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+			const host = (cue ?? target).closest?.("[data-note]");
+			if (!host || host.closest("#note-card, #highlight-menu")) return;
+			const id = host.getAttribute("data-note");
+			if (!id) return;
+			const selection = window.getSelection();
+			if (selection && !selection.isCollapsed && selection.toString().trim()) return;
+			e.preventDefault();
+			if (openNoteId === id && !noteCard()?.hidden) {
+				closeNoteCard();
+				return;
+			}
+			openNoteViewer(id, host);
+		});
+
+		document.addEventListener("mousedown", (e) => {
+			const card = noteCard();
+			if (!card || card.hidden) return;
+			const target = e.target as HTMLElement;
+			if (card.contains(target) || target.closest?.("[data-note], #highlight-note")) return;
+			closeNoteCard();
+		});
+
+		document.addEventListener("keydown", (e) => {
+			if (e.key === "Escape") closeNoteCard();
+			if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+			const card = noteCard();
+			const save = card?.querySelector<HTMLButtonElement>(
+				'[data-note-action="save"]',
+			);
+			if (!card || card.hidden || !save || save.hidden) return;
+			e.preventDefault();
+			handleNoteCardAction("save");
+		});
+
+		window.addEventListener("resize", () => {
+			const card = noteCard();
+			if (!card || card.hidden) return;
+			if (noteDraftRange) {
+				placeNoteCard(noteDraftRange);
+				return;
+			}
+			if (!openNoteId) return;
+			const anchor = noteAnchor(openNoteId);
+			if (anchor) placeNoteCard(anchor);
+		});
 	}
 
 	async function init() {
 		rootElement = document.getElementById("highlight-root");
 		menu = document.getElementById("highlight-menu") as HTMLDivElement;
+		if (!rootElement || rootElement.dataset.highlightDisabled === "true") return;
+		isReportScope = rootElement.dataset.highlightScope === "report";
+		initialPageStateSlug = highlightSlugFromUrl(window.location.href);
+		void loadPageUserState();
 
 		try {
 			const [selectionHandlerModule, highlightServiceModule] =
@@ -617,6 +1003,8 @@ const { title, description } = Astro.props;
 					import("../service/highlightService"),
 				]);
 
+			selectionHandler = selectionHandlerModule;
+			highlightService = highlightServiceModule;
 			window.selectionHandler = selectionHandlerModule;
 			window.highlightService = highlightServiceModule;
 
@@ -624,17 +1012,28 @@ const { title, description } = Astro.props;
 			updateTheme();
 			window.addEventListener("themeToggled", updateDarkMode);
 			document.addEventListener("themeChanged", updateTheme);
-			// Fire off auth hydration & highlighter init without blocking interactivity
+			document.addEventListener("layoutChanged", scheduleRepaint);
+			document.addEventListener("paliModeChanged", scheduleRepaint);
+			if (isReportScope) {
+				document.addEventListener(
+					RESEARCH_HIGHLIGHT_CONTEXT_EVENT,
+					(event) => {
+						const detail = (
+							event as CustomEvent<ResearchReportHighlightContext>
+						).detail;
+						applyReportContext(detail ?? null);
+					},
+				);
+				applyReportContext(getResearchReportHighlightContext());
+			}
+			setupEventListeners();
+			// Auth hydration schedules the restore without blocking interactivity
 			hydrateAuth();
-			initializeHighlighter().catch((e) =>
-				console.error("[highlight] init fail", e)
-			);
 		} catch (error) {
 			console.error("[highlight] Init error:", error);
 		}
 	}
 
-	// Replace DOMContentLoaded with immediate init if document is already loaded
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", init);
 	} else {

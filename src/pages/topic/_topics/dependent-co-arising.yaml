@@ -35,10 +35,13 @@ related:
     - consciousness
     - contact
     - stream-entry
+    - arising-and-passing-away
 leadsTo:
     - penetrative vision
     - stream-entry
 discourses:
+    - id: "dn15"
+      note: "The cycle of existence and the cycle of conflict"
     - id: "sn12.1"
       note: "Core twelve-link formula"
     - id: "sn12.2"
@@ -51,6 +54,10 @@ discourses:
       note: "Dependent arising and stream-entry"
     - id: "mn9"
       note: "Dependent arising in right view"
+    - id: "sn12.68"
+      note: "Dependent co-arising and Nibbāna"
+    - id: "sn12.70"
+      note: "Knowledge of stability of phenomena before Nibbāna"
     - id: "mn38"
       note: "Conditioned consciousness"
     - id: "ud1.1"

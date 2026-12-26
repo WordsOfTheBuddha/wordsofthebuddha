@@ -1,74 +1,49 @@
 import { calculateMenuPosition } from '../utils/dom';
 
-export function isSelectionValid(selection: RangySelection): boolean {
-    if (!selection.rangeCount) return false;
-    const range = selection.getRangeAt(0).nativeRange;
-    if (!range) return false;
-    const textContent = range.toString().trim();
-    return textContent.length > 0;
+export function isSelectionValid(selection: Selection | null): boolean {
+    if (!selection || selection.isCollapsed || !selection.rangeCount) return false;
+    return selection.getRangeAt(0).toString().trim().length > 0;
 }
 
+function lastUsableRect(rects: DOMRectList | ArrayLike<DOMRect>): DOMRect | null {
+    let fallback: DOMRect | null = null;
+    for (let i = rects.length - 1; i >= 0; i--) {
+        const rect = rects[i];
+        if (!rect || rect.height <= 0) continue;
+        if (rect.width > 0) return rect;
+        if (!fallback) fallback = rect;
+    }
+    return fallback;
+}
+
+/** Place the menu at the selection's end point. Returns false when there is nowhere to put it. */
 export function updateMenuPosition(
-    selection: RangySelection,
+    range: Range,
     element: HTMLElement,
     rootElement: HTMLElement | null,
-    currentRange: Range | null,
-    menu: HTMLElement,
-    highlighter: Highlighter | null
-): { savedRange: Range | null } {
-    let savedRange: Range | null = null;
+): boolean {
+    if (!rootElement) return false;
 
-    if (!selection?.rangeCount || !rootElement) {
-        element.style.display = "none";
-        return { savedRange };
-    }
-
-    const range = selection.getRangeAt(0).nativeRange;
-    if (!range) {
-        element.style.display = "none";
-        return { savedRange };
-    }
-
-    savedRange = range.cloneRange();
     const endRange = document.createRange();
     endRange.setStart(range.endContainer, range.endOffset);
     endRange.collapse(true);
 
-    const endRects = endRange.getClientRects();
-    let finalRect: DOMRect | null = endRects.length > 0
-        ? endRects[endRects.length - 1]
-        : null;
+    let finalRect: DOMRect | null = lastUsableRect(endRange.getClientRects());
 
-    // If the collapsed endpoint range didn't produce rects (browser inconsistency),
-    // fall back to the last rect of the selection's getClientRects() — this gives
-    // the last line of selected text, which is where the endpoint visually sits.
-    // Avoid getBoundingClientRect() here as it returns the bounding box of the
-    // entire selection, which misplaces the menu for multi-line selections.
+    // If the collapsed endpoint range didn't produce a visible rect (common at
+    // inline/block boundaries or triple-clicks), fall back to the last usable
+    // line box of the selection's getClientRects() so the menu still sits at
+    // the selection endpoint rather than disappearing.
     if (!finalRect) {
-        const selectionRects = range.getClientRects();
-        if (selectionRects.length > 0) {
-            finalRect = selectionRects[selectionRects.length - 1];
-        }
+        finalRect = lastUsableRect(range.getClientRects());
     }
 
-    if (!finalRect && currentRange) {
-        const rects = currentRange.getClientRects();
-        finalRect = rects.length > 0
-            ? rects[rects.length - 1]
-            : null;
+    if (!finalRect) {
+        const box = range.getBoundingClientRect();
+        if (box && box.height > 0) finalRect = box;
     }
 
-    if (finalRect && finalRect.height > 0) {
-        calculateMenuPosition(element, finalRect, rootElement);
-        element.style.display = "block";
-
-        // Handle eraser visibility
-        const eraser = document.getElementById("highlight-eraser");
-        if (eraser && highlighter) {
-            const existing = highlighter.getHighlightsInSelection(selection);
-            eraser.style.display = existing.length > 0 ? "flex" : "none";
-        }
-    }
-
-    return { savedRange };
+    if (!finalRect || finalRect.height <= 0) return false;
+    calculateMenuPosition(element, finalRect, rootElement);
+    return true;
 }

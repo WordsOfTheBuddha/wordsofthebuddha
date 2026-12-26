@@ -6,13 +6,13 @@
  * - Convention-based image discovery (src/assets/content-images/{id}.{ext})
  * - Carousel mode when multiple images are provided
  * - Hidden in offline mode (controlled by ImageToggle)
- * - Print-friendly (hidden)
+ * - Print-friendly (sliced SVG; original stays in the DOM so Cancel restores it)
  * - Optimized via Astro's Image component
  *
  * Toggle button is separate (ImageToggle.astro) and placed in icon row.
  */
 import { Image } from "astro:assets";
-import { getEntry } from "astro:content";
+import { getEnglishEntry } from "../utils/getContentEntry";
 import { hasContentImage, type ContentImageData } from "../utils/contentImage";
 import { routes } from "../utils/routes";
 import ZoomIcon from "../assets/magnifying-glass-plus.svg?raw";
@@ -60,7 +60,7 @@ const computeFallbackVizNeighbor = async (direction: -1 | 1) => {
 		const candidatePrefix = (candidateSlug.match(/^[a-z]+/i)?.[0] || "").toLowerCase();
 		if (candidatePrefix !== fallbackCollectionPrefix) continue;
 		if (!hasContentImage(candidateSlug)) continue;
-		const candidateEntry = await getEntry("all", candidateSlug);
+		const candidateEntry = await getEnglishEntry(candidateSlug);
 
 		return {
 			slug: candidateSlug,
@@ -169,16 +169,21 @@ const processedImages = allImages.map((img) => {
 	})();
 
 	// Compute safe Y-cut positions for print slicing (avoids cutting through text/shapes)
+	// without inlining the raw SVG markup (up to ~120 KB) into initial screen HTML.
 	const safeCuts = svgMarkup ? findSvgSafeCuts(svgMarkup) : null;
+	const hasSvgPrint = Boolean(svgMarkup);
 
 	return {
 		...img,
 		isSvg,
+		// Reserves the box before the SVG arrives; text below is visible by then.
+		intrinsicWidth: aspectRatio != null ? width : undefined,
+		intrinsicHeight: aspectRatio != null ? height : undefined,
 		devFileExists,
 		isWithinFitBand,
 		isPortrait,
 		publicUrl,
-		svgMarkup,
+		hasSvgPrint,
 		safeCuts,
 	};
 });
@@ -212,7 +217,7 @@ const hasSvg = images.some((img) => img.isSvg);
 {images.length > 0 && (
 	<figure
 		id="discourseImageFigure"
-		class="discourse-image not-prose group relative m-0 mb-3 hidden w-full md:max-w-3xl"
+		class="discourse-image not-prose group relative m-0 mb-3 w-full md:max-w-3xl"
 		data-carousel={isCarousel ? "true" : undefined}
 	>
 	<script is:inline>
@@ -246,10 +251,8 @@ const hasSvg = images.some((img) => img.isSvg);
 				history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
 				document.documentElement.style.removeProperty("--viz-preload");
 				fig.classList.add("hidden");
-			} else if (hasViz) {
-				fig.classList.remove("hidden");
-			} else if (canShowImages) {
-				fig.classList.remove("hidden");
+			} else if (!hasViz && !canShowImages) {
+				fig.classList.add("hidden");
 			}
 		} catch (e) {}
 	</script>
@@ -273,36 +276,42 @@ const hasSvg = images.some((img) => img.isSvg);
 					data-permalink={img.publicUrl}
 				>
 					{img.isSvg ? (
-						img.svgMarkup ? (
+						img.hasSvgPrint ? (
 							<>
 								<img
 									src={img.publicUrl ?? img.image.src}
 									alt={img.alt}
+									width={img.intrinsicWidth}
+									height={img.intrinsicHeight}
 									class:list={[
 										"svg-image svg-screen w-full h-auto rounded-lg object-contain",
 										img.isPortrait && "svg-portrait",
 										img.isWithinFitBand ? "max-h-[440px]" : "max-h-[320px]",
 									]}
-									loading={idx === 0 ? "eager" : "lazy"}
-									decoding="async"
+									loading={idx === initialVizIndex ? "eager" : "lazy"}
+									decoding={idx === initialVizIndex ? "sync" : "async"}
+									fetchpriority={idx === initialVizIndex ? "high" : undefined}
 								/>
 								<div
 									class:list={["svg-print", img.isPortrait && "svg-portrait"]}
 									data-safe-cuts={img.safeCuts ? img.safeCuts.join(",") : undefined}
-									set:html={img.svgMarkup}
+									data-svg-src={img.publicUrl ?? img.image.src}
 								/>
 							</>
 						) : (
 							<img
 								src={img.publicUrl ?? img.image.src}
 								alt={img.alt}
+								width={img.intrinsicWidth}
+								height={img.intrinsicHeight}
 								class:list={[
 									"svg-image w-full h-auto rounded-lg object-contain",
 									img.isPortrait && "svg-portrait",
 									img.isWithinFitBand ? "max-h-[440px]" : "max-h-[320px]",
 								]}
-								loading={idx === 0 ? "eager" : "lazy"}
-								decoding="async"
+								loading={idx === initialVizIndex ? "eager" : "lazy"}
+								decoding={idx === initialVizIndex ? "sync" : "async"}
+								fetchpriority={idx === initialVizIndex ? "high" : undefined}
 							/>
 						)
 					) : (
@@ -316,8 +325,9 @@ const hasSvg = images.some((img) => img.isSvg);
 									? "object-cover max-h-[440px]"
 									: "object-cover max-h-[320px]",
 							]}
-							loading={idx === 0 ? "eager" : "lazy"}
-							decoding="async"
+							loading={idx === initialVizIndex ? "eager" : "lazy"}
+							decoding={idx === initialVizIndex ? "sync" : "async"}
+							fetchpriority={idx === initialVizIndex ? "high" : undefined}
 						/>
 					)}
 				</div>
@@ -459,10 +469,12 @@ const hasSvg = images.some((img) => img.isSvg);
 				class="box-border flex min-h-full min-w-full w-full flex-col px-0 pt-0 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]"
 			>
 				<div class="flex w-full flex-1 items-center justify-center">
+					{/* Closed-modal sources stay unloaded; updateModalSlide sets them on open. */}
 					<img
 						id="fullImage"
 						src={initialImage.publicUrl ?? initialImage.image.src}
 						alt={initialImage.alt}
+						loading={initialVizOpen ? undefined : "lazy"}
 						width={initialImage.isSvg ? undefined : IMAGE_WIDTH}
 						class:list={[
 							"w-full h-auto object-contain rounded-lg",
@@ -471,7 +483,9 @@ const hasSvg = images.some((img) => img.isSvg);
 					/>
 					<object
 						id="fullSvgObject"
-						data={initialImage.publicUrl ?? initialImage.image.src}
+						data={initialVizOpen
+							? (initialImage.publicUrl ?? initialImage.image.src)
+							: undefined}
 						type="image/svg+xml"
 						role="img"
 						aria-label={initialImage.alt}
@@ -1447,6 +1461,15 @@ const hasSvg = images.some((img) => img.isSvg);
 		display: none;
 	}
 
+	/* Swap screen raster ↔ print SVG via JS class, not @media print.
+	   Cmd+P Cancel can leave print media applied, which hid the on-screen viz. */
+	:global(html.is-printing) .discourse-image:not(.hidden) .svg-screen {
+		display: none !important;
+	}
+	:global(html.is-printing) .discourse-image:not(.hidden) .svg-print {
+		display: block !important;
+	}
+
 	.discourse-image img:not(.svg-image) {
 		filter: brightness(0.98);
 	}
@@ -1603,12 +1626,7 @@ const hasSvg = images.some((img) => img.isSvg);
 			page-break-inside: auto;
 		}
 
-		.discourse-image:not(.hidden) .svg-screen {
-			display: none !important;
-		}
-
 		.discourse-image:not(.hidden) .svg-print {
-			display: block !important;
 			overflow: visible;
 			break-inside: auto;
 			page-break-inside: auto;

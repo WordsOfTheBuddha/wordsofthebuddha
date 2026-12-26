@@ -1,9 +1,12 @@
 ---
+title: Sattasūriya sutta - The Seven Suns
+description: The Buddha illustrates the utter impermanence of all conditioned things through the progressive appearance of seven suns that dry up the oceans and reduce even Mount Sineru and the earth to ashless flame.
+qualities: recognition of impermanence, disenchantment, dispassion, liberation, loving-kindness, ethical conduct, collectedness, wisdom, suffering
+theme: urgency, story, wisdom
 slug: an7.66
-source: suttacentral/bilara-data
-title: Sattasūriyasutta
-edition: ms
-granularity: paragraph
+simile: seven suns, water in cows’ hoofprints, potter’s kiln, burning ghee or oil
+character: Teacher Sunetta
+priority: 1.2
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā vesāliyaṁ viharati ambapālivane. Tatra kho bhagavā bhikkhū āmantesi: “bhikkhavo”ti.
@@ -47,5 +50,3 @@ Iti buddho abhiññāya,
 dhammamakkhāsi bhikkhunaṁ;
 Dukkhassantakaro satthā,
 cakkhumā parinibbuto”ti.
-
-Dutiyaṁ.

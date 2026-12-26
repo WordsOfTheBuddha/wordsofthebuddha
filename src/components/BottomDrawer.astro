@@ -5,7 +5,38 @@ import "../styles/bottomDrawer.css";
 
 <!-- this is a client-only script component -->
 <script>
-	import { lookupSingleWord } from "../utils/paliLookup";
+	import { cleanPaliWordForLookup } from "../utils/cleanPaliWord";
+	import { replaceGlossMarkup } from "../utils/glossDisplay";
+	import { installCollectionLinkHints } from "../utils/collectionLinkHints";
+
+	// The ms-dpd dictionary chunk is ~1.5MB; import it on first lookup rather than
+	// as a static dependency of every page load.
+	let lookupSingleWord:
+		| typeof import("../utils/paliLookup").lookupSingleWord
+		| undefined;
+	async function loadPaliLookup() {
+		if (!lookupSingleWord) {
+			({ lookupSingleWord } = await import("../utils/paliLookup"));
+		}
+		return lookupSingleWord;
+	}
+
+	let lookupPedHeadword:
+		| typeof import("../utils/pedLookup").lookupPedHeadword
+		| undefined;
+	let linkifyPedHtml:
+		| typeof import("../utils/pedCitationLinks").linkifyPedHtml
+		| undefined;
+	async function loadPedLookup() {
+		if (!lookupPedHeadword) {
+			({ lookupPedHeadword } = await import("../utils/pedLookup"));
+		}
+		if (!linkifyPedHtml) {
+			({ linkifyPedHtml } = await import("../utils/pedCitationLinks"));
+		}
+		return { lookupPedHeadword, linkifyPedHtml };
+	}
+
 	// Helper function to parse Markdown-style links
 	function parseMarkdownLinks(text: string) {
 		return text.replace(
@@ -36,6 +67,8 @@ import "../styles/bottomDrawer.css";
 		private createPopover() {
 			this.popover = document.createElement("div");
 			this.popover.className = "bottom-popover";
+			this.popover.setAttribute("aria-hidden", "true");
+			this.popover.inert = true;
 			this.popover.innerHTML = `
 				<div class="popover-content">
 					<button class="close-btn" aria-label="Close">
@@ -96,6 +129,8 @@ import "../styles/bottomDrawer.css";
 				contentEl.innerHTML = content;
 			}
 
+			this.popover.inert = false;
+			this.popover.setAttribute("aria-hidden", "false");
 			this.popover.classList.add("visible");
 			this.isVisible = true;
 
@@ -106,18 +141,103 @@ import "../styles/bottomDrawer.css";
 		hide() {
 			if (!this.popover) return;
 			this.popover.classList.remove("visible");
+			this.popover.setAttribute("aria-hidden", "true");
+			this.popover.inert = true;
 			this.isVisible = false;
+			dictionaryLookupStack.length = 0;
+			currentDictionaryWord = "";
+			preferredDictPanel = "dpd";
+			preferredPedPartIndex = 0;
 		}
 
 		private setupLinkHandlers() {
 			const links = this.popover?.querySelectorAll(".tooltip-link, a");
 			links?.forEach((link) => {
 				link.addEventListener("click", (e) => {
-					if (link instanceof HTMLAnchorElement) {
+					if (!(link instanceof HTMLAnchorElement)) return;
+					const href = link.getAttribute("href") || "";
+					if (!href) return;
+
+					// PED citation links: new tab, keep drawer open for reading
+					const opensNewTab =
+						link.classList.contains("ped-ref-link") ||
+						link.target === "_blank";
+					if (opensNewTab) {
 						e.preventDefault();
-						window.location.href = link.getAttribute("href") || "";
-						this.hide();
+						window.open(href, "_blank", "noopener,noreferrer");
+						return;
 					}
+
+					e.preventDefault();
+					window.location.href = href;
+					this.hide();
+				});
+			});
+
+			// Top-row sandhi: on PED → switch headword; on DPD → nested lookup
+			const lookupTargets = this.popover?.querySelectorAll(
+				"[data-lookup-word]",
+			);
+			lookupTargets?.forEach((el) => {
+				el.addEventListener("click", (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					const pedIdx = el.getAttribute("data-ped-part");
+					const shell = this.popover?.querySelector(".dict-shell");
+					if (
+						preferredDictPanel === "ped" &&
+						pedIdx != null &&
+						shell?.querySelector(`[data-ped-part-body="${pedIdx}"]`)
+					) {
+						preferredPedPartIndex = Number(pedIdx) || 0;
+						applyPedPartPreference(shell, pedIdx);
+						return;
+					}
+					const raw = el.getAttribute("data-lookup-word") || "";
+					const word = cleanPaliWordForLookup(raw);
+					if (word) showDictionaryPopover(word, false, { nested: true });
+				});
+			});
+
+			const backBtn = this.popover?.querySelector("[data-dict-back]");
+			backBtn?.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				goBackDictionaryLookup();
+			});
+
+			// DPD / PED panel switcher (chrome stays fixed; only bodies toggle)
+			const tabs = this.popover?.querySelectorAll("[data-dict-panel]");
+			tabs?.forEach((tab) => {
+				tab.addEventListener("click", (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					const panel = tab.getAttribute("data-dict-panel");
+					if (panel !== "dpd" && panel !== "ped") return;
+					preferredDictPanel = panel;
+					applyDictPanelPreference(
+						this.popover?.querySelector(".dict-shell"),
+						panel,
+						true,
+					);
+				});
+			});
+
+			// Fallback PED chips (only when construction cannot cover all entries)
+			const pedChips = this.popover?.querySelectorAll(
+				".ped-part-chips [data-ped-part]",
+			);
+			pedChips?.forEach((chip) => {
+				chip.addEventListener("click", (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					const idx = chip.getAttribute("data-ped-part");
+					if (idx == null) return;
+					preferredPedPartIndex = Number(idx) || 0;
+					applyPedPartPreference(
+						this.popover?.querySelector(".dict-shell"),
+						idx,
+					);
 				});
 			});
 		}
@@ -178,22 +298,12 @@ import "../styles/bottomDrawer.css";
 					continue; // No tooltip pattern, leave text node as-is
 				}
 				// Replace |text::tooltip| and |text::tooltip::tts-override| patterns.
-				// The optional third ::tts segment is for TTS generation only — strip it from the tooltip.
-				// When the tooltip is empty (|text::::tts| pure TTS form), render plain text with no span.
-				text = text.replace(
-					/\|(.+?)::(.+?)\|/g,
-					(_, textPart, rest) => {
-						// Strip TTS override (third segment) from tooltip if present
-						const ttsSep = rest.indexOf("::");
-						const tooltip = ttsSep >= 0 ? rest.slice(0, ttsSep) : rest;
-						// Pure TTS-override (empty tooltip) — no span, no underline, no drawer
-						if (!tooltip.trim()) return textPart;
-						// Parse any Markdown links in the tooltip content
-						const parsedTooltip = parseMarkdownLinks(tooltip);
-						// Store original content for popover
-						return `<span class="tooltip-text" data-tooltip-content="${escapeHtml(parsedTooltip)}">${textPart}</span>`;
-					},
-				);
+				// Four-colon vocatives with empty/punctuation TTS are omitted
+				// (same rule as listen-mode). Other empty-tooltip forms stay plain text.
+				text = replaceGlossMarkup(text, (textPart, tooltip) => {
+					const parsedTooltip = parseMarkdownLinks(tooltip);
+					return `<span class="tooltip-text" data-tooltip-content="${escapeHtml(parsedTooltip)}">${textPart}</span>`;
+				});
 				const span = document.createElement("span");
 				span.innerHTML = text;
 				if (node.parentNode) {
@@ -201,7 +311,8 @@ import "../styles/bottomDrawer.css";
 				}
 			} else if (
 				node.nodeType === Node.ELEMENT_NODE &&
-				node instanceof HTMLElement
+				node instanceof HTMLElement &&
+				!node.hasAttribute("data-glosses-rendered")
 			) {
 				replaceTooltips(node);
 			}
@@ -209,6 +320,45 @@ import "../styles/bottomDrawer.css";
 	}
 
 	// Navigation functions
+	function isContainerVisible(
+		container: Element,
+		cache: Map<Element, boolean>,
+	): boolean {
+		const cached = cache.get(container);
+		if (cached !== undefined) return cached;
+		const style = window.getComputedStyle(container);
+		const visible =
+			style.display !== "none" && style.visibility !== "hidden";
+		cache.set(container, visible);
+		return visible;
+	}
+
+	function isNavigableElementVisible(
+		el: HTMLElement,
+		containerCache: Map<Element, boolean>,
+	): boolean {
+		if (el.closest('[aria-hidden="true"]')) return false;
+		const parentArticle = el.closest(
+			"article, .split-wrapper, .interleaved-article",
+		);
+		if (parentArticle && !isContainerVisible(parentArticle, containerCache)) {
+			return false;
+		}
+		if (typeof (el as any).checkVisibility === "function") {
+			return (el as any).checkVisibility({ checkVisibilityCSS: true });
+		}
+		if (el.offsetParent === null) {
+			const style = window.getComputedStyle(el);
+			if (style.position !== "fixed" && style.position !== "sticky") {
+				return false;
+			}
+			if (style.display === "none" || style.visibility === "hidden") {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	function enableWordNavigation(clickedWord: HTMLElement) {
 		isNavigationMode = true;
 
@@ -222,48 +372,25 @@ import "../styles/bottomDrawer.css";
 				tmPopover.querySelectorAll(".pali-word"),
 			) as HTMLElement[];
 		} else {
-			// Get ALL pali words from page EXCEPT those inside TM popovers
+			// Scope to the clicked word's active reading container when possible so
+			// we avoid scanning thousands of hidden duplicate nodes in split/ref views.
+			const activeContainer = clickedWord.closest(
+				".ref-pali-only-view, .split-wrapper, .interleaved-article",
+			);
+			const root: ParentNode = activeContainer || document;
 			allWords = (
 				Array.from(
-					document.querySelectorAll(".pali-word"),
+					root.querySelectorAll(".pali-word"),
 				) as HTMLElement[]
 			).filter((word) => !word.closest(".tm-popover"));
 		}
 
-		// Filter out words that are not visible (e.g., in hidden split panel or interleaved view)
-		currentWords = allWords.filter((el) => {
-			// Check if element or any ancestor is hidden via aria-hidden
-			if (el.closest('[aria-hidden="true"]')) {
-				return false;
-			}
-			// Check if element has no offset parent (detached or display:none ancestor)
-			if (el.offsetParent === null) {
-				// Exception: fixed/sticky positioned elements have null offsetParent but are visible
-				const style = window.getComputedStyle(el);
-				if (style.position !== "fixed" && style.position !== "sticky") {
-					return false;
-				}
-			}
-			// Check computed visibility
-			const style = window.getComputedStyle(el);
-			if (style.display === "none" || style.visibility === "hidden") {
-				return false;
-			}
-			// Check if parent article/container is hidden
-			const parentArticle = el.closest(
-				"article, .split-wrapper, .interleaved-article",
-			);
-			if (parentArticle) {
-				const parentStyle = window.getComputedStyle(parentArticle);
-				if (
-					parentStyle.display === "none" ||
-					parentStyle.visibility === "hidden"
-				) {
-					return false;
-				}
-			}
-			return true;
-		});
+		// Filter out words that are not visible, caching container style checks
+		// instead of calling getComputedStyle() on every word in the document.
+		const containerCache = new Map<Element, boolean>();
+		currentWords = allWords.filter((el) =>
+			isNavigableElementVisible(el, containerCache),
+		);
 
 		currentWordIndex = currentWords.indexOf(clickedWord);
 		highlightCurrentWord();
@@ -272,10 +399,15 @@ import "../styles/bottomDrawer.css";
 	function enableTooltipNavigation(clickedTooltip: HTMLElement) {
 		isNavigationMode = true;
 
-		// Get ALL tooltip elements from the page and filter out invalid ones
+		// Scope to the clicked tooltip's active reading container when possible.
+		const activeContainer = clickedTooltip.closest(
+			".ref-pali-only-view, .split-wrapper, .interleaved-article",
+		);
+		const root: ParentNode = activeContainer || document;
 		const allTooltips = Array.from(
-			document.querySelectorAll(".tooltip-text"),
+			root.querySelectorAll(".tooltip-text"),
 		) as HTMLElement[];
+		const containerCache = new Map<Element, boolean>();
 		currentWords = allTooltips.filter((el) => {
 			const text = el.textContent?.trim();
 			const content = el.getAttribute("data-tooltip-content");
@@ -289,33 +421,7 @@ import "../styles/bottomDrawer.css";
 			) {
 				return false;
 			}
-			// Filter out tooltips that are not visible (e.g., in hidden split panel)
-			// Check if element or any ancestor is hidden
-			const isVisible =
-				el.offsetParent !== null ||
-				el.closest('[aria-hidden="true"]') === null;
-			if (!isVisible) {
-				return false;
-			}
-			// Also check computed visibility
-			const style = window.getComputedStyle(el);
-			if (style.display === "none" || style.visibility === "hidden") {
-				return false;
-			}
-			// Check if parent article/container is hidden
-			const parentArticle = el.closest(
-				"article, .split-wrapper, .interleaved-article",
-			);
-			if (parentArticle) {
-				const parentStyle = window.getComputedStyle(parentArticle);
-				if (
-					parentStyle.display === "none" ||
-					parentStyle.visibility === "hidden"
-				) {
-					return false;
-				}
-			}
-			return true;
+			return isNavigableElementVisible(el, containerCache);
 		});
 
 		// Find the index - try direct reference first
@@ -487,8 +593,13 @@ import "../styles/bottomDrawer.css";
 
 			// Check if it's a Pali word or English tooltip
 			if (word.classList.contains("pali-word")) {
-				const cleanWord = word.dataset.word || word.textContent || "";
-				await showDictionaryPopover(cleanWord, true);
+				const cleanWord = cleanPaliWordForLookup(
+					word.textContent || "",
+				);
+				// Prev/Next (mouse or keyboard) keep DPD/PED choice when the next word has PED
+				await showDictionaryPopover(cleanWord, true, {
+					preservePanel: true,
+				});
 			} else if (word.classList.contains("tooltip-text")) {
 				const content = word.getAttribute("data-tooltip-content") || "";
 				const primaryText = word.textContent || "";
@@ -533,13 +644,384 @@ import "../styles/bottomDrawer.css";
 		nextBtn?.addEventListener("click", navigateToNextWord);
 	}
 
+	/** Nested sandhi drill-down history (Back restores the previous word). */
+	const dictionaryLookupStack: string[] = [];
+	let currentDictionaryWord = "";
+	/** Remember DPD vs PED across nested lookups and async PED upgrades. */
+	let preferredDictPanel: "dpd" | "ped" = "dpd";
+	/** Which PED headword body is active when multiple entries exist. */
+	let preferredPedPartIndex = 0;
+	/** Bumped on every dictionary open so late PED responses cannot clobber newer lookups. */
+	let dictionaryLookupGeneration = 0;
+
+	type DictView = {
+		word: string;
+		headerHtml: string;
+		dpdBodyHtml: string;
+		/** Lexical sandhi parts only (no root √ analyses / single-letter suffixes). */
+		constructionParts: string[];
+		lemmas: string[];
+		construction?: string;
+		pos?: string;
+	};
+
+	const DPD_ATTRIBUTION_HTML = `<div class="dict-attribution">Digital Pāḷi Dictionary · CC BY-NC-SA 4.0</div>`;
+
+	/** Short / morphological bits from DPD constructions that must not drive PED. */
+	const PED_PART_BLOCKLIST = new Set([
+		"a",
+		"ā",
+		"i",
+		"ī",
+		"u",
+		"ū",
+		"e",
+		"o",
+		"ti",
+		"si",
+		"mi",
+		"anti",
+		"enti",
+		"ati",
+		"ave",
+		"esi",
+		"etha",
+		"antu",
+		"ahi",
+		"oma",
+		"omi",
+	]);
+
+	function extractLemmaCandidates(word: string, data: any): string[] {
+		const lemmas: string[] = [];
+		const seen = new Set<string>();
+		const add = (raw: string | undefined) => {
+			if (!raw) return;
+			const base = raw.replace(/ \d+(\.\d+)*$/, "").trim();
+			const key = base.toLowerCase();
+			if (!base || seen.has(key)) return;
+			seen.add(key);
+			lemmas.push(base);
+		};
+		for (const def of data.definitions || []) {
+			add(def.lemma);
+		}
+		add(word);
+		return lemmas;
+	}
+
+	/** Prefer lexical sandhi lines (e.g. bhikkhu+ave) over root analyses (√bhikkh+u+ave). */
+	function pickLexicalConstruction(raw: string | undefined): string | undefined {
+		if (!raw || typeof raw !== "string") return undefined;
+		const lines = raw
+			.split(/\n/)
+			.map((l) => l.trim())
+			.filter(Boolean);
+		const lexical = lines.find((l) => !l.includes("√") && l.includes("+"));
+		if (lexical) return lexical;
+		const anyPlus = lines.find((l) => l.includes("+"));
+		return anyPlus || lines[0];
+	}
+
+	function isUsefulPedPart(part: string): boolean {
+		const p = part.replace(/^√/u, "").trim();
+		if (p.length < 3) return false;
+		if (PED_PART_BLOCKLIST.has(p.toLowerCase())) return false;
+		if (/[;,]/.test(p)) return false;
+		return true;
+	}
+
+	function extractConstructionParts(data: any): string[] {
+		const line = pickLexicalConstruction(
+			data?.definitions?.[0]?.construction,
+		);
+		if (!line || !line.includes("+")) return [];
+		return line
+			.split(/\s*\+\s*/)
+			.map((p: string) => p.replace(/^√/u, "").trim())
+			.filter(isUsefulPedPart);
+	}
+
+	type PedPanelHtml = {
+		/**
+		 * Fallback chips only when the sticky construction row cannot cover
+		 * all PED headwords. Prefer reusing āhāra + nirodha as switchers.
+		 */
+		chipsHtml: string;
+		bodyHtml: string;
+		/** Construction parts drive PED switching (no extra chip row). */
+		usesConstructionSwitcher: boolean;
+	};
+
+	async function mapConstructionPartsToPedIndices(
+		parts: string[],
+		entries: Array<{ word: string; html: string }>,
+		pedHeadword: typeof import("../utils/pedLookup").lookupPedHeadword,
+	): Promise<Map<string, number>> {
+		const map = new Map<string, number>();
+		for (const part of parts) {
+			const hit = await pedHeadword(part);
+			if (!hit) continue;
+			const idx = entries.findIndex((e) => e.word === hit.word);
+			if (idx >= 0) map.set(part, idx);
+		}
+		return map;
+	}
+
+	function createPedPanelHtml(
+		entries: Array<{ word: string; html: string }>,
+		linkify: (html: string) => string,
+		opts: { useConstructionSwitcher: boolean; activeIndex: number },
+	): PedPanelHtml {
+		const multi = entries.length >= 2;
+		const activeIndex = Math.min(
+			Math.max(0, opts.activeIndex),
+			Math.max(0, entries.length - 1),
+		);
+		// Fallback chips only when construction cannot act as the switcher
+		const chipsHtml =
+			multi && !opts.useConstructionSwitcher
+				? `<div class="ped-part-chips" role="tablist" aria-label="PED headwords">
+					${entries
+						.map(
+							(entry, i) => `
+						<button type="button"
+							class="ped-part-chip${i === activeIndex ? " active" : ""}"
+							role="tab"
+							aria-selected="${i === activeIndex ? "true" : "false"}"
+							data-ped-part="${i}"
+							title="${escapeHtml(entry.word)}"
+						>${escapeHtml(entry.word)}</button>`,
+						)
+						.join("")}
+				</div>`
+				: "";
+
+		const blocks = entries
+			.map(
+				(entry, i) => `
+			<div class="ped-entry-block${i === activeIndex ? "" : " hidden"}" data-ped-part-body="${i}">
+				${
+					multi && opts.useConstructionSwitcher
+						? ""
+						: `<div class="ped-entry-headword">${escapeHtml(entry.word)}</div>`
+				}
+				<div class="ped-entry">${linkify(entry.html)}</div>
+			</div>
+		`,
+			)
+			.join("");
+
+		return {
+			chipsHtml,
+			usesConstructionSwitcher: opts.useConstructionSwitcher,
+			bodyHtml: `
+			<div class="ped-content">
+				${blocks}
+				<div class="dict-attribution">Pali-English Dictionary (Rhys Davids &amp; Stede), PTS · CC BY-NC 3.0</div>
+			</div>
+		`,
+		};
+	}
+
+	function resetDictionaryScroll(root: Element | null | undefined) {
+		if (!root) return;
+		const scrollers = [
+			root.querySelector(".dict-scroll"),
+			root.closest(".popover-body"),
+		];
+		const toTop = () => {
+			for (const el of scrollers) {
+				if (el instanceof HTMLElement) el.scrollTop = 0;
+			}
+		};
+		toTop();
+		// After panel show/hide, layout can clamp scrollTop to the bottom of
+		// the newly visible body — reset again on the next frame.
+		requestAnimationFrame(toTop);
+	}
+
+	function applyPedPartPreference(
+		root: Element | null | undefined,
+		partIndex: string,
+	) {
+		if (!root) return;
+		root.querySelectorAll("[data-ped-part]").forEach((chip) => {
+			const on = chip.getAttribute("data-ped-part") === partIndex;
+			chip.classList.toggle("active", on);
+			chip.setAttribute("aria-selected", on ? "true" : "false");
+		});
+		root.querySelectorAll("[data-ped-part-body]").forEach((body) => {
+			body.classList.toggle(
+				"hidden",
+				body.getAttribute("data-ped-part-body") !== partIndex,
+			);
+		});
+		resetDictionaryScroll(root);
+	}
+
+	function applyDictPanelPreference(
+		root: Element | null | undefined,
+		panel: "dpd" | "ped",
+		hasPed: boolean,
+	) {
+		if (!root) return;
+		const active = hasPed && panel === "ped" ? "ped" : "dpd";
+		root.setAttribute("data-dict-active", active);
+		root.querySelectorAll("[data-dict-panel]").forEach((t) => {
+			const on = t.getAttribute("data-dict-panel") === active;
+			t.classList.toggle("active", on);
+			t.setAttribute("aria-selected", on ? "true" : "false");
+		});
+		root.querySelectorAll("[data-dict-panel-body]").forEach((body) =>
+			body.classList.toggle(
+				"hidden",
+				body.getAttribute("data-dict-panel-body") !== active,
+			),
+		);
+		const chipsRow = root.querySelector(".dict-chrome-parts");
+		if (chipsRow) {
+			chipsRow.classList.toggle("hidden", active !== "ped");
+		}
+		if (active === "ped") {
+			const bodies = [
+				...root.querySelectorAll("[data-ped-part-body]"),
+			];
+			const max = Math.max(0, bodies.length - 1);
+			const idx = String(
+				Math.min(Math.max(0, preferredPedPartIndex), max),
+			);
+			applyPedPartPreference(root, idx);
+		} else {
+			// DPD: construction parts are nested-lookup links, not PED chips
+			root.querySelectorAll(
+				".construction [data-ped-part]",
+			).forEach((el) => {
+				el.classList.remove("active");
+				el.setAttribute("aria-selected", "false");
+			});
+			resetDictionaryScroll(root);
+		}
+	}
+
+	function wrapDictShell(
+		headerHtml: string,
+		dpdBodyHtml: string,
+		pedPanel: PedPanelHtml | null,
+	): string {
+		const showBack = dictionaryLookupStack.length > 0;
+		const hasPed = !!pedPanel;
+		const activePanel =
+			hasPed && preferredDictPanel === "ped" ? "ped" : "dpd";
+		const pedTab = hasPed
+			? `<button type="button" class="dict-panel-tab${activePanel === "ped" ? " active" : ""}" role="tab" aria-selected="${activePanel === "ped" ? "true" : "false"}" data-dict-panel="ped">PED</button>`
+			: "";
+		const pedBody = hasPed
+			? `<div class="dict-panel-body${activePanel === "ped" ? "" : " hidden"}" data-dict-panel-body="ped" role="tabpanel">${pedPanel!.bodyHtml}</div>`
+			: "";
+		const chipsRow =
+			hasPed && pedPanel!.chipsHtml
+				? `<div class="dict-chrome-parts${activePanel === "ped" ? "" : " hidden"}">${pedPanel!.chipsHtml}</div>`
+				: "";
+		const backBtn = showBack
+			? `<button type="button" class="dict-back-btn" data-dict-back aria-label="Back to previous word" title="Back to previous word">
+					<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+						<path d="M9.78 3.22a.75.75 0 0 1 0 1.06L6.06 8l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0z"/>
+					</svg>
+				</button>`
+			: "";
+		return `
+			<div class="dict-shell" data-dict-active="${activePanel}">
+				<div class="dict-chrome">
+					<div class="dict-chrome-top">
+						<div class="dict-panel-tabs" role="tablist" aria-label="Dictionary">
+							<button type="button" class="dict-panel-tab${activePanel === "dpd" ? " active" : ""}" role="tab" aria-selected="${activePanel === "dpd" ? "true" : "false"}" data-dict-panel="dpd">DPD</button>
+							${pedTab}
+						</div>
+						<div class="dict-chrome-main">
+							${backBtn}
+							${headerHtml}
+						</div>
+					</div>
+					${chipsRow}
+				</div>
+				<div class="dict-scroll">
+					<div class="dict-panel-body${activePanel === "dpd" ? "" : " hidden"}" data-dict-panel-body="dpd" role="tabpanel">${dpdBodyHtml}</div>
+					${pedBody}
+				</div>
+			</div>
+		`;
+	}
+
+	function goBackDictionaryLookup() {
+		const prev = dictionaryLookupStack.pop();
+		if (!prev) return;
+		// Nested restore — do not push current onto the stack again; keep preferredDictPanel
+		showDictionaryPopover(prev, false, { nested: false, restoring: true });
+	}
+
+	async function resolvePedEntries(
+		view: DictView,
+		pedHeadword: typeof import("../utils/pedLookup").lookupPedHeadword,
+	): Promise<Array<{ word: string; html: string }>> {
+		const pedEntries: Array<{ word: string; html: string }> = [];
+		const seen = new Set<string>();
+		const add = (hit: { word: string; html: string } | null) => {
+			if (!hit || seen.has(hit.word)) return;
+			// Reject single-letter / blocked PED headwords even if looked up
+			if (!isUsefulPedPart(hit.word) && hit.word.length < 3) return;
+			if (PED_PART_BLOCKLIST.has(hit.word.toLowerCase())) return;
+			seen.add(hit.word);
+			pedEntries.push(hit);
+		};
+
+		// Compounds: show each lexical part in construction order (atthaṁ + gama → both)
+		if (view.constructionParts.length >= 2) {
+			for (const part of view.constructionParts) {
+				add(await pedHeadword(part));
+			}
+		}
+
+		// DPD lemmas (covers simplex words and any extra senses)
+		for (const lemma of view.lemmas) {
+			add(await pedHeadword(lemma));
+		}
+
+		// Fallback: single useful construction part when lemmas missed
+		if (pedEntries.length === 0) {
+			for (const part of view.constructionParts) {
+				add(await pedHeadword(part));
+			}
+		}
+
+		return pedEntries;
+	}
+
 	async function showDictionaryPopover(
 		word: string,
 		enableNavigation: boolean = false,
+		opts: {
+			nested?: boolean;
+			restoring?: boolean;
+			/** Keep DPD/PED choice (Prev/Next). Falls back to DPD if PED is missing. */
+			preservePanel?: boolean;
+		} = {},
 	) {
 		if (!bottomPopover) return;
+		const lookupGeneration = ++dictionaryLookupGeneration;
 
-		// Show loading state
+		if (opts.nested && currentDictionaryWord) {
+			dictionaryLookupStack.push(currentDictionaryWord);
+		} else if (enableNavigation && !opts.restoring) {
+			// Clear sandhi drill-down; reset panel only for a fresh page click
+			dictionaryLookupStack.length = 0;
+			if (!opts.preservePanel) {
+				preferredDictPanel = "dpd";
+				preferredPedPartIndex = 0;
+			}
+		}
+		currentDictionaryWord = word;
+
 		bottomPopover.show(
 			`
 			<div class="loading-spinner">
@@ -554,16 +1036,83 @@ import "../styles/bottomDrawer.css";
 		);
 
 		try {
-			const data = await lookupSingleWord(word);
+			const lookup = await loadPaliLookup();
+			const data = await lookup(word);
 
 			if (data && data.definitions && data.definitions.length > 0) {
-				const content = createTooltipContent(word, data);
-				bottomPopover.show(content, "dictionary");
-
+				const view = buildDictView(word, data);
+				bottomPopover.show(
+					wrapDictShell(view.headerHtml, view.dpdBodyHtml, null),
+					"dictionary",
+				);
 				if (enableNavigation) addNavigationControls();
+
+				void (async () => {
+					try {
+						const {
+							lookupPedHeadword: pedHeadword,
+							linkifyPedHtml: linkify,
+						} = await loadPedLookup();
+
+						const pedEntries = await resolvePedEntries(
+							view,
+							pedHeadword,
+						);
+
+						if (
+							pedEntries.length === 0 ||
+							!bottomPopover.isOpen() ||
+							lookupGeneration !== dictionaryLookupGeneration
+						) {
+							return;
+						}
+
+						const pedPartMap = await mapConstructionPartsToPedIndices(
+							view.constructionParts,
+							pedEntries,
+							pedHeadword,
+						);
+						const mappedIndices = new Set(pedPartMap.values());
+						// Reuse sticky āhāra + nirodha when it covers every PED entry
+						const useConstructionSwitcher =
+							pedEntries.length >= 2 &&
+							mappedIndices.size >= 2 &&
+							mappedIndices.size === pedEntries.length;
+
+						const headerHtml = buildSharedHeaderHtml(
+							view.word,
+							view.construction,
+							view.pos,
+							useConstructionSwitcher ? pedPartMap : undefined,
+						);
+						const pedPanel = createPedPanelHtml(pedEntries, linkify, {
+							useConstructionSwitcher,
+							activeIndex: preferredPedPartIndex,
+						});
+
+						bottomPopover.show(
+							wrapDictShell(
+								headerHtml,
+								view.dpdBodyHtml,
+								pedPanel,
+							),
+							"dictionary",
+						);
+						applyDictPanelPreference(
+							bottomPopover
+								.getPopoverElement()
+								?.querySelector(".dict-shell"),
+							preferredDictPanel,
+							true,
+						);
+						if (enableNavigation) addNavigationControls();
+					} catch (pedError) {
+						console.warn("PED lookup skipped:", pedError);
+					}
+				})();
 			} else {
 				bottomPopover.show(
-					`<div><span style="font-family: 'Gentium Plus', serif;">${word}</span>: No definition found</div>`,
+					`<div><span style="font-family: 'Gentium Plus', serif;">${escapeHtml(word)}</span>: No definition found</div>`,
 					"dictionary",
 				);
 			}
@@ -573,28 +1122,41 @@ import "../styles/bottomDrawer.css";
 		}
 	}
 
-	function createTooltipContent(word: string, data: any) {
+	function buildDictView(word: string, data: any): DictView {
 		const { definitions } = data;
-
-		// Check if this is a compound word by looking for constituent patterns in meanings
-		const isCompound = definitions.some((def: any) => {
-			const matches =
-				def.meaning && /^[^\s]+\s+\d+\.\s/.test(def.meaning);
-			return matches;
-		});
-
+		const isCompound = definitions.some(
+			(def: any) =>
+				def.meaning && /^[^\s]+\s+\d+\.\s/.test(def.meaning),
+		);
 		if (isCompound) {
-			return createCompoundTooltipContent(word, data);
+			return buildCompoundDictView(word, data);
 		}
-
-		// Use the same clean style for regular words
-		return createUnifiedTooltipContent(word, data);
+		return buildUnifiedDictView(word, data);
 	}
 
-	function createUnifiedTooltipContent(word: string, data: any) {
+	function buildSharedHeaderHtml(
+		word: string,
+		construction: string | undefined,
+		pos: string | undefined,
+		pedPartMap?: Map<string, number>,
+	): string {
+		const displayConstruction = pickLexicalConstruction(construction);
+		return `
+			<div class="title dict-shared-title">
+				<span class="dict-headword">${escapeHtml(word)}</span>
+				${
+					displayConstruction
+						? `<span>${formatConstructionLinks(displayConstruction, word, pedPartMap)}</span>`
+						: ""
+				}
+				${pos ? `<span><span class="grammar">${escapeHtml(pos)}</span></span>` : ""}
+			</div>
+		`;
+	}
+
+	function buildUnifiedDictView(word: string, data: any): DictView {
 		const { definitions } = data;
 
-		// Group definitions by base lemma (e.g. "sakka 1" → "sakka", "vutta 1.1" → "vutta", "sakkāya" → "sakkāya")
 		const groupMap = new Map<string, any[]>();
 		definitions.forEach((def: any) => {
 			const baseLemma = def.lemma
@@ -604,9 +1166,7 @@ import "../styles/bottomDrawer.css";
 			groupMap.get(baseLemma)!.push(def);
 		});
 
-		// Helpers for prefix scoring
 		const normalize = (s: string) => s.toLowerCase().normalize("NFC");
-		// Strip Pali/Latin diacritics: NFD decompose then remove combining marks
 		const stripDiacritics = (s: string) =>
 			s
 				.normalize("NFD")
@@ -620,8 +1180,6 @@ import "../styles/bottomDrawer.css";
 		const normWord = normalize(word);
 		const strippedWord = stripDiacritics(word);
 
-		// Sort by: 1st key = diacritic-stripped prefix length (catches hoti≈hotīti),
-		//          2nd key = exact prefix length as tie-breaker (sakkāya > sakka for sakkāyañca)
 		const sortedGroups = Array.from(groupMap.entries()).sort(([a], [b]) => {
 			const strippedA = commonPrefixLen(stripDiacritics(a), strippedWord);
 			const strippedB = commonPrefixLen(stripDiacritics(b), strippedWord);
@@ -632,8 +1190,6 @@ import "../styles/bottomDrawer.css";
 			);
 		});
 
-		// Split into primary (≥60% stripped prefix match) and secondary (<60%) groups.
-		// Always keep at least the best match in primary.
 		const primary: [string, any[]][] = [];
 		const secondary: [string, any[]][] = [];
 		for (const [lemma, defs] of sortedGroups) {
@@ -652,14 +1208,15 @@ import "../styles/bottomDrawer.css";
 
 		const isSingleGroup = primary.length === 1 && secondary.length === 0;
 		const topDef = (primary[0] ?? secondary[0])[1][0];
+		const showPos = !isSingleGroup;
 
 		const renderGroup = (
 			[lemma, defs]: [string, any[]],
-			showPos: boolean,
+			showGroupPos: boolean,
 		) => `
 			<div class="constituent-group">
 				<div class="constituent-header">
-					${lemma}${defs[0].pos && showPos ? `<span class="constituent-pos"> ${defs[0].pos}</span>` : ""}:
+					${escapeHtml(lemma)}${defs[0].pos && showGroupPos ? `<span class="constituent-pos"> ${escapeHtml(defs[0].pos)}</span>` : ""}:
 				</div>
 				<div class="constituent-meanings">
 					${defs
@@ -673,23 +1230,17 @@ import "../styles/bottomDrawer.css";
 			</div>
 		`;
 
-		const showPos = !isSingleGroup;
+		const construction =
+			isSingleGroup && topDef.construction
+				? topDef.construction
+				: undefined;
+		const pos =
+			isSingleGroup && topDef.pos ? topDef.pos : undefined;
 
-		return `
-			<div class="tooltip-content">
-				<div class="title">
-					<span>${word}</span>
-					${
-						isSingleGroup && topDef.construction
-							? `<span><span class="construction">${topDef.construction.replace(/\n/g, " ; ")}</span></span>`
-							: ""
-					}
-					${
-						isSingleGroup && topDef.pos
-							? `<span><span class="grammar">${topDef.pos}</span></span>`
-							: ""
-					}
-				</div>
+		return {
+			word,
+			headerHtml: buildSharedHeaderHtml(word, construction, pos),
+			dpdBodyHtml: `
 				<div class="dpd-content lemma-groups">
 					${primary.map((g) => renderGroup(g, showPos)).join("")}
 					${
@@ -702,15 +1253,87 @@ import "../styles/bottomDrawer.css";
 					`
 							: ""
 					}
+					${DPD_ATTRIBUTION_HTML}
 				</div>
-			</div>
-		`;
+			`,
+			constructionParts: extractConstructionParts(data),
+			lemmas: extractLemmaCandidates(word, data),
+			construction,
+			pos,
+		};
 	}
 
-	function createCompoundTooltipContent(word: string, data: any) {
-		const { definitions } = data;
+	/** True when a construction part is essentially the looked-up word (no nested lookup). */
+	function isNearLookupWord(part: string, word: string): boolean {
+		const strip = (s: string) =>
+			s
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.toLowerCase();
+		const a = strip(part);
+		const b = strip(word);
+		if (!a || !b) return true;
+		if (a === b) return true;
+		const n = Math.min(a.length, b.length);
+		let i = 0;
+		while (i < n && a[i] === b[i]) i++;
+		return i / Math.max(a.length, b.length) >= 0.85;
+	}
 
-		// Group definitions by constituent
+	/**
+	 * Top-row sandhi only: split "buddha+sāsana" / "imaṃ + atthaṁ" into tappable
+	 * parts. On PED, parts with data-ped-part switch headwords in-place; on DPD
+	 * they nested-lookup. Lemma/constituent headers in the body stay plain text.
+	 */
+	function formatConstructionLinks(
+		construction: string,
+		lookupWord: string,
+		pedPartMap?: Map<string, number>,
+	): string {
+		const flat = construction.replace(/\n/g, " ; ").trim();
+		if (!flat.includes("+")) {
+			return `<span class="construction">${escapeHtml(flat)}</span>`;
+		}
+		const parts = flat
+			.split(/\s*\+\s*/)
+			.map((p) => p.trim())
+			.filter(Boolean);
+		if (parts.length < 2) {
+			return `<span class="construction">${escapeHtml(flat)}</span>`;
+		}
+		const usePedSwitcher = !!pedPartMap && pedPartMap.size >= 2;
+		const linked = parts
+			.map((part) => {
+				const clean = part.replace(/^√/u, "").trim();
+				if (
+					!isUsefulPedPart(clean) ||
+					isNearLookupWord(clean, lookupWord)
+				) {
+					return `<span class="construction-part">${escapeHtml(clean || part)}</span>`;
+				}
+				const pedIdx = pedPartMap?.get(clean);
+				const pedAttrs =
+					usePedSwitcher && pedIdx != null
+						? ` data-ped-part="${pedIdx}" aria-selected="false"`
+						: "";
+				const pedClass =
+					usePedSwitcher && pedIdx != null
+						? " construction-part--ped"
+						: "";
+				// No title on PED switcher chips — the label is enough; a dual-mode
+				// tooltip ("PED switch / DPD look up") was more confusing than helpful.
+				const titleAttr =
+					usePedSwitcher && pedIdx != null
+						? ""
+						: ` title="Look up ${escapeHtml(clean)}"`;
+				return `<button type="button" class="construction-part lookup-word-btn${pedClass}" data-lookup-word="${escapeHtml(clean)}"${pedAttrs}${titleAttr}>${escapeHtml(clean)}</button>`;
+			})
+			.join('<span class="construction-sep"> + </span>');
+		return `<span class="construction${usePedSwitcher ? " construction--ped-switcher" : ""}">${linked}</span>`;
+	}
+
+	function buildCompoundDictView(word: string, data: any): DictView {
+		const { definitions } = data;
 		const constituents = new Map();
 
 		definitions.forEach((def: any) => {
@@ -726,28 +1349,19 @@ import "../styles/bottomDrawer.css";
 			}
 		});
 
-		return `
-			<div class="tooltip-content">
-				<div class="title">
-					<span>${word}</span>
-					${
-						definitions[0].construction
-							? `
-						<span>
-							<span class="construction">${definitions[0].construction.replace(/\n/g, " ; ")}</span>
-						</span>`
-							: ""
-					}
-					<span>
-						${definitions[0].pos ? `<span class="grammar">${definitions[0].pos}</span>` : ""}
-					</span>
-				</div>
+		const construction = definitions[0]?.construction;
+		const pos = definitions[0]?.pos;
+
+		return {
+			word,
+			headerHtml: buildSharedHeaderHtml(word, construction, pos),
+			dpdBodyHtml: `
 				<div class="dpd-content compound-content">
 					${Array.from(constituents.entries())
 						.map(
 							([constituent, meanings]) => `
 						<div class="constituent-group">
-							<div class="constituent-header">${constituent}:</div>
+							<div class="constituent-header">${escapeHtml(constituent)}:</div>
 							<div class="constituent-meanings">
 								${meanings
 									.map(
@@ -761,10 +1375,17 @@ import "../styles/bottomDrawer.css";
 					`,
 						)
 						.join("")}
+					${DPD_ATTRIBUTION_HTML}
 				</div>
-			</div>
-		`;
+			`,
+			constructionParts: extractConstructionParts(data),
+			lemmas: extractLemmaCandidates(word, data),
+			construction,
+			pos,
+		};
 	}
+
+	installCollectionLinkHints();
 
 	document.addEventListener("DOMContentLoaded", () => {
 		replaceTooltips(document.body);
@@ -772,6 +1393,8 @@ import "../styles/bottomDrawer.css";
 
 		// Handle |text::tooltip| clicks
 		document.addEventListener("click", (e) => {
+			if ((e.target as HTMLElement).closest?.(".note-cue")) return;
+
 			const tooltipElement = (e.target as HTMLElement).closest(
 				".tooltip-text",
 			);
@@ -792,10 +1415,9 @@ import "../styles/bottomDrawer.css";
 			const paliWord = (e.target as HTMLElement).closest(".pali-word");
 			if (paliWord && localStorage.getItem("paliLookup") === "true") {
 				e.preventDefault();
-				const word =
-					(paliWord as HTMLElement).dataset.word ||
-					paliWord.textContent ||
-					"";
+				const word = cleanPaliWordForLookup(
+					paliWord.textContent || "",
+				);
 				enableWordNavigation(paliWord as HTMLElement);
 				// Pali dictionary content gets navigation - pass true for enableNavigation
 				showDictionaryPopover(word, true);
@@ -815,7 +1437,7 @@ import "../styles/bottomDrawer.css";
 					const text = selection?.toString().trim();
 					if (!text || /\s/.test(text)) return;
 
-					showDictionaryPopover(text);
+					showDictionaryPopover(cleanPaliWordForLookup(text));
 				});
 			}
 
@@ -849,7 +1471,9 @@ import "../styles/bottomDrawer.css";
 						const text = selection?.toString().trim();
 
 						if (text && !text.includes(" ")) {
-							showDictionaryPopover(text);
+							showDictionaryPopover(
+								cleanPaliWordForLookup(text),
+							);
 						}
 						startTouch = null;
 					},

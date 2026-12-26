@@ -1,9 +1,10 @@
 ---
+title: Āḷavikā sutta
+qualities: solitude, sensual desire, discerning escape, wisdom, disenchantment, fear
 slug: sn5.1
-source: suttacentral/bilara-data
-title: Āḷavikāsutta
-edition: ms
-granularity: paragraph
+character:
+  - Māra the Evil One
+  - Bhikkhunī Āḷavikā
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā sāvatthiyaṁ viharati jetavane anāthapiṇḍikassa ārāme.

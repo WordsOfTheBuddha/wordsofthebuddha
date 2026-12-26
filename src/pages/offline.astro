@@ -5,10 +5,27 @@ import Layout from "../layouts/Layout.astro";
 <Layout seoTitle="Offline access - Words of the Buddha" showAuth={false}>
 	<main class="container mx-auto px-4 py-8">
 		<h1 class="text-2xl font-semibold mb-4">Offline control center</h1>
-		<p class="mb-6 text-gray-600 dark:text-gray-300">
+		<p class="mb-4 text-gray-600 dark:text-gray-300">
 			Manage what to make available offline. Core assets are always
 			cached.
 		</p>
+
+		<div
+			id="connectivity-banner"
+			class="mb-4 p-3 rounded-lg border text-sm hidden"
+			role="status"
+		></div>
+		<div
+			id="fallback-banner"
+			class="mb-4 p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100 text-sm hidden"
+			role="status"
+		>
+			This isn’t the page you requested — the network couldn’t load it,
+			so you’re seeing offline tools instead.
+			<a href="#" id="fallback-retry" class="underline ml-1">Retry</a>
+			<span class="mx-1">·</span>
+			<a href="/offline" class="underline">Open /offline</a>
+		</div>
 
 		<!-- Install app section -->
 		<section id="a2hs-section" class="p-4 border rounded-lg mb-8">
@@ -24,13 +41,26 @@ import Layout from "../layouts/Layout.astro";
 			>
 			<div
 				id="a2hs-fallback"
-				class="mt-2 text-sm text-gray-600 dark:text-gray-300 hidden"
+				class="mt-2 text-sm text-gray-600 dark:text-gray-300"
 			>
+				Use your browser’s install option if no button appears above.
+				On iPhone/iPad: Share → <strong>Add to Home Screen</strong>. On
+				Chrome/Edge: the install icon in the address bar →
+				<strong>Install</strong>. On macOS Safari: File →
+				<strong>Add to Dock…</strong>.
 			</div>
 		</section>
 
 		<section class="mb-8 p-4 border rounded-lg">
 			<h2 class="text-lg font-medium my-3">Collections</h2>
+			<p
+				id="collections-manifest-msg"
+				class="mb-3 text-sm text-amber-700 dark:text-amber-300 hidden"
+			>
+				Collection download list isn’t available yet (offline manifest
+				missing or empty). You can still see what’s already cached
+				below once online, or clear cache and reload while connected.
+			</p>
 			<div class="mb-2">
 				<label class="inline-flex items-center gap-2">
 					<input
@@ -48,7 +78,77 @@ import Layout from "../layouts/Layout.astro";
 				id="collections-list"
 				class="divide-y divide-gray-200 dark:divide-gray-700 rounded-md border"
 			>
-				<!-- rows inserted by script -->
+				<!-- Static rows so the page is useful before / without JS -->
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="dhp">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">The Path of Dhamma</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Dhammapada)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="iti">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">As It Was Said</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Itivuttaka)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="dn">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">Long Discourses</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Dīgha Nikāya)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="mn">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">Middle Length Discourses</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Majjhima Nikāya)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="snp">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">The Buddha's Ancient Discourses</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Sutta Nipāta)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="sn">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">Connected Discourses</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Saṁyutta Nikāya)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="an">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">Numerical Discourses</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Aṅguttara Nikāya)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="ud">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">Inspired Utterances</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Udāna)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="kp">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">Minor Passages</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Khuddakapāṭha)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
+				<div class="flex items-center gap-3 px-3 py-3" data-col-key="kd">
+					<span class="flex-1">
+						<span class="text-base sm:text-lg">The Great Chapter</span>
+						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(Mahākhandhaka)</span>
+					</span>
+					<span class="text-xs text-gray-500">Loading…</span>
+				</div>
 			</div>
 			<div class="mt-3 text-sm text-gray-500" id="collections-progress">
 			</div>
@@ -97,15 +197,18 @@ import Layout from "../layouts/Layout.astro";
 				id="offline-msg"
 				class="mb-2 text-sm text-amber-700 dark:text-amber-300 hidden"
 			>
-				Go online to download content
+				You’re offline — downloads need a network connection. Cached
+				content (marked Installed above) remains readable.
 			</div>
 			<!-- Compatibility notice when Cache API / SW unavailable -->
 			<div
 				id="compat-msg"
 				class="mb-2 text-sm text-red-700 dark:text-red-300 hidden"
 			>
-				Downloads unavailable: this browser context doesn’t support the
-				Cache API or Service Worker.
+				Downloads unavailable: no active service worker. Offline
+				caching only runs in production builds — use
+				<code>yarn build:pwa && yarn preview:pwa</code> (port 4322),
+				not <code>astro dev</code>.
 			</div>
 			<!-- Reload countdown notice appears just above the Clear button when clearing -->
 			<div
@@ -135,7 +238,7 @@ import Layout from "../layouts/Layout.astro";
 							<span id="progress-text"></span>
 							<button
 								id="pause-resume"
-								class="px-2 py-0.5 border rounded">Pause</button
+								class="px-2 py-0.5 border rounded hidden">Pause</button
 							>
 						</div>
 					</div>
@@ -156,6 +259,13 @@ import Layout from "../layouts/Layout.astro";
 	</main>
 
 	<script>
+		import { waitForServiceWorkerControl } from "../utils/waitForServiceWorkerControl";
+		import {
+			addPathVariantsToSet,
+			anyVariantPresent,
+			filterUncachedPaths,
+		} from "../utils/offlineCachePaths";
+
 		const STATE = {
 			manifest: null as any,
 			onJob: null as any,
@@ -208,20 +318,70 @@ import Layout from "../layouts/Layout.astro";
 				label: "Minor Passages",
 				pali: "Khuddakapāṭha",
 			},
+			{
+				keys: ["kd"],
+				label: "The Great Chapter",
+				pali: "Mahākhandhaka",
+			},
 		];
 
 		async function loadManifest() {
 			try {
 				const res = await fetch("/offline-manifest.json");
 				if (!res.ok) throw new Error("bad status");
-				STATE.manifest = await res.json();
+				const data = await res.json();
+				const map = data?.discourseByCollection;
+				// SW may return {} when offline and the core manifest was never cached
+				if (
+					!data ||
+					typeof data !== "object" ||
+					!map ||
+					typeof map !== "object" ||
+					Object.keys(map).length === 0
+				) {
+					throw new Error("empty manifest");
+				}
+				STATE.manifest = data;
 				setupCollections();
 			} catch (e) {
 				console.error("Failed to load manifest", e);
-				// Graceful offline fallback: allow Search-only downloads without manifest
+				// Graceful offline fallback: still show collections; downloads need network
 				STATE.manifest = null;
 				setupCollections();
 			}
+		}
+
+		function updateConnectivityBanner() {
+			const el = document.getElementById("connectivity-banner");
+			if (!el) return;
+			const online =
+				typeof navigator !== "undefined" ? navigator.onLine : true;
+			el.classList.remove("hidden");
+			if (online) {
+				el.className =
+					"mb-4 p-3 rounded-lg border text-sm border-green-300 bg-green-50 text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100";
+				el.textContent =
+					"You’re online. Select content below and tap Download selected.";
+			} else {
+				el.className =
+					"mb-4 p-3 rounded-lg border text-sm border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100";
+				el.textContent =
+					"You’re offline. Cached collections still work if previously downloaded; go online to install the app or download more.";
+			}
+		}
+
+		function setupFallbackBanner() {
+			try {
+				const path = location.pathname.replace(/\/$/, "") || "/";
+				if (path === "/offline") return;
+				const banner = document.getElementById("fallback-banner");
+				const retry = document.getElementById("fallback-retry");
+				banner?.classList.remove("hidden");
+				retry?.addEventListener("click", (e) => {
+					e.preventDefault();
+					location.reload();
+				});
+			} catch {}
 		}
 
 		function getSW() {
@@ -249,6 +409,45 @@ import Layout from "../layouts/Layout.astro";
 			}
 		}
 
+		/** True when we can post CACHE_URLS to a worker (controlling or just-activated). */
+		function hasActiveSW(): boolean {
+			try {
+				return !!navigator.serviceWorker?.controller;
+			} catch {
+				return false;
+			}
+		}
+
+		async function getActiveWorker(): Promise<ServiceWorker | null> {
+			try {
+				if (navigator.serviceWorker?.controller) {
+					return navigator.serviceWorker.controller;
+				}
+				const reg = await navigator.serviceWorker?.getRegistration();
+				return reg?.active || reg?.waiting || reg?.installing || null;
+			} catch {
+				return null;
+			}
+		}
+
+		function withTimeout<T>(
+			promise: Promise<T>,
+			ms: number,
+		): Promise<T | void> {
+			return new Promise((resolve) => {
+				const t = setTimeout(() => resolve(undefined), ms);
+				promise
+					.then((v) => {
+						clearTimeout(t);
+						resolve(v);
+					})
+					.catch(() => {
+						clearTimeout(t);
+						resolve(undefined);
+					});
+			});
+		}
+
 		// Utility: pretty sizes
 		function formatBytes(bytes: number): string {
 			if (!bytes || bytes <= 0) return "";
@@ -261,6 +460,47 @@ import Layout from "../layouts/Layout.astro";
 			}
 			return `${n.toFixed(n < 10 && i > 0 ? 1 : 0)} ${units[i]}`;
 		}
+
+		/** Measured gzip sizes from post-build enrich (preferred over sampling). */
+		function measuredCollectionBytes(key: string): number | null {
+			const sizes = (STATE.manifest as any)?.sizes;
+			const n = sizes?.byCollection?.[key];
+			return typeof n === "number" && n > 0 ? n : null;
+		}
+
+		function measuredOnPagesBytes(): number | null {
+			const n = (STATE.manifest as any)?.sizes?.onPages;
+			return typeof n === "number" && n > 0 ? n : null;
+		}
+
+		function belongsToCollectionPath(p: string, key: string): boolean {
+			// Boundary-aware: /sn, /sn22, /sn-... match "sn"; /snp does not.
+			const prefix = `/${key}`;
+			if (!p.startsWith(prefix)) return false;
+			const next = p.slice(prefix.length);
+			if (next.length === 0) return true; // exact match
+			const ch = next.charAt(0);
+			return ch === "/" || ch === "-" || (ch >= "0" && ch <= "9");
+		}
+
+		// Fallback when the post-build size pass has not run (local pre-build / old manifests).
+		// The service worker gzips HTML before storing, so sample compressed bytes.
+		async function storedSize(buf: ArrayBuffer): Promise<number> {
+			if (typeof CompressionStream === "undefined") {
+				return buf.byteLength;
+			}
+			try {
+				const body = new Response(buf).body;
+				if (!body) return buf.byteLength;
+				const gzipped = await new Response(
+					body.pipeThrough(new CompressionStream("gzip")),
+				).arrayBuffer();
+				return gzipped.byteLength;
+			} catch {
+				return buf.byteLength;
+			}
+		}
+
 		async function estimateForUrls(
 			urls: string[],
 			sample = 3,
@@ -271,10 +511,9 @@ import Layout from "../layouts/Layout.astro";
 			let counted = 0;
 			for (const u of picks) {
 				try {
-					// Always GET and use decoded bytes; HEAD on Vercel returns compressed sizes
 					const res = await fetch(u, { cache: "no-store" });
 					const buf = await res.arrayBuffer();
-					total += buf.byteLength;
+					total += await storedSize(buf);
 					counted++;
 				} catch {}
 			}
@@ -291,7 +530,13 @@ import Layout from "../layouts/Layout.astro";
 				0,
 			);
 			const el = document.getElementById("collections-all-estimate");
-			if (el) el.textContent = total ? `~ ${formatBytes(total)}` : "";
+			const measured = keys.every(
+				(k) => measuredCollectionBytes(k) != null,
+			);
+			if (el)
+				el.textContent = total
+					? `${measured ? "" : "~ "}${formatBytes(total)}`
+					: "";
 			STATE._allCollectionsEstimate = total;
 		}
 
@@ -304,18 +549,25 @@ import Layout from "../layouts/Layout.astro";
 					(STATE.manifest as any).discourseByCollection) ||
 				{};
 			const presentKeys = Object.keys(map);
+			const manifestReady = presentKeys.length > 0;
+			const manifestMsg = document.getElementById(
+				"collections-manifest-msg",
+			);
+			if (manifestMsg)
+				manifestMsg.classList.toggle("hidden", manifestReady);
 
-			// Build rows only for the primary eight, using whichever key is available
+			// Always render primary collections (even without manifest) so offline UX isn't blank
 			const effectiveKeys: string[] = [];
 			for (const item of PRIMARY_COLLECTIONS) {
-				const key = item.keys.find((k) => presentKeys.includes(k));
-				if (!key) continue; // skip if collection absent
+				const key =
+					item.keys.find((k) => presentKeys.includes(k)) ||
+					item.keys[0];
 				effectiveKeys.push(key);
 				const id = `toggle-col-${key}`;
 				const row = document.createElement("div");
 				row.className = "flex items-center gap-3 px-3 py-3";
 				row.innerHTML = `
-					<input id="${id}" type="checkbox" class="h-4 w-4" />
+					<input id="${id}" type="checkbox" class="h-4 w-4" ${manifestReady ? "" : "disabled"} />
 					<label for="${id}" class="flex-1 cursor-pointer">
 						<span class="text-base sm:text-lg">${item.label}</span>
 						<span class="text-sm sm:text-base text-gray-500 dark:text-gray-400 ml-2">(${item.pali})</span>
@@ -336,18 +588,39 @@ import Layout from "../layouts/Layout.astro";
 					updateDownloadButton();
 				});
 
-				// Estimate for this collection
-				const urls = map[key] || [];
-				estimateForUrls(urls).then((bytes) => {
+				if (!manifestReady) continue;
+
+				// Prefer post-build measured gzip sizes; fall back to sampling.
+				const measured = measuredCollectionBytes(key);
+				if (measured != null) {
 					const el = document.getElementById(`size-col-${key}`);
-					if (el) el.textContent = formatBytes(bytes);
-					(STATE._estimates || (STATE._estimates = {}))[key] = bytes;
+					if (el) el.textContent = formatBytes(measured);
+					(STATE._estimates || (STATE._estimates = {}))[key] =
+						measured;
 					updateAllCollectionsEstimate(effectiveKeys);
-				});
+				} else {
+					const discourses = map[key] || [];
+					const allCollectionPages: string[] =
+						(STATE.manifest &&
+							(STATE.manifest as any).collectionPages) ||
+						[];
+					const pages = allCollectionPages.filter((p) =>
+						belongsToCollectionPath(p, key),
+					);
+					const urls = [...new Set([...discourses, ...pages])];
+					estimateForUrls(urls).then((bytes) => {
+						const el = document.getElementById(`size-col-${key}`);
+						if (el) el.textContent = formatBytes(bytes);
+						(STATE._estimates || (STATE._estimates = {}))[key] =
+							bytes;
+						updateAllCollectionsEstimate(effectiveKeys);
+					});
+				}
 			}
 			const allCb = document.getElementById(
 				"toggle-collections-all",
 			) as HTMLInputElement | null;
+			if (allCb) allCb.disabled = !manifestReady;
 			allCb?.addEventListener("change", (e: Event) => {
 				const target = e.target as HTMLInputElement | null;
 				const on = !!target?.checked;
@@ -366,53 +639,53 @@ import Layout from "../layouts/Layout.astro";
 			updateAllCollectionsEstimate(effectiveKeys);
 			STATE.effectiveKeys = effectiveKeys;
 
-			// Estimate for /on pages
-			const onUrls =
-				(STATE.manifest && (STATE.manifest as any).onPages) || [];
-			estimateForUrls(onUrls).then((bytes) => {
-				const el = document.getElementById("on-estimate");
-				if (el) el.textContent = formatBytes(bytes);
-				STATE._onEstimate = bytes;
-			});
+			if (manifestReady) {
+				// Estimate for /on pages (includes /discover, matching download)
+				const measuredOn = measuredOnPagesBytes();
+				if (measuredOn != null) {
+					const el = document.getElementById("on-estimate");
+					if (el) el.textContent = formatBytes(measuredOn);
+					STATE._onEstimate = measuredOn;
+				} else {
+					const onUrls =
+						(STATE.manifest && (STATE.manifest as any).onPages) ||
+						[];
+					estimateForUrls(["/discover", ...onUrls]).then((bytes) => {
+						const el = document.getElementById("on-estimate");
+						if (el) el.textContent = formatBytes(bytes);
+						STATE._onEstimate = bytes;
+					});
+				}
+			}
 
 			// Estimate size for making search available offline
-			// This includes: discourse searchIndex + topics/qualities/similes data
+			// (search-meta + full index + suggestions + category bundle overhead).
 			(async () => {
+				const fallback = 13 * 1024 * 1024;
 				try {
-					// Import all search-related data modules to get accurate size
-					const [searchRes, discoverMod] = await Promise.all([
-						fetch("/search-index.json"),
-						import("../utils/discover-data"),
-					]);
-
-					// Get discourse index size
-					const searchData = searchRes.ok
-						? await searchRes.json()
-						: [];
-					const searchBytes = new TextEncoder().encode(
-						JSON.stringify(searchData),
-					).length;
-
-					// Get topics/qualities/similes/persons size by building unified content
-					const categoryData = discoverMod.buildAllContent([
-						"topics",
-						"qualities",
-						"similes",
-						"persons",
-					]);
-					const categoryBytes = new TextEncoder().encode(
-						JSON.stringify(categoryData),
-					).length;
-
-					// Total estimate (with some overhead for Fuse.js and other bundled code)
-					const totalBytes = searchBytes + categoryBytes + 200 * 1024; // ~200KB overhead
-
+					const lengths = await Promise.all(
+						[
+							"/search-index.json",
+							"/search-meta.json",
+							"/suggestions-index.json",
+							"/discourse-suggest-index.json",
+						].map(async (url) => {
+							try {
+								const res = await fetch(url, { method: "HEAD" });
+								const len = res.headers.get("content-length");
+								return len ? parseInt(len, 10) : 0;
+							} catch {
+								return 0;
+							}
+						}),
+					);
+					const summed = lengths.reduce((a, b) => a + b, 0);
+					const totalBytes =
+						(summed > 0 ? summed : fallback) + 400 * 1024;
 					const se = document.getElementById("search-estimate");
 					if (se) se.textContent = formatBytes(totalBytes);
 					STATE._searchEstimate = totalBytes;
 				} catch (e) {
-					// Fallback estimate if dynamic import fails
-					const fallback = 5 * 1024 * 1024;
 					const se = document.getElementById("search-estimate");
 					if (se) se.textContent = formatBytes(fallback);
 					STATE._searchEstimate = fallback;
@@ -610,51 +883,64 @@ import Layout from "../layouts/Layout.astro";
 			}
 		}
 
-		// Ensure the page is controlled by the SW before starting downloads (iOS PWA quirk)
-		async function waitForSWControl(timeout = 5000): Promise<boolean> {
-			if (navigator.serviceWorker?.controller) return true;
-			return new Promise((resolve) => {
-				let done = false;
-				const timer = setTimeout(() => {
-					if (done) return;
-					done = true;
-					resolve(!!navigator.serviceWorker?.controller);
-				}, timeout);
-				const onChange = () => {
-					if (done) return;
-					done = true;
-					clearTimeout(timer);
-					resolve(true);
-				};
-				navigator.serviceWorker?.addEventListener(
-					"controllerchange",
-					onChange,
-					{ once: true } as any,
-				);
-			});
+		/** Downloads need a real worker. Dev unregisters SW in Layout.astro. */
+		function swDownloadsSupported(): boolean {
+			if (import.meta.env.DEV) return false;
+			return hasCacheAPI() && hasSW();
 		}
 
 		function pingSW(timeout = 1500): Promise<boolean> {
 			return new Promise((resolve) => {
 				let settled = false;
+				const finish = (ok: boolean) => {
+					if (settled) return;
+					settled = true;
+					navigator.serviceWorker?.removeEventListener(
+						"message",
+						handler as any,
+					);
+					resolve(ok);
+				};
 				const handler = (event: MessageEvent) => {
 					const data = event.data || {};
-					if (data && data.type === "PONG" && !settled) {
-						settled = true;
-						window.removeEventListener("message", handler as any);
-						resolve(true);
-					}
+					if (data && data.type === "PONG") finish(true);
 				};
-				window.addEventListener("message", handler as any);
+				// SW → page messages arrive on navigator.serviceWorker, not window
+				navigator.serviceWorker?.addEventListener(
+					"message",
+					handler as any,
+				);
 				try {
 					postToSW({ type: "PING" });
 				} catch {}
-				setTimeout(() => {
-					if (settled) return;
-					window.removeEventListener("message", handler as any);
-					resolve(false);
-				}, timeout);
+				setTimeout(() => finish(false), timeout);
 			});
+		}
+
+		async function ensureSWReady(): Promise<boolean> {
+			if (!swDownloadsSupported()) return false;
+			try {
+				const existing = await withTimeout(
+					navigator.serviceWorker?.getRegistration() ??
+						Promise.resolve(undefined),
+					1500,
+				);
+				if (!existing) {
+					await withTimeout(
+						navigator.serviceWorker.register("/sw.js?v=12"),
+						3000,
+					);
+				}
+			} catch {}
+			await waitForServiceWorkerControl(
+				navigator.serviceWorker,
+				4000,
+			);
+			const worker = await getActiveWorker();
+			if (!worker) return false;
+			// Prefer a successful ping, but an active worker is enough to start CACHE_URLS
+			const alive = await pingSW(1500);
+			return alive || !!worker;
 		}
 
 		function updateDownloadButton() {
@@ -677,12 +963,14 @@ import Layout from "../layouts/Layout.astro";
 				)?.checked;
 			const isOnline =
 				typeof navigator !== "undefined" ? navigator.onLine : true;
-			const compatible = hasCacheAPI() && hasSW();
+			// First-visit claim is handled on click; DEV has no worker at all
+			const compatible = swDownloadsSupported();
 			btn.disabled = !(anySelected && isOnline && compatible);
 			const offlineMsg = document.getElementById("offline-msg");
 			if (offlineMsg) offlineMsg.classList.toggle("hidden", !!isOnline);
 			const compatMsg = document.getElementById("compat-msg");
-			if (compatMsg) compatMsg.classList.toggle("hidden", !!compatible);
+			if (compatMsg) compatMsg.classList.toggle("hidden", compatible);
+			updateConnectivityBanner();
 		}
 
 		const toggleOn = document.getElementById(
@@ -704,7 +992,7 @@ import Layout from "../layouts/Layout.astro";
 		) as HTMLButtonElement | null;
 		downloadBtn?.addEventListener("click", async () => {
 			// Bail if Cache API or SW aren’t available in this context
-			if (!hasCacheAPI() || !hasSW()) {
+			if (!swDownloadsSupported()) {
 				const c = document.getElementById("compat-msg");
 				c?.classList.remove("hidden");
 				return;
@@ -713,9 +1001,30 @@ import Layout from "../layouts/Layout.astro";
 			if (typeof navigator !== "undefined" && !navigator.onLine) {
 				return;
 			}
-			// Guard against no SW control; wait briefly and ping for readiness (iOS PWA)
-			await waitForSWControl(4000);
-			await pingSW(1500);
+
+			// Immediate feedback so a slow SW handshake never looks like a dead click
+			const wrap = document.getElementById("progress-wrap");
+			const pbar = document.getElementById("progress-bar");
+			const ptxt = document.getElementById("progress-text");
+			if (wrap) wrap.classList.remove("hidden");
+			if (pbar && pbar instanceof HTMLElement) pbar.style.width = "0%";
+			if (ptxt) ptxt.textContent = "Connecting to service worker…";
+			downloadBtn.disabled = true;
+
+			const ready = await ensureSWReady();
+			if (!ready) {
+				if (ptxt)
+					ptxt.textContent = import.meta.env.DEV
+						? "Service worker is disabled in development."
+						: "Service worker not ready — reload this page and try again.";
+				const c = document.getElementById("compat-msg");
+				c?.classList.remove("hidden");
+				downloadBtn.disabled = false;
+				updateDownloadButton();
+				return;
+			}
+			if (ptxt) ptxt.textContent = "Starting…";
+
 			// New job starting: re-enable Clear and clear any message
 			const cbBtn = document.getElementById(
 				"clear",
@@ -724,6 +1033,8 @@ import Layout from "../layouts/Layout.astro";
 				cbBtn.disabled = false;
 				cbBtn.textContent = "Clear Cache";
 			}
+			const compatMsg = document.getElementById("compat-msg");
+			compatMsg?.classList.add("hidden");
 			// status text removed; button label reflects state
 			// Compute once so it's available for both prewarm and URL building
 			const onToggled = (
@@ -734,7 +1045,9 @@ import Layout from "../layouts/Layout.astro";
 					"toggle-search",
 				) as HTMLInputElement | null
 			)?.checked;
-			// Predictable prewarm of dynamic modules so offline pages work without first-run online
+			// Best-effort prewarm so offline pages have JS modules cached.
+			// Never block the download on this — Vite "Outdated Optimize Dep"
+			// and the large ms-dpd chunk can hang or 504 in `astro dev`.
 			try {
 				const anyCollectionsSelected =
 					(STATE.selectedCollections?.size || 0) > 0;
@@ -748,17 +1061,30 @@ import Layout from "../layouts/Layout.astro";
 				);
 				if (anyCollectionsSelected || onToggled || searchCheckedEarly) {
 					console.debug("downloading - prewarming dynamic modules");
-					await Promise.all([
-						import("../service/selectionHandler").catch(() => {}),
-						import("../service/highlightService").catch(() => {}),
-						import("../utils/tooltipFormatter").catch(() => {}),
-						import("../utils/transformId").catch(() => {}),
-						import("../utils/dom").catch(() => {}),
-						import("../utils/theme").catch(() => {}),
-						import("../utils/paliLookup")
-							.then((m: any) => m?.warmupPaliDictionary?.())
-							.catch(() => {}),
-					]);
+					if (ptxt) ptxt.textContent = "Preparing modules…";
+					await withTimeout(
+						Promise.all([
+							import("../service/selectionHandler").catch(
+								() => {},
+							),
+							import("../service/highlightService").catch(
+								() => {},
+							),
+							import("../utils/tooltipFormatter").catch(() => {}),
+							import("../utils/transformId").catch(() => {}),
+							import("../utils/dom").catch(() => {}),
+							import("../utils/theme").catch(() => {}),
+							import("../utils/paliLookup")
+								.then((m: any) =>
+									m?.warmupPaliDictionary?.(),
+								)
+								.catch(() => {}),
+							import("../utils/pedLookup")
+								.then((m: any) => m?.warmupPedDictionary?.())
+								.catch(() => {}),
+						]),
+						8000,
+					);
 				}
 			} catch {}
 
@@ -810,17 +1136,39 @@ import Layout from "../layouts/Layout.astro";
 			// entry chunk and its linked modules (tooltipFormatter, theme, etc.) are cached.
 			if (searchChecked) {
 				urls.push("/search");
+				urls.push("/search-meta.json");
+				urls.push("/search-index.json");
+				urls.push("/suggestions-index.json");
+				urls.push("/discourse-suggest-index.json");
 			}
 
-			// Queue download
+			if (urls.length === 0) {
+				if (ptxt) ptxt.textContent = "Nothing selected to download.";
+				downloadBtn.disabled = false;
+				updateDownloadButton();
+				return;
+			}
 
-			if (urls.length === 0) return;
-			const wrap = document.getElementById("progress-wrap");
-			if (wrap) wrap.classList.remove("hidden");
-			const pbar = document.getElementById("progress-bar");
-			if (pbar && pbar instanceof HTMLElement) pbar.style.width = "0%";
-			const ptxt = document.getElementById("progress-text");
-			if (ptxt) ptxt.textContent = "Starting…";
+			if (ptxt) ptxt.textContent = "Checking cache…";
+			const cachedPaths = await buildNavKeySet();
+			const selectedCount = urls.length;
+			const toFetch = filterUncachedPaths(urls, cachedPaths);
+			const skipped = selectedCount - toFetch.length;
+
+			if (toFetch.length === 0) {
+				if (ptxt)
+					ptxt.textContent =
+						"Already cached — nothing new to download.";
+				pauseResumeBtn?.classList.add("hidden");
+				downloadBtn.disabled = false;
+				updateDownloadButton();
+				return;
+			}
+
+			if (ptxt)
+				ptxt.textContent = skipped
+					? `Starting… (${skipped} already cached)`
+					: "Starting…";
 			// Reset Pause/Cancel on new job
 			const pauseBtn = document.getElementById("pause-resume");
 			if (pauseBtn) {
@@ -829,9 +1177,11 @@ import Layout from "../layouts/Layout.astro";
 			}
 			postToSW({
 				type: "CACHE_URLS",
-				urls,
+				urls: toFetch,
 				progressKey: "download",
 			});
+			downloadBtn.disabled = false;
+			updateDownloadButton();
 		});
 		pauseResumeBtn?.addEventListener("click", () => {
 			const btn = document.getElementById("pause-resume");
@@ -908,45 +1258,6 @@ import Layout from "../layouts/Layout.astro";
 			}
 		}
 
-		function addPathVariantsToSet(path: string, set: Set<string>) {
-			const p = path.split("#")[0];
-			set.add(p);
-			if (p.endsWith("/")) set.add(p.slice(0, -1));
-			else set.add(p + "/");
-			if (p.endsWith("/index.html"))
-				set.add(p.replace(/\/?index\.html$/, "/"));
-			else set.add((p.endsWith("/") ? p : p + "/") + "index.html");
-		}
-
-		// Boundary-aware check: does a collection index page belong to the given key?
-		// Accepts:
-		//   /sn, /sn/..., /sn-..., /sn1, /sn22, etc.
-		// Rejects:
-		//   /snp..., /snx..., etc.
-		function belongsToCollectionPath(p: string, key: string): boolean {
-			const prefix = `/${key}`;
-			if (!p.startsWith(prefix)) return false;
-			const next = p.slice(prefix.length);
-			if (next.length === 0) return true; // exact match
-			const ch = next.charAt(0);
-			return ch === "/" || ch === "-" || (ch >= "0" && ch <= "9");
-		}
-
-		function anyVariantPresent(path: string, set: Set<string>) {
-			// Consider raw, encoded, and decoded forms to cope with spaces and unicode in slugs
-			const candidates = new Set<string>([path]);
-			try {
-				candidates.add(encodeURI(path));
-			} catch {}
-			try {
-				candidates.add(decodeURI(path));
-			} catch {}
-			const variants = new Set<string>();
-			for (const p of candidates) addPathVariantsToSet(p, variants);
-			for (const v of variants) if (set.has(v)) return true;
-			return false;
-		}
-
 		async function buildNavKeySet() {
 			if (!hasCacheAPI()) return new Set<string>();
 			const cacheNames = await caches.keys();
@@ -984,6 +1295,7 @@ import Layout from "../layouts/Layout.astro";
 				const ms = await Promise.all([
 					c.match("/search/"),
 					c.match("/search/index.html"),
+					c.match("/search-index.json"),
 				]);
 				return ms.some(Boolean);
 			} catch {
@@ -1015,6 +1327,7 @@ import Layout from "../layouts/Layout.astro";
 				// Search status
 				const hasSearch =
 					anyVariantPresent("/search", navSet) ||
+					anyVariantPresent("/search-index.json", navSet) ||
 					(await hasCoreSearch());
 				const searchStatus = document.getElementById("search-status");
 				setStatusPill(
@@ -1159,6 +1472,10 @@ import Layout from "../layouts/Layout.astro";
 		// Keep button and notice in sync with connectivity changes
 		window.addEventListener("online", updateDownloadButton);
 		window.addEventListener("offline", updateDownloadButton);
+		navigator.serviceWorker?.addEventListener(
+			"controllerchange",
+			updateDownloadButton,
+		);
 
 		// Debug-only "nuke" control when ?debug=1
 		(function setupDebugNuke() {
@@ -1268,6 +1585,7 @@ import Layout from "../layouts/Layout.astro";
 				deferredPrompt = e;
 				btn.disabled = false;
 				btn.classList.remove("hidden");
+				document.getElementById("a2hs-fallback")?.classList.add("hidden");
 			});
 
 			btn.addEventListener("click", async () => {
@@ -1330,27 +1648,31 @@ import Layout from "../layouts/Layout.astro";
 				help.classList.remove("hidden");
 			}
 
-			// Give the browser a moment to fire `beforeinstallprompt`; if it doesn’t, show guidance.
+			// Show platform guidance immediately; refine if beforeinstallprompt arrives.
+			if (isSafariUA()) {
+				if (isIOS()) showA2HSHelp("safari-ios");
+				else if (isMac()) showA2HSHelp("safari-mac");
+				else showA2HSHelp("safari-mac");
+			} else {
+				showA2HSHelp("chrome");
+			}
+
+			// Give the browser a moment to fire `beforeinstallprompt`; if it does, prefer the button.
 			setTimeout(() => {
 				const help = document.getElementById("a2hs-fallback");
 				if (!help) return;
-				// If the custom prompt became available, the button is already visible/enabled; no fallback needed.
 				const promptAvailable =
 					!btn.classList.contains("hidden") && !btn.disabled;
-				if (promptAvailable) return;
-				// If we’re already standalone or have a related app, the section was hidden earlier.
-				if (isStandalone || isIOSStandalone || hasRelated) return;
-				// Show platform-appropriate instructions.
-				if (isSafariUA()) {
-					if (isIOS()) showA2HSHelp("safari-ios");
-					else if (isMac()) showA2HSHelp("safari-mac");
-					else showA2HSHelp("safari-mac");
-				} else {
-					showA2HSHelp("chrome");
+				if (promptAvailable) {
+					help.classList.add("hidden");
+					return;
 				}
+				if (isStandalone || isIOSStandalone || hasRelated) return;
 			}, 1500);
 		})();
 
+		setupFallbackBanner();
+		updateConnectivityBanner();
 		loadManifest();
 	</script>
 </Layout>

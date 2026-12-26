@@ -5,6 +5,7 @@ import personMappings from "../data/personMappings.json";
 import qualities from "../data/qualities.json";
 import { toChicagoTitleCase } from "./toChicagoTitleCase";
 import type { UnifiedContentItem } from "../types/discover";
+import { referenceOnlyRouteSet } from "./referenceOnlyRoutes";
 
 type Kind = "topics" | "qualities" | "similes" | "persons";
 
@@ -24,44 +25,70 @@ const collectionPriority: Record<string, number> = {
 	dhp: 7,
 };
 
+function normalizeQualityKey(value: string): string {
+	return value
+		.toLowerCase()
+		.replace(/\s+/g, "-")
+		.replace(/[^a-z0-9-]/g, "");
+}
+
+function qualityKeyMatches(a: string, b: string): boolean {
+	return normalizeQualityKey(a) === normalizeQualityKey(b);
+}
+
+function qualityListIncludes(list: string[] | undefined, slug: string): boolean {
+	if (!Array.isArray(list)) return false;
+	return list.some((q) => qualityKeyMatches(q, slug));
+}
+
+function resolveQualityDataKey(qualitySlug: string): string | undefined {
+	const syn = (qualities as any).qualities || {};
+	if (Array.isArray(syn[qualitySlug])) return qualitySlug;
+	return Object.keys(syn).find((key) => qualityKeyMatches(key, qualitySlug));
+}
+
 function getQualityType(
 	qualitySlug: string,
 ): "positive" | "negative" | "neutral" {
-	if ((qualities as any).positive.includes(qualitySlug)) return "positive";
-	if ((qualities as any).negative.includes(qualitySlug)) return "negative";
-	if ((qualities as any).neutral.includes(qualitySlug)) return "neutral";
+	if (qualityListIncludes((qualities as any).positive, qualitySlug))
+		return "positive";
+	if (qualityListIncludes((qualities as any).negative, qualitySlug))
+		return "negative";
+	if (qualityListIncludes((qualities as any).neutral, qualitySlug))
+		return "neutral";
 	return "neutral";
 }
 
 function getQualitySynonyms(qualitySlug: string): string[] {
 	const syn = (qualities as any).qualities || {};
-	return Array.isArray(syn[qualitySlug])
-		? syn[qualitySlug].filter(
-				(s: string) =>
-					!s.startsWith("[") &&
-					!s.startsWith("Related:") &&
-					!s.startsWith("Supported by:") &&
-					!s.startsWith("Leads to:") &&
-					!s.startsWith("Guarded by:") &&
-					!s.startsWith("Opposite:") &&
-					!s.startsWith("Context:"),
-			)
-		: [];
+	const key = resolveQualityDataKey(qualitySlug);
+	if (!key || !Array.isArray(syn[key])) return [];
+	return syn[key].filter(
+		(s: string) =>
+			!s.startsWith("[") &&
+			!s.startsWith("Related:") &&
+			!s.startsWith("Supported by:") &&
+			!s.startsWith("Leads to:") &&
+			!s.startsWith("Guarded by:") &&
+			!s.startsWith("Opposite:") &&
+			!s.startsWith("Context:"),
+	);
 }
 
 function getQualityPali(qualitySlug: string): string[] {
 	const syn = (qualities as any).qualities || {};
-	return Array.isArray(syn[qualitySlug])
-		? syn[qualitySlug]
-				.filter((s: string) => s.startsWith("["))
-				.map((s: string) => s.slice(1, -1))
-		: [];
+	const key = resolveQualityDataKey(qualitySlug);
+	if (!key || !Array.isArray(syn[key])) return [];
+	return syn[key]
+		.filter((s: string) => s.startsWith("["))
+		.map((s: string) => s.slice(1, -1));
 }
 
 function getQualityContext(qualitySlug: string): string | undefined {
 	const syn = (qualities as any).qualities || {};
-	if (!Array.isArray(syn[qualitySlug])) return undefined;
-	const ctx = syn[qualitySlug].find((s: string) => s.startsWith("Context:"));
+	const key = resolveQualityDataKey(qualitySlug);
+	if (!key || !Array.isArray(syn[key])) return undefined;
+	const ctx = syn[key].find((s: string) => s.startsWith("Context:"));
 	return ctx ? ctx.replace("Context: ", "") : undefined;
 }
 
@@ -242,17 +269,20 @@ export function buildAllContent(
 	}
 
 	if (include.includes("qualities")) {
-		Object.entries(qualityMappings as any).forEach(([slug, discourses]) => {
+		Object.entries(qualityMappings as any).forEach(([rawSlug, discourses]) => {
 			const list = discourses as any[];
-			const title = slug
-				.split("-")
+			// Display title from the source key; URL slug is always hyphenated.
+			const title = rawSlug
+				.split(/[-\s]+/)
 				.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
 				.join(" ");
-			const synonymsList = (qualities as any).qualities?.[slug] || [];
-			const qualityType = getQualityType(slug);
-			const synonyms = getQualitySynonyms(slug);
-			const pali = getQualityPali(slug);
-			const context = getQualityContext(slug);
+			const slug = canonicalOnSlug(rawSlug);
+			const dataKey = resolveQualityDataKey(rawSlug) || rawSlug;
+			const synonymsList = (qualities as any).qualities?.[dataKey] || [];
+			const qualityType = getQualityType(rawSlug);
+			const synonyms = getQualitySynonyms(rawSlug);
+			const pali = getQualityPali(rawSlug);
+			const context = getQualityContext(rawSlug);
 			const related = extractBracketed(synonymsList, "Related:");
 			const supportedBy = extractBracketed(synonymsList, "Supported by:");
 			const leadsTo = extractBracketed(synonymsList, "Leads to:");
@@ -339,10 +369,7 @@ export function buildAllContent(
 			([letter, group]: any) => {
 				Object.entries(group as any).forEach(
 					([key, discourses]: any) => {
-						const slug = key
-							.toLowerCase()
-							.replace(/\s+/g, "-")
-							.replace(/[^a-z0-9-]/g, "");
+						const slug = canonicalOnSlug(key);
 						const title = toChicagoTitleCase(key);
 						const list = discourses as any[];
 						items.push(
@@ -394,6 +421,8 @@ export function buildAllContent(
 											collection: x.collection,
 											isFeatured: false,
 											priority: undefined,
+											referenceOnly:
+												referenceOnlyRouteSet.has(x.id),
 										}),
 									),
 								},
@@ -497,7 +526,15 @@ export function buildUnifiedContent(
 	return allContent;
 }
 
-function createSlugVariants(value: string): string[] {
+/** URL path segment for /on/:slug (hyphenated, lowercase). */
+export function canonicalOnSlug(value: string): string {
+	return value
+		.toLowerCase()
+		.replace(/\s+/g, "-")
+		.replace(/[^a-z0-9-]/g, "");
+}
+
+export function createSlugVariants(value: string): string[] {
 	const collapseWhitespace = (s: string) => s.replace(/\s+/g, " ").trim();
 	const lower = collapseWhitespace(value.toLowerCase());
 	const hyphenated = lower
@@ -511,7 +548,7 @@ function createSlugVariants(value: string): string[] {
 	);
 }
 
-function matchesSlugValue(
+export function matchesSlugValue(
 	value: string | undefined,
 	referenceVariants: Set<string>,
 ): boolean {
@@ -574,29 +611,97 @@ export function findContentBySlug(
 	return { item: null, type: null };
 }
 
+/** Hyphen-bounded stem: `personal-existence` matches `personal-existence-view`. */
+function hyphenBoundedRelated(a: string, b: string): boolean {
+	return a === b || a.startsWith(`${b}-`) || b.startsWith(`${a}-`);
+}
+
+/** Readable search query for an unknown `/on/:slug` (hyphens → spaces). */
+export function onSlugSearchQuery(rawSlug: string): string {
+	let decoded = rawSlug;
+	try {
+		decoded = decodeURIComponent(rawSlug);
+	} catch {
+		/* keep rawSlug */
+	}
+	return decoded
+		.replace(/[/_+]+/g, " ")
+		.replace(/-/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+export type OnSlugFallback =
+	| { kind: "on"; slug: string }
+	| { kind: "search"; query: string }
+	| { kind: "not-found" };
+
+/**
+ * Resolve a missing or non-canonical `/on/:slug`.
+ * Exact match or a unique hyphen-stem (including topic redirects) → canonical
+ * `/on/` slug; otherwise search, or not-found when the slug is empty.
+ */
+export function resolveOnSlugFallback(
+	rawSlug: string,
+	items?: UnifiedContentItem[],
+): OnSlugFallback {
+	const all = items ?? buildAllContent();
+	const exact = findContentBySlug(rawSlug, all);
+	if (exact.item) {
+		return { kind: "on", slug: canonicalOnSlug(exact.item.slug) };
+	}
+
+	const stem = canonicalOnSlug(rawSlug);
+	if (stem) {
+		const matches = new Set<string>();
+		for (const entry of all) {
+			const canonical = canonicalOnSlug(entry.slug);
+			const aliases = [canonical];
+			if (Array.isArray(entry.redirects)) {
+				for (const redirect of entry.redirects) {
+					const alias = canonicalOnSlug(redirect);
+					if (alias) aliases.push(alias);
+				}
+			}
+			if (aliases.some((alias) => hyphenBoundedRelated(stem, alias))) {
+				matches.add(canonical);
+				if (matches.size > 1) break;
+			}
+		}
+		if (matches.size === 1) {
+			return { kind: "on", slug: matches.values().next().value as string };
+		}
+	}
+
+	const query = onSlugSearchQuery(rawSlug);
+	return query ? { kind: "search", query } : { kind: "not-found" };
+}
+
 /**
  * Static slugs for /on pages (topics + redirects + qualities + similes).
  */
 export function getStaticOnSlugs(): string[] {
 	const paths = new Set<string>();
 	Object.entries(topicMappings as any).forEach(([slug, topic]: any) => {
-		paths.add(slug);
+		paths.add(canonicalOnSlug(slug));
 		if (Array.isArray(topic.redirects)) {
-			(topic.redirects as string[]).forEach((r) => paths.add(r));
+			(topic.redirects as string[]).forEach((r) =>
+				paths.add(canonicalOnSlug(r)),
+			);
 		}
 	});
-	Object.keys(qualityMappings as any).forEach((slug) => paths.add(slug));
+	Object.keys(qualityMappings as any).forEach((slug) =>
+		paths.add(canonicalOnSlug(slug)),
+	);
 	Object.values(simileMappings as any).forEach((group: any) => {
 		Object.keys(group).forEach((k) => {
-			const slug = k
-				.toLowerCase()
-				.replace(/\s+/g, "-")
-				.replace(/[^a-z0-9-]/g, "");
-			paths.add(slug);
+			paths.add(canonicalOnSlug(k));
 		});
 	});
 	Object.values(personMappings as any).forEach((group: any) => {
-		Object.keys(group as object).forEach((slug) => paths.add(slug));
+		Object.keys(group as object).forEach((slug) =>
+			paths.add(canonicalOnSlug(slug)),
+		);
 	});
 	return Array.from(paths);
 }

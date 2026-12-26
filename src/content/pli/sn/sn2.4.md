@@ -1,5 +1,6 @@
 ---
 slug: sn2.4
+character: Deity Māgadha
 source: suttacentral/bilara-data
 title: Māgadhasutta
 edition: ms

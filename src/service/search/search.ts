@@ -1,7 +1,13 @@
-// Search index is loaded from public/search-index.json (not bundled into serverless).
+// Search index is loaded from generated/*.json.gz in the Vercel function
+// (uncompressed JSON exceeds the 250 MB limit) or from the static CDN.
+// Derived Fuse / normalized-body maps must inflate through shareInflight —
+// overlapping Ask searches used to each copy the corpus and OOM Vercel.
 import {
 	loadNativeSearchIndex,
 	loadReferenceSearchIndex,
+	hasNativeSearchIndexContent,
+	ensureNativeSearchIndexContent,
+	isNativeSearchIndexContentCached,
 } from "../../utils/loadSearchIndexData";
 import {
 	buildFuseQuery,
@@ -10,22 +16,50 @@ import {
 } from "../../utils/fuseQueryParser";
 import {
 	isStopword,
-	findPhraseMatchPositions,
 	calculatePhraseProximity,
+	slugMatchesQuery,
 	stripAnnotations,
 	textContainsStrictWord,
-	STRICT_WORD_MAX_SUFFIX,
 } from "../../utils/searchRanking";
+import {
+	countSnippetHighlightTerms,
+	createHighlightPattern,
+	highlightSnippetText,
+	clipSnippetAroundHighlight,
+	formatSearchCardSnippet,
+} from "../../utils/searchSnippetHighlight";
+import { paragraphNumberLookup } from "../../utils/discourseParagraphIndex";
+import {
+	getPtsDisplay,
+	hasPtsDirective,
+	lookupPtsSlugs,
+	parsePtsQuery,
+} from "../../utils/ptsReferences";
 import Fuse from "fuse.js";
+import {
+	createInflightSlot,
+	resetInflightSlot,
+	shareInflight,
+} from "../../utils/shareInflight";
+
+function volpageForSlug(slug: string, fallback?: string): string | undefined {
+	return getPtsDisplay(slug) || fallback || undefined;
+}
 
 export interface SearchResult {
 	slug: string;
 	title: string;
 	description: string;
 	contentSnippet: string | null;
+	/** English paragraph id for contentSnippet, when the page can scroll to it. */
+	snippetParagraph?: number | null;
 	maxScore?: number;
 	priority?: number;
 	referenceOnly?: boolean;
+	/** Display PTS citation, e.g. "PTS 4.152–4.155" */
+	volpage?: string;
+	/** Set when this hit came from a PTS volume/page lookup */
+	ptsMatch?: boolean;
 }
 
 export interface SearchData {
@@ -38,6 +72,7 @@ export interface SearchData {
 	priority?: number; // Optional priority multiplier for discourses (from frontmatter/search index)
 	contentSearchable?: boolean; // If false, don't show content snippets
 	referenceOnly?: boolean; // Sujato reference translation (no native EN page)
+	volpage?: string;
 }
 
 /** Optional perf stats populated when `perf` is passed (API / dev widget timing). */
@@ -49,19 +84,18 @@ export interface SearchPerfStats {
 	snippets?: number;
 }
 
-let fuseIndex: Fuse<SearchData> | null = null;
-let mergedFuseIndex: Fuse<SearchData> | null = null;
+type NormalizedContentMap = Map<
+	string,
+	{ content: string; contentPali: string }
+>;
+
+const fuseIndexSlot = createInflightSlot<Fuse<SearchData>>();
+const mergedFuseIndexSlot = createInflightSlot<Fuse<SearchData>>();
 let referenceSearchData: SearchData[] | null = null;
 
 // Pre-normalized content for fast content scanning (built once, reused across searches)
-let normalizedContentMap: Map<
-	string,
-	{ content: string; contentPali: string }
-> | null = null;
-let mergedNormalizedContentMap: Map<
-	string,
-	{ content: string; contentPali: string }
-> | null = null;
+const normalizedContentMapSlot = createInflightSlot<NormalizedContentMap>();
+const mergedNormalizedContentMapSlot = createInflightSlot<NormalizedContentMap>();
 
 function buildNormalizedContentMap(
 	data: SearchData[],
@@ -80,10 +114,34 @@ function buildNormalizedContentMap(
 
 let nativeSearchData: SearchData[] | null = null;
 
-async function ensureNativeSearchData(): Promise<SearchData[]> {
-	if (!nativeSearchData) {
-		nativeSearchData =
-			(await loadNativeSearchIndex()) as unknown as SearchData[];
+function invalidateDerivedSearchCaches(): void {
+	resetInflightSlot(fuseIndexSlot);
+	resetInflightSlot(mergedFuseIndexSlot);
+	resetInflightSlot(normalizedContentMapSlot);
+	resetInflightSlot(mergedNormalizedContentMapSlot);
+}
+
+export {
+	hasNativeSearchIndexContent,
+	ensureNativeSearchIndexContent,
+	isNativeSearchIndexContentCached,
+};
+
+async function ensureNativeSearchData(
+	includeContent = false,
+): Promise<SearchData[]> {
+	const fresh = (await loadNativeSearchIndex({
+		includeContent,
+	})) as unknown as SearchData[];
+	for (const doc of fresh) {
+		if (doc.content == null) doc.content = "";
+	}
+	if (nativeSearchData !== fresh) {
+		const hadPrevious = nativeSearchData !== null;
+		nativeSearchData = fresh;
+		// First fill must not reset in-flight Fuse / body maps; only a real
+		// replacement (dev reload, meta → full content) should.
+		if (hadPrevious) invalidateDerivedSearchCaches();
 	}
 	return nativeSearchData;
 }
@@ -91,14 +149,14 @@ async function ensureNativeSearchData(): Promise<SearchData[]> {
 async function buildNativeNormalizedContentMap(): Promise<
 	Map<string, { content: string; contentPali: string }>
 > {
-	const data = await ensureNativeSearchData();
+	const data = await ensureNativeSearchData(true);
 	return buildNormalizedContentMap(data);
 }
 
 async function buildMergedNormalizedContentMap(): Promise<
 	Map<string, { content: string; contentPali: string }>
 > {
-	const native = await ensureNativeSearchData();
+	const native = await ensureNativeSearchData(true);
 	const merged = referenceSearchData
 		? [...native, ...referenceSearchData]
 		: native;
@@ -106,9 +164,12 @@ async function buildMergedNormalizedContentMap(): Promise<
 }
 
 async function loadReferenceSearchData(): Promise<SearchData[]> {
-	if (referenceSearchData) return referenceSearchData;
-	referenceSearchData =
-		(await loadReferenceSearchIndex()) as unknown as SearchData[];
+	const fresh = (await loadReferenceSearchIndex()) as unknown as SearchData[];
+	if (referenceSearchData !== fresh) {
+		const hadPrevious = referenceSearchData !== null;
+		referenceSearchData = fresh;
+		if (hadPrevious) invalidateDerivedSearchCaches();
+	}
 	return referenceSearchData;
 }
 
@@ -122,15 +183,25 @@ export async function ensureReferenceSearchIndexLoaded(): Promise<SearchData[]> 
  * Reuses the cache built for content scanning so API scoring doesn't
  * re-normalize full document texts on every request.
  */
+async function getNativeNormalizedContentMap(): Promise<NormalizedContentMap> {
+	return shareInflight(normalizedContentMapSlot, buildNativeNormalizedContentMap);
+}
+
+async function getMergedNormalizedContentMap(): Promise<NormalizedContentMap> {
+	return shareInflight(
+		mergedNormalizedContentMapSlot,
+		buildMergedNormalizedContentMap,
+	);
+}
+
 export async function getNormalizedContentMap(
 	includeReferences = false,
 ): Promise<Map<string, { content: string; contentPali: string }>> {
 	if (includeReferences) {
 		await loadReferenceSearchData();
-		return (mergedNormalizedContentMap ??=
-			await buildMergedNormalizedContentMap());
+		return getMergedNormalizedContentMap();
 	}
-	return (normalizedContentMap ??= await buildNativeNormalizedContentMap());
+	return getNativeNormalizedContentMap();
 }
 
 const FUSE_OPTIONS = {
@@ -181,20 +252,28 @@ async function getSearchIndex(
 		console.log("[search] index filtered to prefix(es)", slugPrefixFilter, "→", dataToIndex.length, "docs");
 	}
 
-	if (!useFilter && !searchData && fuseIndex) {
-		return fuseIndex;
-	}
-	if (!useFilter && useMergedCache && mergedFuseIndex) {
-		return mergedFuseIndex;
+	if (useFilter) {
+		return new Fuse(dataToIndex, FUSE_OPTIONS);
 	}
 
-	const fuse = new Fuse(dataToIndex, FUSE_OPTIONS);
-	if (!useFilter && !searchData) {
-		fuseIndex = fuse;
-	} else if (!useFilter && useMergedCache) {
-		mergedFuseIndex = fuse;
+	if (!searchData && !useMergedCache) {
+		return shareInflight(
+			fuseIndexSlot,
+			() => new Fuse(dataToIndex, FUSE_OPTIONS),
+		);
 	}
-	return fuse;
+	if (useMergedCache) {
+		return shareInflight(
+			mergedFuseIndexSlot,
+			() => new Fuse(dataToIndex, FUSE_OPTIONS),
+		);
+	}
+	return new Fuse(dataToIndex, FUSE_OPTIONS);
+}
+
+/** Load the native index and build its Fuse index ahead of the first query. */
+export async function warmSearchIndex(): Promise<void> {
+	await getSearchIndex();
 }
 
 export interface SearchOptions {
@@ -202,8 +281,19 @@ export interface SearchOptions {
 	highlight?: boolean;
 	/** Include reference-only (Sujato) discourses from lazy-loaded referenceSearchIndex */
 	includeReferences?: boolean;
+	/**
+	 * Search discourse bodies (content / contentPali) and generate snippets.
+	 * SSR / API always behave as true. Client light search omits this until
+	 * the full index is requested.
+	 */
+	includeContent?: boolean;
 	/** Populated with refIndexLoad / refDocCount when includeReferences is true */
 	perf?: SearchPerfStats;
+}
+
+interface SnippetMatch {
+	html: string;
+	paragraphNumber: number | null;
 }
 
 interface ParagraphMatch {
@@ -234,172 +324,13 @@ function normalizeText(text: string): string {
 	return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function escapeRegExp(string: string) {
-	return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function processTermForHighlight(highlightTerm: HighlightTerm): string {
-	// Return just the clean term - word boundaries will be added in the pattern creation
-	return highlightTerm.term;
-}
-
-// Minimum term length for infix (partial word) highlighting
-const MIN_LENGTH_FOR_INFIX_HIGHLIGHT = 4;
-
-const MARK_STYLE = 'style="padding-inline:0.05rem"';
-
-// Unicode-aware letter boundary (Pali diacritics like ṭ, ñ, ṇ, ṁ are \p{L} but NOT \w)
-const UL = "\\p{L}\\p{N}"; // Unicode letters + numbers
-const NOT_UL = `[^${UL}]`; // non-letter, non-number
-
-/**
- * Replace the best occurrence of a term in text with a <mark> tag.
- * Prefers whole-word matches (with Pali inflection tolerance) over infix matches.
- * Uses \p{L} boundaries so Pali diacritic consonants (ṭ, ñ, ṇ…) are treated as letters.
- */
-function highlightBestMatch(
-	text: string,
-	infixPattern: string,
-	markClass: string,
-	operation: HighlightTerm["operation"],
-	paliMode = false,
-): { result: string; matched: boolean } {
-	const markOpen = `<mark class="${markClass} rounded" ${MARK_STYLE}>`;
-
-	// For exact operations, match whole word with short inflection suffix (e.g. sati → satima)
-	if (operation === "exact") {
-		const regex = new RegExp(
-			`(?<=^|${NOT_UL})(${infixPattern}[${UL}]{0,${STRICT_WORD_MAX_SUFFIX}})(?=${NOT_UL}|$)`,
-			"u",
-		);
-		if (regex.test(text)) {
-			return {
-				result: text.replace(regex, (_, matched) => `${markOpen}${matched}</mark>`),
-				matched: true,
-			};
-		}
-		return { result: text, matched: false };
-	}
-
-	// For infix-capable patterns, prefer whole-word match using Unicode letter boundaries.
-	// (paliMode vowel flexibility is applied in createHighlightPattern before this call)
-	const wholeWordRegex = new RegExp(
-		`(^|${NOT_UL})(?=${infixPattern})(${infixPattern}[${UL}]{0,3})(?=${NOT_UL}|$)`,
-		"u",
-	);
-	if (wholeWordRegex.test(text)) {
-		return {
-			result: text.replace(
-				wholeWordRegex,
-				(_, pre, matched) => `${pre}${markOpen}${matched}</mark>`,
-			),
-			matched: true,
-		};
-	}
-
-	// Fall back to infix match (original pattern, no stem flexibility)
-	const regex = new RegExp(infixPattern, "u");
-	if (regex.test(text)) {
-		return {
-			result: text.replace(regex, (m) => `${markOpen}${m}</mark>`),
-			matched: true,
-		};
-	}
-	return { result: text, matched: false };
-}
-
-// Create diacritic-insensitive pattern for a vowel (both lower and upper case)
-function vowelPattern(vowel: string): string {
-	const patterns: Record<string, string> = {
-		a: "[aAáÁàÀâÂäÄãÃåÅāĀăĂąĄ]",
-		e: "[eEéÉèÈêÊëËēĒĕĔėĖ]",
-		i: "[iIíÍìÌîÎïÏīĪĭĬįĮ]",
-		o: "[oOóÓòÒôÔöÖõÕōŌŏŎőŐ]",
-		u: "[uUúÚùÙûÛüÜūŪŭŬůŮ]",
-	};
-	return patterns[vowel.toLowerCase()] || vowel;
-}
-
-// Matches any vowel with diacritics (for Pali stem-final vowel flexibility: a→o, etc.)
-const ANY_VOWEL_PATTERN =
-	"[aAáÁàÀâÂäÄãÃåÅāĀăĂąĄeEéÉèÈêÊëËēĒĕĔėĖiIíÍìÌîÎïÏīĪĭĬįĮoOóÓòÒôÔöÖõÕōŌŏŎőŐuUúÚùÙûÛüÜūŪŭŬůŮ]";
-
-// Create case-insensitive pattern for a consonant, including Pali/Indic diacritic variants
-function consonantPattern(char: string): string {
-	const paliVariants: Record<string, string> = {
-		t: "[tTṭṬ]",
-		d: "[dDḍḌ]",
-		n: "[nNñÑṇṆṅṄ]",
-		m: "[mMṁṀṃṂ]",
-		l: "[lLḷḶ]",
-		s: "[sSśŚṣṢ]",
-		r: "[rRṛṚ]",
-		h: "[hHḥḤ]",
-	};
-	const lower = char.toLowerCase();
-	if (paliVariants[lower]) return paliVariants[lower];
-	const upper = char.toUpperCase();
-	if (lower === upper) return escapeRegExp(char);
-	return `[${lower}${upper}]`;
-}
-
-function createHighlightPattern(
-	term: string,
-	operation: HighlightTerm["operation"],
-	context: string = "", // For startsWith/endsWith checks
-	paliMode = false,
-): string {
-	const normalized = normalizeText(term);
-
-	// Build case-insensitive pattern character by character
-	let diacriticPattern = "";
-	for (const char of normalized) {
-		if (/[aeiou]/i.test(char)) {
-			diacriticPattern += vowelPattern(char);
-		} else if (/[a-z]/i.test(char)) {
-			diacriticPattern += consonantPattern(char);
-		} else {
-			diacriticPattern += escapeRegExp(char);
-		}
-	}
-
-	// In paliMode, allow the final stem vowel to match any vowel (a→o, e, i, u)
-	// when the stem ends in a vowel — not for consonant-final terms like āsavānaṁ.
-	if (paliMode && /[aeiou]$/i.test(normalized)) {
-		diacriticPattern = diacriticPattern.replace(
-			/(\[[^\]]*\])$/,
-			ANY_VOWEL_PATTERN,
-		);
-	}
-
-	switch (operation) {
-		case "doesNotStartWith":
-		case "doesNotEndWith":
-		case "negation":
-			return "";
-		case "exact":
-			return `${diacriticPattern}[${UL}]{0,${STRICT_WORD_MAX_SUFFIX}}`;
-		case "startsWith":
-			// For highlighting, we should only highlight if it's at start of paragraph
-			return `^[^\\S\\r\\n]*${diacriticPattern}`; // Match start of content with optional whitespace
-		case "endsWith":
-			return `${diacriticPattern}$`; // Must be at end of content
-		default:
-			// For fuzzy/infix, check term length
-			// Short terms (< 4 chars) only match whole words to avoid over-highlighting
-			if (term.length < MIN_LENGTH_FOR_INFIX_HIGHLIGHT) {
-				return `(?<=^|${NOT_UL})${diacriticPattern}(?=${NOT_UL}|$)`;
-			}
-			return diacriticPattern; // Infix match (can be part of another word)
-	}
-}
-
 function findBestMatchingParagraph(
 	text: string,
 	indices: [number, number][],
 	highlightTerms: HighlightTerm[],
 	paliMode = false,
-): string | null {
+	paragraphNumberAt?: (rawIndex: number) => number | null,
+): SnippetMatch | null {
 	const termsToHighlight = highlightTerms.filter(
 		(ht) =>
 			(!ht.field || ht.field === "content") &&
@@ -408,24 +339,20 @@ function findBestMatchingParagraph(
 			),
 	);
 
-	const queryTerms = termsToHighlight.map((ht) =>
-		processTermForHighlight(ht),
-	);
+	const queryTerms = termsToHighlight.map((ht) => ht.term);
 	const normalizedTerms = queryTerms.map((term) =>
 		normalizeText(term.toLowerCase()),
 	);
-
-	const fullQuery = queryTerms.join(" ").toLowerCase();
 
 	// Precompile per-term match data once — patterns depend only on term/operation,
 	// so building them per paragraph (as before) recompiled thousands of RegExps per doc
 	const termMatchers = normalizedTerms.map((term, index) => {
 		const highlightTerm = termsToHighlight[index];
 		const originalTerm = queryTerms[index];
+		// Exact ops need the original term (diacritics preserved); others normalize inside.
 		const pattern = createHighlightPattern(
-			term,
+			highlightTerm.operation === "exact" ? originalTerm : term,
 			highlightTerm.operation,
-			"",
 			paliMode,
 		);
 		return {
@@ -460,6 +387,8 @@ function findBestMatchingParagraph(
 		// Strip annotations before matching - they contain text that shouldn't affect term matching
 		const strippedParagraph = stripAnnotations(paragraphLower);
 		const normalizedParagraph = normalizeText(strippedParagraph);
+		// Exact quotes match against NFC text (diacritics preserved)
+		const literalParagraph = strippedParagraph.normalize("NFC");
 		const paragraphEnd = currentLength + paragraph.length;
 		const paragraphMatches: [number, number][] = [];
 
@@ -505,21 +434,22 @@ function findBestMatchingParagraph(
 				const termIsStopword = matcher.isStopword;
 				if (!matcher.boundaryRegex || !matcher.globalRegex) return; // Skip negated terms
 
+				const haystack =
+					highlightTerm.operation === "exact"
+						? literalParagraph
+						: normalizedParagraph;
+
 				let matches = 0;
 				if (
 					highlightTerm.operation === "startsWith" ||
 					highlightTerm.operation === "endsWith"
 				) {
 					// For start/end, check against full paragraph
-					matches = matcher.boundaryRegex.test(normalizedParagraph)
-						? 1
-						: 0;
+					matches = matcher.boundaryRegex.test(haystack) ? 1 : 0;
 				} else {
 					// For exact/fuzzy, find all matches
 					matcher.globalRegex.lastIndex = 0;
-					matches = (
-						normalizedParagraph.match(matcher.globalRegex) || []
-					).length;
+					matches = (haystack.match(matcher.globalRegex) || []).length;
 				}
 
 				termMatches[originalTerm] = {
@@ -634,6 +564,7 @@ function findBestMatchingParagraph(
 	// If the best match is a section heading, include the next paragraph too
 	let snippetText = bestMatch.text;
 	const isHeading = /^#{2,6}\s+/.test(snippetText.trim());
+	let includedNext = false;
 	if (
 		isHeading &&
 		bestMatchIndex >= 0 &&
@@ -643,234 +574,43 @@ function findBestMatchingParagraph(
 		// Only include if next paragraph is not too long (avoid huge snippets)
 		if (nextParagraph && nextParagraph.length < 500) {
 			snippetText = snippetText + "\n\n" + nextParagraph;
+			includedNext = true;
 		}
 	}
 
-	/* console.log("Debug: Best match found:", {
-            preview: bestMatch.text.slice(0, 50) + "...",
-            score: bestMatch.fullPhraseMatches * 2 + bestMatch.matchCount,
-            debug: bestMatch.debug,
-        }); */
+	const result = clipSnippetAroundHighlight(
+		highlightSnippetText(snippetText, termsToHighlight, paliMode),
+	).trim();
 
-	// Split text into segments, preserving tooltip boundaries using updated pattern
-	const segments = snippetText.split(/(\|[^|]+::[^|]+\|)/g);
-
-	// Extract non-stopword terms for phrase matching
-	const nonStopwordTerms = termsToHighlight
-		.filter(
-			(ht) =>
-				!["doesNotStartWith", "doesNotEndWith", "negation"].includes(
-					ht.operation,
-				) && !isStopword(ht.term),
-		)
-		.map((ht) => processTermForHighlight(ht));
-
-	// Check if there's a phrase match anywhere in the snippet (using visible text)
-	const hasPhraseMatch =
-		nonStopwordTerms.length >= 2
-			? findPhraseMatchPositions(snippetText, nonStopwordTerms) !== null
-			: false;
-
-	// Helper function to check if a segment contains all terms near each other
-	function segmentHasPhraseMatch(segmentText: string): boolean {
-		if (!hasPhraseMatch || nonStopwordTerms.length < 2) return false;
-		const positions = findPhraseMatchPositions(
-			segmentText,
-			nonStopwordTerms,
-		);
-		return positions !== null;
+	let paragraphNumber = paragraphNumberAt?.(bestMatchIndex) ?? null;
+	if (paragraphNumber == null && includedNext) {
+		paragraphNumber = paragraphNumberAt?.(bestMatchIndex + 1) ?? null;
 	}
 
-	// Pre-scan segments to find which one has the phrase match
-	// This ensures we highlight in the phrase segment, not the first occurrence
-	let phraseSegmentIndex = -1;
-	if (hasPhraseMatch) {
-		for (let i = 0; i < segments.length; i++) {
-			const segment = segments[i];
-			// For tooltip segments, check the visible part
-			const tooltipMatch = segment.match(/^\|([^|]+)::([^|]+)\|$/);
-			const textToCheck = tooltipMatch ? tooltipMatch[1] : segment;
-			if (segmentHasPhraseMatch(textToCheck)) {
-				phraseSegmentIndex = i;
-				break;
-			}
-		}
-	}
-
-	// Get the actual phrase match positions if we found a phrase segment
-	// This tells us exactly WHERE in the text the phrase terms appear together
-	let phrasePositions: Array<{
-		term: string;
-		startPos: number;
-		endPos: number;
-	}> | null = null;
-	if (phraseSegmentIndex >= 0) {
-		const segment = segments[phraseSegmentIndex];
-		const tooltipMatch = segment.match(/^\|([^|]+)::([^|]+)\|$/);
-		const textToCheck = tooltipMatch ? tooltipMatch[1] : segment;
-		phrasePositions = findPhraseMatchPositions(
-			textToCheck,
-			nonStopwordTerms,
-		);
-	}
-
-	// Track which terms have already been highlighted (for first-match-only)
-	const highlightedTerms = new Set<string>();
-
-	// Helper to apply highlighting to text
-	// When we have a phrase match in this segment, highlight the phrase terms at their specific positions
-	function applyHighlighting(
-		text: string,
-		currentSegmentIndex: number,
-	): string {
-		let highlighted = text;
-
-		// Check if this is the segment with the phrase match
-		const isPhraseSeg = currentSegmentIndex === phraseSegmentIndex;
-
-		// If this is the phrase segment and we have positions, highlight at those specific positions
-		// We need to process positions in reverse order to preserve character indices
-		if (isPhraseSeg && phrasePositions && phrasePositions.length > 0) {
-			const markClass = "bg-yellow-100 dark:bg-yellow-900";
-
-			// Sort positions in reverse order (rightmost first) to preserve indices while replacing
-			const sortedPositions = [...phrasePositions].sort(
-				(a, b) => b.startPos - a.startPos,
-			);
-
-			for (const pos of sortedPositions) {
-				const termLower = pos.term.toLowerCase();
-				// Get the actual text at this position
-				const actualText = text.substring(pos.startPos, pos.endPos);
-
-				// Replace at the specific position
-				highlighted =
-					highlighted.substring(0, pos.startPos) +
-					`<mark class="${markClass} rounded" style="padding-inline:0.05rem">${actualText}</mark>` +
-					highlighted.substring(pos.endPos);
-
-				highlightedTerms.add(termLower);
-			}
-
-			// Now handle any remaining non-phrase terms that haven't been highlighted
-			termsToHighlight.forEach((ht) => {
-				const cleanTerm = processTermForHighlight(ht);
-				const termLower = cleanTerm.toLowerCase();
-
-				// Skip phrase terms (already handled above)
-				if (nonStopwordTerms.includes(cleanTerm)) return;
-				// Skip if already highlighted
-				if (highlightedTerms.has(termLower)) return;
-
-				const pattern = createHighlightPattern(cleanTerm, ht.operation);
-				if (!pattern) return;
-
-				const matchMarkClass =
-					ht.operation === "exact"
-						? "bg-yellow-200 dark:bg-yellow-800"
-						: "bg-yellow-100 dark:bg-yellow-900";
-				const { result, matched } = highlightBestMatch(
-					highlighted,
-					pattern,
-					matchMarkClass,
-					ht.operation,
-					paliMode,
-				);
-				if (matched) {
-					highlighted = result;
-					highlightedTerms.add(termLower);
-				}
-			});
-
-			return highlighted;
-		}
-
-		termsToHighlight.forEach((ht) => {
-			const cleanTerm = processTermForHighlight(ht);
-			const termLower = cleanTerm.toLowerCase();
-
-			// Skip if this term was already highlighted in a previous segment
-			if (highlightedTerms.has(termLower)) return;
-
-			const pattern = createHighlightPattern(cleanTerm, ht.operation);
-			if (!pattern) return;
-
-			const markClass =
-				ht.operation === "exact"
-					? "bg-yellow-200 dark:bg-yellow-800"
-					: "bg-yellow-100 dark:bg-yellow-900";
-
-			// If there's a phrase segment found but this isn't it, skip phrase terms
-			// (we want to highlight phrase terms only in the phrase segment)
-			if (
-				phraseSegmentIndex >= 0 &&
-				nonStopwordTerms.includes(cleanTerm)
-			) {
-				return;
-			}
-
-			const { result, matched } = highlightBestMatch(
-				highlighted,
-				pattern,
-				markClass,
-				ht.operation,
-				paliMode,
-			);
-			if (matched) {
-				highlighted = result;
-				highlightedTerms.add(termLower);
-			}
-		});
-		return highlighted;
-	}
-
-	// Process each segment separately
-	const processed = segments.map((segment, segmentIndex) => {
-		// Handle tooltip segments: |visible text::tooltip text|
-		// We should highlight matches in the visible part but not the tooltip part
-		const tooltipMatch = segment.match(/^\|([^|]+)::([^|]+)\|$/);
-		if (tooltipMatch) {
-			const visibleText = tooltipMatch[1];
-			const tooltipText = tooltipMatch[2];
-			// Apply highlighting only to visible text, preserve tooltip
-			const highlightedVisible = applyHighlighting(
-				visibleText,
-				segmentIndex,
-			);
-			return `|${highlightedVisible}::${tooltipText}|`;
-		}
-
-		// Regular text segment - apply highlighting
-		return applyHighlighting(segment, segmentIndex);
-	});
-
-	let result = processed.join("").trim();
-
-	// Post-process: Convert section headings (###, ####, etc.) to bold text
-	result = result.replace(/^(#{2,6})\s+(.+)$/gm, "<strong>$2</strong>");
-
-	// Post-process: Convert markdown links [text](url) to HTML links
-	result = result.replace(
-		/\[([^\]]+)\]\(([^)]+)\)/g,
-		'<a href="$2" class="text-link-color hover:underline">$1</a>',
-	);
-
-	return result;
+	return {
+		html: formatSearchCardSnippet(result),
+		paragraphNumber,
+	};
 }
 
-function termMatchesInNormalizedText(
-	normalizedText: string,
+function termMatchesInText(
+	text: string,
 	term: string,
 	operation: HighlightTerm["operation"],
+	/** Pre-normalized (diacritics stripped) form of text, when available */
+	normalizedText?: string,
 ): boolean {
-	const t = normalizeText(term.toLowerCase());
 	if (operation === "exact") {
-		return textContainsStrictWord(normalizedText, term);
+		return textContainsStrictWord(text, term);
 	}
-	if (normalizedText.includes(t)) return true;
+	const haystack =
+		normalizedText ??
+		normalizeText(stripAnnotations(text.toLowerCase()));
+	const t = normalizeText(term.toLowerCase());
+	if (haystack.includes(t)) return true;
 	if (/[aeiou]$/.test(t)) {
 		const stem = t.slice(0, -1);
-		return new RegExp(`${stem}[aeiou]`, "i").test(normalizedText);
+		return new RegExp(`${stem}[aeiou]`, "i").test(haystack);
 	}
 	return false;
 }
@@ -882,11 +622,7 @@ function isPaliOnlyContentMatch(
 	normalizedMap: Map<string, { content: string; contentPali: string }>,
 ): boolean {
 	const norm = normalizedMap.get(item.slug);
-	if (!norm?.contentPali) return false;
-
-	const englishNorm = normalizeText(
-		stripAnnotations((item.content || "").toLowerCase()),
-	);
+	if (!norm?.contentPali && !item.contentPali) return false;
 
 	const activeTerms = highlightTerms.filter(
 		(ht) =>
@@ -897,18 +633,56 @@ function isPaliOnlyContentMatch(
 	if (activeTerms.length === 0) return false;
 
 	return activeTerms.every((ht) => {
-		const inPali = termMatchesInNormalizedText(
-			norm.contentPali,
+		const inPali = termMatchesInText(
+			item.contentPali || "",
 			ht.term,
 			ht.operation,
+			norm?.contentPali,
 		);
-		const inEnglish = termMatchesInNormalizedText(
-			englishNorm,
+		const inEnglish = termMatchesInText(
+			item.content || "",
 			ht.term,
 			ht.operation,
+			norm?.content,
 		);
 		return inPali && !inEnglish;
 	});
+}
+
+function countHighlightMarks(snippet: string | null | undefined): number {
+	return countSnippetHighlightTerms(snippet);
+}
+
+function pickSnippetMatch(
+	paliSnippet: SnippetMatch | null,
+	englishSnippet: SnippetMatch | null,
+	paliOnly: boolean,
+): SnippetMatch | null {
+	const chosen = pickContentSnippet(
+		paliSnippet?.html ?? null,
+		englishSnippet?.html ?? null,
+		paliOnly,
+	);
+	if (!chosen) return null;
+	if (paliSnippet && chosen === paliSnippet.html) return paliSnippet;
+	if (englishSnippet && chosen === englishSnippet.html) return englishSnippet;
+	return null;
+}
+
+/** Prefer the snippet that highlights more query terms; break ties toward Pali. */
+export function pickContentSnippet(
+	paliSnippet: string | null,
+	englishSnippet: string | null,
+	paliOnly: boolean,
+): string | null {
+	const paliMarks = countHighlightMarks(paliSnippet);
+	const englishMarks = countHighlightMarks(englishSnippet);
+
+	if (paliMarks === 0 && englishMarks === 0) return null;
+	if (paliMarks > englishMarks) return paliSnippet;
+	if (englishMarks > paliMarks) return englishSnippet;
+	if (paliOnly && paliSnippet) return paliSnippet;
+	return paliSnippet ?? englishSnippet;
 }
 
 function contentTextForSlug(
@@ -924,9 +698,10 @@ function contentTextForSlug(
  * Whether a document's content satisfies contentConditions (include/exclude).
  * Used when the query has content: or contentPali: terms or generic negations
  * that are applied as a post-filter because Fuse only indexes slug/title/description.
+ * Strict (`'term`) groups match the original text so diacritics are preserved.
  */
 function docMatchesContentConditions(
-	slug: string,
+	doc: SearchData,
 	contentConditions: ContentConditions,
 	normalizedMap: Map<string, { content: string; contentPali: string }>,
 ): boolean {
@@ -936,9 +711,9 @@ function docMatchesContentConditions(
 	) {
 		return true;
 	}
-	if (!slug || typeof slug !== "string") return false;
-	const text = contentTextForSlug(slug, normalizedMap);
-	const normalizedText = text; // map already stores normalized content
+	if (!doc.slug || typeof doc.slug !== "string") return false;
+	const normalizedText = contentTextForSlug(doc.slug, normalizedMap);
+	const originalContent = `${doc.content || ""} ${doc.contentPali || ""}`;
 
 	for (const term of contentConditions.exclude) {
 		const t = normalizeText(term);
@@ -947,7 +722,7 @@ function docMatchesContentConditions(
 	for (const group of contentConditions.include) {
 		const hasOne = group.terms.some((term) => {
 			if (group.strict) {
-				return textContainsStrictWord(text, term);
+				return textContainsStrictWord(originalContent, term);
 			}
 			return normalizedText.includes(normalizeText(term));
 		});
@@ -957,13 +732,13 @@ function docMatchesContentConditions(
 }
 
 /**
- * Post-filter Fuse results for `'term` exact-word queries. Fuse treats `'term` as
- * a substring match, so we require strict word boundaries (short suffix allowed).
+ * Post-filter Fuse results for `'term` / `"term"` exact-word queries.
+ * Fuse is diacritic-insensitive, so we re-check against original fields:
+ * case-insensitive, diacritic-exact, whole word only (no suffix).
  */
 function docMatchesExactHighlightTerms(
 	doc: SearchData,
 	highlightTerms: HighlightTerm[],
-	normalizedMap: Map<string, { content: string; contentPali: string }>,
 ): boolean {
 	const exactTerms = highlightTerms.filter(
 		(ht) =>
@@ -974,8 +749,7 @@ function docMatchesExactHighlightTerms(
 	);
 	if (exactTerms.length === 0) return true;
 
-	const contentText = contentTextForSlug(doc.slug, normalizedMap);
-	const norm = normalizedMap.get(doc.slug);
+	const originalContent = `${doc.content || ""} ${doc.contentPali || ""}`;
 
 	return exactTerms.every((ht) => {
 		const term = ht.term;
@@ -988,9 +762,9 @@ function docMatchesExactHighlightTerms(
 				case "description":
 					return textContainsStrictWord(doc.description || "", term);
 				case "content":
-					return textContainsStrictWord(norm?.content || "", term);
+					return textContainsStrictWord(doc.content || "", term);
 				case "contentPali":
-					return textContainsStrictWord(norm?.contentPali || "", term);
+					return textContainsStrictWord(doc.contentPali || "", term);
 				default:
 					return false;
 			}
@@ -1000,7 +774,7 @@ function docMatchesExactHighlightTerms(
 			doc.slug || "",
 			doc.title || "",
 			doc.description || "",
-			contentText,
+			originalContent,
 		];
 		return fields.some((fieldText) =>
 			textContainsStrictWord(fieldText, term),
@@ -1096,6 +870,82 @@ async function performSearchInner(
 	if (import.meta.env?.DEV) {
 		console.log("[search] query:", query);
 	}
+
+	const includeReferences = options.includeReferences === true;
+	const useContent = import.meta.env.SSR || options.includeContent === true;
+	let activeSearchData: SearchData[] = await ensureNativeSearchData(useContent);
+
+	// Direct PTS volume/page lookup (exact start page or covering range).
+	// Always include reference-only discourses — researchers cite PTS pages
+	// regardless of whether a native translation exists.
+	const ptsRef = parsePtsQuery(query);
+	if (ptsRef) {
+		const tRef0 = performance.now();
+		const refData = await loadReferenceSearchData();
+		const ptsSearchData = [...activeSearchData, ...refData];
+		if (options.perf) {
+			options.perf.refIndexLoad = Math.round(performance.now() - tRef0);
+			options.perf.refDocCount = refData.length;
+		}
+		const ptsSlugs = lookupPtsSlugs(ptsRef);
+		if (ptsSlugs.length > 0) {
+			const bySlug = new Map(
+				ptsSearchData.map((doc) => [doc.slug, doc]),
+			);
+			const ptsResults: SearchResult[] = [];
+			for (const slug of ptsSlugs) {
+				const item = bySlug.get(slug);
+				if (!item) continue;
+				ptsResults.push({
+					slug: item.slug,
+					title: item.title,
+					description: item.description,
+					contentSnippet: null,
+					maxScore: item.maxScore,
+					priority: item.priority,
+					referenceOnly: item.referenceOnly,
+					volpage: volpageForSlug(item.slug, item.volpage),
+					ptsMatch: true,
+				});
+			}
+			if (ptsResults.length > 0) {
+				if (import.meta.env?.DEV) {
+					console.log(
+						"[search] PTS lookup:",
+						ptsRef,
+						"→",
+						ptsResults.map((r) => r.slug),
+					);
+				}
+				return ptsResults;
+			}
+		}
+		// Directed PTS queries must not fall through to discourse-ID / Fuse
+		// matching (e.g. pts:SN 1 1.3 is volume.page.para, not sutta SN 1.3).
+		return [];
+	}
+	if (hasPtsDirective(query)) {
+		return [];
+	}
+
+	if (includeReferences) {
+		const tRef0 = performance.now();
+		const refData = await loadReferenceSearchData();
+		activeSearchData = [...activeSearchData, ...refData];
+		if (options.perf) {
+			options.perf.refIndexLoad = Math.round(performance.now() - tRef0);
+			options.perf.refDocCount = refData.length;
+		}
+		if (import.meta.env?.DEV) {
+			console.log(
+				"[search] references enabled:",
+				refData.length,
+				"docs, total",
+				activeSearchData.length,
+			);
+		}
+	}
+
 	let fuseQuery: { $and?: unknown[] };
 	let highlightTerms: HighlightTerm[];
 	let contentConditions: ContentConditions;
@@ -1117,31 +967,15 @@ async function performSearchInner(
 		}
 	}
 
-	const includeReferences = options.includeReferences === true;
-	let activeSearchData: SearchData[] = await ensureNativeSearchData();
-
-	if (includeReferences) {
-		const tRef0 = performance.now();
-		const refData = await loadReferenceSearchData();
-		activeSearchData = [...activeSearchData, ...refData];
-		if (options.perf) {
-			options.perf.refIndexLoad = Math.round(performance.now() - tRef0);
-			options.perf.refDocCount = refData.length;
-		}
-		if (import.meta.env?.DEV) {
-			console.log(
-				"[search] references enabled:",
-				refData.length,
-				"docs, total",
-				activeSearchData.length,
-			);
-		}
-	}
-
-	const normalizedMap = includeReferences
-		? (mergedNormalizedContentMap ??=
-				await buildMergedNormalizedContentMap())
-		: (normalizedContentMap ??= await buildNativeNormalizedContentMap());
+	const emptyNormalizedMap = new Map<
+		string,
+		{ content: string; contentPali: string }
+	>();
+	const normalizedMap = !useContent
+		? emptyNormalizedMap
+		: includeReferences
+			? await getMergedNormalizedContentMap()
+			: await getNativeNormalizedContentMap();
 
 	const fuse = await getSearchIndex(
 		slugPrefixFilter,
@@ -1196,14 +1030,18 @@ async function performSearchInner(
 		const metaSlugs = new Set(metadataMatches.map((d) => d.slug));
 
 		// Also match docs where content/contentPali contains any OR term (union with metadata)
-		const contentMatches = subset.filter((doc) => {
-			if (metaSlugs.has(doc.slug)) return false;
-			const norm = normalizedMap.get(doc.slug);
-			if (!norm) return false;
-			return [...terms].some((t) =>
-				norm.content.includes(t) || norm.contentPali.includes(t),
-			);
-		});
+		const contentMatches = useContent
+			? subset.filter((doc) => {
+					if (metaSlugs.has(doc.slug)) return false;
+					const norm = normalizedMap.get(doc.slug);
+					if (!norm) return false;
+					return [...terms].some(
+						(t) =>
+							norm.content.includes(t) ||
+							norm.contentPali.includes(t),
+					);
+				})
+			: [];
 
 		const allMatches = [...metadataMatches, ...contentMatches];
 		fuseResults = allMatches.map((item, refIndex) => ({
@@ -1242,7 +1080,7 @@ async function performSearchInner(
 		highlightTerms,
 	);
 	const runContentSupplement =
-		!isSlugOnlyQuery(fuseQuery) && !skipUltraShort;
+		useContent && !isSlugOnlyQuery(fuseQuery) && !skipUltraShort;
 	if (import.meta.env?.DEV && skipUltraShort) {
 		console.log(
 			"[search] skipping content supplement (all non-stopword terms < 3 chars)",
@@ -1291,10 +1129,13 @@ async function performSearchInner(
 			const matchesAll = contentHighlightTerms.every((ht, i) => {
 				const term = contentTerms[i];
 				const regex = contentRegexes[i];
-				const combined = `${normalized.content} ${normalized.contentPali}`;
 
 				if (ht.operation === "exact") {
-					return textContainsStrictWord(combined, ht.term);
+					// Diacritic-exact: match original content, not the stripped map
+					return textContainsStrictWord(
+						`${doc.content || ""} ${doc.contentPali || ""}`,
+						ht.term,
+					);
 				}
 
 				// Plain includes first (fast path), then Pali stem regex for vowel-ending terms
@@ -1348,7 +1189,7 @@ async function performSearchInner(
 		}
 		searchResults = allDocs
 			.filter((doc) =>
-				docMatchesContentConditions(doc.slug, contentConditions, normalizedMap),
+				docMatchesContentConditions(doc, contentConditions, normalizedMap),
 			)
 			.map((doc) => ({
 				item: doc,
@@ -1361,7 +1202,7 @@ async function performSearchInner(
 		if (hasContentConditions) {
 			searchResults = searchResults.filter((r) =>
 				docMatchesContentConditions(
-					r.item.slug,
+					r.item,
 					contentConditions,
 					normalizedMap,
 				),
@@ -1372,11 +1213,7 @@ async function performSearchInner(
 		);
 		if (hasExactTerms) {
 			searchResults = searchResults.filter((r) =>
-				docMatchesExactHighlightTerms(
-					r.item,
-					highlightTerms,
-					normalizedMap,
-				),
+				docMatchesExactHighlightTerms(r.item, highlightTerms),
 			);
 		}
 	}
@@ -1407,6 +1244,7 @@ async function performSearchInner(
 			maxScore: item.maxScore,
 			priority: item.priority,
 			referenceOnly: item.referenceOnly,
+			volpage: volpageForSlug(item.slug, item.volpage),
 			_score: effectiveScore,
 		};
 
@@ -1416,7 +1254,7 @@ async function performSearchInner(
 		const withinSnippetBudget =
 			!capSnippets || snippetAttempts < SHORT_QUERY_SNIPPET_CAP;
 
-		if (options.highlight && showContentSnippet && withinSnippetBudget) {
+		if (options.highlight && useContent && showContentSnippet && withinSnippetBudget) {
 			snippetAttempts++;
 			const matchList = (matches as { key?: string; indices?: [number, number][] }[] | undefined) ?? [];
 			const contentMatches = matchList.filter((m) => m.key === "content");
@@ -1427,28 +1265,30 @@ async function performSearchInner(
 				normalizedMap,
 			);
 
-			const tryPaliSnippet = () => {
+			const tryPaliSnippet = (): SnippetMatch | null => {
 				if (!item.contentPali || typeof item.contentPali !== "string") {
-					return;
+					return null;
 				}
 				const paliIndices = contentPaliMatches.length
 					? contentPaliMatches.flatMap((match) => match.indices ?? [])
 					: [];
+				// Pāli blocks have no page anchor. Scroll to the English paragraph
+				// shown beside the matched Pāli, when the two files line up.
+				const paragraphNumberAt = item.content?.trim()
+					? paragraphNumberLookup(item.contentPali, item.content)
+					: () => null;
 				const paliSnippet = findBestMatchingParagraph(
 					item.contentPali,
 					paliIndices,
 					highlightTerms,
 					true, // paliMode: flexible stem vowels, Unicode-aware boundaries
+					paragraphNumberAt,
 				);
-				if (paliSnippet && paliSnippet.includes("<mark")) {
-					result.contentSnippet = paliSnippet;
-				}
+				return paliSnippet?.html.includes("<mark") ? paliSnippet : null;
 			};
 
-			if (paliOnly) {
-				tryPaliSnippet();
-			} else if (item.content) {
-				// Try English snippet (uses Fuse indices when available, regex fallback otherwise)
+			const tryEnglishSnippet = (): SnippetMatch | null => {
+				if (!item.content) return null;
 				const indices = contentMatches.length
 					? contentMatches.flatMap((match) => match.indices ?? [])
 					: [];
@@ -1456,15 +1296,20 @@ async function performSearchInner(
 					item.content,
 					indices,
 					highlightTerms,
+					false,
+					paragraphNumberLookup(item.content),
 				);
-				if (contentSnippet && contentSnippet.includes("<mark")) {
-					result.contentSnippet = contentSnippet;
-				}
-			}
+				return contentSnippet?.html.includes("<mark") ? contentSnippet : null;
+			};
 
-			// Fall back to Pali snippet when English had no highlighted match
-			if (!result.contentSnippet) {
-				tryPaliSnippet();
+			const picked = pickSnippetMatch(
+				tryPaliSnippet(),
+				tryEnglishSnippet(),
+				paliOnly,
+			);
+			result.contentSnippet = picked?.html ?? null;
+			if (picked?.paragraphNumber) {
+				result.snippetParagraph = picked.paragraphNumber;
 			}
 		}
 
@@ -1520,19 +1365,33 @@ export async function getFilteredDiscourses(
 			contentSnippet: null,
 			priority: item.priority,
 			referenceOnly: item.referenceOnly,
+			volpage: volpageForSlug(item.slug, item.volpage),
 		}));
 }
 
-/** O(1) slug lookup for native + optional reference index (API scoring). */
+/** O(1) slug lookup for native + optional reference index (API scoring).
+ *  Also resolves a constituent id to its range file (`an1.485` → `an1.394-574`).
+ */
 export async function getSearchDocBySlug(
 	slug: string,
 	includeReferences = false,
 ): Promise<SearchData | undefined> {
-	const native = await ensureNativeSearchData();
-	const found = native.find((d) => d.slug === slug);
+	const native = await ensureNativeSearchData(true);
+	const found = findDocForDiscourseId(native, slug);
 	if (found || !includeReferences) return found;
 	const refData = await loadReferenceSearchData();
-	return refData.find((d) => d.slug === slug);
+	return findDocForDiscourseId(refData, slug);
+}
+
+function findDocForDiscourseId(
+	docs: readonly SearchData[],
+	id: string,
+): SearchData | undefined {
+	const key = id.trim().toLowerCase();
+	if (!key) return undefined;
+	const exact = docs.find((d) => d.slug === key || d.slug === id);
+	if (exact) return exact;
+	return docs.find((d) => slugMatchesQuery(d.slug, key) === "exact");
 }
 
 /**
@@ -1545,7 +1404,7 @@ export async function findContentWholeWordMatches(
 	query: string,
 	excludeSlugs: Set<string>,
 ): Promise<SearchResult[]> {
-	const searchData = await ensureNativeSearchData();
+	const searchData = await ensureNativeSearchData(true);
 	const queryLower = query.toLowerCase().trim();
 	const queryTerms = queryLower.split(/\s+/).filter((t) => t.length > 0);
 
@@ -1578,7 +1437,7 @@ export async function findContentWholeWordMatches(
  * Used for client-side term matching where contentSnippet is insufficient.
  */
 export async function getFullContentBySlug(slug: string): Promise<string | null> {
-	const searchData = await ensureNativeSearchData();
+	const searchData = await ensureNativeSearchData(true);
 	const item = searchData.find((d) => d.slug === slug);
 	return item?.content ?? null;
 }
@@ -1590,14 +1449,14 @@ export async function getFullContentBySlug(slug: string): Promise<string | null>
 export async function getContentLookup(
 	options: Pick<SearchOptions, "includeReferences"> = {},
 ): Promise<(slug: string) => string | null> {
-	let searchData = await ensureNativeSearchData();
+	let searchData = await ensureNativeSearchData(true);
 	if (options.includeReferences) {
 		const refData = await loadReferenceSearchData();
 		searchData = [...searchData, ...refData];
 	}
 	const contentMap = new Map<string, string>();
 	for (const item of searchData) {
-		contentMap.set(item.slug, item.content);
+		contentMap.set(item.slug, item.content || "");
 	}
 	return (slug: string) => contentMap.get(slug) ?? null;
 }
@@ -1609,7 +1468,7 @@ export async function getContentLookup(
 export async function getPaliContentLookup(
 	options: Pick<SearchOptions, "includeReferences"> = {},
 ): Promise<(slug: string) => string | null> {
-	let searchData = await ensureNativeSearchData();
+	let searchData = await ensureNativeSearchData(true);
 	if (options.includeReferences) {
 		const refData = await loadReferenceSearchData();
 		searchData = [...searchData, ...refData];

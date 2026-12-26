@@ -1,9 +1,12 @@
 ---
+title: Ānanda sutta - With Ānanda
+description: Asked by Ānanda how collectedness can be free of I-making, mine-making, and conceit, the Buddha points to attending to the stilling of all constructs and Nibbāna.
+qualities: collectedness, conceit, non-identification, free from attachment, dispassion, liberation, quenching, tranquility, imperturbable
+theme: wisdom, training guideline
 slug: an3.32
-source: suttacentral/bilara-data
-title: Ānandasutta
-edition: ms
-granularity: paragraph
+character: Venerable Ānanda
+priority: 1.1
+commentary: "[1] See [SnP 5.3 Puṇṇakamāṇavapucchā - Puṇṇaka’s Questions](/snp5.3), where the Buddha responds with the following verse to venerable Puṇṇaka’s question about who has crossed over birth and old age."
 ---
 
 Atha kho āyasmā ānando yena bhagavā tenupasaṅkami; upasaṅkamitvā bhagavantaṁ abhivādetvā ekamantaṁ nisīdi. Ekamantaṁ nisinno kho āyasmā ānando bhagavantaṁ etadavoca:
