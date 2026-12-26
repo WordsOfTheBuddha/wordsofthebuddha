@@ -23,7 +23,7 @@
 		"gen:ai-catalog": "tsx src/utils/generateAiDiscourseCatalog.ts",
 		"gen:suggestions": "tsx src/utils/generateSuggestionsIndex.ts",
 		"gen:encyclopedia": "tsx src/utils/generateEncyclopedia.ts",
-		"test:encyclopedia": "tsx --test src/utils/generateEncyclopedia.test.ts",
+		"test:encyclopedia": "tsx --test src/utils/generateEncyclopedia.test.ts src/utils/encyclopediaPopoverLink.test.ts src/utils/encyclopediaEntryHtml.test.ts",
 		"gen:discourse-suggest": "tsx src/utils/generateDiscourseSuggestIndex.ts",
 		"gen:reference-search": "tsx src/utils/generateReferenceSearchIndex.ts",
 		"bench:search": "node scripts/benchmark-search.mjs",

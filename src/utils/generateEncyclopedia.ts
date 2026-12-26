@@ -1859,6 +1859,15 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 		`${JSON.stringify(meta, null, 2)}\n`,
 		"utf8",
 	);
+	// Small manifest for the bottom-drawer encyclopedia link: every valid
+	// /encyclopedia/<norm> key, so the client can pick a direct entry or fall
+	// back to search without loading the full index.
+	const normsJson = JSON.stringify(Object.keys(ordered));
+	await writeFile(
+		path.join(generatedDir, "encyclopedia-norms.json"),
+		normsJson,
+		"utf8",
+	);
 
 	const kb = Buffer.byteLength(indexJson, "utf8") / 1024;
 	const ms = Date.now() - start;

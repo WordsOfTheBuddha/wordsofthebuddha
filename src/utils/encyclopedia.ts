@@ -6,7 +6,7 @@
 import matter from "gray-matter";
 import { splitPaliTerms } from "./extractTooltipPaliTerms";
 import { GLOSS_RE, resolveGlossForDisplay } from "./glossDisplay";
-import { normalizeForComparison } from "./searchRanking";
+import { automationKeyForText } from "./encyclopediaKey";
 import type {
 	EncyclopediaEntry,
 	EncyclopediaIndexFile,
@@ -147,10 +147,7 @@ export function isMapKind(
 	return (MAP_KINDS as readonly string[]).includes(value);
 }
 
-/** Diacritic-folded key used for headwords and gloss-sense identity. */
-export function automationKeyForText(value: string): string {
-	return normalizeForComparison(value.replace(/\s+/g, " ").trim());
-}
+export { automationKeyForText };
 
 /**
  * URL segment for `/on/:slug`. Same folding as `canonicalOnSlug` in

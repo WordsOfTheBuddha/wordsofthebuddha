@@ -1,0 +1,159 @@
+/*
+ * Shared by the full encyclopedia entry page and the bottom-drawer reader, and
+ * loaded site-wide through BottomDrawer. Every rule stays scoped under .entry
+ * so generic names (.passage, .muted, .collection, .discourse-list) never leak
+ * into other components.
+ */
+article.entry {
+	max-width: 65rem;
+	padding-block: 1.75rem 2.5rem;
+	line-height: 1.6;
+}
+.entry p {
+	margin: 0;
+}
+.entry ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.entry li {
+	margin: 0;
+	padding: 0;
+}
+.entry a {
+	color: var(--link-color);
+}
+.entry a:hover {
+	text-decoration: underline;
+}
+.entry .entry-head {
+	max-width: 45rem;
+	margin-bottom: 2rem;
+}
+.entry h1 {
+	margin: 0;
+	font-size: 2.5rem;
+	font-weight: 600;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+.entry h2 {
+	margin: 0 0 0.75rem;
+	font-size: 1.3rem;
+	font-weight: 600;
+}
+.entry .entry-meaning {
+	padding-top: 0.75rem;
+	font-size: 1.2rem;
+	line-height: 1.5;
+}
+.entry .entry-meta {
+	padding-top: 0.5rem;
+}
+.entry .entry-meta,
+.entry .muted,
+.entry .collection-count,
+.entry .passage-pali {
+	color: var(--text-muted);
+}
+.entry .entry-main > section + section,
+.entry .entry-aside > section + section {
+	margin-top: 2.5rem;
+}
+.entry .passage {
+	margin: 0 0 1.75rem;
+}
+.entry .passage blockquote {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-style: normal;
+}
+.entry .passage blockquote p {
+	white-space: pre-line;
+	font-size: 1.1rem;
+}
+.entry .passage blockquote p + p {
+	margin-top: 0.45rem;
+}
+.entry .passage blockquote .passage-pali {
+	padding-top: 0.5rem;
+	font-size: 1rem;
+	font-style: italic;
+}
+.entry .passage mark {
+	background: none;
+	color: var(--primary-color);
+	font-weight: 600;
+}
+.entry .passage figcaption {
+	margin-top: 0.4rem;
+	font-size: 1rem;
+}
+.entry .passage figcaption a,
+.entry .discourse-list a,
+.entry .family-list a {
+	display: block;
+	padding-block: 0.5rem;
+}
+.entry .collection {
+	border-top: 1px solid var(--surface-border);
+}
+.entry .collection:last-child {
+	border-bottom: 1px solid var(--surface-border);
+}
+.entry .collection > summary {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 2.75rem;
+	cursor: pointer;
+	list-style: none;
+}
+.entry .collection > summary::-webkit-details-marker {
+	display: none;
+}
+.entry .collection > summary > span:first-child {
+	flex: 1;
+}
+.entry .collection > summary::after {
+	content: "▸";
+	color: var(--text-muted);
+}
+.entry .collection[open] > summary::after {
+	content: "▾";
+}
+.entry .collection .discourse-list {
+	padding-bottom: 0.75rem;
+}
+.entry .sense-list > li + li {
+	margin-top: 1rem;
+}
+.entry .variants > summary {
+	padding-block: 0.5rem;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+.entry .variants li,
+.entry .variant-list li {
+	padding-bottom: 0.5rem;
+}
+.entry .family-list a {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 0.6rem;
+}
+.entry .entry-aside {
+	margin-top: 2.5rem;
+}
+@media (min-width: 900px) {
+	.entry .entry-body--split {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 18rem;
+		column-gap: 3.5rem;
+	}
+	.entry .entry-aside {
+		margin-top: 0;
+	}
+}

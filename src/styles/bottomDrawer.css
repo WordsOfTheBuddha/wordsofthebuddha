@@ -22,6 +22,8 @@
 	--link-hint-dict-height: 0.85rem;
 	--link-hint-dict-font-size: 0.58rem;
 	--link-hint-gutter: 1.2rem;
+	/* Space kept clear at the right of drawer headings for the encyclopedia pill */
+	--drawer-encyclopedia-reserve: 11rem;
 }
 
 .bottom-popover {
@@ -67,6 +69,26 @@
 
 	.bottom-popover:has(.dict-shell) {
 		height: var(--drawer-height-dict-desktop);
+	}
+}
+
+/* Expanded inline encyclopedia reader: leaves the sutta context above. */
+.bottom-popover.is-encyclopedia-reader,
+.bottom-popover.is-encyclopedia-reader:has(.dict-shell) {
+	height: min(82vh, 44rem);
+	height: min(82dvh, 44rem);
+}
+
+/* Prev/Next word controls belong to the gloss/dictionary view, not the reader. */
+.bottom-popover.is-encyclopedia-reader .navigation-controls {
+	display: none;
+}
+
+@media (min-width: 768px) {
+	.bottom-popover.is-encyclopedia-reader,
+	.bottom-popover.is-encyclopedia-reader:has(.dict-shell) {
+		height: min(80vh, 45rem);
+		height: min(80dvh, 45rem);
 	}
 }
 
@@ -130,6 +152,189 @@ html.dark .bottom-popover {
 	padding-bottom: 0;
 }
 
+.popover-body[hidden] {
+	display: none;
+}
+
+/* Inline encyclopedia reader: fixed Back/Full page bar, scrolling entry body */
+.drawer-encyclopedia-reader {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+}
+
+.drawer-encyclopedia-reader[hidden] {
+	display: none;
+}
+
+.drawer-reader-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-shrink: 0;
+	min-height: 2rem;
+	padding-right: 2.75rem;
+	margin-bottom: 0.75rem;
+}
+
+.drawer-reader-back,
+.popover-content a.drawer-reader-full {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--link-color);
+	font-family: "Spectral", "Spectral Fallback", serif;
+	font-size: 0.8rem;
+	font-weight: 500;
+	line-height: 1.2;
+	padding: 0.34rem 0.55rem;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease;
+}
+
+.drawer-reader-back {
+	margin-left: -0.55rem;
+	font-weight: 600;
+}
+
+.popover-content a.drawer-reader-full {
+	padding-inline: 0.6rem;
+	border-color: color-mix(in srgb, var(--link-color) 32%, transparent);
+	background: color-mix(in srgb, var(--link-color) 7%, transparent);
+}
+
+.drawer-reader-back:hover,
+.popover-content a.drawer-reader-full:hover {
+	background: color-mix(in srgb, var(--link-color) 15%, transparent);
+	border-color: var(--link-color);
+	text-decoration: none;
+}
+
+.drawer-reader-back:focus-visible,
+.popover-content a.drawer-reader-full:focus-visible {
+	outline: 2px solid var(--link-color);
+	outline-offset: 2px;
+	text-decoration: none;
+}
+
+.reader-back-label-short {
+	display: none;
+}
+
+.drawer-reader-body {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0 0.35rem 1.75rem 0;
+	scrollbar-width: thin;
+	scrollbar-color: #c1c1c1 rgba(0, 0, 0, 0.05);
+}
+
+.drawer-reader-body:focus {
+	outline: none;
+}
+
+.drawer-reader-body .entry {
+	max-width: 65rem;
+	margin-inline: auto;
+	padding-block: 0;
+	line-height: 1.6;
+}
+
+.drawer-reader-body .entry .entry-head {
+	max-width: 45rem;
+	margin-bottom: 1.35rem;
+}
+
+.drawer-reader-body .entry h1 {
+	font-size: clamp(1.65rem, 2.8vw, 2rem);
+}
+
+.drawer-reader-body .entry h2 {
+	font-size: 1.12rem;
+	margin-bottom: 0.6rem;
+}
+
+.drawer-reader-body .entry .entry-meaning {
+	padding-top: 0.55rem;
+	font-size: 1.05rem;
+}
+
+.drawer-reader-body .entry .entry-meta {
+	font-size: 0.86rem;
+}
+
+.drawer-reader-body .entry .entry-main > section + section,
+.drawer-reader-body .entry .entry-aside > section + section {
+	margin-top: 1.85rem;
+}
+
+.drawer-reader-body .entry .passage blockquote p {
+	font-size: 1.04rem;
+}
+
+.drawer-reader-body .entry .passage {
+	margin-bottom: 1.35rem;
+}
+
+.drawer-reader-body .entry a {
+	text-decoration: none;
+}
+
+.drawer-reader-body .entry a:hover {
+	text-decoration: underline;
+}
+
+.drawer-reader-status {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.55rem;
+	padding: 2.25rem 1rem;
+	color: var(--text-muted);
+	font-size: 0.9rem;
+	text-align: center;
+}
+
+.drawer-reader-status--error {
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.drawer-reader-status p {
+	margin: 0;
+}
+
+.drawer-reader-status a {
+	color: var(--link-color);
+	text-decoration: underline;
+}
+
+.drawer-reader-missing {
+	margin: 0;
+	padding: 1rem 0;
+	color: var(--text-muted);
+}
+
+.drawer-reader-spinner {
+	width: 1rem;
+	height: 1rem;
+	flex-shrink: 0;
+	border: 2px solid color-mix(in srgb, var(--text-color) 20%, transparent);
+	border-top-color: var(--link-color);
+	border-radius: 50%;
+	animation: spin 1s linear infinite;
+}
+
 /* Custom scrollbar for popover to match page scrollbars */
 .popover-body::-webkit-scrollbar {
 	width: 6px;
@@ -180,6 +385,7 @@ html.dark .bottom-popover {
 
 /* Preserve existing tooltip content styles */
 .tooltip-content .title {
+	position: relative;
 	color: var(--primary-color);
 	font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	font-weight: 500;
@@ -188,6 +394,138 @@ html.dark .bottom-popover {
 	padding-bottom: 0.5rem;
 	font-size: 1.2rem;
 	line-height: 1.6;
+}
+
+.tooltip-content .title:has(.drawer-encyclopedia-link) {
+	padding-right: var(--drawer-encyclopedia-reserve);
+}
+
+.dict-chrome-top:has(.drawer-encyclopedia-link) {
+	position: relative;
+	padding-right: var(--drawer-encyclopedia-reserve);
+}
+
+/*
+ * Encyclopedia link pill in the drawer header, injected once the destination
+ * is resolved. Absolutely positioned outside the heading flow so the
+ * title/headword keeps its full line and wraps only when its own text is too
+ * long; on phones it shares the heading line when there is room and otherwise
+ * wraps to its own right-aligned row without squeezing the heading.
+ */
+.popover-content a.drawer-encyclopedia-link {
+	position: absolute;
+	right: 0;
+	top: 0.07rem;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.34rem 0.6rem;
+	border: 1px solid color-mix(in srgb, var(--link-color) 38%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--link-color) 8%, transparent);
+	color: var(--link-color);
+	font-family: "Spectral", "Spectral Fallback", serif;
+	font-size: 0.78rem;
+	font-weight: 500;
+	line-height: 1.2;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease;
+}
+
+.popover-content .dict-chrome-top > a.drawer-encyclopedia-link {
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.popover-content a.drawer-encyclopedia-link:hover {
+	background: color-mix(in srgb, var(--link-color) 15%, transparent);
+	border-color: var(--link-color);
+	text-decoration: none;
+}
+
+.popover-content a.drawer-encyclopedia-link:focus-visible {
+	outline: 2px solid var(--link-color);
+	outline-offset: 2px;
+	text-decoration: none;
+}
+
+.drawer-encyclopedia-link .enc-icon {
+	width: 0.95rem;
+	height: 0.95rem;
+	flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+	/*
+	 * On phones keep the heading on one line and let the pill share that line
+	 * when it fits, wrapping to its own right-aligned row only when it doesn't.
+	 */
+	.tooltip-content .title:has(.drawer-encyclopedia-link) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		column-gap: 0.5rem;
+		row-gap: 0.35rem;
+		padding-right: 0;
+	}
+
+	.tooltip-content .title-main {
+		min-width: 0;
+	}
+
+	.popover-content .tooltip-content .title > a.drawer-encyclopedia-link {
+		position: static;
+		flex: 0 0 auto;
+		margin-left: auto;
+	}
+
+	.popover-content .dict-chrome-top:has(.drawer-encyclopedia-link) {
+		position: static;
+		padding-right: 0;
+		flex-wrap: wrap;
+		row-gap: 0.4rem;
+	}
+
+	.popover-content .dict-chrome-top > .dict-chrome-main {
+		flex: 1 1 auto;
+	}
+
+	.popover-content .dict-chrome-top > a.drawer-encyclopedia-link {
+		position: static;
+		transform: none;
+		margin-left: auto;
+	}
+
+	.popover-content a.drawer-encyclopedia-link {
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		gap: 0;
+		justify-content: center;
+	}
+
+	.drawer-encyclopedia-link .enc-label-full,
+	.drawer-encyclopedia-link .enc-arrow {
+		display: none;
+	}
+
+	.drawer-reader-bar {
+		padding-right: 2.75rem;
+	}
+
+	.reader-back-label-full {
+		display: none;
+	}
+
+	.reader-back-label-short {
+		display: inline;
+	}
 }
 
 html.dark .tooltip-content .title {
