@@ -28,8 +28,6 @@ import { getPtsDisplay } from "../../utils/ptsReferences";
 import { renderInlineDescription, splitDescriptionParagraphs } from "../../utils/renderInlineDescription";
 import { personFallbackContext } from "../../utils/personTagLinks";
 import { topicDocumentMeta } from "../../utils/organicSearch";
-import { encyclopediaPath } from "../../utils/encyclopedia";
-import { getEncyclopediaEntriesForOnPage } from "../../utils/encyclopediaIndex";
 
 // Generate static paths for all topics, qualities, and similes (including topic redirects)
 export async function getStaticPaths() {
@@ -148,14 +146,6 @@ const refModeOnPage = urlHasRefParam(Astro.url.searchParams) || personRefsDefaul
 const displayDiscourseCount = refModeOnPage
 	? curatedDiscourseCount + referenceDiscourseCount
 	: curatedDiscourseCount;
-const isPersonPage = contentType === "person";
-/** Qualities, topics, and similes share the encyclopedia entry view. */
-const PageShell = isPersonPage ? "div" : "article";
-const showEncyclopediaBanner =
-	!isPersonPage && contentType !== "simile" && (isQuality || isTopic);
-const encyclopediaEntries = showEncyclopediaBanner
-	? getEncyclopediaEntriesForOnPage(canonicalSlug, displayTitle)
-	: [];
 const hasReferenceOnlyDiscourses = referencePostsForPage.length > 0;
 // When the filter/download chrome is hidden (below MIN_THRESHOLD), the plain
 // list falls back to ALL discourses — otherwise a topic whose discourses are
@@ -218,38 +208,6 @@ const reportAtCardBottom =
 /** Person/simile pages: one curated discourse needs no section heading (count is in the header badge). */
 const showDiscourseSectionHeading =
 	plainListDiscourses.length !== 1 || hasReferenceOnlyDiscourses;
-
-type RelationshipRow = { label: string; slugs: string[] };
-const relationshipRows: RelationshipRow[] = (
-	[
-		["Supported by", content.supportedBy],
-		["Leads to", content.leadsTo],
-		["Related", content.related],
-		["Opposite", content.opposite],
-	] as Array<[string, string[] | undefined]>
-)
-	.map(([label, slugs]) => ({ label, slugs: slugs ?? [] }))
-	.filter((row) => row.slugs.length > 0);
-
-function relationshipDisplayName(slug: string): string {
-	return slug
-		.split("-")
-		.map(
-			(word) =>
-				word.charAt(0).toUpperCase() + word.slice(1),
-		)
-		.join(" ");
-}
-
-function relationshipTagClass(slug: string): string {
-	const isTopicSlug = Object.keys(topicMappings).includes(slug);
-	const isPositive = qualities.positive.includes(slug);
-	const isNegative = qualities.negative.includes(slug);
-	if (isTopicSlug) return "topic-tag topic";
-	if (isPositive) return "topic-tag positive";
-	if (isNegative) return "topic-tag negative";
-	return "topic-tag neutral";
-}
 ---
 
 <Layout
@@ -270,11 +228,8 @@ function relationshipTagClass(slug: string): string {
 						: "page"
 	}
 >
-	<main class:list={["container mx-auto", isPersonPage && "py-8"]}>
-		<PageShell class:list={[!isPersonPage && "entry on-entry container mx-auto"]}>
-			{
-				isPersonPage ? (
-					<div class:list={["relative", showOnPageChrome ? "mb-8" : "mb-4"]}>
+	<main class="container mx-auto py-8">
+		<div class:list={["relative", showOnPageChrome ? "mb-8" : "mb-4"]}>
 			<div
 				class:list={[
 					"post-item relative flex flex-col w-full rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] shadow-md",
@@ -301,6 +256,23 @@ function relationshipTagClass(slug: string): string {
 										<ContentTag
 											contentType={tagContentType}
 										/>
+									)
+								}
+								{
+									(contentType === "topic" ||
+										contentType === "quality") && (
+										<a
+											href={`/explorer?focus=${slug}&full=1`}
+											aria-label="View in explorer"
+											title="View in explorer"
+											class="inline-flex items-center gap-0 ml-4 px-1.5 py-0.5 rounded border text-xs border-[var(--border-color)] bg-[var(--background-color)] text-[var(--link-color)] hover:text-[var(--link-hover-color)] hover:border-[var(--primary-color)] transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] focus-visible:ring-opacity-50"
+										>
+											<span
+												class="mt-0.5 scale-75"
+												set:html={graphIcon}
+											/>
+											<span>View in explorer</span>
+										</a>
 									)
 								}
 							</h1>
@@ -619,166 +591,6 @@ function relationshipTagClass(slug: string): string {
 				}
 			</div>
 		</div>
-				) : (
-					<header class="entry-head on-entry-head">
-						<div class="entry-head-row">
-							<h1 class="entry-title">
-								<span>{displayTitle}</span>
-								{isTopic && <ContentTag contentType="topic" />}
-								{
-									isQuality && (
-										<ContentTag
-											contentType={qualityType as any}
-										/>
-									)
-								}
-								{
-									!isTopic && !isQuality && (
-										<ContentTag
-											contentType={tagContentType}
-										/>
-									)
-								}
-							</h1>
-							<span
-								id="on-discourse-count-badge"
-								class="entry-count-badge px-2 py-0.25 rounded-md text-xs font-medium text-white bg-[var(--primary-color)] shadow-sm"
-								data-curated-count={curatedDiscourseCount}
-								data-reference-count={referenceDiscourseCount}
-							>
-								{formatDiscourseCountLabel(displayDiscourseCount)}
-							</span>
-						</div>
-						{
-							(contentType === "topic" ||
-								contentType === "quality") && (
-								<p class="entry-meta entry-explorer">
-									<a
-										href={`/explorer?focus=${slug}&full=1`}
-										aria-label="View in explorer"
-										title="View in explorer"
-										class="inline-flex items-center gap-0 px-1.5 py-0.5 rounded border text-xs border-[var(--border-color)] bg-[var(--background-color)] text-[var(--link-color)] hover:text-[var(--link-hover-color)] hover:border-[var(--primary-color)] transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] focus-visible:ring-opacity-50"
-									>
-										<span
-											class="mt-0.5 scale-75"
-											set:html={graphIcon}
-										/>
-										<span>View in explorer</span>
-									</a>
-								</p>
-							)
-						}
-						{
-							headerDescription && (
-								<div class="entry-meaning">
-									{splitDescriptionParagraphs(
-										headerDescription,
-									).map((paragraph) => (
-										<p
-											set:html={renderInlineDescription(
-												paragraph,
-											)}
-										/>
-									))}
-								</div>
-							)
-						}
-						{
-							encyclopediaEntries.length > 0 && (
-								<p class="entry-meta on-encyclopedia-banner">
-									<span class="on-encyclopedia-banner__label">
-										In the encyclopedia:
-									</span>{" "}
-									{encyclopediaEntries.map((entry, index) => (
-										<>
-											{index > 0 && (
-												<span
-													class="on-encyclopedia-banner__sep"
-													aria-hidden="true"
-												>
-													{" · "}
-												</span>
-											)}
-											<a
-												href={encyclopediaPath(
-													entry.norm,
-												)}
-												class="pali-paragraph"
-												lang="pi"
-												title={
-													entry.labels[0]
-														? `${entry.labels[0]} in the encyclopedia`
-														: `${entry.pali} in the encyclopedia`
-												}
-											>
-												{entry.pali}
-											</a>
-										</>
-									))}
-								</p>
-							)
-						}
-						{
-							content.synonyms &&
-								content.synonyms.length > 0 && (
-									<p class="entry-meta">
-										Also known as:{" "}
-										{content.synonyms.join(", ")}
-									</p>
-								)
-						}
-						{
-							content.context && (
-								<p class="entry-meta italic">
-									Context: {content.context}
-								</p>
-							)
-						}
-						{
-							content.pali && content.pali.length > 0 && (
-								<p class="entry-meta">
-									<span class="pali-paragraph font-semibold text-text">
-										Pāli: {content.pali.join(", ")}
-									</span>
-								</p>
-							)
-						}
-						{
-							relationshipRows.length > 0 && (
-								<div class="meta-grid entry-relations text-xs text-gray-600 dark:text-gray-400 mt-2">
-									{relationshipRows.map((row) => (
-										<div class="meta-row">
-											<div class="soft meta-label">
-												{row.label}
-											</div>
-											<div class="inline-tags">
-												{row.slugs.map(
-													(relatedSlug: string) => (
-														<EntityPopover
-															itemId={relatedSlug}
-															href={`/on/${relatedSlug}`}
-														>
-															<span
-																class={relationshipTagClass(
-																	relatedSlug,
-																)}
-															>
-																{relationshipDisplayName(
-																	relatedSlug,
-																)}
-															</span>
-														</EntityPopover>
-													),
-												)}
-											</div>
-										</div>
-									))}
-								</div>
-							)
-						}
-					</header>
-				)
-			}
 
 		{/* Featured Post/Essay Section - Shows before discourses */}
 		{
@@ -960,8 +772,6 @@ function relationshipTagClass(slug: string): string {
 				/>
 			)
 		}
-		{!isPersonPage && <ReportIssueLink />}
-		</PageShell>
 	</main>
 
 	<style is:global>
@@ -985,81 +795,6 @@ function relationshipTagClass(slug: string): string {
 				transparent
 			);
 			text-underline-offset: 2px;
-		}
-	</style>
-
-	<style>
-		/* Quality, topic, and simile pages share the encyclopedia entry look. */
-		.entry {
-			max-width: 65rem;
-			padding-block: 1.75rem 2.5rem;
-			line-height: 1.6;
-		}
-		.entry-head {
-			max-width: 45rem;
-			margin-bottom: 2rem;
-		}
-		.entry-head p {
-			margin: 0;
-		}
-		.entry-head-row {
-			display: flex;
-			align-items: flex-start;
-			justify-content: space-between;
-			gap: 1rem;
-		}
-		.entry-title {
-			margin: 0;
-			font-size: 2.5rem;
-			font-weight: 600;
-			line-height: 1.15;
-			overflow-wrap: anywhere;
-			flex: 1 1 auto;
-			min-width: 0;
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem 0.75rem;
-		}
-		.entry-count-badge {
-			flex: none;
-			align-self: flex-start;
-			margin-top: 0.4rem;
-		}
-		.entry-meaning {
-			padding-top: 0.75rem;
-			font-size: 1.2rem;
-			line-height: 1.5;
-		}
-		.entry-meaning :global(p + p) {
-			margin-top: 0.5rem;
-		}
-		.entry-meta {
-			padding-top: 0.5rem;
-			color: var(--text-muted);
-		}
-		.entry-explorer {
-			padding-top: 0.75rem;
-		}
-		.entry-explorer a {
-			text-decoration: none;
-		}
-		.on-encyclopedia-banner {
-			font-size: 0.95rem;
-		}
-		.on-encyclopedia-banner a {
-			color: var(--link-color);
-		}
-		.on-encyclopedia-banner a:hover {
-			text-decoration: underline;
-		}
-		.entry-relations {
-			margin-top: 0.75rem;
-		}
-		@media (max-width: 640px) {
-			.entry-title {
-				font-size: 2rem;
-			}
 		}
 	</style>
 
