@@ -15,6 +15,7 @@ import {
 	collectionGroups,
 	discourseCount,
 	discourseCountLabel,
+	encyclopediaEntriesForOnPage,
 	extractGlossHits,
 	glossLineDistinctFromLabel,
 	glossesNamePerson,
@@ -512,6 +513,109 @@ describe("queryEncyclopedia", () => {
 		assert.equal(
 			glossLineDistinctFromLabel("desire", "a wholesome motivation to act"),
 			true,
+		);
+	});
+});
+
+describe("encyclopediaEntriesForOnPage", () => {
+	const item = (
+		source: EncyclopediaItem["source"],
+		onSlug: string,
+		ids: string[],
+	): EncyclopediaItem => ({
+		id: `${source}:${onSlug}`,
+		origin: "automation",
+		source,
+		automationKey: onSlug,
+		onSlug,
+		occurrences: ids.map((id) => ({ id, title: id })),
+	});
+	const entry = (
+		norm: string,
+		kind: EncyclopediaEntry["kind"],
+		labels: string[],
+		items: EncyclopediaItem[],
+		pali = norm,
+	): EncyclopediaEntry => ({
+		norm,
+		pali,
+		labels,
+		kind,
+		status: "raw",
+		related: [],
+		dictionary: null,
+		items,
+	});
+
+	it("matches curated quality and topic links and ignores other sources", () => {
+		const entries: Record<string, EncyclopediaEntry> = {
+			sati: entry(
+				"sati",
+				"quality",
+				["Mindfulness"],
+				[item("quality", "mindfulness", ["mn10", "an4.29"])],
+			),
+			anussati: entry(
+				"anussati",
+				"quality",
+				[],
+				[item("quality", "mindfulness", ["an4.29"])],
+			),
+			"sati-person": entry(
+				"sati-person",
+				"term",
+				[],
+				[item("person", "mindfulness", ["mn10", "dn1", "dn2"])],
+			),
+			metta: entry(
+				"metta",
+				"topic",
+				["loving-kindness"],
+				[item("topic", "loving-kindness", ["sn1.1"])],
+			),
+			other: entry(
+				"other",
+				"simile",
+				[],
+				[item("simile", "loving-kindness", ["an1.1"])],
+			),
+		};
+		assert.deepEqual(
+			encyclopediaEntriesForOnPage(entries, "mindfulness", "Mindfulness").map(
+				(e) => e.norm,
+			),
+			["sati", "anussati"],
+		);
+		assert.deepEqual(
+			encyclopediaEntriesForOnPage(
+				entries,
+				"loving-kindness",
+				"Loving Kindness",
+			).map((e) => e.norm),
+			["metta"],
+		);
+		assert.deepEqual(
+			encyclopediaEntriesForOnPage(entries, "unknown", "Unknown"),
+			[],
+		);
+	});
+
+	it("leads with a title match, sums duplicate map links, then sorts by use", () => {
+		const entries: Record<string, EncyclopediaEntry> = {
+			alpha: entry("alpha", "quality", [], [
+				item("quality", "joy", ["a"]),
+				item("topic", "joy", ["b", "c"]),
+			]),
+			beta: entry("beta", "quality", ["Joy"], [
+				item("quality", "joy", ["x"]),
+			]),
+			gamma: entry("gamma", "quality", [], [
+				item("quality", "joy", ["d", "e", "f"]),
+			]),
+		};
+		assert.deepEqual(
+			encyclopediaEntriesForOnPage(entries, "joy", "Joy").map((e) => e.norm),
+			["beta", "alpha", "gamma"],
 		);
 	});
 });

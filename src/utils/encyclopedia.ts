@@ -1060,6 +1060,64 @@ function compareEntries(a: EncyclopediaEntry, b: EncyclopediaEntry): number {
 	return a.norm.localeCompare(b.norm);
 }
 
+/** English title key that ignores case, accents, hyphens, and punctuation. */
+function onPageTitleKey(value: string): string {
+	return normalizeForComparison(value)
+		.replace(/[^a-z0-9]+/g, " ")
+		.trim();
+}
+
+/**
+ * Encyclopedia entries mapped to an `/on/:slug` quality or topic page.
+ * Only curated quality/topic map links count: person and simile links can
+ * share a slug without describing the page. An entry whose English label or
+ * Pāli headword is the page title leads; then the most mapped occurrences,
+ * then alphabetical, so the banner order never depends on file order.
+ */
+export function encyclopediaEntriesForOnPage(
+	entries: Record<string, EncyclopediaEntry> | readonly EncyclopediaEntry[],
+	slug: string,
+	title = "",
+): EncyclopediaEntry[] {
+	const list: readonly EncyclopediaEntry[] = Array.isArray(entries)
+		? entries
+		: Object.values(entries as Record<string, EncyclopediaEntry>);
+	const wanted = new Set<string>();
+	for (const value of [title, slug.replace(/-/g, " ")]) {
+		const key = onPageTitleKey(value);
+		if (key) wanted.add(key);
+	}
+	const matched: Array<{
+		entry: EncyclopediaEntry;
+		occurrences: number;
+		titled: boolean;
+	}> = [];
+	for (const entry of list) {
+		let occurrences = 0;
+		let mapped = false;
+		for (const item of entry.items) {
+			if (item.onSlug !== slug) continue;
+			if (item.source !== "quality" && item.source !== "topic") continue;
+			mapped = true;
+			occurrences += item.occurrences?.length ?? 0;
+		}
+		if (!mapped) continue;
+		const titled =
+			entry.norm === slug ||
+			wanted.has(onPageTitleKey(entry.pali)) ||
+			entry.labels.some((label) => wanted.has(onPageTitleKey(label)));
+		matched.push({ entry, occurrences, titled });
+	}
+	matched.sort(
+		(a, b) =>
+			Number(b.titled) - Number(a.titled) ||
+			b.occurrences - a.occurrences ||
+			discourseCount(b.entry) - discourseCount(a.entry) ||
+			compareEntries(a.entry, b.entry),
+	);
+	return matched.map(({ entry }) => entry);
+}
+
 export function toListItem(entry: EncyclopediaEntry): EncyclopediaListItem {
 	return {
 		norm: entry.norm,

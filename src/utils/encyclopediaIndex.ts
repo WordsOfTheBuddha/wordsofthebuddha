@@ -10,6 +10,7 @@ import yaml from "js-yaml";
 import { decodeMaybeGzip } from "./gzipJsonFile";
 import { getIndexFilePath } from "./loadSearchIndexData.server";
 import {
+	encyclopediaEntriesForOnPage,
 	encyclopediaPath,
 	manualPassagesFromDocument,
 	mergeEncyclopediaItems,
@@ -196,6 +197,24 @@ export function getEncyclopediaEntry(
 	const entry = index.entries[canonical];
 	if (!entry) return null;
 	return { entry, canonical };
+}
+
+/** Quality/topic encyclopedia entries relevant to an `/on/:slug` page. */
+export function getEncyclopediaEntriesForOnPage(
+	slug: string,
+	title = "",
+	root = process.cwd(),
+): EncyclopediaEntry[] {
+	try {
+		return encyclopediaEntriesForOnPage(
+			loadEncyclopediaIndex(root).entries,
+			slug,
+			title,
+		);
+	} catch (err) {
+		console.warn(`encyclopedia: skipped entries for /on/${slug}`, err);
+		return [];
+	}
 }
 
 /** Index plus seeded and reviewed term URLs. Raw clusters stay out of the sitemap. */
