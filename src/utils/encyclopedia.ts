@@ -382,19 +382,20 @@ export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] 
 		}));
 }
 
-const COLLECTION_NAMES: ReadonlyArray<[string, string]> = [
-	["dn", "Dīgha Nikāya"],
-	["mn", "Majjhima Nikāya"],
-	["sn", "Saṁyutta Nikāya"],
-	["an", "Aṅguttara Nikāya"],
-	["kp", "Khuddakapāṭha"],
-	["dhp", "Dhammapada"],
-	["ud", "Udāna"],
-	["iti", "Itivuttaka"],
-	["snp", "Sutta Nipāta"],
-	["thag", "Theragāthā"],
-	["thig", "Therīgāthā"],
-	["kd", "Khandhaka"],
+/** Collection ids and names in canon order. */
+export const COLLECTION_NAMES: ReadonlyArray<[string, string]> = [
+	["dn", "Long Discourses"],
+	["mn", "Middle Length Discourses"],
+	["sn", "Connected Discourses"],
+	["an", "Numerical Discourses"],
+	["kp", "Minor Passages"],
+	["dhp", "The Path of Dhamma"],
+	["ud", "Inspired Utterances"],
+	["iti", "As It Was Said"],
+	["snp", "The Buddha’s Ancient Discourses"],
+	["thag", "Verses of the Elder Bhikkhus"],
+	["thig", "Verses of the Elder Bhikkhunīs"],
+	["kd", "The Great Chapter"],
 ];
 
 /** Canonical collection id (`dn`, `mn`, `sn`, …) for a discourse slug. */
@@ -407,6 +408,10 @@ export function collectionRank(id: string): number {
 	const collection = discourseCollection(id);
 	const at = COLLECTION_NAMES.findIndex(([prefix]) => prefix === collection);
 	return at < 0 ? COLLECTION_NAMES.length : at;
+}
+
+export function collectionName(collection: string): string {
+	return COLLECTION_NAMES.find(([prefix]) => prefix === collection)?.[1] ?? "Other";
 }
 
 export interface EncyclopediaCollectionGroup {

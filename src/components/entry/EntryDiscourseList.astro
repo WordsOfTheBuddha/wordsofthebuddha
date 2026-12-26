@@ -1,0 +1,180 @@
+---
+import CollectionExportButton from "../CollectionExportButton.astro";
+import {
+	COLLECTION_NAMES,
+	ENCYCLOPEDIA_FOCUS,
+} from "../../utils/encyclopedia";
+import { OPEN_LIST_MAX } from "../../utils/entryListLimits";
+import { groupRows, type EntryListRow } from "../../utils/entryStart";
+import { transformId } from "../../utils/transformId";
+import type { EntryLink } from "../../types/entryPage";
+
+interface Props {
+	pageSlug: string;
+	rows: EntryListRow[];
+	/** Discourses the page counts as its own, whether or not a row shows them. */
+	curatedCount: number;
+	referenceCount: number;
+	/** Every discourse already shows under "Where to start". */
+	allShownAbove?: boolean;
+	narrow?: Array<EntryLink & { ids: string[] }>;
+	showDownload?: boolean;
+	referencesOnByDefault?: boolean;
+	/** In place of "All N discourses". */
+	heading?: string;
+}
+
+const {
+	pageSlug,
+	rows,
+	curatedCount,
+	referenceCount,
+	allShownAbove = false,
+	narrow = [],
+	showDownload = false,
+	referencesOnByDefault = false,
+	heading,
+} = Astro.props;
+
+const listed = allShownAbove ? [] : rows;
+const total = referencesOnByDefault ? curatedCount + referenceCount : curatedCount;
+const open = listed.length <= OPEN_LIST_MAX;
+const groups = groupRows(listed);
+const showFilter = listed.length > OPEN_LIST_MAX;
+const subjectsOf = new Map<string, string[]>();
+narrow.forEach((subject, index) => {
+	for (const id of subject.ids) {
+		subjectsOf.set(id, [...(subjectsOf.get(id) ?? []), String(index)]);
+	}
+});
+const headingWord = total === 1 ? "discourse" : "discourses";
+---
+
+<section
+	class:list={["entry-list", allShownAbove && "entry-list--above"]}
+	aria-labelledby="discourses"
+>
+	<div class="entry-bar">
+		<h2 id="discourses" class:list={[allShownAbove && "sr-only"]}>
+			{
+				heading || total === 1 ? (
+					(heading ?? "Discourse")
+				) : (
+					<>
+						All{" "}
+						<span
+							id="on-discourse-count-badge"
+							data-curated-count={curatedCount}
+							data-reference-count={referenceCount}
+						>
+							{total} {headingWord}
+						</span>
+					</>
+				)
+			}
+		</h2>
+		<div class="entry-actions print:hidden">
+			{
+				referenceCount > 0 && (
+					<button
+						type="button"
+						id="toggle-ref"
+						class:list={["toggle-ref entry-text-btn", ENCYCLOPEDIA_FOCUS]}
+						aria-pressed={referencesOnByDefault ? "true" : "false"}
+						title="Include reference-only discourses (Sujato translation)"
+					>
+						<span class="ref-off">Add {referenceCount} reference translations</span>
+						<span class="ref-on">Hide reference translations</span>
+					</button>
+				)
+			}
+			{showDownload && <CollectionExportButton collectionSlug={pageSlug} />}
+		</div>
+	</div>
+
+	{
+		showFilter && (
+			<div class="entry-finder print:hidden">
+				<label for="client-filter" class="entry-label">
+					Filter by title, summary or number
+				</label>
+				<input
+					type="search"
+					id="client-filter"
+					class="entry-find"
+					placeholder="A word, or SN 12"
+					autocomplete="off"
+				/>
+				{narrow.length > 0 && (
+					<>
+						<p class="entry-label" id="narrow-label">Only those that also speak of</p>
+						<div class="entry-chips" role="group" aria-labelledby="narrow-label">
+							{narrow.map((subject, index) => (
+								<button
+									type="button"
+									class={ENCYCLOPEDIA_FOCUS}
+									data-entry-narrow={index}
+									aria-pressed="false"
+								>
+									{subject.title} {subject.ids.length}
+								</button>
+							))}
+						</div>
+					</>
+				)}
+				<p class="entry-count" role="status" hidden data-entry-status />
+			</div>
+		)
+	}
+
+	<div
+		id="discourses-grid"
+		class:list={["entry-groups", open && "entry-groups--open"]}
+		data-on-page-slug={pageSlug}
+		data-names={referenceCount > 0 ? JSON.stringify(COLLECTION_NAMES) : undefined}
+		data-default-ref-on={referencesOnByDefault ? "true" : undefined}
+	>
+		{
+			groups.map((group) => (
+				<details class="collection" data-collection={group.id} open={open}>
+					<summary class={ENCYCLOPEDIA_FOCUS}>
+						<span>{group.name}</span>
+						<span class="collection-count">{group.rows.length}</span>
+					</summary>
+					<ul class="discourse-list">
+						{group.rows.map((row) => (
+							<li
+								class:list={["entry-row", row.reference && "entry-row--reference"]}
+								data-id={row.id}
+								data-subjects={subjectsOf.get(row.id)?.join(" ")}
+							>
+								<a
+									href={`/${row.id}`}
+									class:list={["post-link", ENCYCLOPEDIA_FOCUS]}
+									data-base-href={`/${row.id}`}
+								>
+									<span class="discourse-id">{transformId(row.id)}</span> {row.title}
+									{row.reference && <span class="entry-ref">Reference</span>}
+								</a>
+								{row.note && <p class="row-note">{row.note}</p>}
+								{row.description && <p class="row-summary entry-clamp">{row.description}</p>}
+							</li>
+						))}
+					</ul>
+				</details>
+			))
+		}
+		<div id="reference-cards-mount" hidden></div>
+	</div>
+	<button type="button" class:list={["entry-text-btn", ENCYCLOPEDIA_FOCUS]} data-entry-rest hidden></button>
+</section>
+
+<script>
+	import { initEntryList } from "../../utils/entryListClient";
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", initEntryList);
+	} else {
+		initEntryList();
+	}
+</script>

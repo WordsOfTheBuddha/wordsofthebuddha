@@ -1,17 +1,14 @@
 ---
 export const prerender = true;
 import Layout from "../../layouts/Layout.astro";
-import PostCard from "../../components/PostCard.astro";
-import ContentTag from "../../components/ContentTag.astro";
-import EntityPopover from "../../components/EntityPopover.astro";
-import OnPageDiscourseChrome from "../../components/OnPageDiscourseChrome.astro";
+import EntryDiscourseList from "../../components/entry/EntryDiscourseList.astro";
+import EntryPassages from "../../components/entry/EntryPassages.astro";
+import EntryStart from "../../components/entry/EntryStart.astro";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import CollectionPdfExportModal from "../../components/CollectionPdfExportModal.astro";
 import qualities from "../../data/qualities.json";
 import topicMappings from "../../data/topicMappings.json";
-import { getContentTypeFromApiData } from "../../utils/ContentTagUtils";
-import "../../styles/topicTag.css";
-import graphSvg from "../../assets/graph.svg?raw";
+import "../../styles/entry-page.css";
 import {
 	buildAllContent,
 	canonicalOnSlug,
@@ -22,9 +19,14 @@ import {
 import { qualityListIncludes } from "../../utils/ContentTagUtils";
 import { buildOnPageLists, onPageDataUrls } from "../../utils/onPageLists";
 import { discourseHasSvgAssetForExport } from "../../utils/contentImage";
-import { formatDiscourseCountLabel } from "../../utils/onPageDiscourseCountClient";
-import { urlHasRefParam } from "../../utils/urlRefParam";
-import { getPtsDisplay } from "../../utils/ptsReferences";
+import {
+	ENCYCLOPEDIA_FOCUS,
+	discourseCountLabel,
+	encyclopediaPath,
+} from "../../utils/encyclopedia";
+import { OPEN_LIST_MAX } from "../../utils/entryListLimits";
+import { getEntryPage } from "../../utils/entryPages";
+import { plainSummary, splitStart, type EntryListRow } from "../../utils/entryStart";
 import { renderInlineDescription, splitDescriptionParagraphs } from "../../utils/renderInlineDescription";
 import { personFallbackContext } from "../../utils/personTagLinks";
 import { topicDocumentMeta } from "../../utils/organicSearch";
@@ -33,8 +35,6 @@ import { topicDocumentMeta } from "../../utils/organicSearch";
 export async function getStaticPaths() {
 	return getStaticOnSlugs().map((slug) => ({ params: { slug } }));
 }
-
-const graphIcon = graphSvg.replace("<svg", '<svg class="w-6 h-6"');
 
 // Get the slug from params
 const { slug } = Astro.params;
@@ -68,9 +68,6 @@ const canonicalSlug = canonicalOnSlug(content.slug);
 if (slug !== canonicalSlug) {
 	return Astro.redirect(`/on/${canonicalSlug}`, 301);
 }
-
-// Get the appropriate content type for the tag
-const tagContentType = getContentTypeFromApiData(content);
 
 // Determine if we should show dual tags
 let isTopic = contentType === "topic";
@@ -129,7 +126,6 @@ const personFallback =
 	contentType === "person" && !content.description
 		? personFallbackContext(canonicalSlug)
 		: undefined;
-const headerDescription = content.description || personFallback || "";
 /** Person bios can hold two paragraphs; meta descriptions stay single-line. */
 const pageSeoDescription =
 	(
@@ -141,45 +137,59 @@ const pageSeoDescription =
 		.replace(/\s+/g, " ")
 		.trim() || null;
 
-const referenceDiscourseCount = referencePostsForPage.length;
-const refModeOnPage = urlHasRefParam(Astro.url.searchParams) || personRefsDefaultOn;
-const displayDiscourseCount = refModeOnPage
-	? curatedDiscourseCount + referenceDiscourseCount
-	: curatedDiscourseCount;
 const hasReferenceOnlyDiscourses = referencePostsForPage.length > 0;
-// When the filter/download chrome is hidden (below MIN_THRESHOLD), the plain
-// list falls back to ALL discourses — otherwise a topic whose discourses are
-// all featured (isFeatured: true) would render zero cards. Person pages keep
-// the curated split (their allDiscourses list also holds reference-only ids).
-const plainListDiscourses = showOnPageChrome
-	? additionalDiscourses
-	: contentType === "person"
-		? additionalDiscourses
-		: allDiscourses;
-const showDiscoursesList =
-	plainListDiscourses.length > 0 || hasReferenceOnlyDiscourses;
+const entry = getEntryPage(canonicalSlug);
 
-const ssrReferencePosts = personRefsDefaultOn ? referencePostsForPage : [];
-const listedNativeDiscourses = plainListDiscourses.map(
-	(d: { id: string; title: string; description?: string }) => ({
-		id: d.id,
-		title: d.title,
-		description: d.description,
-		volpage: getPtsDisplay(d.id),
-		variant: "default" as const,
-	}),
-);
-const listedReferenceDiscourses = ssrReferencePosts.map((post) => ({
-	id: post.slug,
-	title: post.title,
-	description: post.description,
-	volpage: post.volpage,
-	variant: "reference" as const,
-}));
-const listedDiscourses = [
-	...listedNativeDiscourses,
-	...listedReferenceDiscourses,
+type PageDiscourse = {
+	id: string;
+	title: string;
+	description?: string;
+	note?: string;
+};
+const pageDiscourses: PageDiscourse[] = [
+	...primaryDiscourses,
+	...additionalDiscourses,
 ];
+const toRow = (discourse: PageDiscourse): EntryListRow => ({
+	id: discourse.id,
+	title: discourse.title,
+	description: plainSummary(discourse.description),
+	...(discourse.note ? { note: discourse.note } : {}),
+});
+const rowById = new Map(
+	pageDiscourses.map((discourse) => [discourse.id, toRow(discourse)]),
+);
+const startRows: EntryListRow[] = entry.start.length
+	? entry.start.flatMap(({ id, title, note }) => {
+			const row = rowById.get(id) ?? (title ? { id, title } : undefined);
+			return row ? [{ ...row, ...(note ? { note } : {}) }] : [];
+		})
+	: primaryDiscourses.map(toRow);
+const listRows: EntryListRow[] = [
+	...rowById.values(),
+	...(personRefsDefaultOn
+		? referencePostsForPage.map((post) => ({
+				id: post.slug,
+				title: post.title,
+				description: plainSummary(post.description),
+				reference: true,
+			}))
+		: []),
+];
+/** Few enough picks to show them all, and nothing else on the page's list. */
+const allShownInStart =
+	startRows.length > 0 &&
+	splitStart(startRows).rest.length === 0 &&
+	startRows.length === listRows.length;
+
+/** A simile's passages are its discourses; the rest keep a row of their own. */
+const isSimile = contentType === "simile";
+const quotedIds = new Set(entry.passages.map((passage) => passage.id));
+const simileRows = isSimile
+	? listRows.filter((row) => !quotedIds.has(row.id))
+	: listRows;
+const showList =
+	simileRows.length > 0 || (!isSimile && hasReferenceOnlyDiscourses);
 const onPageExportApiPath = showOnPageChrome
 	? `/api/export/on/${slug}`
 	: undefined;
@@ -192,22 +202,50 @@ const onPagePdfScopeSummary = onPagePdfExportTree
 	? `This export includes ${onPagePdfExportTree.totalDiscourseCount} discourses tagged with "${displayTitle}".`
 	: "";
 
-const hasHeaderMeta =
-	!!headerDescription ||
-	(content.synonyms?.length ?? 0) > 0 ||
-	!!content.context ||
-	(content.pali?.length ?? 0) > 0 ||
-	(content.supportedBy?.length ?? 0) > 0 ||
-	(content.leadsTo?.length ?? 0) > 0 ||
-	(content.related?.length ?? 0) > 0 ||
-	(content.opposite?.length ?? 0) > 0;
-/** Quality/topic/simile: keep the report link inside the header card, at the bottom. */
-const reportAtCardBottom =
-	isQuality || isTopic || contentType === "simile";
+const titleFor = (value: string) => {
+	const link = canonicalOnSlug(value);
+	const match = findContentBySlug(link, allContent).item;
+	return { slug: link, title: match?.title ?? value };
+};
+const connections = (
+	[
+		["Supported by", content.supportedBy],
+		["Leads to", content.leadsTo],
+		["Related", content.related],
+		["Opposite", content.opposite],
+	] as Array<[string, string[] | undefined]>
+)
+	.filter(([, values]) => values?.length)
+	.map(([label, values]) => ({ label, links: values!.map(titleFor) }));
 
-/** Person/simile pages: one curated discourse needs no section heading (count is in the header badge). */
-const showDiscourseSectionHeading =
-	plainListDiscourses.length !== 1 || hasReferenceOnlyDiscourses;
+const qualityWord = {
+	"bright-quality": "bright quality",
+	"negative-quality": "dark quality",
+	"neutral-quality": "neutral quality",
+}[qualityType];
+const kindLine = isSimile
+	? `Simile in ${discourseCountLabel(allDiscourses.length)}`
+	: contentType === "person"
+		? entry.simile
+			? "Person and simile"
+			: "Person"
+		: isTopic && isQuality
+			? `Topic and ${qualityWord}`
+			: isTopic
+				? "Topic"
+				: qualityWord!.charAt(0).toUpperCase() + qualityWord!.slice(1);
+const paliWords = (content.pali ?? [])
+	.flatMap((raw) => raw.split(","))
+	.map((word) => word.trim())
+	.filter(Boolean);
+/** Without a bio the summary of the one discourse is already in the list. */
+const meaning = splitDescriptionParagraphs(content.description ?? "");
+const similes = entry.similes ?? [];
+const SIMILES_SHOWN = 6;
+const hasAside =
+	(contentType === "topic" || contentType === "quality") &&
+	(connections.length > 0 || similes.length > 0);
+const narrowRows = simileRows.length > OPEN_LIST_MAX ? (entry.narrow ?? []) : [];
 ---
 
 <Layout
@@ -228,523 +266,171 @@ const showDiscourseSectionHeading =
 						: "page"
 	}
 >
-	<main class="container mx-auto py-8">
-		<div class:list={["relative", showOnPageChrome ? "mb-8" : "mb-4"]}>
-			<div
-				class:list={[
-					"post-item relative flex flex-col w-full rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] shadow-md",
-					hasHeaderMeta ? "p-5" : "px-5 py-4",
-				]}
-			>
-				<div class="flex items-center justify-between">
-					<div class="flex items-center flex-grow">
-						<div class="min-w-0 pr-4">
-							<h1
-								class="text-xl font-semibold my-0 flex items-center flex-wrap gap-2"
-							>
-								<span>{displayTitle}</span>
-								{isTopic && <ContentTag contentType="topic" />}
-								{
-									isQuality && (
-										<ContentTag
-											contentType={qualityType as any}
-										/>
-									)
-								}
-								{
-									!isTopic && !isQuality && (
-										<ContentTag
-											contentType={tagContentType}
-										/>
-									)
-								}
-								{
-									(contentType === "topic" ||
-										contentType === "quality") && (
-										<a
-											href={`/explorer?focus=${slug}&full=1`}
-											aria-label="View in explorer"
-											title="View in explorer"
-											class="inline-flex items-center gap-0 ml-4 px-1.5 py-0.5 rounded border text-xs border-[var(--border-color)] bg-[var(--background-color)] text-[var(--link-color)] hover:text-[var(--link-hover-color)] hover:border-[var(--primary-color)] transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] focus-visible:ring-opacity-50"
-										>
-											<span
-												class="mt-0.5 scale-75"
-												set:html={graphIcon}
-											/>
-											<span>View in explorer</span>
-										</a>
-									)
-								}
-							</h1>
-						</div>
-					</div>
-					<div class="shrink-0 flex items-center">
-						<span
-							id="on-discourse-count-badge"
-							class="px-2 py-0.25 rounded-md text-xs font-medium text-white bg-[var(--primary-color)] shadow-sm"
-							data-curated-count={curatedDiscourseCount}
-							data-reference-count={referenceDiscourseCount}
-						>
-							{formatDiscourseCountLabel(displayDiscourseCount)}
-						</span>
-					</div>
-				</div>
-				{!hasHeaderMeta && <ReportIssueLink inCard />}
+	<main class="entry container mx-auto">
+		<header class="entry-head">
+			<h1>{displayTitle}</h1>
+			<p class="entry-kind">{kindLine}</p>
+			{
+				meaning.map((paragraph) => (
+					<p
+						class:list={[
+							"entry-meaning",
+							contentType === "person" && "entry-meaning--bio person-bio",
+						]}
+						set:html={renderInlineDescription(paragraph)}
+					/>
+				))
+			}
+			{content.context && <p class="entry-meta">Context: {content.context}</p>}
+			{
+				paliWords.length > 0 && (
+					<p class="entry-meta">
+						Pāli:{" "}
+						{paliWords.map((word, index) => (
+							<>
+								{index > 0 && ", "}
+								{entry.words?.[word] ? (
+									<a href={encyclopediaPath(entry.words[word]!)} class={ENCYCLOPEDIA_FOCUS} lang="pi">
+										{word}
+									</a>
+								) : (
+									<span lang="pi">{word}</span>
+								)}
+							</>
+						))}
+					</p>
+				)
+			}
+			{
+				(content.synonyms?.length ?? 0) > 0 && (
+					<p class="entry-meta">Also: {content.synonyms!.join(", ")}</p>
+				)
+			}
+		</header>
 
+		<div class:list={["entry-body", hasAside && "entry-body--split"]}>
+			<div class="entry-main">
 				{
-					hasHeaderMeta && (
-						<div class="mt-2 ml-2 space-y-2 text-sm">
-					{
-						headerDescription && (
-							splitDescriptionParagraphs(headerDescription).map(
-								(paragraph) => (
-									<div
-										class="text-text person-bio sm:text-base"
-										set:html={renderInlineDescription(paragraph)}
-									/>
-								),
-							)
-						)
-					}
-					{
-						!reportAtCardBottom && (
-							<ReportIssueLink inCard />
-						)
-					}
-
-					{
-						content.synonyms && content.synonyms.length > 0 && (
-							<div class="text-gray-600 dark:text-gray-400 text-xs">
-								Also known as: {content.synonyms.join(", ")}
+					entry.passages.length > 0 && (
+						<EntryPassages
+							passages={entry.passages}
+							heading={
+								isSimile
+									? "In the Buddha’s words"
+									: contentType === "person"
+										? "How the Buddha described them"
+										: undefined
+							}
+							visible={isSimile ? 8 : 2}
+							paliButton
+							about={entry.about}
+						/>
+					)
+				}
+				{
+					entry.simile && entry.simile.passages.length > 0 && (
+						<EntryPassages
+							id="as-simile"
+							passages={entry.simile.passages}
+							heading="As a simile"
+							paliButton
+							about={entry.simile.about}
+						/>
+					)
+				}
+				{
+					(startRows.length > 0 || content.post) && (
+						<EntryStart rows={startRows} post={content.post} />
+					)
+				}
+				{
+					showList && (
+						<EntryDiscourseList
+							pageSlug={slug}
+							rows={simileRows}
+							curatedCount={isSimile ? simileRows.length : curatedDiscourseCount}
+							referenceCount={referencePostsForPage.length}
+							allShownAbove={allShownInStart}
+							narrow={narrowRows}
+							showDownload={showOnPageChrome && !!onPagePdfExportTree}
+							referencesOnByDefault={personRefsDefaultOn}
+							heading={isSimile && quotedIds.size > 0 ? "Also used in" : undefined}
+						/>
+					)
+				}
+				{
+					isSimile && similes.length > 0 && (
+						<section aria-labelledby="near">
+							<h2 id="near">
+								{allDiscourses.length === 1
+									? "Other similes in the same discourse"
+									: "Other similes in these discourses"}
+							</h2>
+							<div class="simile-list">
+								{similes.map((link) => (
+									<a href={`/on/${link.slug}`} class={ENCYCLOPEDIA_FOCUS}>{link.title}</a>
+								))}
 							</div>
-						)
-					}
-
-					{
-						content.context && (
-							<div class="text-gray-600 dark:text-gray-400 text-xs italic">
-								Context: {content.context}
-							</div>
-						)
-					}
-
-					{
-						content.pali && content.pali.length > 0 && (
-							<div class="pali-paragraph font-semibold text-text text-xs">
-								Pāli: {content.pali.join(", ")}
-							</div>
-						)
-					}
-
-					{
-						(content.supportedBy?.length ||
-							content.leadsTo?.length ||
-							content.related?.length ||
-							content.opposite?.length) && (
-							<div class="meta-grid text-xs text-gray-600 dark:text-gray-400 mt-2">
-								{(content.supportedBy ?? []).length > 0 && (
-									<div class="meta-row">
-										<div class="soft meta-label">
-											Supported by
-										</div>
-										<div class="inline-tags">
-											{(content.supportedBy ?? []).map(
-												(slug: string) => {
-													const name = slug
-														.split("-")
-														.map(
-															(w: string) =>
-																w
-																	.charAt(0)
-																	.toUpperCase() +
-																w.slice(1),
-														)
-														.join(" ");
-													const isTopic =
-														Object.keys(
-															topicMappings,
-														).includes(slug);
-													const isPositive =
-														qualities.positive.includes(
-															slug,
-														);
-													const isNegative =
-														qualities.negative.includes(
-															slug,
-														);
-													let tagClass =
-														"topic-tag neutral";
-													if (isTopic)
-														tagClass =
-															"topic-tag topic";
-													else if (isPositive)
-														tagClass =
-															"topic-tag positive";
-													else if (isNegative)
-														tagClass =
-															"topic-tag negative";
-
-													return (
-														<EntityPopover
-															itemId={slug}
-															href={`/on/${slug}`}
-														>
-															<span
-																class={tagClass}
-															>
-																{name}
-															</span>
-														</EntityPopover>
-													);
-												},
-											)}
-										</div>
-									</div>
-								)}
-								{(content.leadsTo ?? []).length > 0 && (
-									<div class="meta-row">
-										<div class="soft meta-label">
-											Leads to
-										</div>
-										<div class="inline-tags">
-											{(content.leadsTo ?? []).map(
-												(slug: string) => {
-													const name = slug
-														.split("-")
-														.map(
-															(w: string) =>
-																w
-																	.charAt(0)
-																	.toUpperCase() +
-																w.slice(1),
-														)
-														.join(" ");
-													const isTopic =
-														Object.keys(
-															topicMappings,
-														).includes(slug);
-													const isPositive =
-														qualities.positive.includes(
-															slug,
-														);
-													const isNegative =
-														qualities.negative.includes(
-															slug,
-														);
-													let tagClass =
-														"topic-tag neutral";
-													if (isTopic)
-														tagClass =
-															"topic-tag topic";
-													else if (isPositive)
-														tagClass =
-															"topic-tag positive";
-													else if (isNegative)
-														tagClass =
-															"topic-tag negative";
-
-													return (
-														<EntityPopover
-															itemId={slug}
-															href={`/on/${slug}`}
-														>
-															<span
-																class={tagClass}
-															>
-																{name}
-															</span>
-														</EntityPopover>
-													);
-												},
-											)}
-										</div>
-									</div>
-								)}
-								{(content.related ?? []).length > 0 && (
-									<div class="meta-row">
-										<div class="soft meta-label">
-											Related
-										</div>
-										<div class="inline-tags">
-											{(content.related ?? []).map(
-												(slug: string) => {
-													const name = slug
-														.split("-")
-														.map(
-															(w: string) =>
-																w
-																	.charAt(0)
-																	.toUpperCase() +
-																w.slice(1),
-														)
-														.join(" ");
-													const isTopic =
-														Object.keys(
-															topicMappings,
-														).includes(slug);
-													const isPositive =
-														qualities.positive.includes(
-															slug,
-														);
-													const isNegative =
-														qualities.negative.includes(
-															slug,
-														);
-													let tagClass =
-														"topic-tag neutral";
-													if (isTopic)
-														tagClass =
-															"topic-tag topic";
-													else if (isPositive)
-														tagClass =
-															"topic-tag positive";
-													else if (isNegative)
-														tagClass =
-															"topic-tag negative";
-
-													return (
-														<EntityPopover
-															itemId={slug}
-															href={`/on/${slug}`}
-														>
-															<span
-																class={tagClass}
-															>
-																{name}
-															</span>
-														</EntityPopover>
-													);
-												},
-											)}
-										</div>
-									</div>
-								)}
-								{(content.opposite ?? []).length > 0 && (
-									<div class="meta-row">
-										<div class="soft meta-label">
-											Opposite
-										</div>
-										<div class="inline-tags">
-											{(content.opposite ?? []).map(
-												(slug: string) => {
-													const name = slug
-														.split("-")
-														.map(
-															(w: string) =>
-																w
-																	.charAt(0)
-																	.toUpperCase() +
-																w.slice(1),
-														)
-														.join(" ");
-													const isTopic =
-														Object.keys(
-															topicMappings,
-														).includes(slug);
-													const isPositive =
-														qualities.positive.includes(
-															slug,
-														);
-													const isNegative =
-														qualities.negative.includes(
-															slug,
-														);
-													let tagClass =
-														"topic-tag neutral";
-													if (isTopic)
-														tagClass =
-															"topic-tag topic";
-													else if (isPositive)
-														tagClass =
-															"topic-tag positive";
-													else if (isNegative)
-														tagClass =
-															"topic-tag negative";
-
-													return (
-														<EntityPopover
-															itemId={slug}
-															href={`/on/${slug}`}
-														>
-															<span
-																class={tagClass}
-															>
-																{name}
-															</span>
-														</EntityPopover>
-													);
-												},
-											)}
-										</div>
-									</div>
-								)}
-							</div>
-						)
-					}
-					{
-						reportAtCardBottom && (
-							<ReportIssueLink inCard />
-						)
-					}
-						</div>
+						</section>
 					)
 				}
 			</div>
-		</div>
-
-		{/* Featured Post/Essay Section - Shows before discourses */}
-		{
-			content.post && (
-				<div class="mb-10">
-					<h2 class="text-xl font-medium mb-4">Featured Essay</h2>
-					<a
-						href={content.post.url}
-						class="post-item group relative flex flex-col w-full p-5 rounded-2xl border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] transition-shadow duration-200 shadow-sm hover:shadow-md no-underline"
-					>
-						<div class="flex items-start justify-between">
-							<div class="min-w-0 pr-4">
-								<h3 class="text-base sm:text-lg font-semibold text-text group-hover:text-[var(--link-color)] transition-colors">
-									{content.post.title}
-								</h3>
-								{content.post.description && (
-									<p class="mt-2 text-sm text-[var(--text-muted)] line-clamp-3">
-										{content.post.description}
-									</p>
-								)}
-							</div>
-							<div class="shrink-0 self-center ml-2 text-[var(--text-muted)] group-hover:text-[var(--link-color)] transition-colors">
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									class="w-5 h-5"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke="currentColor"
-									stroke-width="2"
+			{
+				hasAside && (
+					<aside class="entry-aside">
+						{connections.length > 0 && (
+							<section class="entry-connections" aria-labelledby="connections">
+								<h2 id="connections">How it connects</h2>
+								<dl class="entry-links">
+									{connections.map(({ label, links }) => (
+										<>
+											<dt>{label}</dt>
+											<dd>
+												{links.map((link, index) => (
+													<>
+														{index > 0 && ", "}
+														<a href={`/on/${link.slug}`} class={ENCYCLOPEDIA_FOCUS}>{link.title}</a>
+													</>
+												))}
+											</dd>
+										</>
+									))}
+								</dl>
+								<a
+									href={`/explorer?focus=${slug}&full=1`}
+									class:list={["entry-explorer print:hidden", ENCYCLOPEDIA_FOCUS]}
 								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="M9 5l7 7-7 7"
-									/>
-								</svg>
-							</div>
-						</div>
-					</a>
-				</div>
-			)
-		}
-
-		{
-			showOnPageChrome && (
-				<OnPageDiscourseChrome
-					pageSlug={slug}
-					hasReferenceOnlyDiscourses={hasReferenceOnlyDiscourses}
-					showPrintPdf={!!onPagePdfExportTree}
-					defaultRefOnIfUnset={personRefsDefaultOn}
-				>
-					{primaryDiscourses.length > 0 ? (
-						<section class="on-discourse-section space-y-6">
-							<h2 class="text-xl font-medium mb-0">
-								Featured Discourses
-							</h2>
-							<div class="space-y-6 px-2">
-								{primaryDiscourses.map((discourse: any) => (
-									<PostCard
-										title={discourse.title}
-										description={discourse.description}
-										id={discourse.id}
-										titleTag={discourse.note}
-										volpage={getPtsDisplay(discourse.id)}
-									/>
-								))}
-							</div>
-						</section>
-					) : null}
-					{listedDiscourses.length > 0 ||
-					(hasReferenceOnlyDiscourses &&
-						primaryDiscourses.length === 0) ? (
-						<section class="on-discourse-section space-y-4">
-							<h2 class="text-xl font-medium mb-0">
-								{primaryDiscourses.length > 0
-									? "More Discourses"
-									: "Discourses"}
-							</h2>
-							<div class="space-y-4">
-								{listedDiscourses.map((discourse) => (
-									<PostCard
-										title={discourse.title}
-										description={discourse.description}
-										id={discourse.id}
-										volpage={discourse.volpage}
-										variant={discourse.variant}
-									/>
-								))}
-							</div>
-						</section>
-					) : null}
-				</OnPageDiscourseChrome>
-			)
-		}
-
-		{
-			!showOnPageChrome && showDiscoursesList && (
-				<div class="space-y-3">
-					{
-						(showDiscourseSectionHeading ||
-							hasReferenceOnlyDiscourses) && (
-							<div class="flex flex-wrap items-center justify-between gap-2 print:hidden">
-								{
-									showDiscourseSectionHeading && (
-										<h2 class="text-xl font-medium my-0">
-											{listedDiscourses.length === 1 &&
-											!hasReferenceOnlyDiscourses
-												? "Discourse"
-												: "Discourses"}
-										</h2>
-									)
-								}
-								{
-									hasReferenceOnlyDiscourses && (
-										<button
-											type="button"
-											id="toggle-ref"
-											aria-pressed="false"
-											class:list={[
-												"toggle-ref filter-toolbar-btn shrink-0 text-xs transition-colors text-[var(--text-muted)] hover:text-[var(--text-color)]",
-												!showDiscourseSectionHeading &&
-													"ml-auto",
-											]}
-											title="Include reference-only discourses (Sujato translation)"
-										>
-											<span class="md:hidden">Ref</span>
-											<span class="hidden md:inline">
-												See Refs
-											</span>
-										</button>
-									)
-								}
-							</div>
-						)
-					}
-					<div
-						id="discourses-grid"
-						class="flex flex-col gap-6 on-page-discourses [&_.post-item]:!mt-0 [&_.post-item]:!mb-0"
-						data-default-ref-on={personRefsDefaultOn ? "true" : undefined}
-					>
-						{listedDiscourses.map((discourse) => (
-							<PostCard
-								title={discourse.title}
-								description={discourse.description}
-								id={discourse.id}
-								volpage={discourse.volpage}
-								variant={discourse.variant}
-							/>
-						))}
-						<div id="reference-cards-mount" class="hidden"></div>
-					</div>
-				</div>
-			)
-		}
+									View in explorer
+								</a>
+							</section>
+						)}
+						{similes.length > 0 && (
+							<section class="entry-similes" aria-labelledby="similes">
+								<h2 id="similes">Similes</h2>
+								<div class="simile-list">
+									{similes.slice(0, SIMILES_SHOWN).map((link) => (
+										<a href={`/on/${link.slug}`} class={ENCYCLOPEDIA_FOCUS}>{link.title}</a>
+									))}
+								</div>
+								{similes.length > SIMILES_SHOWN && (
+									<details class="entry-more">
+										<summary class={ENCYCLOPEDIA_FOCUS}>
+											Show the other {similes.length - SIMILES_SHOWN}
+										</summary>
+										<div class="simile-list">
+											{similes.slice(SIMILES_SHOWN).map((link) => (
+												<a href={`/on/${link.slug}`} class={ENCYCLOPEDIA_FOCUS}>{link.title}</a>
+											))}
+										</div>
+									</details>
+								)}
+							</section>
+						)}
+					</aside>
+				)
+			}
+		</div>
+		<ReportIssueLink />
 
 		{
 			showOnPageChrome && onPagePdfExportTree && (
@@ -775,18 +461,9 @@ const showDiscourseSectionHeading =
 	</main>
 
 	<style is:global>
-		/* Topic/person pages can list hundreds of cards (300KB+ HTML). Skip
-		   layout/paint for off-screen cards to cut initial render cost and INP. */
-		.on-discourse-section .post-item,
-		.on-page-discourses .post-item,
-		#discourses-grid > .post-item--reference {
-			content-visibility: auto;
-			contain-intrinsic-size: auto 110px;
-		}
-
 		/* Person bios: citation links match the EntityPopover card overlay
 		   color. Full link color returns on hover. */
-		.person-bio a:not(:hover):not(:focus-visible) {
+		.entry .person-bio a:not(:hover):not(:focus-visible) {
 			color: var(--color-primary, #d97706);
 			text-decoration: underline;
 			text-decoration-color: color-mix(
@@ -797,38 +474,4 @@ const showDiscourseSectionHeading =
 			text-underline-offset: 2px;
 		}
 	</style>
-
-	<script>
-		import { initReferenceDiscourseCards } from "../../utils/referenceDiscourseCardsClient";
-		import { initOnPageDiscourseFilter } from "../../utils/onPageDiscourseFilter";
-		import { syncOnPageDiscourseCount } from "../../utils/onPageDiscourseCountClient";
-
-		function initOnPageDiscourses() {
-			const grid = document.getElementById("discourses-grid");
-			const refOptions = {
-				onRefModeChange: (refOn: boolean) =>
-					syncOnPageDiscourseCount(refOn),
-			};
-
-			if (!grid) {
-				initReferenceDiscourseCards(refOptions);
-				syncOnPageDiscourseCount();
-				return;
-			}
-
-			const filter = initOnPageDiscourseFilter();
-			initReferenceDiscourseCards({
-				getActiveFilter: filter.getActiveFilter,
-				applyFilter: filter.applyFilter,
-				...refOptions,
-			});
-			syncOnPageDiscourseCount();
-		}
-
-		if (document.readyState === "loading") {
-			document.addEventListener("DOMContentLoaded", initOnPageDiscourses);
-		} else {
-			initOnPageDiscourses();
-		}
-	</script>
 </Layout>
