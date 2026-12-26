@@ -908,10 +908,10 @@ export const KESAMUTTA_QUEST: Quest = {
 	about: "Put the whole talk in order, then test one belief of your own the way the Kālāmas were told to.",
 	tasks: {
 		title: "What to go by",
-		about: "Sort the reasons people give for a belief: the ones not to go by, and the ones to look at. When it is done, the gate of your grove opens.",
+		about: "Sort the reasons people give for a belief: the ones not to go by, and the ones to look at. When it is done, a gate comes to your grove.",
 		intro: "You have learned what not to go by, and what to look at instead. Read the four passages once more, then try them on something a person might tell you.",
-		closed: "It opens when you have learned the four core passages and sorted what to go by from what not to go by.",
-		ready: "Sort what to go by from what not to go by to open it.",
+		closed: "A gate can stand here once the wall is finished and you have sorted what to go by from what not to go by.",
+		ready: "The wall is finished. Sort what to go by from what not to go by, and a gate comes to stand here.",
 		learned: "Core passages of Kesamutta learned",
 		done: "What to go by, sorted",
 		items: [

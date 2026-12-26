@@ -16,10 +16,10 @@ export const QUESTS: Record<string, Quest> = {
 		about: "What connects the passages you have put in your own words. When it is done, the Buddha comes to your grove.",
 		tasks: {
 			title: "A task for each truth",
-			about: "Match each of the four truths with what the Buddha asks you to do about it. When it is done, the gate of your grove opens.",
+			about: "Match each of the four truths with what the Buddha asks you to do about it. When it is done, a gate comes to your grove.",
 			intro: "You have learned the four truths. The Buddha also said what to do about each of them. Read the four once more, then match each one with its task.",
-			closed: "It opens when you have learned the four truths and matched each one with its task.",
-			ready: "Match the four truths with their tasks to open it.",
+			closed: "A gate can stand here once the wall is finished and you have matched each of the four truths with its task.",
+			ready: "The wall is finished. Match the four truths with their tasks, and a gate comes to stand here.",
 			learned: "Passages of the four truths learned",
 			done: "The four truths matched with their tasks",
 			items: [

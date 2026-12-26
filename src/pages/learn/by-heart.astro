@@ -173,6 +173,7 @@ import "../../styles/learn-pali.css";
 		type Unlocked,
 		type Waits,
 	} from "../../utils/learnPali/groveUnlocks";
+	import { hasGate, isGateClosed, isGuarded, setGate } from "../../utils/learnPali/groveGate";
 	import { COUNTS, belongsTo, isAny, isCount, isItem, type NeedProgress } from "../../utils/learnPali/unlocks";
 	import {
 		answerWord,
@@ -781,7 +782,7 @@ import "../../styles/learn-pali.css";
 		const sp = progress.seeds[id];
 		const { hurt, ...unhurt } = tree;
 		const found = treeState(land, seed, tree, sp, now);
-		const isSafe = !found.wild && isWallFinished(progress.vocabulary, place.id);
+		const isSafe = !found.wild && isGuarded(progress, place.id);
 		const state = isSafe ? { ...found, atRisk: false } : found;
 		const before = treeState(land, seed, unhurt, sp, now);
 		const at = { id, title: seed.title, kind: tree.kind, x: tree.x, y: tree.y, state };
@@ -822,6 +823,10 @@ import "../../styles/learn-pali.css";
 		const water = open.has("stream-water");
 		const wall = wallView();
 		const { begun, before } = beginning(grove, place);
+		const stands = hasGate(progress, place.id);
+		const isShut = isGateClosed(progress, place.id);
+		const road = before || stands || grove.quests[place.id] !== undefined;
+		const questReady = tasksOpen() || questOpen(now);
 		return {
 			place,
 			land: open.land,
@@ -835,16 +840,17 @@ import "../../styles/learn-pali.css";
 			garland: open.has("garland"),
 			ripe: open.has("harvest"),
 			begun,
-			gate: before || open.has("gate") || tasksOpen() || wall.ring.some(({ stones, loose }) => stones > 0 || loose),
-			road: before || open.has("gate"),
-			gateOpen: open.has("gate"),
-			questReady: tasksOpen() || questOpen(now),
+			gate: stands,
+			gateOpen: !isShut,
+			way: road || questReady || wall.ring.some(({ stones, loose }) => stones > 0 || loose),
+			road,
+			questReady,
 			stones: stonesLaid(),
 			...wall,
 			knocked,
 			green: Math.min(1, learned / 8),
 			herd: place.cattle
-				? cattleVisit(progress, place, open.has("gate") ? gateAt(open.land) : null, wall.ringDone)
+				? cattleVisit(progress, place, (stands || wall.ringDone) && !isShut ? gateAt(open.land) : null, wall.ringDone)
 				: open.has("deer") ? deerVisit(progress, true, water, now) : passingDeer(progress, place, now),
 			told: place.events.map((event) => isTold(progress, place, event)),
 			lessons: placeSeeds.map((seed) => ({ id: seed.id, title: seed.title, learned: Boolean(seeds[seed.id] && isLearned(seeds[seed.id])) })),
@@ -857,7 +863,7 @@ import "../../styles/learn-pali.css";
 
 	const questOpen = (now: number) => {
 		const state = questState(progress, place.id, now);
-		return Boolean(state && !state.done && state.tasksDone && state.inDays === 0);
+		return Boolean(state && !state.done && state.inDays === 0);
 	};
 
 	/** When the quest opens, for whatever waits for it. */
@@ -865,7 +871,6 @@ import "../../styles/learn-pali.css";
 		const state = questState(progress, place.id, now);
 		if (!state || state.done || !quest) return "";
 		if (state.inDays === null) return `The quest is “${quest.title}”. It opens the day after you explain its ${state.of} passages in your own words.`;
-		if (!state.tasksDone) return `The quest is “${quest.title}”. Open the gate first.`;
 		return `The quest is “${quest.title}”. It ${state.inDays ? `opens ${dayLabel(state.inDays)}` : "is open"}.`;
 	}
 
@@ -999,8 +1004,6 @@ import "../../styles/learn-pali.css";
 			const before = progress.grove.kept[id] !== undefined && needs.some(({ met }) => !met);
 			const how = before
 				? "You earned this earlier, before its quest changed."
-				: id === "gate" && place !== PLACES[0] && quest
-					? quest.tasks.ready
 				: id !== "path" || !here
 					? item.how
 					: laying
@@ -1036,6 +1039,11 @@ import "../../styles/learn-pali.css";
 	function needBar(entry: NeedProgress): ItemChoice["needs"][number] {
 		const { need, done, of, met } = entry;
 		const wait = isCount(need) && need.count === "quest" && !need.of && !met ? questState(progress, place.id, Date.now()) : null;
+		if (isCount(need) && need.count === "wall" && !need.of) {
+			const { laid, all } = wallStones();
+			return { label: "Stones in the wall", done: met ? all : laid, of: all };
+		}
+		if (isCount(need) && need.count === "tasks" && !need.of && met && quest) return { label: quest.tasks.done, done, of };
 		const tasks = isCount(need) && need.count === "tasks" && !need.of && !met ? tasksState(progress, place.id) : null;
 		if (tasks?.open) return { label: quest.tasks.done, done, of };
 		if (tasks) return { label: quest.tasks.learned, done: tasks.learned, of: tasks.of };
@@ -1071,13 +1079,14 @@ import "../../styles/learn-pali.css";
 		if (count === "read" || count === "own" || count === "life") {
 			return stepAction(count);
 		}
+		if (count === "wall" && wordsLeft(Date.now())) return { label: "Practise words", run: () => field?.openMenu("words") };
 		if (count === "tasks" && tasksOpen()) return { label: tasksLabel(), run: startTasks };
 		if (count === "quest" && questOpen(Date.now())) return { label: "Begin the quest", run: startQuest };
 		if (count === "recited" && canRecite()) return { label: slippedToday() ? "Practise them" : "Recite them now", run: startRecital };
 		return null;
 	}
 
-	/** Each grove opens its gate with a task of its own. */
+	/** Each grove earns its gate with a task of its own. */
 	const tasksLabel = () => (place === PLACES[0] ? "Match them" : `Begin “${quest.tasks.title}”`);
 
 	const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -1085,10 +1094,18 @@ import "../../styles/learn-pali.css";
 	/** The places other than this one that the learner can go to. */
 	const placesBeyond = () => PLACES.filter((entry) => entry !== place && isPlaceOpen(progress, entry, Date.now()));
 
-	/** What the open gate says about the road. */
-	function roadsText(): string {
+	/** What the gate says, or the opening where it will stand. */
+	function gateText(): string {
+		if (tasksOpen()) return quest.tasks.ready;
 		const names = placesBeyond().map(calledOf);
-		return names.length ? `Open. The road leads to ${names.join(" and ")}.` : "Open, for whoever comes along the road.";
+		const road = names.length ? ` The road leads to ${names.join(" and ")}.` : "";
+		if (!hasGate(progress, place.id)) return `${quest?.tasks.closed ?? ""}${road}`.trim();
+		const { many, first } = intrudersOf(place);
+		const isShut = isGateClosed(progress, place.id);
+		if (!isWallFinished(progress.vocabulary, place.id)) {
+			return `The wall is not finished yet, so ${many} can still come in.${road}`;
+		}
+		return `${isShut ? `${first} stay outside.` : `${first} can walk in while it is open.`}${road}`;
 	}
 
 	const roadsAction = () => (roadsFrom(progress, Date.now()).length ? "See where it leads" : placesBeyond().length ? "Go to another grove" : undefined);
@@ -1107,14 +1124,15 @@ import "../../styles/learn-pali.css";
 	}
 
 	/** The card of something that stands in the grove. */
-	function aboutThing(items: GroveItem[], id: string): { title: string; text: string; action?: string } {
+	function aboutThing(items: GroveItem[], id: string): { title: string; text: string; action?: string; other?: string } {
 		const item = items.find((entry) => entry.item.id === id)?.item;
 		const { label, line } = item?.source ?? {};
-		const isGateOpen = Boolean(tasksState(progress, place.id)?.done);
+		const stands = hasGate(progress, place.id);
+		const isShut = isGateClosed(progress, place.id);
 		const texts: Record<string, string> = {
 			seat: "A place to sit down, and to read again what you wrote.",
 			bench: "Room for two, and for reading again what you wrote.",
-			gate: isGateOpen ? roadsText() : tasksOpen() ? quest.tasks.ready : (quest?.tasks.closed ?? ""),
+			gate: gateText(),
 			hall: "Open on all sides, and empty for now.",
 			well: ["", "The ground is marked, and digging has begun.", "Its wall is built. There is no water in it yet.", "There is water to drink, for anyone who comes by."][openGrove(Date.now()).well],
 			hut: "An empty hut, for saying the teachings by heart.",
@@ -1124,7 +1142,7 @@ import "../../styles/learn-pali.css";
 		const toRead = writings().length ? "Read what you wrote" : undefined;
 		const teaching = getSeed((id === "buddha" && buddhaTeaches(progress, place, Date.now())) || "");
 		return {
-			title: id === "gate" && !isGateOpen ? "The closed gate" : id === "well" ? "The well" : (item?.title ?? ""),
+			title: id === "gate" ? (stands ? `The ${isShut ? "closed" : "open"} gate` : "The way in") : id === "well" ? "The well" : (item?.title ?? ""),
 			text: line ? `“${line}” ${label}` : (texts[id] ?? (label ? `It is named in ${label}.` : "")),
 			action: {
 				hut: canRecite() ? `Recite ${lower(quest.core.title)}` : undefined,
@@ -1132,9 +1150,10 @@ import "../../styles/learn-pali.css";
 				"seat-bodhi": toRead,
 				seat: toRead,
 				bench: toRead,
-				gate: tasksOpen() ? tasksLabel() : questOpen(Date.now()) ? "Begin the quest" : isGateOpen ? roadsAction() : undefined,
+				gate: tasksOpen() ? tasksLabel() : questOpen(Date.now()) ? "Begin the quest" : roadsAction(),
 				buddha: teaching && `Learn “${teaching.title}”`,
 			}[id],
+			other: id === "gate" && stands ? (isShut ? "Open the gate" : "Close the gate") : undefined,
 		};
 	}
 
@@ -1155,6 +1174,10 @@ import "../../styles/learn-pali.css";
 				saveGrove(beginGrove(progress.grove, place.id));
 				field?.update(groveView(Date.now()));
 				field?.openMenu("plant");
+			},
+			gate: () => {
+				saveGrove(setGate(progress.grove, place.id, isGateClosed(progress, place.id), Date.now()));
+				field?.update(groveView(Date.now()));
 			},
 			map: () => showPlaces("map"),
 			course: courseSheet,
@@ -1455,7 +1478,7 @@ import "../../styles/learn-pali.css";
 			${laid.length ? `<div class="lp-laid" aria-hidden="true">${laid.map((_, i) => `<span style="--i:${i}"></span>`).join("")}</div>` : ""}
 			<h3 class="lp-word-ask">${known === total ? `${total === 1 ? "The word" : `All ${total} words`} came back to you` : known ? `${known} of ${total} words came back to you` : "These words need a little more time"}</h3>
 			${laid.length
-				? `<p>${isWallFinished(progress.vocabulary, place.id) ? `The wall round your grove is finished. ${intrudersOf(place).first} stay outside now.` : `Your wall has ${stones}.`}</p>`
+				? `<p>${isWallFinished(progress.vocabulary, place.id) ? wallDoneText() : `Your wall has ${stones}.`}</p>`
 				: known < total ? "<p>They come again tomorrow.</p>" : ""}`;
 	}
 
@@ -1553,14 +1576,32 @@ import "../../styles/learn-pali.css";
 			</div>`;
 	}
 
+	/** The stones that the wall has, and that it needs to be finished. */
+	function wallStones(): { laid: number; all: number } {
+		const wall = wallOf(place.id);
+		const laid = wall.reduce((sum, { wordId }) => sum + Math.min(STONE_RULES.finished, progress.vocabulary[wordId]?.stones ?? 0), 0);
+		return { laid, all: wall.length * STONE_RULES.finished };
+	}
+
+	function wallDoneText(): string {
+		const { many, first } = intrudersOf(place);
+		const next = isGuarded(progress, place.id)
+			? `${first} stay outside.`
+			: hasGate(progress, place.id)
+				? `The gate is open, so ${many} can still walk in.`
+				: tasksOpen()
+					? `Now a short quest brings a gate, to keep ${many} out.`
+					: "It has room for a gate.";
+		return `The wall round your grove is finished. ${next}`;
+	}
+
 	/** How far the wall is, and what it is for. */
 	function renderWallLine(): string {
-		const wall = wallOf(place.id);
-		if (isWallFinished(progress.vocabulary, place.id)) return `<p>The wall round your grove is finished. ${intrudersOf(place).first} stay outside.</p>`;
-		const stones = wall.reduce((sum, { wordId }) => sum + (progress.vocabulary[wordId]?.stones ?? 0), 0);
+		if (isWallFinished(progress.vocabulary, place.id)) return `<p>${wallDoneText()}</p>`;
+		const { laid, all } = wallStones();
 		return `
-			<p>A right answer lays a stone in the wall round your grove, up to ${STONE_RULES.high} for each word. Once the wall is finished, ${intrudersOf(place).many} can’t come in.</p>
-			${stones ? `<div class="lp-story-told"><span>${stones} of ${wall.length * STONE_RULES.high} stones</span><progress max="${wall.length * STONE_RULES.high}" value="${stones}" aria-hidden="true"></progress></div>` : ""}`;
+			<p>A right answer lays a stone in the wall round your grove, up to ${STONE_RULES.high} for each word. ${hasGate(progress, place.id) ? "Once it is finished, the closed gate keeps" : "Once it is finished, you can earn a gate that keeps"} ${intrudersOf(place).many} out.</p>
+			${laid ? `<div class="lp-story-told"><span>${laid} of ${all} stones</span><progress max="${all}" value="${laid}" aria-hidden="true"></progress></div>` : ""}`;
 	}
 
 	function renderWordsPage(): string {
@@ -1658,7 +1699,7 @@ import "../../styles/learn-pali.css";
 					? {
 							eyebrow: "The road",
 							heading: roads.length > 1 ? "The road divides" : `The road leads to ${roads[0].name}`,
-							text: `The gate is open, and the road leads to ${roads.map(({ name }) => esc(name)).join(" and ")}.${roads.length > 1 ? " Take either one. The other stays open." : ""}`,
+							text: `The road from your grove leads to ${roads.map(({ name }) => esc(name)).join(" and ")}.${roads.length > 1 ? " Take either one. The other stays open." : ""}`,
 							button: { action: "see-roads", seed: "", label: "See where it leads" },
 						}
 				: log.done
@@ -2714,7 +2755,7 @@ import "../../styles/learn-pali.css";
 				return tasksOpen();
 			case "quest": {
 				const quest = questState(progress, place.id, now);
-				return Boolean(quest?.tasksDone && quest.inDays === 0);
+				return quest?.inDays === 0;
 			}
 			case "reading":
 				return Boolean(state.reading && !guidesLeft(state.reading).length);
@@ -2919,7 +2960,7 @@ import "../../styles/learn-pali.css";
 
 	function startQuest(): void {
 		const state = questState(progress, place.id, Date.now());
-		if (!quest || !state?.tasksDone || state.inDays !== 0) return;
+		if (!quest || state?.inDays !== 0) return;
 		activeGuideId = null;
 		setGuideQuery(null);
 		startWalk({ mode: "quest", title: quest.title, seedIds: quest.needs }, questItems(quest));
@@ -3014,7 +3055,7 @@ import "../../styles/learn-pali.css";
 						<p>This brings to your grove:</p>
 						<ul class="lp-earned">${earned.map(({ title: name }) => `<li>${esc(name)}</li>`).join("")}</ul>
 						${toPlace ? "<p>Choose where the Buddha sits.</p>" : ""}` : "<p>You can come back to it whenever you like.</p>"}
-					${mode === "quest" && roads.length ? `<p>${esc(`The road from your gate now leads to ${roads.map(({ name }) => name).join(" and ")}.`)}</p>` : ""}
+					${mode === "quest" && roads.length ? `<p>${esc(`The road from your grove now leads to ${roads.map(({ name }) => name).join(" and ")}.`)}</p>` : ""}
 				</div>
 				<div class="lp-session-footer">
 					${mode === "quest" && roads.length ? `<button type="button" class="lp-btn" data-action="see-roads">See where the road leads</button>` : ""}
@@ -3619,7 +3660,7 @@ import "../../styles/learn-pali.css";
 			showGrove();
 			if (mode === "quest") {
 				if (hasBuddhaToPlace()) field?.openMenu("add", "buddha");
-			} else if (mode === "tasks") field?.say("The gate is open.");
+			} else if (mode === "tasks") field?.say(`The gate is closed, and ${intrudersOf(place).many} stay outside. Tap it to open it.`);
 			else if (mode !== "recite" && mode !== "practise") field?.rain(ids);
 			else if (progress.grove.recited[place.id] && !progress.grove.things[place.id]?.[recitalItem()?.id ?? ""]) field?.openMenu("add", recitalItem()?.id);
 			return;

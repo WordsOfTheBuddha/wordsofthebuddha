@@ -200,6 +200,11 @@ test("a finished wall stays finished", () => {
 	assert.equal(missed[last].dueAt, day(41), "it is still asked again");
 	assert.deepEqual(knockStones(missed, DEER, day(300)).knocked, []);
 	assert.deepEqual(sanitizeVocabulary(missed), missed);
+	// A later passage brings more words, and none of them has a stone yet.
+	const more = wallOf(DEER).slice(0, 12).map(({ wordId }) => wordId);
+	const grown = Object.fromEntries(Object.entries(done).filter(([id]) => !more.includes(id)));
+	assert.ok(isWallFinished(grown, DEER));
+	assert.deepEqual(knockStones(grown, DEER, day(90)).knocked, []);
 	// Another device missed a word later, not knowing that the wall was finished.
 	const other = { ...almost, [last]: word({ stones: 1, lastAt: day(50) }) };
 	assert.ok(isWallFinished(mergeVocabulary(done, other), DEER));

@@ -64,7 +64,7 @@ export function withPresentIds(raw: Extra, ids: RenamedIds = RENAMED): Extra {
 	change("words", moveKeys(raw.words, to("answers")));
 	if (isPlain(raw.grove)) {
 		const grove: Extra = { ...raw.grove };
-		for (const name of ["things", "ground", "recited", "slipped", "tasks", "quests", "wild"]) {
+		for (const name of ["things", "ground", "recited", "slipped", "tasks", "quests", "gates", "wild"]) {
 			if (grove[name]) grove[name] = moveKeys(grove[name], place);
 		}
 		if (grove.things) grove.things = mapValues(grove.things, (things) => moveKeys(things, thing));

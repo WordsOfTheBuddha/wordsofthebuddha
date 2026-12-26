@@ -42,7 +42,9 @@ export const COUNTS = {
 	evergreen: "evergreen trees",
 	guides: "grammar guides finished",
 	days: "days of practice in all",
-	/** The core passages matched with their tasks. A finished quest counts as this too. */
+	/** Each word of the grove has its three stones, or had them once. */
+	wall: "groves whose wall is finished",
+	/** The core passages matched with their tasks. It brings the gate. */
 	tasks: "groves whose tasks are matched",
 	/** A grove offers its quest once its core passages are learned. */
 	quest: "grove quests done",
@@ -51,7 +53,7 @@ export const COUNTS = {
 } as const;
 export type CountId = keyof typeof COUNTS;
 /** Counted once for each grove. */
-export const countsPlaces = (count: CountId) => count === "tasks" || count === "quest" || count === "recited";
+export const countsPlaces = (count: CountId) => ["wall", "tasks", "quest", "recited"].includes(count);
 
 export const DHAMMA_KINDS = ["trust", "conduct", "kindness", "mind", "wisdom"] as const;
 export type DhammaKind = (typeof DHAMMA_KINDS)[number];
@@ -62,7 +64,7 @@ export type CountNeed = {
 	count: CountId;
 	/**
 	 * Which passages: those of this grove, its core ones, or any. A list names
-	 * passages, or for "tasks", "quest" and "recited", places, or for "answered", the
+	 * passages, or for "wall", "tasks", "quest" and "recited", places, or for "answered", the
 	 * items that are visitors. Left out, it means "here". For "days" it is only
 	 * ever "here", the days since the grove's first tree, or left out for all days.
 	 */

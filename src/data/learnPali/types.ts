@@ -212,13 +212,13 @@ export type Quest = {
 	core: { title: string; from: string };
 	/** What it is about and what it brings, for the learner who can begin it. */
 	about: string;
-	/** A shorter quest before it, for the gate: what to do about each truth. It opens once `needs` are learned. */
+	/** A shorter quest for the gate: what to do about each truth. It opens once `needs` are learned and the wall is finished. */
 	tasks: {
 		title: string;
 		about: string;
 		/** Read above the passages, before its questions. */
 		intro: string;
-		/** On the closed gate: what opens it, and what is left once the passages are learned. */
+		/** On the opening in the wall: what brings the gate, and what is left once it can begin. */
 		closed: string;
 		ready: string;
 		/** What is counted until it can begin, and then until it is done. */

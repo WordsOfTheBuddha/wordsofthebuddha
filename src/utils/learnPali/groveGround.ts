@@ -156,8 +156,8 @@ export type GroundLook = {
 	ripe?: boolean;
 	/** Some ground is cleared. Before that, all of it is wild. */
 	begun: boolean;
-	/** The gate stands, and the road beyond it is clear. */
-	gate: boolean;
+	/** The way in is kept clear, and the road beyond it. */
+	way: boolean;
 	road: boolean;
 	/** 0 dry bed, 1 path, 2 trickle, 3 stream. */
 	stream: number;
@@ -282,7 +282,7 @@ export type Bush = { x: number; y: number; kind: number; size: number };
 export function bushesAround(
 	[cx, cy, rx, ry]: Land,
 	pool: boolean,
-	stands: boolean,
+	way: boolean,
 	road: boolean,
 	scene?: Scene,
 ): Bush[] {
@@ -305,7 +305,7 @@ export function bushesAround(
 		if (scene === "ridge" && y < cy && Math.abs(x - streamX(y)) < 52) continue;
 		// The road leaves through the gate.
 		if (
-			(stands && Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100) ||
+			(way && Math.hypot(x - gate.x, (y - gate.y) * 1.8) < 100) ||
 			(road && x > gate.x - 45 && Math.abs(y - roadY(gate, x) - 14) < 46)
 		)
 			continue;
@@ -358,7 +358,7 @@ export function paintView(canvas: HTMLCanvasElement, scene: Scene, dark: boolean
 	const look = {
 		scene,
 		begun: false,
-		gate: false,
+		way: false,
 		road: false,
 		stream: 0,
 		pool: false,
@@ -376,7 +376,7 @@ export function paintView(canvas: HTMLCanvasElement, scene: Scene, dark: boolean
 }
 
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
-	const { scene, ripe, begun, gate, road, stream, pool, green, wild, eaten, dark, now } = options;
+	const { scene, ripe, begun, way, road, stream, pool, green, wild, eaten, dark, now } = options;
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH * SHARP;
 	canvas.height = FIELD.height * SHARP;
@@ -484,7 +484,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	if (isRiver && stream) paintInlet(g, cy - ry, stream, land);
 	if (pool) paintPool(g, cleared, land);
 	if (road) paintRoad(g, cleared, land.bank);
-	paintBushes(g, bushesAround(cleared, pool, gate, road, scene), dark, eaten);
+	paintBushes(g, bushesAround(cleared, pool, way, road, scene), dark, eaten);
 	for (const { x, y, at } of [...wild].sort((a, b) => a.y - b.y)) {
 		drawWildflower(g, x, y, at, 0.75 + 0.4 * ((y - 250) / 700));
 	}
