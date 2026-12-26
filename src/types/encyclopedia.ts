@@ -64,6 +64,30 @@ export interface EncyclopediaRelated {
 	title: string;
 }
 
+/** A paragraph that shows the headword in use. */
+export interface EncyclopediaPassage {
+	id: string;
+	title: string;
+	/** Paragraph anchor on the discourse page. */
+	paragraph: number;
+	/** Last paragraph when one passage spans a question and its answer. */
+	endParagraph?: number;
+	english: string;
+	/** Start and end of the headword's translation in `english`. */
+	mark?: [number, number];
+	/** Every highlighted occurrence when the passage spans paragraphs. */
+	marks?: Array<[number, number]>;
+	/** Absent when the texts do not pair up or the English is clipped. */
+	pali?: string;
+}
+
+/** Another headword that contains this one, or that it contains. */
+export interface EncyclopediaFamilyMember {
+	norm: string;
+	pali: string;
+	label?: string;
+}
+
 export interface EncyclopediaEntry {
 	norm: string;
 	/** Most common written form of the bracketed Pāli. */
@@ -76,6 +100,16 @@ export interface EncyclopediaEntry {
 	/** Reserved for a later PED/DPD pass. Empty in v1. */
 	dictionary: null;
 	items: EncyclopediaItem[];
+	passages?: EncyclopediaPassage[];
+	family?: EncyclopediaFamilyMember[];
+}
+
+/** A passage chosen by hand in an encyclopedia overlay YAML. */
+export interface EncyclopediaManualPassage {
+	id: string;
+	paragraph: number;
+	/** Last paragraph when the override spans more than one. */
+	end?: number;
 }
 
 export interface EncyclopediaIndexFile {

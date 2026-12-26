@@ -6,20 +6,16 @@ import {
 	discourseCountLabel,
 	encyclopediaKindLabel,
 	encyclopediaPath,
-	encyclopediaStatusLabel,
 	kindPillClass,
 } from "../../utils/encyclopedia";
-import type {
-	EncyclopediaKind,
-	EncyclopediaStatus,
-} from "../../types/encyclopedia";
+import type { EncyclopediaKind } from "../../types/encyclopedia";
 import {
 	encyclopediaQueryFromUrl,
 	queryEncyclopediaIndex,
 } from "../../utils/encyclopediaIndex";
 
 const result = queryEncyclopediaIndex(encyclopediaQueryFromUrl(Astro.url));
-const { q, kind, status, page, pageCount, offset, total, counts, results } =
+const { q, kind, status, letter, page, pageCount, offset, total, counts, results } =
 	result;
 
 const requestedPage = Astro.url.searchParams.get("page");
@@ -39,14 +35,16 @@ const KIND_OPTIONS: EncyclopediaKind[] = [
 	"simile",
 	"place",
 ];
-const STATUS_OPTIONS: EncyclopediaStatus[] = ["reviewed", "seeded", "raw"];
+const LETTERS = [..."abcdefghijklmnopqrstuvwxyz"].filter(
+	(name) => !"fqwxz".includes(name),
+);
 
-const filtered = Boolean(q || kind || status || page > 1);
+const filtered = Boolean(q || kind || status || letter || page > 1);
 const rangeStart = total === 0 ? 0 : offset + 1;
 const rangeEnd = offset + results.length;
 
 function listHref(next: {
-	status?: EncyclopediaStatus | null;
+	letter?: string | null;
 	kind?: EncyclopediaKind | null;
 	page?: number | null;
 	q?: string | null;
@@ -54,11 +52,13 @@ function listHref(next: {
 	const params = new URLSearchParams();
 	const nextQ = next.q === undefined ? q : next.q;
 	const nextKind = next.kind === undefined ? kind : next.kind;
-	const nextStatus = next.status === undefined ? status : next.status;
+	const nextLetter = next.letter === undefined ? letter : next.letter;
 	const nextPage = next.page === undefined ? 1 : next.page;
 	if (nextQ) params.set("q", nextQ);
 	if (nextKind) params.set("kind", nextKind);
-	if (nextStatus) params.set("status", nextStatus);
+	if (nextLetter) params.set("letter", nextLetter);
+	// Older links may still carry a status; keep it while paging.
+	if (status) params.set("status", status);
 	if (nextPage && nextPage > 1) params.set("page", String(nextPage));
 	const search = params.toString();
 	return search ? `/encyclopedia?${search}` : "/encyclopedia";
@@ -70,7 +70,7 @@ const pillOff = `${pillBase} border-[color:var(--text-muted)] text-[var(--text-c
 ---
 
 <Layout
-	seoTitle="Nikāya encyclopedia - Words of the Buddha"
+	seoTitle="Pāli encyclopedia - Words of the Buddha"
 	seoDescription="How the Pāli Nikāyas use a term: glosses from the discourses, joined to topics, qualities, persons, and similes."
 	showAuth={true}
 	fp="/encyclopedia"
@@ -78,17 +78,15 @@ const pillOff = `${pillBase} border-[color:var(--text-muted)] text-[var(--text-c
 >
 	<main class="container mx-auto py-8">
 		<div class="flex justify-between items-baseline mb-4 border-b pb-2 gap-4">
-			<h1 class="text-2xl font-bold flex-grow">Nikāya encyclopedia</h1>
+			<h1 class="text-2xl font-bold flex-grow">Pāli encyclopedia of the Buddha's words</h1>
 		</div>
 		<p class="text-sm mb-6" style="color:var(--text-muted);">
-			One headword for each Pāli form in the glosses. Reviewed entries have a
-			human note, seeded entries match a curated map, and raw entries are
-			gloss clusters only.
+			What {counts.entries.toLocaleString("en")} Pāli words mean, shown in the
+			discourses that use them.
 		</p>
 
 		<form method="get" action="/encyclopedia" class="mb-6" role="search">
 			{kind && <input type="hidden" name="kind" value={kind} />}
-			{status && <input type="hidden" name="status" value={status} />}
 			<label class="flex flex-col gap-1 text-sm max-w-xl">
 				<span style="color:var(--text-muted);">Search</span>
 				<span class="flex flex-wrap items-end gap-3">
@@ -130,31 +128,26 @@ const pillOff = `${pillBase} border-[color:var(--text-muted)] text-[var(--text-c
 		</form>
 
 		<div class="mb-6 space-y-3">
-			<div>
-				<p class="text-xs mb-2" style="color:var(--text-muted);" id="encyclopedia-status-label">
-					Status
-				</p>
-				<nav class="flex flex-wrap gap-2" aria-labelledby="encyclopedia-status-label">
-					<a
-						href={listHref({ status: null })}
-						class={status ? pillOff : pillOn}
-						aria-current={status ? undefined : "true"}
-					>
-						All {counts.entries}
-					</a>
-					{
-						STATUS_OPTIONS.map((name) => (
-							<a
-								href={listHref({ status: name })}
-								class={status === name ? pillOn : pillOff}
-								aria-current={status === name ? "true" : undefined}
-							>
-								{encyclopediaStatusLabel(name)} {counts.byStatus[name]}
-							</a>
-						))
-					}
-				</nav>
-			</div>
+			<nav class="letters" aria-label="Browse by first letter">
+				<a
+					href={listHref({ letter: null })}
+					class={ENCYCLOPEDIA_FOCUS}
+					aria-current={letter ? undefined : "true"}
+				>
+					Most used
+				</a>
+				{
+					LETTERS.map((name) => (
+						<a
+							href={listHref({ letter: name })}
+							class={ENCYCLOPEDIA_FOCUS}
+							aria-current={letter === name ? "true" : undefined}
+						>
+							{name.toUpperCase()}
+						</a>
+					))
+				}
+			</nav>
 			<div>
 				<p class="text-xs mb-2" style="color:var(--text-muted);" id="encyclopedia-kind-label">
 					Kind
@@ -234,7 +227,7 @@ const pillOff = `${pillBase} border-[color:var(--text-muted)] text-[var(--text-c
 				<div class="post-item rounded-lg border border-[color:var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--surface-ink)] p-8 text-center">
 					<p class="text-base my-0">No headwords match this search.</p>
 					<p class="text-sm mt-2 mb-0" style="color:var(--text-muted);">
-						Try another spelling, or clear the kind and status filters.
+						Try another spelling, or clear the letter and kind filters.
 					</p>
 					{
 						filtered && (
@@ -273,18 +266,14 @@ const pillOff = `${pillBase} border-[color:var(--text-muted)] text-[var(--text-c
 												</span>
 											)
 										}
-										<span class={kindPillClass(item.kind)}>
-											{encyclopediaKindLabel(item.kind)}
-										</span>
-										<span class="inline-flex items-center px-2 py-0.5 text-xs font-normal rounded-full border-2 border-[color:var(--text-muted)] text-[var(--text-color)]">
-											{encyclopediaStatusLabel(item.status)}
-										</span>
+										{
+											item.kind !== "term" && (
+												<span class={kindPillClass(item.kind)}>
+													{encyclopediaKindLabel(item.kind)}
+												</span>
+											)
+										}
 									</h2>
-									<p class="text-xs mt-2 mb-0" style="color:var(--text-muted);">
-										{item.senseCount === 1
-											? "1 sense"
-											: `${item.senseCount} senses`}
-									</p>
 								</div>
 								<div
 									class="shrink-0 text-right"
@@ -354,6 +343,27 @@ const pillOff = `${pillBase} border-[color:var(--text-muted)] text-[var(--text-c
 </Layout>
 
 <style>
+	.letters {
+		display: flex;
+		gap: 0.25rem;
+		overflow-x: auto;
+	}
+	.letters a {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		padding-inline: 0.5rem;
+		border-bottom: 2px solid transparent;
+		color: var(--link-color);
+	}
+	.letters a[aria-current] {
+		border-bottom-color: var(--primary-color);
+		color: var(--text-color);
+		font-weight: 600;
+	}
 	.post-item {
 		content-visibility: auto;
 		contain-intrinsic-size: auto 110px;

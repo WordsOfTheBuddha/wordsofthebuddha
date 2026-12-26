@@ -5,13 +5,17 @@ import {
 	currentBreadcrumbIndex,
 } from "../utils/breadcrumbTrail";
 
-const { path } = Astro.props;
+const { path, currentLabel = null } = Astro.props;
 
 const hideBreadcrumbs = hideBreadcrumbsForPath(path);
 
 const segments = path.split("/").filter(Boolean);
 const lastSegment = segments[segments.length - 1];
-const breadcrumbs = buildBreadcrumbTrail(path, Astro.url.pathname);
+const breadcrumbs = buildBreadcrumbTrail(
+	path,
+	Astro.url.pathname,
+	currentLabel,
+);
 const currentIndex = currentBreadcrumbIndex(breadcrumbs, lastSegment);
 const parentIndex = currentIndex > 0 ? currentIndex - 1 : -1;
 ---

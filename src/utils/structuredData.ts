@@ -11,6 +11,8 @@ export type StructuredDataInput = {
 	canonicalURL: string;
 	/** Layout's `fp` (content path) or the URL pathname. Drives the breadcrumb trail. */
 	breadcrumbPath?: string | null;
+	/** Label of the last crumb, matching the visible trail. */
+	breadcrumbLabel?: string | null;
 	urlPathname: string;
 	title?: string | null;
 	seoTitle?: string | null;
@@ -76,7 +78,11 @@ function breadcrumbNode(
 	if (hideBreadcrumbsForPath(path) || hideBreadcrumbsForPath(input.urlPathname)) {
 		return null;
 	}
-	const trail = buildBreadcrumbTrail(path, input.urlPathname);
+	const trail = buildBreadcrumbTrail(
+		path,
+		input.urlPathname,
+		input.breadcrumbLabel,
+	);
 	if (trail.length < 2) return null;
 
 	return {
