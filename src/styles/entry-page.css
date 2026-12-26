@@ -1,5 +1,7 @@
 /* Encyclopedia pages: glosses at /encyclopedia/<word> and qualities, topics,
-   similes and persons at /on/<slug> share this layout. */
+   similes and persons at /on/<slug> share this layout, and so does the
+   bottom-drawer reader. BottomDrawer loads this sheet site-wide, so every rule
+   stays scoped under .entry. */
 .entry {
 	max-width: 65rem;
 	padding-block: 1.75rem 2.5rem;
@@ -26,7 +28,7 @@
 .entry a:hover {
 	text-decoration: underline;
 }
-.entry-head {
+:where(.entry) .entry-head {
 	max-width: 45rem;
 	margin-bottom: 2rem;
 }
@@ -43,44 +45,44 @@
 	font-weight: 600;
 	line-height: 1.3;
 }
-.entry-kind {
+:where(.entry) .entry-kind {
 	padding-top: 0.25rem;
 }
-.entry-meaning {
+:where(.entry) .entry-meaning {
 	padding-top: 0.75rem;
 	font-size: 1.2rem;
 	line-height: 1.5;
 }
 /* A bio runs to two paragraphs with links, so it reads at body size. */
-.entry-meaning--bio {
+:where(.entry) .entry-meaning--bio {
 	font-size: 1.05rem;
 	line-height: 1.6;
 }
-.entry-meta {
+:where(.entry) .entry-meta {
 	padding-top: 0.5rem;
 }
-.entry-kind,
-.entry-meta,
+:where(.entry) .entry-kind,
+:where(.entry) .entry-meta,
 .entry .muted,
-.collection-count,
-.passage-pali,
-.start-note,
-.row-note,
-.row-summary,
-.entry-label,
-.entry-count {
+:where(.entry) .collection-count,
+:where(.entry) .passage-pali,
+:where(.entry) .start-note,
+:where(.entry) .row-note,
+:where(.entry) .row-summary,
+:where(.entry) .entry-label,
+:where(.entry) .entry-count {
 	color: var(--text-muted);
 }
-.entry-body,
-.entry-main,
-.entry-aside {
+:where(.entry) .entry-body,
+:where(.entry) .entry-main,
+:where(.entry) .entry-aside {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	row-gap: 2.5rem;
 	align-content: start;
 }
 
-.entry-bar {
+:where(.entry) .entry-bar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
@@ -88,16 +90,16 @@
 	column-gap: 1rem;
 	margin-bottom: 0.6rem;
 }
-.entry-bar h2 {
+:where(.entry) .entry-bar h2 {
 	margin: 0;
 }
-.entry-actions {
+:where(.entry) .entry-actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	column-gap: 1rem;
 }
-.entry-text-btn {
+:where(.entry) .entry-text-btn {
 	min-height: 2.75rem;
 	padding: 0;
 	border: 0;
@@ -108,27 +110,27 @@
 	text-align: left;
 	cursor: pointer;
 }
-.entry-text-btn:hover {
+:where(.entry) .entry-text-btn:hover {
 	text-decoration: underline;
 }
 
-.entry-links {
+:where(.entry) .entry-links {
 	display: grid;
 	grid-template-columns: 7rem minmax(0, 1fr);
 	row-gap: 0.5rem;
 	line-height: 1.75;
 }
-.entry-links dt {
+:where(.entry) .entry-links dt {
 	color: var(--text-muted);
 	font-weight: 400;
 }
 
-.entry-explorer {
+:where(.entry) .entry-explorer {
 	display: inline-block;
 	padding-block: 0.6rem;
 }
 
-.passage {
+:where(.entry) .passage {
 	padding-bottom: 1.6rem;
 }
 .entry .passage blockquote {
@@ -138,59 +140,59 @@
 	font-style: normal;
 	quotes: none;
 }
-.passage blockquote p {
+:where(.entry) .passage blockquote p {
 	white-space: pre-line;
 	font-size: 1.1rem;
 }
-.passage blockquote p + p {
+:where(.entry) .passage blockquote p + p {
 	margin-top: 0.45rem;
 }
-.passage blockquote .passage-pali {
+:where(.entry) .passage blockquote .passage-pali {
 	padding-top: 0.5rem;
 	font-size: 1rem;
 	font-style: italic;
 }
-.entry-passages--pali-off .passage-pali {
+:where(.entry) .entry-passages--pali-off .passage-pali {
 	display: none;
 }
-.passage mark {
+:where(.entry) .passage mark {
 	background: none;
 	color: var(--primary-color);
 	font-weight: 600;
 }
-.passage figcaption {
+:where(.entry) .passage figcaption {
 	margin-top: 0.2rem;
 	font-size: 1rem;
 }
-.passage figcaption > a,
-.discourse-list a,
-.family-list a,
-.simile-list a {
+:where(.entry) .passage figcaption > a,
+:where(.entry) .discourse-list a,
+:where(.entry) .family-list a,
+:where(.entry) .simile-list a {
 	display: block;
 	padding-block: 0.5rem;
 }
 
-.start-list > li {
+:where(.entry) .start-list > li {
 	padding: 0.35rem 0 0.75rem;
 }
-.start-list > li + li,
-.entry-more .start-list > li:first-child {
+:where(.entry) .start-list > li + li,
+:where(.entry) .entry-more .start-list > li:first-child {
 	border-top: 1px solid var(--surface-border);
 }
-.start-list a,
-.entry-essay {
+:where(.entry) .start-list a,
+:where(.entry) .entry-essay {
 	display: block;
 	padding: 0.4rem 0 0.1rem;
 	font-size: 1.1rem;
 }
-.entry-essay {
+:where(.entry) .entry-essay {
 	padding-bottom: 0.75rem;
 	border-bottom: 1px solid var(--surface-border);
 }
-.entry-essay .start-note {
+:where(.entry) .entry-essay .start-note {
 	font-size: 1rem;
 }
-.entry-clamp {
+:where(.entry) .entry-clamp {
 	display: -webkit-box;
 	overflow: hidden;
 	-webkit-box-orient: vertical;
@@ -199,7 +201,7 @@
 }
 
 /* Opened once, a "Show more" line has done its job. */
-.entry-more > summary {
+:where(.entry) .entry-more > summary {
 	display: flex;
 	align-items: center;
 	min-height: 2.75rem;
@@ -207,22 +209,22 @@
 	cursor: pointer;
 	list-style: none;
 }
-.entry-more > summary::-webkit-details-marker {
+:where(.entry) .entry-more > summary::-webkit-details-marker {
 	display: none;
 }
-.entry-more > summary:hover {
+:where(.entry) .entry-more > summary:hover {
 	text-decoration: underline;
 }
-.entry-more[open] > summary {
+:where(.entry) .entry-more[open] > summary {
 	display: none;
 }
 
-.entry-label {
+:where(.entry) .entry-label {
 	display: block;
 	padding-bottom: 0.5rem;
 	font-size: 1rem;
 }
-.entry-find {
+:where(.entry) .entry-find {
 	width: 100%;
 	min-height: 2.9rem;
 	padding: 0.35rem 0.9rem;
@@ -232,23 +234,23 @@
 	color: var(--text-color);
 	font: inherit;
 }
-.entry-find::placeholder {
+:where(.entry) .entry-find::placeholder {
 	color: var(--text-muted);
 	opacity: 1;
 }
-.entry-find:focus-visible {
+:where(.entry) .entry-find:focus-visible {
 	outline: 2px solid var(--primary-color);
 	outline-offset: 1px;
 }
-.entry-find + .entry-label {
+:where(.entry) .entry-find + .entry-label {
 	padding-top: 0.9rem;
 }
-.entry-chips {
+:where(.entry) .entry-chips {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
 }
-.entry-chips button {
+:where(.entry) .entry-chips button {
 	min-height: 2.75rem;
 	padding: 0 0.9rem;
 	border: 1px solid var(--surface-border);
@@ -259,25 +261,25 @@
 	font-size: 1rem;
 	cursor: pointer;
 }
-.entry-chips button[aria-pressed="true"] {
+:where(.entry) .entry-chips button[aria-pressed="true"] {
 	border-color: var(--text-color);
 	background: var(--text-color);
 	color: var(--surface-paper);
 }
-.entry-count {
+:where(.entry) .entry-count {
 	padding: 0.9rem 0 0.3rem;
 }
-.entry-finder {
+:where(.entry) .entry-finder {
 	margin-bottom: 1.1rem;
 }
 
-.collection {
+:where(.entry) .collection {
 	border-top: 1px solid var(--surface-border);
 }
-.collection:last-of-type {
+:where(.entry) .collection:last-of-type {
 	border-bottom: 1px solid var(--surface-border);
 }
-.collection > summary {
+:where(.entry) .collection > summary {
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
@@ -285,110 +287,110 @@
 	cursor: pointer;
 	list-style: none;
 }
-.collection > summary::-webkit-details-marker {
+:where(.entry) .collection > summary::-webkit-details-marker {
 	display: none;
 }
-.collection > summary > span:first-child {
+:where(.entry) .collection > summary > span:first-child {
 	flex: 1;
 }
-.collection > summary::after {
+:where(.entry) .collection > summary::after {
 	content: "▸";
 	color: var(--text-muted);
 }
-.collection[open] > summary::after {
+:where(.entry) .collection[open] > summary::after {
 	content: "▾";
 }
-.collection .discourse-list {
+:where(.entry) .collection .discourse-list {
 	padding-bottom: 0.75rem;
 }
-.discourse-id {
+:where(.entry) .discourse-id {
 	color: var(--text-muted);
 }
-.row-note,
-.row-summary {
+:where(.entry) .row-note,
+:where(.entry) .row-summary {
 	padding-bottom: 0.6rem;
 	font-size: 1rem;
 }
-.row-note + .row-summary {
+:where(.entry) .row-note + .row-summary {
 	display: none;
 }
 /* Folded lists are titles only; the summary helps when choosing from a few. */
-.entry-groups:not(.entry-groups--open, .entry-groups--results) .row-summary {
+:where(.entry) .entry-groups:not(.entry-groups--open, .entry-groups--results) .row-summary {
 	display: none;
 }
-.entry-groups--open > .collection,
-.entry-groups--results > .collection {
+:where(.entry) .entry-groups--open > .collection,
+:where(.entry) .entry-groups--results > .collection {
 	border: 0;
 }
-.entry-groups--open > .collection > summary,
-.entry-groups--results > .collection > summary {
+:where(.entry) .entry-groups--open > .collection > summary,
+:where(.entry) .entry-groups--results > .collection > summary {
 	display: none;
 }
-.entry-groups--open .entry-row,
-.entry-groups--results .entry-row {
+:where(.entry) .entry-groups--open .entry-row,
+:where(.entry) .entry-groups--results .entry-row {
 	border-top: 1px solid var(--surface-border);
 }
-.entry-groups--open .discourse-list,
-.entry-groups--results .discourse-list {
+:where(.entry) .entry-groups--open .discourse-list,
+:where(.entry) .entry-groups--results .discourse-list {
 	padding-bottom: 0;
 }
-.entry-ref {
+:where(.entry) .entry-ref {
 	margin-left: 0.4rem;
 	color: var(--text-muted);
 	font-size: 0.9rem;
 }
-.toggle-ref[aria-pressed="true"] .ref-off,
-.toggle-ref[aria-pressed="false"] .ref-on {
+:where(.entry) .toggle-ref[aria-pressed="true"] .ref-off,
+:where(.entry) .toggle-ref[aria-pressed="false"] .ref-on {
 	display: none;
 }
 
-.sense-list > li + li {
+:where(.entry) .sense-list > li + li {
 	margin-top: 1rem;
 }
-.variants > summary {
+:where(.entry) .variants > summary {
 	padding-block: 0.5rem;
 	color: var(--text-muted);
 	cursor: pointer;
 }
-:is(.variants, .variant-list) li {
+:where(.entry) :is(.variants, .variant-list) li {
 	padding-bottom: 0.5rem;
 }
-.family-list a {
+:where(.entry) .family-list a {
 	display: flex;
 	flex-wrap: wrap;
 	column-gap: 0.6rem;
 }
 
 @media (min-width: 560px) and (max-width: 899px) {
-	.simile-list {
+	:where(.entry) .simile-list {
 		columns: 2;
 		column-gap: 2rem;
 	}
 }
 /* On a phone the connections come right after the meaning. */
 @media (max-width: 899px) {
-	.entry-body--split > :is(.entry-main, .entry-aside) {
+	:where(.entry) .entry-body--split > :is(.entry-main, .entry-aside) {
 		display: contents;
 	}
-	.entry-connections {
+	:where(.entry) .entry-connections {
 		order: -1;
 	}
-	.entry-list {
+	:where(.entry) .entry-list {
 		order: 2;
 	}
-	.entry-family {
+	:where(.entry) .entry-family {
 		order: 3;
 	}
 }
 @media (min-width: 900px) {
-	.entry-body--split {
+	:where(.entry) .entry-body--split {
 		grid-template-columns: minmax(0, 1fr) 18rem;
 		column-gap: 3.5rem;
 	}
-	.entry-aside .entry-links {
+	:where(.entry) .entry-aside .entry-links {
 		display: block;
 	}
-	.entry-aside .entry-links dd {
+	:where(.entry) .entry-aside .entry-links dd {
 		padding-bottom: 0.5rem;
 	}
 }

@@ -24,7 +24,7 @@
 		"gen:suggestions": "tsx src/utils/generateSuggestionsIndex.ts",
 		"gen:encyclopedia": "tsx src/utils/generateEncyclopedia.ts",
 		"gen:entry-pages": "tsx src/utils/generateEntryPages.ts",
-		"test:encyclopedia": "tsx --test src/utils/generateEncyclopedia.test.ts src/utils/entryPageSelection.test.ts",
+		"test:encyclopedia": "tsx --test src/utils/generateEncyclopedia.test.ts src/utils/encyclopediaPopoverLink.test.ts src/utils/encyclopediaEntryHtml.test.ts src/utils/entryPageSelection.test.ts",
 		"gen:discourse-suggest": "tsx src/utils/generateDiscourseSuggestIndex.ts",
 		"gen:reference-search": "tsx src/utils/generateReferenceSearchIndex.ts",
 		"bench:search": "node scripts/benchmark-search.mjs",

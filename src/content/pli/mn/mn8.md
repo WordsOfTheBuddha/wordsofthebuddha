@@ -7,6 +7,7 @@ slug: mn8
 simile: one stuck in mud
 character: Venerable Mahācunda
 priority: 1.8
+commentary: "[1] Per the commentary on the middle length discourses, this question refers to one who has only reached the initial stages of insight meditation without attaining stream-entry. The type of abandonment under discussion is abandoning by wearing away, which is accomplished only by the path of the stream-entry. Venerable MahāCunda posed this question because some meditators were overestimating their achievement, thinking they had abandoned such views while they had not really eradicated them."
 ---
 
 Evaṁ me sutaṁ— ekaṁ samayaṁ bhagavā sāvatthiyaṁ viharati jetavane anāthapiṇḍikassa ārāme.

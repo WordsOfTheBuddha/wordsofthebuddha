@@ -26,6 +26,7 @@ export const ACTIONS: Record<CountId, string> = {
 	evergreen: "Make trees evergreen",
 	guides: "Finish grammar guides",
 	days: "Practise on days",
+	wall: "Finish a grove’s wall of stones",
 	tasks: "Match a grove’s teachings with their tasks",
 	quest: "Finish a grove’s quest",
 	recited: "Recite a grove in one sitting",
@@ -52,6 +53,7 @@ function describeCount(need: CountNeed, { rules, passages }: Names): string {
 	const one = atLeast === 1;
 	if (countsPlaces(count)) {
 		const places = Array.isArray(of) ? (of.length > 3 ? `${of.length} groves` : listed(of.map(placeName), all)) : of === "any" ? (one ? "any grove" : `${atLeast} groves`) : need.at ? placeName(need.at) : "this grove";
+		if (count === "wall") return `Finish the wall of ${places}`;
 		if (count === "tasks") return `Match the tasks of ${places}`;
 		return count === "quest" ? `Finish the quest of ${places}` : `Recite ${places} in one sitting`;
 	}

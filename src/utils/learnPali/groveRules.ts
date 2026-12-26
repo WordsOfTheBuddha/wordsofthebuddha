@@ -5,7 +5,8 @@ import type { LearnPaliSeed } from "../../data/learnPali/types";
 import { EVERGREEN, growthOf } from "./growth";
 import { DAY_MS, dayNumber } from "./memory";
 import { isLearned, isSeedDue, type LearnPaliProgress, type SeedProgress } from "./progress";
-import { isWallFinished, knockStones, type VocabularyProgress } from "./vocabulary";
+import { isGuarded } from "./groveGate";
+import { knockStones, type VocabularyProgress } from "./vocabulary";
 import {
 	CLEARINGS,
 	FIELD,
@@ -352,7 +353,7 @@ export function passingDeer(progress: LearnPaliProgress, place: LearnPaliPlace, 
 	return { count: comes ? 1 : 0, stay: false };
 }
 
-/** Cattle of the village graze where something was learned. They come in by the open gate, or before there is a wall to stop them. */
+/** Cattle of the village graze where something was learned. They come in where the gate is or will be, or over a wall that is not finished. */
 export function cattleVisit(
 	progress: LearnPaliProgress,
 	place: LearnPaliPlace,
@@ -414,7 +415,7 @@ export function lookIn(
 	const last = dayNumber(grove.seenAt);
 	if (grove.seenAt && last >= today) return { grove, vocabulary, knocked: [] };
 	const trees = { ...grove.trees };
-	const isClosed = isWallFinished(vocabulary, place.id);
+	const isClosed = isGuarded(progress, place.id);
 	let lastVisit = 0;
 	if (grove.seenAt) {
 		const practised = new Set(progress.days.map((day) => Date.parse(`${day}T00:00:00Z`) / DAY_MS));
@@ -475,7 +476,7 @@ export function plant(
 	};
 }
 
-/** From here on a new grove starts wild. Those with trees from before keep the gate and the road they had. */
+/** From here on a new grove starts wild. Those with trees from before keep the road they had. */
 const WILD_SINCE = Date.UTC(2026, 11, 23, 12, 41);
 
 /** Whether any ground is cleared here, and whether the grove is from before groves began wild. */

@@ -104,18 +104,20 @@ export type FieldView = {
 	ripe: boolean;
 	/** Some ground is cleared. Before that, there is nothing else to do. */
 	begun: boolean;
-	/** The gate comes with the wall, or when its quest is ready. */
+	/** The gate stands. It comes with its quest, once the wall is finished. */
 	gate: boolean;
-	/** The road beyond it is clear once it opens. */
-	road: boolean;
 	gateOpen: boolean;
-	/** The quest of this grove is open, and the gate is where it begins. */
+	/** The way in is kept clear, with or without a gate. */
+	way: boolean;
+	/** The road beyond it is clear. */
+	road: boolean;
+	/** A quest of this grove is open, and the way in is where it begins. */
 	questReady: boolean;
 	/** Stones laid between the clearing and the gate. */
 	stones: number;
 	/** The words of this grove in order, each with its place in the wall round the clearing. */
 	ring: RingWord[];
-	/** Every word has all its stones, so elephants stay outside. */
+	/** Every word has all its stones. */
 	ringDone: boolean;
 	/** Words that elephants knocked a stone from since the last look. */
 	knocked: string[];
@@ -128,8 +130,8 @@ export type FieldView = {
 	/** The passages of this place that have a lesson, in order. */
 	lessons: { id: string; title: string; learned: boolean }[];
 	menus: GroveMenus;
-	/** What a thing here is, for its card. */
-	about: (id: string) => { title: string; text: string; action?: string };
+	/** What a thing here is, for its card. `other` is the second thing to do with it. */
+	about: (id: string) => { title: string; text: string; action?: string; other?: string };
 };
 
 export type FieldEvents = {
@@ -144,6 +146,8 @@ export type FieldEvents = {
 	/** Open a grammar guide. */
 	/** Do what an item in the menu asks for. */
 	go: (itemId: string) => void;
+	/** Open or close the gate. */
+	gate: () => void;
 	/** Clear the first ground. */
 	clear: () => void;
 	/** Back to the map. */
@@ -817,11 +821,10 @@ export class GroveField {
 		);
 	}
 
-	private bushesOf({ place, land, gate, road, ringDone, stream }: FieldView): Bush[] {
+	private bushesOf({ place, land, way, road, ringDone, stream }: FieldView): Bush[] {
 		const pool = ringDone && stream === 3;
-		const key = `${place.id} ${land} ${pool} ${gate} ${road}`;
-		if (this.bushes.key !== key)
-			this.bushes = { key, all: bushesAround(land, pool, gate, road, place.scene) };
+		const key = `${place.id} ${land} ${pool} ${way} ${road}`;
+		if (this.bushes.key !== key) this.bushes = { key, all: bushesAround(land, pool, way, road, place.scene) };
 		return this.bushes.all;
 	}
 
@@ -856,7 +859,7 @@ export class GroveField {
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
 
 	private groundImage(dark: boolean): HTMLCanvasElement {
-		const { place, land, begun, gate, road, stream, green, ringDone, ripe } = this.view as FieldView;
+		const { place, land, begun, way, road, stream, green, ringDone, ripe } = this.view as FieldView;
 		const { scene } = place;
 		const pool = ringDone && stream >= 3;
 		const now = Date.now();
@@ -866,7 +869,8 @@ export class GroveField {
 			place.id,
 			land,
 			begun,
-			gate,
+			way,
+			road,
 			stream,
 			pool,
 			green,
@@ -883,7 +887,7 @@ export class GroveField {
 				image: paintGround(land, {
 					scene,
 					begun,
-					gate,
+					way,
 					road,
 					stream,
 					pool,
@@ -1021,7 +1025,7 @@ export class GroveField {
 		if (view.questReady) {
 			items.push({
 				y: gate.y + 1,
-				draw: () => drawLeaves(g, gate.x, gate.y - GATE.tall * depth(gate.y) - 26),
+				draw: () => drawLeaves(g, gate.x, gate.y - (view.gate ? GATE.tall : 30) * depth(gate.y) - 26),
 			});
 		}
 		items.push(...this.ringStones(g, view, dark, now));
@@ -1249,9 +1253,10 @@ export class GroveField {
 		if (!this.elephant.comesTo) this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
 	}
 
-	/** It comes out of the nearer woods: -1 left, 1 right. */
+	/** It comes out of the nearer woods: -1 left, 1 right. Once the wall is finished, the only way in is on the right. */
 	private raidSide({ x }: FieldTree): number {
-		return x < (this.view as FieldView).land[0] ? -1 : 1;
+		const { land, ringDone } = this.view as FieldView;
+		return x < land[0] && !ringDone ? -1 : 1;
 	}
 
 	private drawRaid(g: Ctx, tree: FieldTree, part: number, now: number): void {
@@ -1711,12 +1716,13 @@ export class GroveField {
 			x = thing.x;
 			y = thing.y - IMAGE_TALL - 30;
 		} else if (thing) {
-			const { title, text, action } = (this.view as FieldView).about(id);
+			const { title, text, action, other } = (this.view as FieldView).about(id);
 			const row = make("div", "lp-field-row");
 			if (action) row.append(button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id)));
+			if (other) row.append(button(other, "lp-btn lp-btn-small", () => this.events.gate()));
 			card = make("section", "lp-field-card", make("h3", "", title), make("p", "", text), row);
 			x = thing.x;
-			y = thing.y - (id === "gate" ? GATE.tall : THING_ART[id as ThingId].tall) - 8;
+			y = thing.y - (id === "gate" ? (this.view?.gate ? GATE.tall : 40) : THING_ART[id as ThingId].tall) - 8;
 		} else {
 			const id = (open as { tree: string }).tree;
 			const tree = trees.find((entry) => entry.id === id);
@@ -2179,10 +2185,10 @@ export class GroveField {
 				});
 			const gate = gateAt(view.land);
 			const atGate =
-				view.gate &&
+				view.way &&
 				Math.abs(x - gate.x) < GATE.wide + slack &&
 				y < gate.y + 16 &&
-				y > gate.y - GATE.tall - 40;
+				y > gate.y - (view.gate ? GATE.tall : 40) - 40;
 			this.open = hit ? { tree: hit.id } : thing || atGate ? { thing: thing ? thing[0] : "gate" } : null;
 			if (!this.open) this.tapRing(view, x, y, slack);
 		}
@@ -2197,7 +2203,7 @@ export class GroveField {
 			.filter(({ far, word }) => far < 28 + slack && word.met)
 			.sort((a, b) => a.far - b.far)[0];
 		if (!near) return;
-		if (view.ringDone) return this.say("The wall is finished. Elephants stay outside.");
+		if (view.ringDone) return this.say("The wall is finished.");
 		const words = view.ring.filter(({ from }) => from === near.word.from);
 		const stones = words.reduce((sum, word) => sum + word.stones, 0);
 		this.say(`Words from “${near.word.from}”: ${stones} of ${words.length * 3} stones.`);

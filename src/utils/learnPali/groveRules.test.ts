@@ -162,7 +162,7 @@ const wallWith = (stones: number) =>
 			{ memory: newMemory(), dueAt: NOW - 50 * DAY_MS, lastAt: NOW - 60 * DAY_MS, asked: stones, stones },
 		]),
 	);
-const away30 = (stones: number) =>
+const away30 = (stones: number, gate: Partial<GroveState> = {}) =>
 	lookIn(
 		{
 			...base,
@@ -172,6 +172,7 @@ const away30 = (stones: number) =>
 				...emptyGrove(),
 				trees: { "craving-arising": tree(INSIDE) },
 				seenAt: NOW - 30 * DAY_MS,
+				...gate,
 			},
 		},
 		place,
@@ -179,15 +180,25 @@ const away30 = (stones: number) =>
 		NOW,
 	);
 
-test("elephants knock stones loose once after a long time away, and stay outside a finished wall", () => {
+test("elephants knock stones loose once after a long time away, and stay outside a finished wall with a closed gate", () => {
 	const open = away30(2);
 	const words = wallOf(place.id).length;
 	assert.equal(open.knocked.length, Math.ceil(words / 2));
 	assert.ok(open.knocked.every((id) => open.vocabulary[id].stones === 1));
 	assert.ok(open.grove.trees["craving-arising"].hurt);
-	const closed = away30(3);
-	assert.deepEqual(closed.knocked, []);
-	assert.equal(closed.grove.trees["craving-arising"].hurt, undefined);
+	const isHurtWith = (stones: number, gate?: Partial<GroveState>) => {
+		const { grove, knocked } = away30(stones, gate);
+		if (stones === 3) assert.deepEqual(knocked, [], "the stones of a finished wall stay");
+		return grove.trees["craving-arising"].hurt !== undefined;
+	};
+	const tasks = { [place.id]: NOW - 40 * DAY_MS };
+	const gates = (open: boolean) => ({ [place.id]: { open, at: NOW - 35 * DAY_MS } });
+	assert.ok(isHurtWith(3), "there is an opening where the gate will stand");
+	assert.ok(!isHurtWith(3, { tasks }), "a gate is closed at first");
+	assert.ok(!isHurtWith(3, { kept: { [`${place.id}/gate`]: NOW } }), "a gate from before");
+	assert.ok(!isHurtWith(3, { tasks, gates: gates(false) }));
+	assert.ok(isHurtWith(3, { tasks, gates: gates(true) }), "the learner left it open");
+	assert.ok(isHurtWith(2, { tasks, gates: gates(false) }), "the wall is not finished");
 });
 
 test("they want branches, and inside the grove only what was waiting", () => {

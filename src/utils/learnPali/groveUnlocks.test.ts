@@ -6,6 +6,7 @@ import { GROUNDWORK } from "../../data/learnPali/groundwork";
 import { SEEDS as WRITTEN_SEEDS } from "../../data/learnPali/seeds";
 import { OPENINGS } from "../../data/learnPali/openings";
 import { COMING_PLACES, PLACES, WRITTEN_PLACES } from "../../data/learnPali/places";
+import { isGateClosed, setGate } from "./groveGate";
 import { onMap } from "./groveMap";
 import { beginGrove, beginning, placeThing, plant } from "./groveRules";
 import { THINGS, TREE_KINDS, emptyGrove } from "./groveState";
@@ -40,6 +41,7 @@ import {
 	type SeedProgress,
 } from "./progress";
 import { isItem } from "./unlocks";
+import { wallOf } from "./vocabulary";
 
 const place = PLACES[0];
 const CORE_SEEDS = coreOf(place.id);
@@ -198,24 +200,49 @@ test("reading, own words and the quest bring what was waiting for them", () => {
 	assert.equal(stateOf(twice, "wheel"), "open");
 });
 
-test("the gate opens with the tasks, before the quest and its gifts", () => {
+test("the gate comes with its tasks once the wall is finished, and the quest does not wait for it", () => {
 	const gate = (progress: LearnPaliProgress) => items(progress).find(({ item }) => item.id === "gate")!.state;
-	assert.equal(tasksState(base, place.id)!.open, false);
-	const start = knowing(CORE_SEEDS, { recalls: 1 });
-	assert.equal(tasksState(start, place.id)!.open, true);
-	assert.notEqual(gate(start), "open");
-	const matched = applyTasksOutcome(start, place.id, { now: NOW, dayKey: "2026-12-22" });
+	const vocabulary = Object.fromEntries(
+		wallOf(place.id).map(({ wordId }) => [
+			wordId,
+			{ memory: newMemory(), dueAt: NOW, lastAt: NOW - DAY_MS, asked: 3, stones: 3 },
+		]),
+	);
+	assert.equal(tasksState({ ...base, vocabulary }, place.id)!.open, false, "nothing is learned");
+	const start = knowing(CORE_SEEDS, { recalls: 1, steps: { read: 1, own: 2 } });
+	assert.equal(tasksState(start, place.id)!.open, false, "the wall is not finished");
+	assert.equal(questState(start, place.id, NOW)!.inDays, 0);
+	const walled = { ...start, vocabulary };
+	assert.equal(tasksState(walled, place.id)!.open, true);
+	assert.notEqual(gate(walled), "open");
+	const matched = applyTasksOutcome(walled, place.id, { now: NOW, dayKey: "2026-12-22" });
 	assert.equal(gate(matched), "open");
 	assert.deepEqual([tasksState(matched, place.id)!.open, matched.grove.quests], [false, {}]);
-	assert.equal(questState(start, place.id, NOW)!.tasksDone, false);
-	assert.equal(questState(matched, place.id, NOW)!.tasksDone, true);
 	const saved = sanitizeLearnPaliProgress(JSON.parse(JSON.stringify(matched)));
 	assert.equal(saved.grove.tasks[place.id], NOW);
 	assert.equal(mergeLearnPaliProgress(saved, base, NOW).grove.tasks[place.id], NOW);
-	// Whoever finished the quest when it was one piece keeps the gate.
-	const before = applyQuestOutcome(start, place.id, { now: NOW, dayKey: "2026-12-22" });
-	assert.equal(gate(before), "open");
-	assert.equal(tasksState(before, place.id)!.open, false);
+
+	// The quest alone brings no gate, except from when it had the tasks in it.
+	const later = Date.UTC(2027, 0, 5);
+	const quest = (now: number) => applyQuestOutcome(start, place.id, { now, dayKey: "2026-12-22" });
+	assert.notEqual(gate(quest(later)), "open");
+	assert.equal(gate(quest(NOW)), "open");
+	assert.equal(tasksState(quest(NOW), place.id)!.open, false);
+	// Whoever matched the tasks before the wall had to be finished keeps the gate, and it stays open.
+	const early = applyTasksOutcome(start, place.id, { now: NOW, dayKey: "2026-12-22" });
+	assert.equal(gate(early), "open");
+	assert.equal(isGateClosed(early, place.id), false);
+});
+
+test("the learner opens and closes the gate, and the last choice counts on every device", () => {
+	const at = (open: boolean, now: number) => ({ ...base, grove: setGate(base.grove, place.id, open, now) });
+	const [open, closed] = [at(true, 5), at(false, 9)];
+	for (const both of [mergeLearnPaliProgress(open, closed, NOW), mergeLearnPaliProgress(closed, open, NOW)]) {
+		assert.deepEqual(both.grove.gates, { [place.id]: { open: false, at: 9 } });
+	}
+	const saved = JSON.parse(JSON.stringify(closed));
+	saved.grove.gates["deer-park-two"] = { open: true, at: 3 };
+	assert.deepEqual(sanitizeLearnPaliProgress(saved).grove.gates, closed.grove.gates);
 });
 
 test("quests and own words survive saving and syncing", () => {

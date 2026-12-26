@@ -672,19 +672,23 @@
 		},
 		{
 			"id": "gate",
-			"title": "The open gate",
+			"title": "The gate",
 			"kind": "ground",
 			"status": "live",
 			"scope": "grove",
 			"gives": "itself",
 			"needs": [
 				{
+					"count": "wall",
+					"atLeast": 1
+				},
+				{
 					"count": "tasks",
 					"atLeast": 1
 				}
 			],
-			"how": "Match the four truths with their tasks.",
-			"note": "A new grove begins wild. The gate comes, closed, with the first stone of the wall, or when its tasks are ready if that is sooner, and the road appears when it opens. From Siddharth on 23 December: it is a simpler quest than the one for the image. A later grove needs a task of its own here, and its own words for the learner."
+			"how": "Finish the wall round your grove. Then a short quest brings the gate.",
+			"note": "A new grove begins wild, and its wall has an opening where the gate will stand. From Siddharth on 25 December: the gate comes with its quest once every word has three stones, and the learner opens and closes it. While the wall is finished and the gate is closed, elephants and cattle stay out. Later passages do not undo it. The quest of the grove does not wait for the gate. A later grove needs a task of its own here, and its own words for the learner."
 		},
 		{
 			"id": "stream-path",

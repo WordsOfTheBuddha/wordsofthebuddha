@@ -21,6 +21,8 @@ import { shuffled } from "./session";
 export const STONE_RULES = {
 	/** Stones one word can have, each from a right answer on a day of its own. */
 	high: 3,
+	/** Stones each word needs for the wall to be finished. This stays, even if a word can have more one day. */
+	finished: 3,
 	/** Stones a missed word loses. */
 	lostOnMiss: 1,
 	/** Of the overdue words with stones, the share that loses one when elephants visit. */
@@ -102,13 +104,16 @@ export function metWords(learned: LearnedPassages): Map<string, number> {
 	return met;
 }
 
-/** Every word round the grove has all its stones, or had them once. Elephants cannot get in. */
+const isLaid = (word?: WordProgress) => Boolean(word && (word.firm || word.stones >= STONE_RULES.finished));
+
+/**
+ * Every word round the grove has its stones, or they all had them once. The stones of a
+ * finished wall are firm, so it stays finished when a later passage brings more words.
+ */
 export function isWallFinished(saved: VocabularyProgress, placeId: string): boolean {
 	const wall = wallOf(placeId);
-	return (
-		wall.length > 0 &&
-		wall.every(({ wordId }) => saved[wordId]?.firm || saved[wordId]?.stones === STONE_RULES.high)
-	);
+	const firm = wall.filter(({ wordId }) => saved[wordId]?.firm).length;
+	return wall.length > 0 && (firm * 2 > wall.length || wall.every(({ wordId }) => isLaid(saved[wordId])));
 }
 
 /** Makes the stones of each finished wall stay. */
@@ -118,7 +123,7 @@ function withFirmWalls(saved: VocabularyProgress): VocabularyProgress {
 	for (const { id } of PLACES) {
 		if (!isWallFinished(out, id)) continue;
 		for (const { wordId } of wallOf(id)) {
-			if (!out[wordId].firm) out[wordId] = { ...out[wordId], firm: true };
+			if (isLaid(out[wordId]) && !out[wordId].firm) out[wordId] = { ...out[wordId], firm: true };
 		}
 	}
 	return out;

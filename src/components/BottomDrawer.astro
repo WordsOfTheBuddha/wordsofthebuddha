@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import "../styles/bottomDrawer.css";
+import "../styles/entry-page.css";
 ---
 
 <!-- this is a client-only script component -->
@@ -8,6 +9,7 @@ import "../styles/bottomDrawer.css";
 	import { cleanPaliWordForLookup } from "../utils/cleanPaliWord";
 	import { replaceGlossMarkup } from "../utils/glossDisplay";
 	import { installCollectionLinkHints } from "../utils/collectionLinkHints";
+	import { tooltipEncyclopediaTerms } from "../utils/encyclopediaPopoverLink";
 
 	// The ms-dpd dictionary chunk is ~1.5MB; import it on first lookup rather than
 	// as a static dependency of every page load.
@@ -37,6 +39,40 @@ import "../styles/bottomDrawer.css";
 		return { lookupPedHeadword, linkifyPedHtml };
 	}
 
+	// Valid encyclopedia headwords (tiny manifest). Loaded lazily and warmed on
+	// idle so the drawer link is ready by the time a popover opens.
+	let encyclopediaLinkClient:
+		| typeof import("../utils/encyclopediaPopoverLinkClient")
+		| undefined;
+	let encyclopediaLinkClientPromise:
+		| Promise<typeof import("../utils/encyclopediaPopoverLinkClient")>
+		| null = null;
+	function loadEncyclopediaLinkClient() {
+		if (!encyclopediaLinkClientPromise) {
+			encyclopediaLinkClientPromise = import(
+				"../utils/encyclopediaPopoverLinkClient"
+			).then((mod) => {
+				encyclopediaLinkClient = mod;
+				return mod;
+			});
+		}
+		return encyclopediaLinkClientPromise;
+	}
+
+	async function buildEncyclopediaLinkHtml(
+		terms: string[],
+	): Promise<string | null> {
+		if (terms.length === 0) return null;
+		try {
+			const client =
+				encyclopediaLinkClient ?? (await loadEncyclopediaLinkClient());
+			return client.buildEncyclopediaDrawerLinkHtml(terms);
+		} catch (error) {
+			console.warn("Encyclopedia drawer link skipped:", error);
+			return null;
+		}
+	}
+
 	// Helper function to parse Markdown-style links
 	function parseMarkdownLinks(text: string) {
 		return text.replace(
@@ -59,9 +95,28 @@ import "../styles/bottomDrawer.css";
 	class BottomPopover {
 		private popover: HTMLElement | null = null;
 		private isVisible: boolean = false;
+		/** Guards async content (e.g. the encyclopedia link) against stale renders. */
+		private renderSeq: number = 0;
+		private popoverBody: HTMLElement | null = null;
+		private reader: HTMLElement | null = null;
+		private readerBody: HTMLElement | null = null;
+		private readerBackBtn: HTMLButtonElement | null = null;
+		private readerFullLink: HTMLAnchorElement | null = null;
+		/** Element focused before the inline reader opened; restored on Back. */
+		private readerReturnFocus: HTMLElement | null = null;
+		/** Whether the reader was opened from a gloss tooltip or the dictionary. */
+		private readerOrigin: "gloss" | "dictionary" = "gloss";
+		/** Previous reader entry URLs, enabling Back through related words. */
+		private readerHistory: string[] = [];
+		private readerCurrentHref: string | null = null;
+		private readerBodyScrollTop = 0;
+		private readerRequestSeq = 0;
+		private readerAbort: AbortController | null = null;
+		private readerCache = new Map<string, string>();
 
 		constructor() {
 			this.createPopover();
+			this.bindReaderEvents();
 		}
 
 		private createPopover() {
@@ -77,6 +132,24 @@ import "../styles/bottomDrawer.css";
 						</svg>
 					</button>
 					<div class="popover-body"></div>
+					<div class="drawer-encyclopedia-reader" hidden role="region" aria-label="Pāli encyclopedia entry">
+						<div class="drawer-reader-bar">
+							<button type="button" class="drawer-reader-back" aria-label="Back to gloss">
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+									<path d="M19 12H5M11 18l-6-6 6-6"/>
+								</svg>
+								<span class="reader-back-label-full">Back to gloss</span>
+								<span class="reader-back-label-short" aria-hidden="true">Back</span>
+							</button>
+							<a class="drawer-reader-full" href="#" aria-label="Open full encyclopedia page">
+								<span>Full page</span>
+								<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+									<path d="M4.75 2.5a.75.75 0 0 1 0-1.5h9a.75.75 0 0 1 .75.75v9a.75.75 0 0 1-1.5 0V3.56L3.28 13.28a.75.75 0 0 1-1.06-1.06L11.94 2.5H4.75z"/>
+								</svg>
+							</a>
+						</div>
+						<div class="drawer-reader-body" tabindex="-1"></div>
+					</div>
 				</div>
 			`;
 
@@ -84,19 +157,322 @@ import "../styles/bottomDrawer.css";
 			const closeBtn = this.popover.querySelector(".close-btn");
 			closeBtn?.addEventListener("click", () => this.hide());
 
+			this.popoverBody = this.popover.querySelector(".popover-body");
+			this.reader = this.popover.querySelector(
+				".drawer-encyclopedia-reader",
+			);
+			this.readerBody = this.popover.querySelector(".drawer-reader-body");
+			this.readerBackBtn = this.popover.querySelector(
+				".drawer-reader-back",
+			);
+			this.readerFullLink = this.popover.querySelector(
+				".drawer-reader-full",
+			);
+
 			document.body.appendChild(this.popover);
+		}
+
+		private bindReaderEvents() {
+			this.readerBackBtn?.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				this.readerBack();
+			});
+
+			this.readerFullLink?.addEventListener("click", (e) => {
+				// Let cmd/ctrl/shift/middle-click open the full page in a new tab.
+				if (
+					e.metaKey ||
+					e.ctrlKey ||
+					e.shiftKey ||
+					e.altKey ||
+					e.button !== 0
+				) {
+					return;
+				}
+				e.preventDefault();
+				const href = this.readerFullLink?.getAttribute("href");
+				this.hide();
+				if (href) window.location.href = href;
+			});
+
+			this.readerBody?.addEventListener("click", (e) => {
+				const anchor = (e.target as Element | null)?.closest?.("a");
+				if (!(anchor instanceof HTMLAnchorElement)) return;
+				const href = anchor.getAttribute("href") || "";
+				if (!href) return;
+				if (
+					e.metaKey ||
+					e.ctrlKey ||
+					e.shiftKey ||
+					e.altKey ||
+					e.button !== 0
+				) {
+					return;
+				}
+				e.preventDefault();
+				e.stopPropagation();
+				if (anchor.hasAttribute("data-encyclopedia-entry")) {
+					this.activateEncyclopediaReaderHref(href, { pushCurrent: true });
+					return;
+				}
+				// Passage/discourse links close the reader and navigate in-tab.
+				this.hide();
+				window.location.href = href;
+			});
+		}
+
+		isEncyclopediaReaderOpen(): boolean {
+			return !!this.reader && !this.reader.hidden;
+		}
+
+		/** Escape dismisses the reader sheet back to the gloss/dictionary. */
+		dismissEncyclopediaReader(): boolean {
+			if (!this.isEncyclopediaReaderOpen()) return false;
+			this.closeEncyclopediaReader(true);
+			return true;
+		}
+
+		private encyclopediaReaderApiHref(href: string): string {
+			let pathname = href;
+			try {
+				pathname = new URL(href, window.location.origin).pathname;
+			} catch {
+				/* keep href */
+			}
+			const segments = pathname.split("/").filter(Boolean);
+			const normSegment = segments[segments.length - 1] ?? "";
+			return `/api/encyclopedia/reader/${normSegment}`;
+		}
+
+		private updateReaderFullLink(href: string) {
+			this.readerFullLink?.setAttribute("href", href);
+		}
+
+		private openEncyclopediaReader(href: string, trigger: HTMLElement) {
+			if (
+				!this.popover ||
+				!this.popoverBody ||
+				!this.reader ||
+				!this.readerBody ||
+				!this.readerBackBtn ||
+				!this.readerFullLink
+			) {
+				return;
+			}
+			const alreadyOpen = this.isEncyclopediaReaderOpen();
+			if (!alreadyOpen) {
+				this.readerReturnFocus = trigger;
+				this.readerHistory = [];
+				this.readerCurrentHref = null;
+				this.readerBodyScrollTop = this.popoverBody.scrollTop;
+				this.popoverBody.hidden = true;
+				this.reader.hidden = false;
+				this.popover.classList.add("is-encyclopedia-reader");
+			}
+
+			if (!alreadyOpen) {
+				this.readerOrigin = trigger.closest(".dict-shell")
+					? "dictionary"
+					: "gloss";
+			}
+			this.updateReaderBackLabel();
+			this.readerBackBtn.focus({ preventScroll: true });
+			this.activateEncyclopediaReaderHref(href, { pushCurrent: false });
+		}
+
+		private updateReaderBackLabel() {
+			if (!this.readerBackBtn) return;
+			const label =
+				this.readerHistory.length > 0
+					? "Back to previous entry"
+					: this.readerOrigin === "dictionary"
+						? "Back to dictionary"
+						: "Back to gloss";
+			this.readerBackBtn.setAttribute("aria-label", label);
+			const fullLabel = this.readerBackBtn.querySelector(
+				".reader-back-label-full",
+			);
+			if (fullLabel) {
+				fullLabel.textContent =
+					this.readerHistory.length > 0 ? "Previous entry" : label;
+			}
+		}
+
+		private activateEncyclopediaReaderHref(
+			href: string,
+			opts: { pushCurrent: boolean },
+		) {
+			if (opts.pushCurrent && this.readerCurrentHref) {
+				this.readerHistory.push(this.readerCurrentHref);
+			}
+			this.readerCurrentHref = href;
+			this.updateReaderFullLink(href);
+			if (opts.pushCurrent) this.updateReaderBackLabel();
+			void this.loadEncyclopediaReaderHtml(href);
+		}
+
+		private readerBack() {
+			if (!this.isEncyclopediaReaderOpen()) return;
+			const previous = this.readerHistory.pop();
+			if (previous) {
+				this.readerCurrentHref = previous;
+				this.updateReaderFullLink(previous);
+				this.updateReaderBackLabel();
+				void this.loadEncyclopediaReaderHtml(previous);
+				return;
+			}
+			this.closeEncyclopediaReader(true);
+		}
+
+		private async loadEncyclopediaReaderHtml(href: string) {
+			if (!this.readerBody) return;
+			const requestSeq = ++this.readerRequestSeq;
+			this.readerAbort?.abort();
+			this.readerAbort = null;
+			this.readerBody.scrollTop = 0;
+
+			const cached = this.readerCache.get(href);
+			if (cached) {
+				this.renderEncyclopediaReaderHtml(cached);
+				return;
+			}
+
+			this.readerBody.setAttribute("aria-busy", "true");
+			this.readerBody.innerHTML = `
+				<div class="drawer-reader-status" role="status">
+					<span class="drawer-reader-spinner" aria-hidden="true"></span>
+					<span>Loading encyclopedia entry…</span>
+				</div>
+			`;
+
+			const abort = new AbortController();
+			this.readerAbort = abort;
+			try {
+				const response = await fetch(this.encyclopediaReaderApiHref(href), {
+					signal: abort.signal,
+					headers: { Accept: "text/html" },
+				});
+				if (
+					requestSeq !== this.readerRequestSeq ||
+					!this.isEncyclopediaReaderOpen()
+				) {
+					return;
+				}
+				if (!response.ok) {
+					throw new Error(`HTTP ${response.status}`);
+				}
+				const html = await response.text();
+				if (
+					requestSeq !== this.readerRequestSeq ||
+					!this.isEncyclopediaReaderOpen()
+				) {
+					return;
+				}
+				if (!html.trim()) {
+					throw new Error("Empty entry");
+				}
+				this.readerCache.set(href, html);
+				if (this.readerCache.size > 24) {
+					const oldest = this.readerCache.keys().next().value;
+					if (oldest) this.readerCache.delete(oldest);
+				}
+				this.renderEncyclopediaReaderHtml(html);
+			} catch (error) {
+				if ((error as DOMException | undefined)?.name === "AbortError") {
+					return;
+				}
+				if (
+					requestSeq !== this.readerRequestSeq ||
+					!this.isEncyclopediaReaderOpen()
+				) {
+					return;
+				}
+				this.readerBody.setAttribute("aria-busy", "false");
+				this.readerBody.innerHTML = `
+					<div class="drawer-reader-status drawer-reader-status--error" role="alert">
+						<p>Couldn’t load this encyclopedia entry.</p>
+						<p><a href="${escapeHtml(href)}">Open the full page instead</a></p>
+					</div>
+				`;
+			} finally {
+				if (requestSeq === this.readerRequestSeq) {
+					this.readerAbort = null;
+				}
+			}
+		}
+
+		private renderEncyclopediaReaderHtml(html: string) {
+			if (!this.readerBody) return;
+			// The fragment carries the entry header/body; the article wrapper
+			// supplies the shared .entry typography shared with the full page.
+			this.readerBody.innerHTML = `<article class="entry container mx-auto">${html}</article>`;
+			this.readerBody.setAttribute("aria-busy", "false");
+			this.readerBody.scrollTop = 0;
+			const heading = this.readerBody.querySelector("h1");
+			if (!(heading instanceof HTMLElement)) return;
+			heading.tabIndex = -1;
+			const active = document.activeElement;
+			if (
+				active === this.readerBackBtn ||
+				active === document.body ||
+				active === this.readerBody
+			) {
+				heading.focus({ preventScroll: true });
+			}
+		}
+
+		private closeEncyclopediaReader(restoreFocus = false) {
+			if (
+				!this.popover ||
+				!this.reader ||
+				!this.popoverBody ||
+				!this.readerBody
+			) {
+				return;
+			}
+			const wasOpen = !this.reader.hidden;
+			this.readerRequestSeq++;
+			this.readerAbort?.abort();
+			this.readerAbort = null;
+			this.readerHistory = [];
+			this.readerCurrentHref = null;
+			this.readerBody.removeAttribute("aria-busy");
+			this.readerBody.innerHTML = "";
+			this.reader.hidden = true;
+			this.popover.classList.remove("is-encyclopedia-reader");
+			this.popoverBody.hidden = false;
+			if (wasOpen) {
+				this.popoverBody.scrollTop = this.readerBodyScrollTop;
+			}
+			const trigger = this.readerReturnFocus;
+			this.readerReturnFocus = null;
+			if (restoreFocus) {
+				const fallback = trigger?.isConnected
+					? trigger
+					: (this.popoverBody.querySelector(
+							".drawer-encyclopedia-link",
+						) as HTMLElement | null);
+				fallback?.focus({ preventScroll: true });
+			}
 		}
 
 		show(
 			content: string,
 			contentType: "markdown" | "dictionary",
 			primaryText?: string,
+			opts: { preserveReader?: boolean } = {},
 		) {
 			if (!this.popover) return;
+			if (!opts.preserveReader || !this.isEncyclopediaReaderOpen()) {
+				this.closeEncyclopediaReader(false);
+			}
+			const renderSeq = ++this.renderSeq;
 
 			const contentEl = this.popover.querySelector(".popover-body");
 			if (!contentEl) return;
 
+			let encyclopediaTerms: string[] = [];
 			if (contentType === "markdown") {
 				// For |text::tooltip| content - show primary word/phrase
 				// Extract bracketed text (Pali term) from content
@@ -105,6 +481,12 @@ import "../styles/bottomDrawer.css";
 				const cleanContent = paliTerm
 					? content.replace(/\s*\[([^\]]+)\]$/, "")
 					: content;
+				if (primaryText) {
+					encyclopediaTerms = tooltipEncyclopediaTerms(
+						paliTerm,
+						primaryText,
+					);
+				}
 
 				contentEl.innerHTML = `
 					<div class="tooltip-content markdown-content">
@@ -112,8 +494,10 @@ import "../styles/bottomDrawer.css";
 							primaryText
 								? `
 							<div class="title">
-								<span class="title-text">${primaryText}</span>
-								${paliTerm ? `<span class="pali-term">[${paliTerm}]</span>` : ""}
+								<span class="title-main">
+									<span class="title-text">${primaryText}</span>
+									${paliTerm ? `<span class="pali-term">[${paliTerm}]</span>` : ""}
+								</span>
 							</div>
 						`
 								: ""
@@ -136,10 +520,35 @@ import "../styles/bottomDrawer.css";
 
 			// Handle link clicks within popover
 			this.setupLinkHandlers();
+
+			if (encyclopediaTerms.length > 0) {
+				void this.attachEncyclopediaLink(renderSeq, encyclopediaTerms);
+			}
+		}
+
+		private async attachEncyclopediaLink(
+			renderSeq: number,
+			terms: string[],
+		) {
+			const html = await buildEncyclopediaLinkHtml(terms);
+			if (!html || renderSeq !== this.renderSeq || !this.isVisible) {
+				return;
+			}
+			const title = this.popover?.querySelector(
+				".tooltip-content .title",
+			);
+			if (!title || title.querySelector(".drawer-encyclopedia-link")) {
+				return;
+			}
+			title.insertAdjacentHTML("beforeend", html);
+			const link = title.querySelector(".drawer-encyclopedia-link");
+			if (link) this.bindLink(link);
 		}
 
 		hide() {
 			if (!this.popover) return;
+			this.closeEncyclopediaReader(false);
+			this.renderSeq++;
 			this.popover.classList.remove("visible");
 			this.popover.setAttribute("aria-hidden", "true");
 			this.popover.inert = true;
@@ -150,29 +559,54 @@ import "../styles/bottomDrawer.css";
 			preferredPedPartIndex = 0;
 		}
 
-		private setupLinkHandlers() {
-			const links = this.popover?.querySelectorAll(".tooltip-link, a");
-			links?.forEach((link) => {
-				link.addEventListener("click", (e) => {
-					if (!(link instanceof HTMLAnchorElement)) return;
-					const href = link.getAttribute("href") || "";
-					if (!href) return;
+		private bindLink(link: Element) {
+			link.addEventListener("click", (e) => {
+				if (!(link instanceof HTMLAnchorElement)) return;
+				const href = link.getAttribute("href") || "";
+				if (!href) return;
 
-					// PED citation links: new tab, keep drawer open for reading
-					const opensNewTab =
-						link.classList.contains("ped-ref-link") ||
-						link.target === "_blank";
-					if (opensNewTab) {
-						e.preventDefault();
-						window.open(href, "_blank", "noopener,noreferrer");
+				// Direct encyclopedia matches open the expanded reader in the drawer.
+				// Modified clicks keep native new-tab behavior.
+				if (
+					link.classList.contains("drawer-encyclopedia-link") &&
+					link.dataset.encyclopediaDirect === "true"
+				) {
+					if (
+						e.metaKey ||
+						e.ctrlKey ||
+						e.shiftKey ||
+						e.altKey ||
+						e.button !== 0
+					) {
 						return;
 					}
-
 					e.preventDefault();
-					window.location.href = href;
-					this.hide();
-				});
+					e.stopPropagation();
+					this.openEncyclopediaReader(href, link);
+					return;
+				}
+
+				// PED citation links: new tab, keep drawer open for reading
+				const opensNewTab =
+					link.classList.contains("ped-ref-link") ||
+					link.target === "_blank";
+				if (opensNewTab) {
+					e.preventDefault();
+					window.open(href, "_blank", "noopener,noreferrer");
+					return;
+				}
+
+				e.preventDefault();
+				window.location.href = href;
+				this.hide();
 			});
+		}
+
+		private setupLinkHandlers() {
+			const links = this.popover?.querySelectorAll(
+				".popover-body .tooltip-link, .popover-body a",
+			);
+			links?.forEach((link) => this.bindLink(link));
 
 			// Top-row sandhi: on PED → switch headword; on DPD → nested lookup
 			const lookupTargets = this.popover?.querySelectorAll(
@@ -908,6 +1342,7 @@ import "../styles/bottomDrawer.css";
 		headerHtml: string,
 		dpdBodyHtml: string,
 		pedPanel: PedPanelHtml | null,
+		encyclopediaLinkHtml: string | null = null,
 	): string {
 		const showBack = dictionaryLookupStack.length > 0;
 		const hasPed = !!pedPanel;
@@ -942,6 +1377,7 @@ import "../styles/bottomDrawer.css";
 							${backBtn}
 							${headerHtml}
 						</div>
+						${encyclopediaLinkHtml ?? ""}
 					</div>
 					${chipsRow}
 				</div>
@@ -1041,8 +1477,17 @@ import "../styles/bottomDrawer.css";
 
 			if (data && data.definitions && data.definitions.length > 0) {
 				const view = buildDictView(word, data);
+				const encyclopediaLinkHtml = await buildEncyclopediaLinkHtml(
+					view.lemmas,
+				);
+				if (lookupGeneration !== dictionaryLookupGeneration) return;
 				bottomPopover.show(
-					wrapDictShell(view.headerHtml, view.dpdBodyHtml, null),
+					wrapDictShell(
+						view.headerHtml,
+						view.dpdBodyHtml,
+						null,
+						encyclopediaLinkHtml,
+					),
 					"dictionary",
 				);
 				if (enableNavigation) addNavigationControls();
@@ -1095,8 +1540,11 @@ import "../styles/bottomDrawer.css";
 								headerHtml,
 								view.dpdBodyHtml,
 								pedPanel,
+								encyclopediaLinkHtml,
 							),
 							"dictionary",
+							undefined,
+							{ preserveReader: true },
 						);
 						applyDictPanelPreference(
 							bottomPopover
@@ -1391,6 +1839,22 @@ import "../styles/bottomDrawer.css";
 		replaceTooltips(document.body);
 		bottomPopover = new BottomPopover();
 
+		// Warm the compact encyclopedia headword list on idle so the first
+		// drawer opens with its link already resolved.
+		const warmEncyclopediaLinks = () => {
+			const hasTooltips = !!document.querySelector(".tooltip-text");
+			const hasPaliWords =
+				localStorage.getItem("paliLookup") === "true" &&
+				!!document.querySelector(".pali-word");
+			if (!hasTooltips && !hasPaliWords) return;
+			void loadEncyclopediaLinkClient().catch(() => {});
+		};
+		if ("requestIdleCallback" in window) {
+			window.requestIdleCallback(warmEncyclopediaLinks, { timeout: 2500 });
+		} else {
+			window.setTimeout(warmEncyclopediaLinks, 500);
+		}
+
 		// Handle |text::tooltip| clicks
 		document.addEventListener("click", (e) => {
 			if ((e.target as HTMLElement).closest?.(".note-cue")) return;
@@ -1498,12 +1962,19 @@ import "../styles/bottomDrawer.css";
 					e.preventDefault();
 					e.stopPropagation();
 					e.stopImmediatePropagation();
+					// An open encyclopedia reader is the top layer: Escape
+					// returns to the gloss/dictionary before closing the drawer.
+					if (bottomPopover.dismissEncyclopediaReader()) return;
 					if (isNavigationMode) {
 						disableWordNavigation();
 					}
 					bottomPopover.hide();
 					return;
 				}
+
+				// The expanded encyclopedia reader owns its scroll area; don't
+				// hijack arrows to switch the hidden gloss/dictionary words.
+				if (bottomPopover?.isEncyclopediaReaderOpen()) return;
 
 				// Only handle other keyboard shortcuts when navigation mode is active and drawer is open
 				if (!isNavigationMode || !bottomPopover?.isOpen()) return;

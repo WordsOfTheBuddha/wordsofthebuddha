@@ -16,6 +16,7 @@ import { STONE_RULES, wallOf } from "./vocabulary";
 export const STAGES = [
 	{ id: "week", name: "After a week" },
 	{ id: "half", name: "Half grown" },
+	{ id: "wall", name: "Wall finished" },
 	{ id: "full", name: "Fully grown" },
 ] as const;
 export type StageId = (typeof STAGES)[number]["id"];
@@ -29,6 +30,7 @@ type Stage = {
 	clearings: number;
 	quest: boolean;
 	recited: boolean;
+	gate: boolean;
 	kinds: TreeKind[];
 	things: ThingId[];
 	/** Stones that each word has, from the first ones learned on. */
@@ -45,6 +47,7 @@ const AT: Record<StageId, Stage> = {
 		clearings: 0,
 		quest: false,
 		recited: false,
+		gate: false,
 		kinds: ["mango", "jambu"],
 		things: ["well"],
 		stones: 1,
@@ -58,10 +61,25 @@ const AT: Record<StageId, Stage> = {
 		clearings: 1,
 		quest: true,
 		recited: false,
+		gate: false,
 		kinds: ["mango", "jambu", "flame"],
 		things: ["buddha", "well", "seat"],
 		stones: 2,
 		wild: 5,
+	},
+	wall: {
+		days: 30,
+		learned: 1,
+		recalls: 3,
+		steps: ["read", "own"],
+		clearings: 2,
+		quest: true,
+		recited: false,
+		gate: false,
+		kinds: ["mango", "jambu", "flame"],
+		things: ["buddha", "well", "seat", "bench", "seat-wayside", "seat-bodhi"],
+		stones: STONE_RULES.finished,
+		wild: 8,
 	},
 	full: {
 		days: 40,
@@ -71,6 +89,7 @@ const AT: Record<StageId, Stage> = {
 		clearings: 3,
 		quest: true,
 		recited: true,
+		gate: true,
 		kinds: ["mango", "jambu", "flame", "bodhi"],
 		things: [
 			"buddha",
@@ -84,7 +103,7 @@ const AT: Record<StageId, Stage> = {
 			"flower-jasmine",
 			"flower-flax",
 		],
-		stones: STONE_RULES.high,
+		stones: STONE_RULES.finished,
 		wild: 12,
 	},
 };
@@ -128,9 +147,11 @@ export function atStage(base: LearnPaliProgress, id: StageId, now: number): Lear
 		);
 		grove.things[place.id] = {};
 		grove.wild[place.id] = [];
-		for (const done of [grove.tasks, grove.quests]) {
-			if (stage.quest) done[place.id] = now - DAY_MS;
-		}
+		delete grove.tasks[place.id];
+		delete grove.kept[`${place.id}/gate`];
+		delete grove.gates[place.id];
+		if (stage.quest) grove.quests[place.id] = now - DAY_MS;
+		if (stage.gate) grove.tasks[place.id] = now - DAY_MS;
 		if (stage.recited) grove.recited[place.id] = now - DAY_MS;
 		for (const thing of stage.things.filter((one) => isFrom(one, place.id))) {
 			const spot = openSpot(

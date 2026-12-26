@@ -89,11 +89,12 @@ test("a passage can wait for something in the grove", () => {
 	assert.equal(later.order.at(-1), "maras-snare");
 });
 
-test("the gate opens with the tasks, before the quest brings the image", () => {
-	const tasks = opened({ learned: 4, tasks: true });
-	assert.ok(tasks.has("gate") && !tasks.has("buddha"));
+test("the gate needs the wall and its tasks, and the quest brings the image without it", () => {
+	assert.ok(!opened({ learned: 4, tasks: true }).has("gate"));
+	const gate = opened({ learned: 4, wall: true, tasks: true });
+	assert.ok(gate.has("gate") && !gate.has("buddha"));
 	const quest = opened({ learned: 4, quest: true });
-	assert.ok(quest.has("gate") && quest.has("buddha"));
+	assert.ok(!quest.has("gate") && quest.has("buddha"));
 });
 
 test("the flame tree comes with daily life, not with the image", () => {

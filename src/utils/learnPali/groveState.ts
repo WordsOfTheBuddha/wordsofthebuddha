@@ -60,6 +60,8 @@ export type PlantedTree = Placed & {
 /** By thing id, with a number after it from the second one on. */
 export type Things = Record<string, Placed>;
 
+export type GateChoice = { open: boolean; at: number };
+
 export type GroveState = {
 	/** By passage id. A planted tree never moves, and may stand there before its passage is learned. */
 	trees: Record<string, PlantedTree>;
@@ -83,6 +85,8 @@ export type GroveState = {
 	 * earned under the first rules is worked out once, for a grove saved without this.
 	 */
 	kept: Record<string, number>;
+	/** By place id: whether the learner left the gate open, and since when. */
+	gates: Record<string, GateChoice>;
 	/** By place id: small flowers that came up in the wild ground. They are only there to be seen. */
 	wild: Record<string, Placed[]>;
 	/** When the learner last looked in on the grove. */
@@ -109,6 +113,7 @@ export const emptyGrove = (): GroveState => ({
 	tasks: {},
 	quests: {},
 	kept: {},
+	gates: {},
 	wild: {},
 	seenAt: 0,
 });
@@ -211,6 +216,7 @@ export function GROVE_SHAPE(known: { seed: (id: string) => boolean; place: (id: 
 			slipped: byPlace(),
 			tasks: byPlace(),
 			quests: byPlace(),
+			gates: byPlace({ fields: { open: null, at: null } }),
 			wild: byPlace(),
 		},
 	};
@@ -264,6 +270,10 @@ export function sanitizeGrove(
 	for (const [placeId, at] of entriesOf(data.quests)) {
 		if (known.place(placeId) && isTime(at)) grove.quests[placeId] = at;
 	}
+	for (const [placeId, value] of entriesOf(data.gates)) {
+		const { open, at } = (value ?? {}) as Partial<GateChoice>;
+		if (known.place(placeId) && typeof open === "boolean" && isTime(at)) grove.gates[placeId] = { open, at };
+	}
 	grove.kept = data.kept
 		? Object.fromEntries(
 				entriesOf(data.kept)
@@ -315,6 +325,13 @@ export function mergeWith(
 	return out;
 }
 
+/** The last choice counts, whichever device it was made on. */
+function mergeGates(a: GroveState["gates"], b: GroveState["gates"]): GroveState["gates"] {
+	const out = { ...a };
+	for (const [id, choice] of Object.entries(b)) if (!out[id] || choice.at > out[id].at) out[id] = choice;
+	return out;
+}
+
 /** Whatever was planted first stays where it is, on every device. */
 export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 	const trees = mergeEarliest(a.trees, b.trees);
@@ -339,6 +356,7 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 		tasks: mergeWith(a.tasks, b.tasks, Math.min),
 		quests: mergeWith(a.quests, b.quests, Math.min),
 		kept: mergeWith(a.kept, b.kept, Math.min),
+		gates: mergeGates(a.gates, b.gates),
 		wild: Object.fromEntries(
 			[...new Set([...Object.keys(a.wild), ...Object.keys(b.wild)])].map((id) => [
 				id,

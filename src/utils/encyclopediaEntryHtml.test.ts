@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { renderEncyclopediaEntryArticleHtml } from "./encyclopediaEntryHtml";
+import type { EncyclopediaEntry } from "../types/encyclopedia";
+
+const entry: EncyclopediaEntry = {
+	norm: "pathavi",
+	pali: "Pathavī",
+	labels: ["earth"],
+	kind: "term",
+	status: "seeded",
+	related: [
+		{ slug: "earth-element", kind: "topic", title: "Earth <element>" },
+		{ slug: "pathavi-person", kind: "person", title: "A person" },
+	],
+	dictionary: null,
+	items: [
+		{
+			id: "sense-1",
+			origin: "automation",
+			source: "tooltip",
+			automationKey: "earth",
+			gloss: "earth [pathavī]",
+			label: "earth",
+			occurrences: [{ id: "mn1", title: "Foundations" }],
+		},
+	],
+	passages: [
+		{
+			id: "mn1",
+			title: "Foundations",
+			paragraph: 2,
+			english: "The <earth> is solid.",
+			mark: [4, 11],
+			pali: "Pathavī hoti",
+		},
+	],
+	family: [
+		{
+			norm: "pathavidhatu",
+			pali: "Pathavīdhātu",
+			label: "earth element",
+		},
+	],
+};
+
+describe("renderEncyclopediaEntryArticleHtml", () => {
+	it("shares the entry header, passage marks, and escaped dynamic content", () => {
+		const html = renderEncyclopediaEntryArticleHtml(entry);
+		assert.match(html, /<h1 class="pali-paragraph" lang="pi">Pathavī<\/h1>/);
+		assert.match(html, /Found in 1 discourse\./);
+		assert.match(html, /Explore the theme: <a[^>]*>Earth &lt;element&gt;<\/a>/);
+		assert.match(html, /Also a name: <a[^>]*>A person<\/a>/);
+		assert.match(
+			html,
+			/The <mark>&lt;earth&gt;<\/mark> is solid\./,
+		);
+		assert.match(html, /<p class="passage-pali" lang="pi">Pathavī hoti<\/p>/);
+		assert.match(html, /href="\/mn1#2"/);
+	});
+
+	it("marks related encyclopedia links for the inline reader", () => {
+		const html = renderEncyclopediaEntryArticleHtml(entry);
+		assert.match(
+			html,
+			/href="\/encyclopedia\/pathavidhatu"[^>]*data-encyclopedia-entry="pathavidhatu"/,
+		);
+		assert.match(html, /Pathavīdhātu<\/span><span class="muted">earth element<\/span>/);
+	});
+});

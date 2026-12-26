@@ -12,6 +12,7 @@ import { OPENINGS } from "../../data/learnPali/openings";
 import { QUESTS } from "../../data/learnPali/quests";
 import rules from "../../data/learnPali/unlocks.json";
 import { localDayKey } from "../learningActivity";
+import { areTasksDone } from "./groveGate";
 import { beginning, landAt, type Land } from "./groveRules";
 import { CLEARINGS, TREE_KINDS, thingOf } from "./groveState";
 import { EVERGREEN, growthOf } from "./growth";
@@ -31,6 +32,7 @@ import {
 	type UnlockRules,
 	type UnlockState,
 } from "./unlocks";
+import { isWallFinished } from "./vocabulary";
 
 export const UNLOCKS = rules as UnlockRules;
 
@@ -110,10 +112,6 @@ export function litWords({
 		.filter(({ text }) => text);
 }
 
-/** The quest used to begin with the tasks, so whoever finished it has done them. */
-export const areTasksDone = ({ grove }: LearnPaliProgress, placeId: string): boolean =>
-	grove.tasks[placeId] !== undefined || grove.quests[placeId] !== undefined;
-
 export type TasksState = {
 	/** The passages it asks about that are learned, and all of them. */
 	learned: number;
@@ -122,13 +120,18 @@ export type TasksState = {
 	done: boolean;
 };
 
-/** Matching the truths with their tasks opens as soon as they are learned. */
+/** The quest for the gate opens once the truths are learned and the wall is finished. */
 export function tasksState(progress: LearnPaliProgress, placeId: string): TasksState | null {
 	const quest = QUESTS[placeId];
 	if (!quest) return null;
 	const learned = quest.needs.filter((id) => progress.seeds[id] && isLearned(progress.seeds[id])).length;
 	const done = areTasksDone(progress, placeId);
-	return { learned, of: quest.needs.length, open: !done && learned === quest.needs.length, done };
+	return {
+		learned,
+		of: quest.needs.length,
+		open: !done && learned === quest.needs.length && isWallFinished(progress.vocabulary, placeId),
+		done,
+	};
 }
 
 /** Days of practice since something was first planted at a place. For the first grove, all of them. */
@@ -152,6 +155,15 @@ function countFor(progress: LearnPaliProgress, need: CountNeed, here: string) {
 		const places = Array.isArray(of) ? of : [at];
 		const ready = places.every((id) => coreOf(id).length);
 		return { done: places.filter((id) => grove.recited[id] !== undefined).length, of: places.length, ready };
+	}
+	if (count === "wall") {
+		const places = Array.isArray(of) ? of : [at];
+		return {
+			// Whoever has the gate already does not have to finish the wall for it.
+			done: places.filter((id) => isWallFinished(progress.vocabulary, id) || areTasksDone(progress, id))
+				.length,
+			of: places.length,
+		};
 	}
 	if (count === "tasks") {
 		const places = Array.isArray(of) ? of : [at];
@@ -197,8 +209,6 @@ export type QuestState = {
 	/** Days until it opens, or null while a passage is still missing. */
 	inDays: number | null;
 	done: boolean;
-	/** The tasks come first. */
-	tasksDone: boolean;
 };
 
 /** A quest opens the day after the last of its passages is in the learner's own words. */
@@ -213,7 +223,6 @@ export function questState(progress: LearnPaliProgress, placeId: string, now: nu
 			times.length < quest.needs.length
 				? null
 				: Math.max(0, dayNumber(Math.max(...times)) + 1 - dayNumber(now)),
-		tasksDone: areTasksDone(progress, placeId),
 		done: progress.grove.quests[placeId] !== undefined,
 	};
 }

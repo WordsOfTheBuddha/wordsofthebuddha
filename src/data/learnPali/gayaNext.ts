@@ -1274,10 +1274,10 @@ export const GAYA_QUEST: Quest = {
 	about: "Follow one sight or sound of your own, from the first contact to the cooling. When it is done, the Buddha comes to your grove.",
 	tasks: {
 		title: "Where it burns, where it cools",
-		about: "Match one ordinary moment with the words of the discourses. When it is done, the gate of your grove opens.",
+		about: "Match one ordinary moment with the words of the discourses. When it is done, a gate comes to your grove.",
 		intro: "You have learned where it burns, and how one turns away. Read the four passages once more, then find their words in one ordinary moment.",
-		closed: "It opens when you have learned the four core passages and matched a moment with their words.",
-		ready: "Match a moment with the words of the discourses to open it.",
+		closed: "A gate can stand here once the wall is finished and you have matched a moment with the words of the discourses.",
+		ready: "The wall is finished. Match a moment with the words of the discourses, and a gate comes to stand here.",
 		learned: "Core passages of Gayā learned",
 		done: "A moment matched with the words",
 		items: [

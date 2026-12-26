@@ -5,14 +5,11 @@ import {
 	ENCYCLOPEDIA_FOCUS,
 	discourseCount,
 	discourseCountLabel,
-	automationKeyForText,
-	collectionGroups,
 	encyclopediaPath,
 	senseGroups,
 } from "../../utils/encyclopedia";
 import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
-import { transformId } from "../../utils/transformId";
-import EntryPassages from "../../components/entry/EntryPassages.astro";
+import { renderEncyclopediaEntryArticleHtml } from "../../utils/encyclopediaEntryHtml";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import "../../styles/entry-page.css";
 
@@ -36,30 +33,15 @@ if (!found) {
 const entry = found?.entry;
 const groups = entry ? senseGroups(entry) : [];
 const lead = groups[0];
-const leadIsHeadword =
-	!!entry &&
-	!!lead &&
-	automationKeyForText(lead.head) === automationKeyForText(entry.pali);
 const totalDiscourses = entry ? discourseCount(entry) : 0;
 const countLabel = discourseCountLabel(totalDiscourses);
-const collections = entry ? collectionGroups(entry) : [];
-/** A short list is easier to read open than folded. */
-const foldCollections = totalDiscourses > 10;
-const passages = entry?.passages ?? [];
-const family = entry?.family ?? [];
-const explore = (entry?.related ?? []).filter((item) => item.kind !== "person");
-const people = (entry?.related ?? []).filter((item) => item.kind === "person");
-const hasAside =
-	groups.length > 1 ||
-	groups.some((group) => group.variants.length > 0) ||
-	family.length > 0;
 const seoDescription = !entry
 	? null
 	: lead?.definition ||
 		(entry.labels.length > 0
 			? `${entry.pali}: ${entry.labels.slice(0, 6).join(", ")}`
 			: `${entry.pali} in ${countLabel} of the Buddha, with passages in English and Pāli.`);
-
+const articleHtml = entry ? renderEncyclopediaEntryArticleHtml(entry) : "";
 ---
 
 {
@@ -103,132 +85,7 @@ const seoDescription = !entry
 			reportIssue="manual"
 		>
 			<article class="entry container mx-auto">
-				<header class="entry-head">
-					<h1 class="pali-paragraph" lang="pi">{entry.pali}</h1>
-					<p class="entry-kind">Gloss</p>
-					{lead && (
-						<p class="entry-meaning">
-							{!leadIsHeadword && <strong>{lead.head}</strong>}
-							{!leadIsHeadword && lead.definition && ": "}
-							{lead.definition}
-						</p>
-					)}
-					<p class="entry-meta">Found in {countLabel}.</p>
-					{explore.length > 0 && (
-						<p class="entry-meta">
-							Explore the theme:{" "}
-							{explore.map((item, index) => (
-								<>
-									{index > 0 && ", "}
-									<a href={`/on/${item.slug}`} class={ENCYCLOPEDIA_FOCUS}>{item.title}</a>
-								</>
-							))}
-						</p>
-					)}
-					{people.length > 0 && (
-						<p class="entry-meta">
-							{entry.kind === "person" ? "Read about" : "Also a name"}:{" "}
-							{people.map((item, index) => (
-								<>
-									{index > 0 && ", "}
-									<a href={`/on/${item.slug}`} class={ENCYCLOPEDIA_FOCUS}>{item.title}</a>
-								</>
-							))}
-						</p>
-					)}
-				</header>
-
-				<div class:list={["entry-body", hasAside && "entry-body--split"]}>
-					<div class="entry-main">
-						{passages.length > 0 && <EntryPassages passages={passages} />}
-
-						{totalDiscourses > 0 && (
-							<section class="entry-list" aria-labelledby="discourses">
-								<h2 id="discourses">
-									{totalDiscourses === 1 ? "Discourse" : `All ${countLabel}`}
-								</h2>
-								{collections.map((group) => {
-									const list = (
-										<ul class="discourse-list">
-											{group.occurrences.map((occurrence) => (
-												<li>
-													<a href={`/${occurrence.id}`} class={ENCYCLOPEDIA_FOCUS}>
-														<span class="discourse-id">{transformId(occurrence.id)}</span>{" "}
-														{occurrence.title}
-													</a>
-												</li>
-											))}
-										</ul>
-									);
-									return foldCollections ? (
-										<details class="collection">
-											<summary class={ENCYCLOPEDIA_FOCUS}>
-												<span>{group.name}</span>
-												<span class="collection-count">{group.occurrences.length}</span>
-											</summary>
-											{list}
-										</details>
-									) : (
-										list
-									);
-								})}
-							</section>
-						)}
-					</div>
-
-					{hasAside && (
-						<aside class="entry-aside">
-							{(groups.length > 1 || groups.some((group) => group.variants.length > 0)) && (
-								<section class="entry-senses" aria-labelledby="senses">
-									<h2 id="senses">{groups.length > 1 ? "Senses" : "Also explained as"}</h2>
-									<ul class="sense-list">
-										{groups.map((group, index) => (
-											<li>
-												{groups.length > 1 && (
-													<p>
-														<strong>{group.head}</strong>
-														{group.form && <span class="muted" lang="pi"> {group.form}</span>}
-														{group.occurrences.length > 0 && (
-															<span class="muted"> in {discourseCountLabel(group.occurrences.length)}</span>
-														)}
-													</p>
-												)}
-												{index > 0 && group.definition && <p>{group.definition}</p>}
-												{group.variants.length > 0 && (
-													groups.length > 1 ? (
-														<details class="variants">
-															<summary class={ENCYCLOPEDIA_FOCUS}>
-																{group.variants.length === 1 ? "1 other wording" : `${group.variants.length} other wordings`}
-															</summary>
-															<ul>{group.variants.map((line) => <li>{line}</li>)}</ul>
-														</details>
-													) : (
-														<ul class="variant-list">{group.variants.map((line) => <li>{line}</li>)}</ul>
-													)
-												)}
-											</li>
-										))}
-									</ul>
-								</section>
-							)}
-							{family.length > 0 && (
-								<section class="entry-family" aria-labelledby="related-words">
-									<h2 id="related-words">Related words</h2>
-									<ul class="family-list">
-										{family.map((member) => (
-											<li>
-												<a href={encyclopediaPath(member.norm)} class={ENCYCLOPEDIA_FOCUS}>
-													<span class="pali-paragraph" lang="pi">{member.pali}</span>
-													{member.label && <span class="muted">{member.label}</span>}
-												</a>
-											</li>
-										))}
-									</ul>
-								</section>
-							)}
-						</aside>
-					)}
-				</div>
+				<Fragment set:html={articleHtml} />
 				<ReportIssueLink />
 			</article>
 		</Layout>
