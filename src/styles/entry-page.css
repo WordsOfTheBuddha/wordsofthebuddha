@@ -308,8 +308,11 @@
 }
 :where(.entry) .row-note,
 :where(.entry) .row-summary {
-	padding-bottom: 0.6rem;
 	font-size: 1rem;
+}
+/* A margin, not padding: a clamped line would show its next line in padding. */
+.entry p:is(.row-note, .row-summary) {
+	margin-bottom: 0.6rem;
 }
 :where(.entry) .row-note + .row-summary {
 	display: none;
