@@ -1,0 +1,65 @@
+/* Bright and dark qualities. The amber and slate are those of the quality tags
+   elsewhere on the site; the sign and the word say the same without colour. */
+.side-mark {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.05rem 0.55rem;
+	border: 1px solid;
+	border-radius: 1rem;
+	font-size: 0.85rem;
+	font-weight: 400;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+.side-mark--bright,
+.side-link--bright {
+	border-color: rgba(245, 158, 11, 0.45);
+	background: rgba(245, 158, 11, 0.1);
+	color: #b45309;
+}
+.side-mark--dark,
+.side-link--dark {
+	border-color: rgba(100, 116, 139, 0.45);
+	background: rgba(100, 116, 139, 0.1);
+	color: #475569;
+}
+html.dark :is(.side-mark--bright, .side-link--bright) {
+	background: rgba(245, 158, 11, 0.15);
+	color: #fbbf24;
+}
+html.dark :is(.side-mark--dark, .side-link--dark) {
+	background: rgba(100, 116, 139, 0.22);
+	color: #a8b5c7;
+}
+/* Links to other pages, with their side. */
+.side-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.side-links a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	min-height: 2rem;
+	padding: 0 0.6rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 0.3rem;
+	font-size: 0.95rem;
+	line-height: 1.3;
+}
+.side-links a.side-link--bright {
+	border-color: rgba(245, 158, 11, 0.4);
+	color: #b45309;
+}
+.side-links a.side-link--dark {
+	border-color: rgba(100, 116, 139, 0.5);
+	color: #475569;
+}
+html.dark .side-links a.side-link--bright {
+	color: #fbbf24;
+}
+html.dark .side-links a.side-link--dark {
+	color: #a8b5c7;
+}

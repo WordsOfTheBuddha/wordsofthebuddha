@@ -13,7 +13,7 @@ import {
 
 const DATA: EntryIndexData = {
 	pages: [
-		{ slug: "craving", title: "Craving", kind: "quality", names: ["taṇha"], discourses: 114, about: "Thirst <b>" },
+		{ slug: "craving", title: "Craving", kind: "quality", side: "dark", names: ["taṇha"], discourses: 114, about: "Thirst <b>" },
 		{ slug: "jhana", title: "Jhāna", kind: "topic", names: [], discourses: 40, about: "" },
 		{ slug: "ananda", title: "Venerable Ānanda", kind: "person", names: [], discourses: 165, about: "" },
 		{ slug: "abyss", title: "Abyss", kind: "simile", names: [], discourses: 1, about: "" },
@@ -55,11 +55,22 @@ test("persons file under their name, not their title", () => {
 });
 
 test("a view's address leads back to the same view", () => {
-	for (const search of ["", "kind=gloss", "kind=gloss&letter=s", "kind=theme&q=crav"]) {
+	for (const search of ["", "side=dark", "kind=gloss", "kind=gloss&letter=s", "kind=theme&q=crav"]) {
 		const first = view(search);
 		const again = view(entryIndexHref(first).split("?")[1] ?? "");
 		assert.deepEqual(again, first);
 	}
+});
+
+test("bright and dark can be listed apart, and each row says which it is", () => {
+	assert.deepEqual(view("").sides, { bright: 0, dark: 1 });
+	assert.deepEqual(titles("side=dark"), ["Craving"]);
+	assert.deepEqual(view("side=dark").letters, ["c"]);
+	assert.deepEqual(titles("side=bright"), []);
+	assert.equal(view("kind=person&side=dark").side, undefined);
+	const list = renderIndexList(view(""));
+	assert.equal(list.match(/side-mark--dark/g)?.length, 1);
+	assert.ok(!renderIndexControls(view("kind=person")).includes("index-sides"));
 });
 
 test("markup escapes what the reader typed and what the data holds", () => {

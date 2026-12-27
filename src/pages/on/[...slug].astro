@@ -16,7 +16,8 @@ import {
 	getStaticOnSlugs,
 	resolveOnSlugFallback,
 } from "../../utils/discover-data";
-import { qualityListIncludes } from "../../utils/ContentTagUtils";
+import { qualityListIncludes, qualitySideOf } from "../../utils/ContentTagUtils";
+import { renderSideMark, renderSideSign } from "../../utils/qualitySide";
 import { buildOnPageLists, onPageDataUrls } from "../../utils/onPageLists";
 import { discourseHasSvgAssetForExport } from "../../utils/contentImage";
 import {
@@ -94,14 +95,6 @@ const isQuality =
 	qualityListIncludes(qualities.positive, slug) ||
 	qualityListIncludes(qualities.negative, slug) ||
 	qualityListIncludes(qualities.neutral, slug);
-
-let qualityType = "neutral-quality";
-if (isQuality) {
-	if (qualityListIncludes(qualities.positive, slug))
-		qualityType = "bright-quality";
-	else if (qualityListIncludes(qualities.negative, slug))
-		qualityType = "negative-quality";
-}
 
 const allDiscourses = content.discourses || [];
 const {
@@ -205,11 +198,16 @@ const onPagePdfScopeSummary = onPagePdfExportTree
 const titleFor = (value: string) => {
 	const link = canonicalOnSlug(value);
 	const match = findContentBySlug(link, allContent).item;
-	return { slug: link, title: match?.title ?? value };
+	return {
+		slug: link,
+		title: match?.title ?? value,
+		side: qualitySideOf(link, match?.redirects),
+	};
 };
 const connections = (
 	[
 		["Supported by", content.supportedBy],
+		["Guarded by", content.guardedBy],
 		["Leads to", content.leadsTo],
 		["Related", content.related],
 		["Opposite", content.opposite],
@@ -218,22 +216,20 @@ const connections = (
 	.filter(([, values]) => values?.length)
 	.map(([label, values]) => ({ label, links: values!.map(titleFor) }));
 
-const qualityWord = {
-	"bright-quality": "bright quality",
-	"negative-quality": "dark quality",
-	"neutral-quality": "neutral quality",
-}[qualityType];
+const side = isTopic || isQuality ? qualitySideOf(canonicalSlug, content.redirects) : undefined;
 const kindLine = isSimile
 	? `Simile in ${discourseCountLabel(allDiscourses.length)}`
 	: contentType === "person"
 		? entry.simile
 			? "Person and simile"
 			: "Person"
-		: isTopic && isQuality
-			? `Topic and ${qualityWord}`
-			: isTopic
-				? "Topic"
-				: qualityWord!.charAt(0).toUpperCase() + qualityWord!.slice(1);
+		: isTopic
+			? isQuality && !side
+				? "Topic and neutral quality"
+				: "Topic"
+			: side
+				? ""
+				: "Neutral quality";
 const paliWords = (content.pali ?? [])
 	.flatMap((raw) => raw.split(","))
 	.map((word) => word.trim())
@@ -269,7 +265,10 @@ const narrowRows = simileRows.length > OPEN_LIST_MAX ? (entry.narrow ?? []) : []
 	<main class="entry container mx-auto">
 		<header class="entry-head">
 			<h1>{displayTitle}</h1>
-			<p class="entry-kind">{kindLine}</p>
+			<p class="entry-kind">
+				{side && kindLine ? `${kindLine} ` : kindLine}
+				{side && <Fragment set:html={renderSideMark(side, `${side} quality`)} />}
+			</p>
 			{
 				meaning.map((paragraph) => (
 					<p
@@ -385,12 +384,15 @@ const narrowRows = simileRows.length > OPEN_LIST_MAX ? (entry.narrow ?? []) : []
 									{connections.map(({ label, links }) => (
 										<>
 											<dt>{label}</dt>
-											<dd>
-												{links.map((link, index) => (
-													<>
-														{index > 0 && ", "}
-														<a href={`/on/${link.slug}`} class={ENCYCLOPEDIA_FOCUS}>{link.title}</a>
-													</>
+											<dd class="side-links">
+												{links.map((link) => (
+													<a
+														href={`/on/${link.slug}`}
+														class:list={[ENCYCLOPEDIA_FOCUS, link.side && `side-link--${link.side}`]}
+													>
+														{link.side && <Fragment set:html={renderSideSign(link.side)} />}
+														{link.title}
+													</a>
 												))}
 											</dd>
 										</>

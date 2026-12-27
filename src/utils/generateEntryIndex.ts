@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import type { EntryIndexFile, EntryIndexPage } from "../types/entryIndex";
 import type { EncyclopediaEntry } from "../types/encyclopedia";
 import type { EntryPage } from "../types/entryPage";
+import { qualitySideOf } from "./ContentTagUtils";
 import { buildAllContent, canonicalOnSlug } from "./discover-data";
 import { discourseCount, personPageOfGloss, senseGroups } from "./encyclopedia";
 import { loadEncyclopediaIndex } from "./encyclopediaIndex";
@@ -61,10 +62,15 @@ export function buildEntryIndexPages(
 		const shared = item.type === "simile" ? page.simile?.passages[0] : undefined;
 		const quote = (shared ?? page.passages[0])?.english.replace(/^[“"]|[”"]$/g, "");
 		const about = plainSummary(item.description ?? "") || (quote ? `“${quote}”` : "");
+		const side =
+			item.type === "topic" || item.type === "quality"
+				? qualitySideOf(slug, item.redirects)
+				: undefined;
 		pages.set(item.type === "simile" || item.type === "person" ? `${item.type}:${slug}` : slug, {
 			slug,
 			title: item.title,
 			kind: item.type,
+			...(side ? { side } : {}),
 			names: [...new Set([...(item.pali ?? []), ...(item.synonyms ?? [])])],
 			discourses: item.discourses?.length ?? 0,
 			about: clip(about, ABOUT_CHARS),

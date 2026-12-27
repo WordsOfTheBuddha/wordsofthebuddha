@@ -1,3 +1,5 @@
+@import "./side-mark.css";
+
 /* The encyclopedia index, and the gloss rows that follow search results. */
 .index-find {
 	width: 100%;
@@ -52,20 +54,56 @@
 	margin: 0.9rem 0 0.25rem;
 	color: var(--text-muted);
 }
+.index-lead a {
+	color: var(--link-color);
+}
+.index-lead a:hover {
+	text-decoration: underline;
+}
+.index-sides {
+	margin-top: 0.6rem;
+}
+.index-sides a,
+.index-kinds button {
+	min-height: 2.4rem;
+	padding: 0 0.75rem;
+}
+.index-kinds button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 1.4rem;
+	background: var(--surface-elevated);
+	color: var(--text-color);
+	font: inherit;
+	cursor: pointer;
+}
+.index-kinds button[aria-pressed="true"] {
+	border-color: var(--text-color);
+	background: var(--text-color);
+	color: var(--surface-paper);
+}
+.index-kinds button[aria-pressed="true"] span {
+	color: inherit;
+}
+/* One line at every width: the letters share a wide row and slide in a narrow one. */
 .index-letters {
 	display: flex;
-	flex-wrap: wrap;
+	margin-top: 0.4rem;
+	overflow-x: auto;
 }
 .index-letters a {
-	flex: none;
+	flex: 1 0 auto;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 2.5rem;
+	min-width: 1.6rem;
 	min-height: 2.75rem;
-	padding-inline: 0.5rem;
+	padding-inline: 0.25rem;
 	border-bottom: 2px solid transparent;
 	color: var(--link-color);
+	white-space: nowrap;
 }
 .index-letters a:hover {
 	border-bottom-color: var(--surface-border);
@@ -75,10 +113,12 @@
 	color: var(--text-color);
 	font-weight: 600;
 }
-@media (max-width: 40rem) {
-	.index-letters {
-		flex-wrap: nowrap;
-		overflow-x: auto;
+.index-letters a[hidden] {
+	display: none;
+}
+@media (max-width: 47.99rem) {
+	.index-letters a {
+		min-width: 2.5rem;
 	}
 }
 .index-rows {
@@ -97,10 +137,18 @@
 	justify-content: space-between;
 	gap: 1rem;
 }
-.index-row-head a {
+.index-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 0.6rem;
+	margin: 0;
+	font-size: 1.1rem;
+	font-weight: 400;
+}
+.index-title a {
 	padding-block: 0.3rem;
 	color: var(--link-color);
-	font-size: 1.1rem;
 	overflow-wrap: anywhere;
 }
 .index-rows a:hover,
@@ -145,4 +193,63 @@
 	margin: 0;
 	font-size: 1.3rem;
 	font-weight: 600;
+}
+
+/* The full lists at /qualities, /person and /simile: every entry on one page,
+   under its letter, with what the short rows leave out. */
+.index-letter {
+	margin-top: 1.75rem;
+	scroll-margin-top: 4rem;
+}
+.index-letter > h2 {
+	margin: 0;
+	font-size: 1.3rem;
+	font-weight: 600;
+}
+.index-full [hidden] {
+	display: none;
+}
+.index-full .index-about {
+	max-width: none;
+}
+.index-facts {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	gap: 0.35rem 1rem;
+	margin: 0.6rem 0 0.2rem;
+	line-height: 1.5;
+}
+.index-facts dt {
+	color: var(--text-muted);
+}
+.index-facts dd {
+	margin: 0;
+}
+.index-facts .side-links + dt,
+.index-facts dt:has(+ .side-links) {
+	align-self: center;
+}
+.index-discourses {
+	margin: 0.4rem 0 0;
+}
+.index-discourses a {
+	display: inline-block;
+	padding-block: 0.2rem;
+	color: var(--link-color);
+}
+.index-class {
+	color: var(--text-muted);
+	font-size: 0.95rem;
+}
+@media (max-width: 40rem) {
+	.index-facts {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 0.2rem;
+	}
+	.index-facts dd {
+		padding-bottom: 0.35rem;
+	}
+	.index-facts dt {
+		justify-self: start;
+	}
 }

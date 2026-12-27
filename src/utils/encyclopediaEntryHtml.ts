@@ -3,6 +3,8 @@
  * the bottom-drawer reader fragment so both show the same content.
  */
 
+import { qualitySideOf } from "./ContentTagUtils";
+import { renderSideSign } from "./qualitySide";
 import type {
 	EncyclopediaEntry,
 	EncyclopediaPassage,
@@ -37,7 +39,10 @@ function relatedLinks(items: EncyclopediaRelated[]): string {
 	return items
 		.map(
 			(item, index) =>
-				`${index > 0 ? ", " : ""}<a href="${escapeAttribute(`/on/${item.slug}`)}" class="${ENCYCLOPEDIA_FOCUS}">${escapeHtml(item.title)}</a>`,
+				{
+				const side = item.kind === "person" || item.kind === "simile" ? undefined : qualitySideOf(item.slug);
+				return `${index > 0 ? ", " : ""}<a href="${escapeAttribute(`/on/${item.slug}`)}" class="${ENCYCLOPEDIA_FOCUS}">${side ? renderSideSign(side) : ""}${escapeHtml(item.title)}</a>`;
+			},
 		)
 		.join("");
 }

@@ -11,6 +11,7 @@ export interface UnifiedContentItem {
 	leadsTo?: string[];
 	related?: string[];
 	opposite?: string[];
+	guardedBy?: string[];
 	pali?: string[];
 	redirects?: string[];
 	qualityType?: "positive" | "negative" | "neutral";

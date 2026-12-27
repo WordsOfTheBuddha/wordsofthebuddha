@@ -9,6 +9,7 @@ import {
 	type EntryIndexQuery,
 	type IndexKind,
 } from "./entryIndexList";
+import type { QualitySide } from "./qualitySide";
 import { loadEntryIndex, loadGlosses } from "./glossIndexClient";
 
 let dataPromise: Promise<EntryIndexData> | null = null;
@@ -40,6 +41,7 @@ export function attachEntryIndex(root: HTMLElement): void {
 		letter: root.dataset.letter ?? "",
 		page: Number(root.dataset.page) || 1,
 		q: input.value,
+		side: (root.dataset.side as QualitySide) || undefined,
 	};
 	const syncUrl = root.dataset.syncUrl === "true";
 	let turn = 0;
@@ -62,11 +64,12 @@ export function attachEntryIndex(root: HTMLElement): void {
 		const lettersAt = controls!.querySelector(".index-letters")?.scrollLeft ?? 0;
 		const result = queryEntryIndex(state, data);
 		state.letter = result.letter;
+		state.side = result.side;
 		state.page = result.page;
 		controls!.innerHTML = renderIndexControls(result);
 		list!.innerHTML = renderIndexList(result);
 		const letters = controls!.querySelector(".index-letters");
-		if (letters && focus !== "kind") letters.scrollLeft = lettersAt;
+		if (letters && focus !== "kind" && focus !== "side") letters.scrollLeft = lettersAt;
 		const kindInput = form!.querySelector<HTMLInputElement>('input[name="kind"]');
 		if (kindInput) kindInput.value = state.kind;
 		if (status) {
@@ -76,6 +79,8 @@ export function attachEntryIndex(root: HTMLElement): void {
 		const target =
 			focus === "kind"
 				? controls!.querySelector<HTMLElement>(`[data-index-kind="${state.kind}"]`)
+				: focus === "side"
+					? controls!.querySelector<HTMLElement>(`[data-index-side="${state.side ?? ""}"]`)
 				: focus === "letter"
 					? controls!.querySelector<HTMLElement>(`[data-index-letter="${state.letter}"]`)
 					: focus === "more"
@@ -89,15 +94,18 @@ export function attachEntryIndex(root: HTMLElement): void {
 	root.addEventListener("click", (event) => {
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		const link = (event.target as Element).closest<HTMLAnchorElement>(
-			"[data-index-kind], [data-index-letter], [data-index-more]",
+			"[data-index-kind], [data-index-side], [data-index-letter], [data-index-more]",
 		);
 		if (!link) return;
 		event.preventDefault();
 		if (link.dataset.indexKind) {
 			void update(
-				{ kind: link.dataset.indexKind as IndexKind, letter: "", page: 1 },
+				{ kind: link.dataset.indexKind as IndexKind, letter: "", side: undefined, page: 1 },
 				"kind",
 			);
+		} else if (link.dataset.indexSide !== undefined) {
+			const side = (link.dataset.indexSide as QualitySide) || undefined;
+			void update({ side, letter: "", page: 1 }, "side");
 		} else if (link.dataset.indexLetter !== undefined) {
 			void update({ letter: link.dataset.indexLetter, page: 1 }, "letter");
 		} else {

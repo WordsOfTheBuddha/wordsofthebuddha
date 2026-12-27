@@ -1,3 +1,5 @@
+@import "./side-mark.css";
+
 /* Encyclopedia pages: glosses at /encyclopedia/<word> and qualities, topics,
    similes and persons at /on/<slug> share this layout, and so does the
    bottom-drawer reader. BottomDrawer loads this sheet site-wide, so every rule
@@ -395,7 +397,7 @@
 		display: block;
 	}
 	:where(.entry) .entry-aside .entry-links dd {
-		padding-bottom: 0.5rem;
+		padding: 0.2rem 0 0.7rem;
 	}
 }
 @media (max-width: 480px) {

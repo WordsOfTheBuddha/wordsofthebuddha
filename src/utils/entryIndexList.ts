@@ -5,6 +5,12 @@
  */
 
 import type { EntryIndexFile, EntryIndexPage } from "../types/entryIndex";
+import {
+	QUALITY_SIDE,
+	QUALITY_SIDES,
+	renderSideMark,
+	type QualitySide,
+} from "./qualitySide";
 import { glossHref, glossKey, glossLabel, type GlossRow } from "./glossIndex";
 
 export const INDEX_KINDS = ["theme", "person", "simile", "gloss"] as const;
@@ -12,14 +18,21 @@ export type IndexKind = (typeof INDEX_KINDS)[number];
 
 export const INDEX_PAGE_SIZE = 30;
 
-const KIND_NAME: Record<IndexKind, string> = {
+/** Each list in full on one page, with what the short rows leave out. */
+export const FULL_LIST: Partial<Record<IndexKind, { href: string; label: string }>> = {
+	theme: { href: "/qualities", label: "See how they connect" },
+	person: { href: "/person", label: "See everyone with their discourses" },
+	simile: { href: "/simile", label: "See them all with their discourses" },
+};
+
+export const KIND_NAME: Record<IndexKind, string> = {
 	theme: "Qualities & Topics",
 	person: "Persons",
 	simile: "Similes",
 	gloss: "Glosses",
 };
 
-const KIND_ABOUT: Record<IndexKind, string> = {
+export const KIND_ABOUT: Record<IndexKind, string> = {
 	theme: "The main subjects of the teachings, each with a passage and where to start.",
 	person: "The people who appear in the discourses.",
 	simile: "The images used in the discourses, each opening with its passage.",
@@ -36,6 +49,8 @@ export interface EntryIndexQuery {
 	kind: IndexKind;
 	q: string;
 	letter: string;
+	/** Only bright or only dark qualities. */
+	side?: QualitySide;
 	/** Every page before this one is listed too, so the list only grows. */
 	page: number;
 }
@@ -46,6 +61,7 @@ export interface IndexRow {
 	discourses: number;
 	about: string;
 	isPali?: boolean;
+	side?: QualitySide;
 	/** The page this gloss belongs to. */
 	see?: { title: string; href: string };
 }
@@ -55,6 +71,8 @@ export interface EntryIndexResult extends EntryIndexQuery {
 	total: number;
 	/** Matches of each kind, before the letter. */
 	counts: Record<IndexKind, number>;
+	/** Matches on each side, before the letter. */
+	sides: Record<QualitySide, number>;
 	letters: string[];
 }
 
@@ -75,6 +93,7 @@ interface Item {
 	text: string;
 	sort: string;
 	uses: number;
+	side?: QualitySide;
 	source: EntryIndexPage | GlossRow;
 }
 
@@ -103,6 +122,7 @@ function itemsByKind(data: EntryIndexData): Record<IndexKind, Item[]> {
 			text: "",
 			sort: sortKey(page.title, kind === "person"),
 			uses: page.discourses,
+			side: page.side,
 			source: page,
 		});
 	}
@@ -196,7 +216,15 @@ export function queryEntryIndex(
 	const found = Object.fromEntries(
 		INDEX_KINDS.map((kind) => [kind, matches(kind)]),
 	) as Record<IndexKind, Item[]>;
-	const ofKind = found[query.kind];
+	const sideCount = (side: QualitySide) =>
+		query.kind === "theme"
+			? found.theme.filter((item) => item.side === side).length
+			: 0;
+	const sides = { bright: sideCount("bright"), dark: sideCount("dark") };
+	const side = query.kind === "theme" ? query.side : undefined;
+	const ofKind = side
+		? found.theme.filter((item) => item.side === side)
+		: found[query.kind];
 	const letters = [...new Set(ofKind.map((item) => item.sort.charAt(0)))]
 		.filter((letter) => /[a-z]/.test(letter))
 		.sort();
@@ -212,6 +240,8 @@ export function queryEntryIndex(
 	const page = Math.min(Math.max(1, Math.floor(query.page) || 1), pageCount);
 	return {
 		...query,
+		side,
+		sides,
 		letter,
 		page,
 		total: list.length,
@@ -227,6 +257,7 @@ export function queryEntryIndex(
 						href: pageHref(source.slug),
 						discourses: source.discourses,
 						about: source.about,
+						...(source.side ? { side: source.side } : {}),
 					},
 		),
 	};
@@ -249,7 +280,14 @@ export function entryIndexQueryFromParams(params: URLSearchParams): EntryIndexQu
 		INDEX_KINDS.find((name) => name === kindParam) ??
 		OLD_KINDS[kindParam] ??
 		(q || letter ? "gloss" : "theme");
-	return { kind, q, letter, page: Number(params.get("page")) || 1 };
+	const side = QUALITY_SIDES.find((name) => name === params.get("side"));
+	return {
+		kind,
+		q,
+		letter,
+		page: Number(params.get("page")) || 1,
+		...(side && kind === "theme" ? { side } : {}),
+	};
 }
 
 export function entryIndexHref(query: Partial<EntryIndexQuery>): string {
@@ -257,6 +295,7 @@ export function entryIndexHref(query: Partial<EntryIndexQuery>): string {
 	const kind = query.kind ?? "theme";
 	if (kind !== "theme" || query.q || query.letter) params.set("kind", kind);
 	if (query.q) params.set("q", query.q);
+	if (query.side && kind === "theme") params.set("side", query.side);
 	if (query.letter) params.set("letter", query.letter);
 	if (query.page && query.page > 1) params.set("page", String(query.page));
 	const search = params.toString();
@@ -277,11 +316,25 @@ export function renderIndexRow(row: IndexRow): string {
 	const see = row.see
 		? ` <span class="index-see">See also <a href="${escapeHtml(row.see.href)}">${escapeHtml(row.see.title)}</a></span>`
 		: "";
-	return `<li><div class="index-row-head"><a href="${escapeHtml(row.href)}">${title}</a>${
+	const mark = row.side ? ` ${renderSideMark(row.side)}` : "";
+	return `<li><div class="index-row-head"><span class="index-title"><a href="${escapeHtml(row.href)}">${title}</a>${mark}</span>${
 		row.discourses > 0
 			? `<span class="index-count">${countLabel(row.discourses)}</span>`
 			: ""
 	}</div>${row.about || see ? `<p class="index-about">${escapeHtml(row.about)}${see}</p>` : ""}</li>`;
+}
+
+/** Everything, or only what is to be cultivated or abandoned. */
+function renderSideFilter(result: EntryIndexResult): string {
+	const { bright, dark } = result.sides;
+	if (!result.side && bright === 0 && dark === 0) return "";
+	const link = (side: QualitySide | undefined, words: string, count?: number) =>
+		`<a href="${escapeHtml(entryIndexHref({ kind: "theme", q: result.q, side }))}" data-index-side="${side ?? ""}"${
+			side === result.side ? ' aria-current="true"' : ""
+		}>${side ? `<span aria-hidden="true">${QUALITY_SIDE[side].emoji}</span> ` : ""}${words}${
+			count === undefined ? "" : ` <span>${formatCount(count)}</span>`
+		}</a>`;
+	return `<nav class="index-kinds index-sides" aria-label="Bright or dark">${link(undefined, "All")}${link("bright", "Bright", bright)}${link("dark", "Dark", dark)}</nav>`;
 }
 
 /** Kinds and letters, as links that also work without scripts. */
@@ -292,16 +345,19 @@ export function renderIndexControls(result: EntryIndexResult): string {
 				kind === result.kind ? ' aria-current="true"' : ""
 			}>${escapeHtml(KIND_NAME[kind])} <span>${formatCount(result.counts[kind])}</span></a>`,
 	).join("");
+	const full = FULL_LIST[result.kind];
 	const all = result.kind === "gloss" && !result.q ? "Most used" : "All";
 	const letters = ["", ...result.letters]
 		.map(
 			(letter) =>
-				`<a href="${escapeHtml(entryIndexHref({ kind: result.kind, q: result.q, letter }))}" data-index-letter="${letter}"${
+				`<a href="${escapeHtml(entryIndexHref({ kind: result.kind, q: result.q, side: result.side, letter }))}" data-index-letter="${letter}"${
 					letter === result.letter ? ' aria-current="true"' : ""
 				}>${letter ? letter.toUpperCase() : all}</a>`,
 		)
 		.join("");
-	return `<nav class="index-kinds" aria-label="Kind">${kinds}</nav><p class="index-lead">${escapeHtml(KIND_ABOUT[result.kind])}</p>${
+	return `<nav class="index-kinds" aria-label="Kind">${kinds}</nav><p class="index-lead">${escapeHtml(KIND_ABOUT[result.kind])}${
+		full ? ` <a href="${full.href}">${full.label}</a>.` : ""
+	}</p>${renderSideFilter(result)}${
 		result.letters.length > 1
 			? `<nav class="index-letters" aria-label="First letter">${letters}</nav>`
 			: ""

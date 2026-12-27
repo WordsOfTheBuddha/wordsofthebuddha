@@ -1,20 +1,19 @@
 import qualities from "../data/qualities.json";
+import { QUALITY_SIDE, type QualitySide } from "./qualitySide";
 
 // Export the shared configurations for content types
 export const contentTypeConfigs = {
 	"bright-quality": {
-		emoji: "☀️",
+		emoji: QUALITY_SIDE.bright.emoji,
 		label: "bright quality",
-		tooltip:
-			"When a bright quality is cultivated, it brings benefit, clarity of vision, and leads to growth in wisdom.",
+		tooltip: QUALITY_SIDE.bright.tooltip,
 		cssClass:
 			"text-xs border border-amber-300 text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 rounded-full px-2 py-0.5 whitespace-nowrap",
 	},
 	"negative-quality": {
-		emoji: "☁️",
+		emoji: QUALITY_SIDE.dark.emoji,
 		label: "dark quality",
-		tooltip:
-			"When a dark quality is maintained or not abandoned, it brings harm, obscured vision, and the decline of wisdom.",
+		tooltip: QUALITY_SIDE.dark.tooltip,
 		cssClass:
 			"text-xs border border-slate-300 text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/20 rounded-full px-2 py-0.5 whitespace-nowrap",
 	},
@@ -67,6 +66,17 @@ export function qualityListIncludes(
 				.replace(/\s+/g, "-")
 				.replace(/[^a-z0-9-]/g, "") === target,
 	);
+}
+
+/** Which side a page's quality is on; `others` are its old addresses. */
+export function qualitySideOf(
+	slug: string,
+	others: readonly string[] = [],
+): QualitySide | undefined {
+	const names = [slug, ...others];
+	if (names.some((name) => qualityListIncludes(qualities.positive, name))) return "bright";
+	if (names.some((name) => qualityListIncludes(qualities.negative, name))) return "dark";
+	return undefined;
 }
 
 export function getQualityContentType(

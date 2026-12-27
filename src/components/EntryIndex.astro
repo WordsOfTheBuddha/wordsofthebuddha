@@ -28,11 +28,13 @@ const result = queryEntryIndex(query, await readEntryIndexData());
 	data-entry-index
 	data-kind={result.kind}
 	data-letter={result.letter}
+	data-side={result.side ?? ""}
 	data-page={result.page}
 	data-sync-url={syncUrl ? "true" : "false"}
 >
 	<form method="get" action="/encyclopedia" role="search" data-index-form>
 		<input type="hidden" name="kind" value={result.kind} />
+		{result.side && <input type="hidden" name="side" value={result.side} />}
 		<input
 			class="index-find"
 			type="search"

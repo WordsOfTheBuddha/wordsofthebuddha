@@ -224,6 +224,7 @@ export function buildAllContent(
 			const leadsTo = resolveAttr(topic.leadsTo, "Leads to:");
 			const related = resolveAttr(topic.related, "Related:");
 			const opposite = resolveAttr((topic as any).opposite, "Opposite:");
+			const guardedBy = resolveAttr(undefined, "Guarded by:");
 
 			// Merge discourses from quality if available (deduplicated)
 			if (qualitySlug && (qualityMappings as any)[qualitySlug]) {
@@ -259,6 +260,7 @@ export function buildAllContent(
 						supportedBy,
 						leadsTo,
 						opposite,
+						...(guardedBy ? { guardedBy } : {}),
 						post: topic.post,
 						discourses: topicDiscourses,
 					},
@@ -287,6 +289,7 @@ export function buildAllContent(
 			const supportedBy = extractBracketed(synonymsList, "Supported by:");
 			const leadsTo = extractBracketed(synonymsList, "Leads to:");
 			const opposite = extractBracketed(synonymsList, "Opposite:");
+			const guardedBy = extractBracketed(synonymsList, "Guarded by:");
 
 			// Check if this quality is a synonym for a topic to pull in featured discourses
 			let featuredDiscourses: any[] = [];
@@ -356,6 +359,7 @@ export function buildAllContent(
 						pali,
 						related,
 						opposite,
+						...(guardedBy.length ? { guardedBy } : {}),
 						discourses: finalDiscourses,
 					},
 					context || "",
