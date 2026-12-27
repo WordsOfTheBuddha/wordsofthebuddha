@@ -102,6 +102,8 @@ const ICONS = {
 	close: "M6 6l12 12M18 6 6 18",
 	done: "M5 12.5l4.5 4.5L19 7.5",
 	in: "M12 5.5v13M5.5 12h13",
+	sound: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11",
+	silent: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM16 9.5l5 5m0-5-5 5",
 	out: "M5.5 12h13",
 	full: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
 	small: "M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5",

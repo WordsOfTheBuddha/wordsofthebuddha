@@ -462,10 +462,22 @@ test("a part with a guide of its own opens with it, and falls back to nothing wh
 	}
 });
 
-test("only Kesamutta has rice that ripens, and its quest does it", () => {
-	const harvest = UNLOCKS.items.find(({ id }) => id === "harvest");
-	assert.deepEqual(harvest?.places, ["kesamutta"]);
+test("only Kesamutta has rice that ripens, the day after its stupa stands", () => {
+	const kesamutta = WRITTEN_PLACES.find(({ id }) => id === "kesamutta");
+	assert.ok(kesamutta);
+	for (const id of ["harvest", "stupa"])
+		assert.deepEqual(UNLOCKS.items.find((item) => item.id === id)?.places, ["kesamutta"], id);
 	assert.ok(!today(knowing(CORE_SEEDS)).has("harvest"));
+	const stateAt = (grove: LearnPaliProgress["grove"], id: string) =>
+		groveItems({ ...base, grove }, kesamutta, NOW).find(({ item }) => item.id === id)?.state;
+	const quests = { "deer-park": NOW - 9 * DAY_MS, kesamutta: NOW - 2 * DAY_MS };
+	const done = { ...emptyGrove(), quests };
+	assert.notEqual(stateAt({ ...done, quests: { "deer-park": quests["deer-park"] } }, "stupa"), "open");
+	assert.equal(stateAt(done, "stupa"), "open");
+	assert.notEqual(stateAt(done, "harvest"), "open", "it waits for the stupa");
+	const placed = (at: number) => placeThing(done, kesamutta.id, "stupa", { x: 700, y: 600 }, at);
+	assert.notEqual(stateAt(placed(NOW), "harvest"), "open", "on the same day");
+	assert.equal(stateAt(placed(NOW - DAY_MS), "harvest"), "open", "the day after");
 });
 
 test("every grove has water, from a stream or a well but never both", () => {

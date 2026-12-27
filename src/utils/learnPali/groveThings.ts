@@ -17,6 +17,7 @@ import {
 } from "./groveItems";
 import { paintTown } from "./groveHorizon";
 import { IMAGE_TALL, buddhaOf } from "./groveImages";
+import { drawStupa } from "./groveStupa";
 import { streamX } from "./groveRules";
 import { TREE_KINDS, isThing, type ThingId, type TreeKind } from "./groveState";
 import {
@@ -66,6 +67,12 @@ export const THING_ART: Record<ThingId, Art> = {
 			if (relief) drawBuddha(g, relief, 0, 0, { ...buddhaOf(placeId), lamps });
 			if (garland) drawGarland(g, 0, -44, 146, 20);
 		},
+	},
+	stupa: {
+		wide: 160,
+		tall: 235,
+		room: [225, 245, 90],
+		draw: (g, { lamps }) => drawStupa(g, 0, 0, lamps),
 	},
 	wheel: { wide: 46, tall: 122, room: [50, 130, 25], draw: (g) => drawWheel(g, 0, 0) },
 	hut: { wide: 95, tall: 135, room: [130, 150, 40], draw: (g, { lamps }) => drawHut(g, 0, 0, lamps) },
@@ -158,12 +165,12 @@ const OTHERS: Record<string, (g: Ctx) => void> = {
 	deer: (g) => {
 		patch(g);
 		drawDeer(g, 52, foot - 8, { kind: "stag", size: 0.72 });
-		drawDeer(g, 98, foot - 2, { kind: "fawn", pose: "graze", size: 0.72, right: true });
+		drawDeer(g, 98, foot - 2, { kind: "fawn", graze: 1, size: 0.72, right: true });
 	},
 	"deer-stay": (g) => {
 		water(g, 3);
-		drawDeer(g, 34, foot - 8, { pose: "graze", size: 0.62, right: true });
-		drawDeer(g, 102, foot - 4, { pose: "rest", size: 0.68 });
+		drawDeer(g, 34, foot - 8, { graze: 1, size: 0.62, right: true });
+		drawDeer(g, 102, foot - 4, { lie: 1, size: 0.68 });
 	},
 	"stream-path": (g) => water(g, 1),
 	"stream-trickle": (g) => water(g, 2),
