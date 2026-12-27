@@ -3909,12 +3909,12 @@ html.dark .lp-grove-lantern-glow {
 	background: rgba(255, 247, 228, 0.12);
 }
 
-.lp-bar-button.is-first {
+.lp-bar-button.is-lit {
 	background: #ffe1a4;
 	color: #163632;
 }
 
-.lp-bar-button.is-first:hover {
+.lp-bar-button.is-lit:hover {
 	background: #fff1cb;
 }
 

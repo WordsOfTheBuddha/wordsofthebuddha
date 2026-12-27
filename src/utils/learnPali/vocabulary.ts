@@ -483,6 +483,17 @@ export function todaysRound(
 		.flatMap((id) => askWord(id, learned, saved, now) ?? []);
 }
 
+/** How many words wait: what is left of the round that is open, or else the size of the next one. */
+export function wordsWaiting(
+	round: { questions: unknown[]; right: unknown[] } | null,
+	learned: LearnedPassages,
+	saved: VocabularyProgress,
+	now: number,
+): number {
+	const left = round ? round.questions.length - round.right.length : 0;
+	return left || todaysRound(learned, saved, now).length;
+}
+
 /** The first answer to a word on a day. A second on the same day changes nothing. After a hint, a word comes back sooner. */
 export function answerWord(
 	saved: VocabularyProgress,
