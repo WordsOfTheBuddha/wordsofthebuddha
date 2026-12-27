@@ -71,12 +71,15 @@ export const visitorChecksLeft = (): Promise<number | null> =>
 export function createReciter({
 	seedId,
 	line,
+	passage,
 	onSettled,
 	visitor,
 }: {
 	seedId: string;
 	/** What the learner is asked to say: the whole passage, or one part of it. */
 	line: string;
+	/** All of the passage, when the line is one part of it. A learner may say the whole. */
+	passage?: string;
 	/** Called once, after the learner has seen the line. True when it was recalled. */
 	onSettled: (recalled: boolean) => void;
 	/**
@@ -197,7 +200,7 @@ export function createReciter({
 				return go("kept", data.error ?? "The check didn’t work just now. Please try again.");
 			}
 			open = { ...open, left: data.left };
-			const result = hear(line, data.heard ?? "");
+			const result = hear(line, data.heard ?? "", passage);
 			if (result.verdict === "unclear") {
 				return go("kept", "I couldn’t follow this recording well enough to say anything useful. That is often the microphone or the room. Listen back, or say it once more.");
 			}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEEDS, getSeed, recallItems } from "../../data/learnPali";
+import { SEEDS as WRITTEN_SEEDS } from "../../data/learnPali/seeds";
 import { hear, soundsOf, toRoman } from "./recite";
 import { LEARNERS, VISITORS, VISITOR_PASSAGE, leftOf } from "./reciteLimit";
 
@@ -92,11 +93,49 @@ test("checks stop at a person's limit, and at the limit for everyone", () => {
 	assert.ok(getSeed(VISITOR_PASSAGE));
 });
 
+// Drafts too, so that a grove's passages are tried before it opens.
 test("every line the course asks for can be told apart from its passage", () => {
-	for (const seed of SEEDS) {
-		for (const { line } of [{ line: seed.pali }, ...recallItems(seed)]) {
-			assert.equal(hear(line, line).verdict, "whole", seed.id);
-			assert.equal(hear(line, seed.pali).verdict, "whole", `${seed.id}: the whole passage said for a part`);
+	for (const seed of WRITTEN_SEEDS) {
+		for (const { line, passage } of [{ line: seed.pali, passage: seed.pali }, ...recallItems(seed)]) {
+			assert.equal(hear(line, line, passage).verdict, "whole", seed.id);
+			assert.equal(hear(line, seed.pali, passage).verdict, "whole", `${seed.id}: the whole passage said for a part`);
+		}
+	}
+});
+
+/** A part of a passage, and what is marked in it when the passage is said with one change. */
+const partOf = (seedId: string, partId: string) => {
+	const seed = WRITTEN_SEEDS.find(({ id }) => id === seedId)!;
+	const { line, passage } = recallItems(seed).find(({ id }) => id.endsWith(`-recall-${partId}`))!;
+	return (from = "", to = "") => {
+		assert.ok(passage.includes(from), from);
+		return hear(line, passage.replace(from, to), passage).words.filter(({ status }) => status !== "heard").map(({ word, status, instead }) => [word, instead ?? status]);
+	};
+};
+
+test("a short word of the next part is not taken for the end of a long one", () => {
+	for (const part of ["a", "b", "c"]) assert.deepEqual(partOf("what-not-to-go-by", part)(), []);
+	for (const part of ["a", "b"]) assert.deepEqual(partOf("know-for-yourselves", part)(), []);
+});
+
+test("a gap in the part is still a gap when the whole passage is said", () => {
+	const reasoned = partOf("what-not-to-go-by", "b");
+	assert.deepEqual(reasoned("mā nayahetu, "), [["mā", "unheard"], ["nayahetu,", "unheard"]]);
+	assert.deepEqual(reasoned("nayahetu", "gacchāmi"), [["nayahetu,", "gacchāmi"]]);
+	// The “mā” of another part does not stand in for the one that was left out here.
+	assert.deepEqual(reasoned("mā takkahetu", "takkahetu"), [["mā", "unheard"]]);
+	assert.deepEqual(partOf("know-for-yourselves", "a")("viññuppasatthā", "viññuppasattho"), [["viññuppasatthā,", "viññuppasattho"]]);
+	// A gap elsewhere in the passage is not a gap in the part that was asked for.
+	assert.deepEqual(reasoned("mā itikirāya, "), []);
+});
+
+test("one part said alone is marked by the line alone", () => {
+	for (const seed of WRITTEN_SEEDS) {
+		for (const { line, passage } of recallItems(seed)) {
+			const words = line.split(/\s+/);
+			for (const said of [words.slice(1), words.slice(0, -1), [...words.slice(0, 2), ...words.slice(1)]]) {
+				assert.deepEqual(hear(line, said.join(" "), passage), hear(line, said.join(" ")), `${seed.id}: ${said.join(" ")}`);
+			}
 		}
 	}
 });

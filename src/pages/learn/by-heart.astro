@@ -2664,7 +2664,7 @@ import "../../styles/learn-pali.css";
 				session.selection = recalled ? item.line : "";
 				checkCurrentAnswer(!recalled);
 			};
-			reciter = { ...createReciter({ seedId: entry.seedId, line: item.line, onSettled: settle }), entry };
+			reciter = { ...createReciter({ seedId: entry.seedId, line: item.line, passage: item.passage, onSettled: settle }), entry };
 		}
 		const slot = root?.querySelector<HTMLElement>("[data-reciter]");
 		if (!slot || !reciter) return;

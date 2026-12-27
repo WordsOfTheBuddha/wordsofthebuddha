@@ -138,6 +138,10 @@ export type Hearing = {
 const CHANGED = 0.5;
 /** What it costs to leave a word of either side alone, as a share of a word. */
 const PASS = 0.6;
+/** The same for a word around the line. A little less, so that a word that both could have goes to the line. */
+const AROUND = PASS - 0.001;
+/** The whole passage counts only if it explains what was heard this much better than the line alone. */
+const BETTER = PASS / 2;
 /** Words written together, or one word written apart, may differ by this share of their sounds. */
 const JOINED = 0.25;
 const MOST_JOINED = 12;
@@ -146,6 +150,7 @@ const JOINED_WORD = 0.5;
 /** A word such as “ca” is too little sound to show that this line was said at all. */
 const SHORT = 3;
 
+const wordsOf = (text: string) => text.split(/[\s\p{Pd}\u2212]+/u).filter((word) => /\p{L}/u.test(word));
 const joined = (sounds: string[]) => sounds.join("").replace(/(.)\1+/g, "$1");
 /** Where a vowel meets a vowel, Pāli often keeps only the second: pañca + upādāna is pañcupādāna. */
 const elided = (sounds: string[]) => joined(sounds.map((word, at) => (sounds[at + 1] && VOWELS.includes(sounds[at + 1][0]) ? word.replace(/[aeiou]$/, "") : word)));
@@ -186,13 +191,12 @@ function changes(words: string[], heard: string): number[] {
 }
 
 /**
- * Lines the words of the passage up with the words that were heard, and says of
- * each whether it was the same. The recogniser is told the passage, so it
- * spells what it knows well, and even a small difference is worth showing.
+ * Lines the words up with the words that were heard, and says of each whether it
+ * was the same. The line that was asked for begins at “first” and is “length”
+ * words long. Any other words are those around it in its passage.
  */
-export function hear(passage: string, heard: string): Hearing {
-	const words = passage.split(/[\s\p{Pd}\u2212]+/u).filter((word) => /\p{L}/u.test(word));
-	const spoken = toRoman(heard).split(/[^\p{L}\p{M}]+/u).filter((word) => soundsOf(word));
+function lineUp(words: string[], spoken: string[], first = 0, length = words.length): { cost: number; line: HeardWord[] } {
+	const inLine = (index: number) => index >= first && index < first + length;
 	const want = words.map(soundsOf);
 	const got = spoken.map(soundsOf);
 	const n = want.length;
@@ -207,7 +211,7 @@ export function hear(passage: string, heard: string): Hearing {
 				const cost = own + table[i + di][j + dj].cost;
 				if (cost < best.cost - 1e-9) best = { cost, di, dj, apart };
 			};
-			if (i < n) take(1, 0, PASS);
+			if (i < n) take(1, 0, inLine(i) ? PASS : AROUND);
 			if (j < m) take(0, 1, PASS);
 			const pair = (di: number, dj: number) => {
 				if (i + di > n || j + dj > m) return;
@@ -244,7 +248,33 @@ export function hear(passage: string, heard: string): Hearing {
 		i += di;
 		j += dj;
 	}
-	const clear = marked.some(({ status }, index) => status === "heard" && want[index].length > SHORT);
-	const verdict = !clear ? "unclear" : marked.every(({ status }) => status === "heard") ? "whole" : "gaps";
-	return { words: marked, verdict };
+	// Nobody asked for the words around the line, so leaving them out costs nothing in the end.
+	const around = marked.filter(({ status }, index) => status === "unheard" && !inLine(index)).length;
+	return { cost: table[0][0].cost - around * AROUND, line: marked.filter((_, index) => inLine(index)) };
+}
+
+/**
+ * Says of each word of the line whether it was heard. The recogniser is told the
+ * passage, so it spells what it knows well, and even a small difference is worth
+ * showing.
+ *
+ * The line may be one part of a passage, and a learner may say more of it than
+ * that part. Then what was heard is lined up with the whole passage, and only the
+ * line is marked. By the line alone, the “mā” that opens the next part would
+ * count as a wrong ending of the long word before it.
+ */
+export function hear(line: string, heard: string, passage = line): Hearing {
+	const asked = wordsOf(line);
+	const all = wordsOf(passage);
+	const spoken = toRoman(heard).split(/[^\p{L}\p{M}]+/u).filter((word) => soundsOf(word));
+	const alone = lineUp(asked, spoken);
+	let words = alone.line;
+	const first = all.findIndex((_, from) => asked.every((word, index) => word === all[from + index]));
+	if (first >= 0 && all.length > asked.length) {
+		const within = lineUp(all, spoken, first, asked.length);
+		if (within.cost + BETTER < alone.cost) words = within.line;
+	}
+	const clear = words.some(({ status, word }) => status === "heard" && soundsOf(word).length > SHORT);
+	const verdict = !clear ? "unclear" : words.every(({ status }) => status === "heard") ? "whole" : "gaps";
+	return { words, verdict };
 }
