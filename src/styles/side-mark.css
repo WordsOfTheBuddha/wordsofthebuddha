@@ -38,6 +38,11 @@ html.dark :is(.side-mark--dark, .side-link--dark) {
 	flex-wrap: wrap;
 	gap: 0.4rem;
 }
+/* A chip with a card on hover sits like a plain one. */
+dd.side-links > .entity-popover-wrapper,
+dd.side-links > .entity-popover-wrapper > .popover-trigger {
+	display: flex;
+}
 .side-links a {
 	display: inline-flex;
 	align-items: center;

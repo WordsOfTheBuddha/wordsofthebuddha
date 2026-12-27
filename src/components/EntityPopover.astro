@@ -1,7 +1,8 @@
 ---
 import qualities from "../data/qualities.json";
 import topicMappings from "../data/topicMappings.json";
-import { generateContentTagHtml } from "../utils/ContentTagUtils";
+import { generateContentTagHtml, getQualityContentType } from "../utils/ContentTagUtils";
+import { canonicalOnSlug } from "../utils/discover-data";
 import { marked } from "marked";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
 	class?: string;
 	/** Discourse-level preview: description only, wider layout, no link. */
 	variant?: "entity" | "description";
+	/** The slot is itself a link, so it takes the keyboard focus. */
+	linked?: boolean;
 	/** Plain text to copy instead of the popover body. */
 	copyLine?: string;
 }
@@ -24,15 +27,44 @@ const {
 	class: className,
 	variant = "entity",
 	copyLine,
+	linked = false,
 } = Astro.props;
 
 const descriptionOnly = variant === "description";
 
 // --- Data Resolution ---
-const topicData = itemId
-	? topicMappings[itemId as keyof typeof topicMappings]
+// An id may be a spaced key ("ill will"), an address ("ill-will"), or an older
+// name that now leads to a topic.
+const wanted = itemId ? canonicalOnSlug(itemId) : "";
+const topicEntry = wanted
+	? Object.entries(
+			topicMappings as Record<
+				string,
+				{
+					title: string;
+					description: string;
+					synonyms?: string[];
+					pali?: string[];
+					redirects?: string[];
+				}
+			>,
+		).find(([slug, topic]) =>
+			[slug, ...(topic.redirects ?? [])].some(
+				(name) => canonicalOnSlug(name) === wanted,
+			),
+		)
 	: undefined;
-const qData = itemId ? (qualities.qualities as any)[itemId] : undefined;
+const topicData = topicEntry?.[1];
+const names = [
+	wanted,
+	...(topicEntry ? [topicEntry[0], ...(topicData?.redirects ?? [])] : []),
+].map(canonicalOnSlug);
+const qualityKey = wanted
+	? Object.keys(qualities.qualities).find((key) =>
+			names.includes(canonicalOnSlug(key)),
+		)
+	: undefined;
+const qData = qualityKey ? (qualities.qualities as any)[qualityKey] : undefined;
 
 let title = titleProp?.trim() || "";
 let context = contextProp?.trim() || "";
@@ -46,24 +78,21 @@ let types: (
 )[] = [];
 
 // Check if it's a topic
-if (!title && topicData) {
-	title = topicData.title;
-	context = topicData.description;
-	synonyms = topicData.synonyms || [];
-	pali = topicData.pali || [];
+if (topicData) {
+	title ||= topicData.title;
+	context ||= topicData.description;
+	synonyms = [...(topicData.synonyms || [])];
+	pali = [...(topicData.pali || [])];
 	types.push("topic");
 }
 
 // Check if it's also a quality (can be both topic and quality)
-if (itemId && qData) {
+if (qualityKey && qData) {
 	if (!title) {
-		title = itemId.charAt(0).toUpperCase() + itemId.slice(1);
+		title = qualityKey.charAt(0).toUpperCase() + qualityKey.slice(1);
 	}
 
-	if (qualities.positive.includes(itemId)) types.push("bright-quality");
-	else if (qualities.negative.includes(itemId))
-		types.push("negative-quality");
-	else types.push("neutral-quality");
+	types.push(getQualityContentType(qualityKey));
 
 	const lines = Array.isArray(qData) ? qData : [];
 	lines.forEach((line: string) => {
@@ -109,7 +138,7 @@ const showPopover = descriptionOnly ? Boolean(context) : Boolean(title);
 				className,
 			]}
 		>
-			<div class="popover-trigger" tabindex="0">
+			<div class="popover-trigger" tabindex={linked ? undefined : "0"}>
 				<slot />
 			</div>
 
@@ -449,6 +478,7 @@ const showPopover = descriptionOnly ? Boolean(context) : Boolean(title);
 		const wrappers = document.querySelectorAll(".entity-popover-wrapper");
 		let activePopover: HTMLElement | null = null;
 		let activeContent: HTMLElement | null = null;
+		let hideShown: (() => void) | null = null;
 
 		// Close any open popover when tapping outside
 		function closeActivePopover() {
@@ -475,6 +505,10 @@ const showPopover = descriptionOnly ? Boolean(context) : Boolean(title);
 			}
 		});
 
+		document.addEventListener("keydown", (e) => {
+			if (e.key === "Escape") hideShown?.();
+		});
+
 		wrappers.forEach((wrapper) => {
 			const trigger = wrapper.querySelector(
 				".popover-trigger"
@@ -495,7 +529,9 @@ const showPopover = descriptionOnly ? Boolean(context) : Boolean(title);
 			};
 
 			const isHovering = () =>
-				wrapper.matches(":hover") || content.matches(":hover");
+				wrapper.matches(":hover") ||
+				content.matches(":hover") ||
+				trigger.matches(":focus-visible, :has(:focus-visible)");
 
 			const portalContent = () => {
 				if (content.parentElement !== document.body) {
@@ -514,6 +550,12 @@ const showPopover = descriptionOnly ? Boolean(context) : Boolean(title);
 				content.style.removeProperty("--popover-left");
 				content.style.removeProperty("--popover-top");
 				restoreContent();
+				wrapper.classList.remove("is-open");
+				if (activePopover === wrapper) {
+					activePopover = null;
+					activeContent = null;
+				}
+				if (hideShown === resetPosition) hideShown = null;
 			};
 
 			const scheduleClose = () => {
@@ -585,6 +627,9 @@ const showPopover = descriptionOnly ? Boolean(context) : Boolean(title);
 				}
 
 				if (content.dataset.popoverVariant !== "description") {
+					// Moving with the keyboard leaves the last card open for a moment.
+					if (hideShown !== resetPosition) hideShown?.();
+					hideShown = resetPosition;
 					portalContent();
 					content.classList.add("is-fixed", "is-shown");
 					const left = Math.max(
@@ -632,7 +677,9 @@ const showPopover = descriptionOnly ? Boolean(context) : Boolean(title);
 			};
 
 			wrapper.addEventListener("mouseenter", showPopover);
-			trigger.addEventListener("focus", showPopover);
+			// Also when the focus is on a link inside.
+			trigger.addEventListener("focusin", showPopover);
+			trigger.addEventListener("focusout", scheduleClose);
 			content.addEventListener("mouseenter", clearCloseTimer);
 			wrapper.addEventListener("mouseleave", scheduleClose);
 			content.addEventListener("mouseleave", scheduleClose);
