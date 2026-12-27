@@ -116,6 +116,23 @@ describe("resolveAskPersonHits", () => {
 	});
 });
 
+describe("other names of one person", () => {
+	it("finds the card that carries the fuller name", () => {
+		const cards = {
+			Moggallāna: "mahamoggallana",
+			Kimbila: "kimila",
+			Koṭṭhika: "mahakotthika",
+			Sanaṅkumāra: "brahma-sanankumara",
+			Pañcasikha: "heavenly-musician-pancasikha",
+			"Kassapa Buddha": "buddha-kassapa",
+		};
+		for (const [name, slug] of Object.entries(cards)) {
+			const hits = resolveAskPersonHits({ correctedQuestion: `Who is ${name}?` });
+			assert.ok(hits.some((hit) => hit.slug === slug), `expected ${slug} for ${name}`);
+		}
+	});
+});
+
 describe("questionNamesPerson", () => {
 	it("requires the name in the question text", () => {
 		const sakka = {

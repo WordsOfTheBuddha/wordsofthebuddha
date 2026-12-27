@@ -50,10 +50,18 @@ const COMMON_NOUN_PERSON_KEYS = new Set([
 	"night",
 	"day",
 ]);
-/** Distinctive names for figures whose English title is a common noun. */
+/** Other names a question may use, beyond the title and slug. */
 const PERSON_QUESTION_ALIASES: Record<string, readonly string[]> = {
 	moon: ["candima", "candimasa"],
 	sun: ["suriya"],
+	// Shorter or other names of people whose cards carry the fuller one
+	"brahma-sanankumara": ["sanankumara"],
+	"buddha-kassapa": ["kassapa buddha"],
+	"heavenly-musician-pancasikha": ["pancasikha"],
+	kimila: ["kimbila"],
+	mahakotthika: ["kotthika", "kotthita", "mahakotthita"],
+	mahamoggallana: ["moggallana"],
+	"punna-mantaniputta": ["mantaniputta"],
 };
 const PERSON_ROLE_PREFIX = /^(deity|god|goddess|spirit)\s+(.+)$/;
 const MAX_HINT_PERSONS = 160;
