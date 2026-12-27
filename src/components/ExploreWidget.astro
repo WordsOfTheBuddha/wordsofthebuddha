@@ -340,7 +340,7 @@ const isSearchOnly = mode === "search-only";
 				<div class="max-w-[600px] p-4 rounded-lg border border-[color:var(--surface-border)] bg-[var(--background-color)] text-[var(--surface-ink)] shadow-sm text-sm max-h-[50vh] overflow-y-auto">
 					<h3 class="font-semibold mb-2">Simple search</h3>
 					<ul class="space-y-1">
-							<li>Default search matches titles, descriptions, IDs, and topics/qualities/similes. Use <em>Search the sutta texts</em> under the results to look in the full discourses (one-time download).</li>
+							<li>Default search matches titles, descriptions, IDs, and topics/qualities/similes. When those say little, the search also looks inside the discourses. Use <em>Search the sutta texts</em> under the results to look inside them every time (one-time download).</li>
 							<li><code class="not-prose">quest</code> — finds “quest” (fuzzy)</li>
 							<li><code class="not-prose">^SN</code> or <code class="not-prose">^AN</code> — only in that collection (e.g. SN, AN, MN, DHP)</li>
 							<li><code class="not-prose">!word</code> — exclude discourses containing <em>word</em></li>
@@ -748,11 +748,13 @@ const isSearchOnly = mode === "search-only";
 		loadGlosses,
 	} from "../utils/glossIndexClient";
 	import { renderGlossSection } from "../utils/glossResults";
+	import { needsTextSearch, searchTextsOnServer } from "../utils/searchInsideFallback";
 	import type Fuse from "fuse.js";
 	import {
 		hasNativeSearchIndexContent,
 		ensureNativeSearchIndexContent,
 		isNativeSearchIndexContentCached,
+		loadNativeSearchIndex,
 	} from "../utils/loadSearchIndexData";
 
 	// Resolve widget + DOM refs at init time (not module load) so nested layouts work.
@@ -784,6 +786,9 @@ const isSearchOnly = mode === "search-only";
 	let searchQuery = "";
 	let searchGeneration = 0;
 	let searchInsidePrefLoaded = false;
+	/** The server's look inside the texts for the current query, if any. */
+	let textSearch: AbortController | null = null;
+	const TEXT_SEARCH_DELAY_MS = 400;
 	let searchTimeout: NodeJS.Timeout | null = null;
 	let referenceIndexCached = false;
 	let recentSearchCandidate: { query: string } | null = null;
@@ -1512,6 +1517,72 @@ const isSearchOnly = mode === "search-only";
 		syncSearchInsideControls();
 	}
 
+	function stopTextSearch() {
+		if (!textSearch) return;
+		textSearch.abort();
+		textSearch = null;
+		setSearchInsideStatus(null);
+	}
+
+	/**
+	 * Adds matches from inside the discourses when titles and descriptions say
+	 * little. On any failure the results already on the page stay.
+	 */
+	async function addTextMatches(
+		query: string,
+		generation: number,
+		found: ScoredResult[],
+		counts: typeof resultCounts,
+	) {
+		const search = new AbortController();
+		textSearch = search;
+		// Wait out the typing, so half a word doesn't ask the server.
+		await new Promise((resolve) => setTimeout(resolve, TEXT_SEARCH_DELAY_MS));
+		if (search.signal.aborted || generation !== searchGeneration) return;
+		setSearchInsideStatus("Looking inside the discourses…");
+		try {
+			const hits = await searchTextsOnServer(query, await loadNativeSearchIndex(), {
+				references: searchFilters.includeReferences,
+				signal: search.signal,
+			});
+			if (search.signal.aborted || generation !== searchGeneration) return;
+			if (hits.length === 0) {
+				setSearchInsideStatus(null);
+				return;
+			}
+			const slugs = new Set(hits.map((hit) => hit.item.slug));
+			const merged = [
+				...hits,
+				...found.filter(
+					(result) => result.type !== "discourse" || !slugs.has(result.item.slug),
+				),
+			];
+			const discourses = merged.filter((result) => result.type === "discourse").length;
+			updateResultCounts(
+				discourses,
+				counts.topicsQualities,
+				counts.similes,
+				counts.persons,
+			);
+			const { transformId } = await import("../utils/transformId");
+			if (search.signal.aborted || generation !== searchGeneration) return;
+			renderSearchResults(
+				rankResultsWithDiversity(deduplicateByPali(merged), undefined),
+				query,
+				transformId,
+			);
+			setElHidden(searchInsideOptInEl, true);
+			setSearchInsideStatus("Includes matches from inside the discourses");
+			if (isValidRecentSearchQuery(query)) {
+				recentSearchCandidate = { query: query.trim() };
+			}
+		} catch (error) {
+			if (search.signal.aborted) return;
+			console.warn("Could not look inside the discourses:", error);
+			setSearchInsideStatus(null);
+		}
+	}
+
 	async function loadInsideAndRefresh(query: string, generation: number) {
 		setSearchInsideStatus("Loading the sutta texts…");
 		try {
@@ -1537,6 +1608,7 @@ const isSearchOnly = mode === "search-only";
 	) {
 		const trackCandidate = options.trackCandidate !== false;
 		const generation = ++searchGeneration;
+		stopTextSearch();
 		// Close help panel when a new search is performed
 		if (searchHelp) searchHelp.classList.add("hidden");
 		// Show results area
@@ -2526,6 +2598,17 @@ const isSearchOnly = mode === "search-only";
 				generation,
 				rankedResults.length === 0,
 			);
+			if (
+				!wantsInside &&
+				!isFilterOnly &&
+				searchFilters.discourses &&
+				needsTextSearch(
+					effectiveQuery,
+					results.filter((result) => result.type === "discourse"),
+				)
+			) {
+				void addTextMatches(query, generation, results, allCounts);
+			}
 
 			if (trackCandidate && rankedResults.length > 0 && isValidRecentSearchQuery(query)) {
 				recentSearchCandidate = { query: query.trim() };
