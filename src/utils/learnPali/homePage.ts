@@ -203,13 +203,12 @@ if (recital) {
 		halt();
 		show("try");
 		mine.textContent = "One moment…";
-		const [{ createReciter, visitorChecksLeft }, { VISITOR_PASSAGE }] = await Promise.all([import("./reciter"), import("./reciteLimit")]);
+		const { createReciter, visitorChecksLeft } = await import("./reciter");
 		const left = await visitorChecksLeft();
 		// Another step may have been opened, or this one opened twice, while waiting.
 		if (panel.inert || reciter) return;
 		if (!left) return example(left === 0 ? "That’s all the tries for today." : "You can’t record yourself here just now.", false);
 		reciter = createReciter({
-			seedId: VISITOR_PASSAGE,
 			line: find("[lang=pi]").textContent!,
 			onSettled: (all) => {
 				light(2);
@@ -223,7 +222,7 @@ if (recital) {
 				row.append(next);
 				mine.append(note, row);
 			},
-			visitor: { onLeave: (reason, message) => example(message, reason !== "limit") },
+			onLeave: (reason, message) => example(message, reason !== "limit"),
 		});
 		const { element } = reciter;
 		new MutationObserver(() => {

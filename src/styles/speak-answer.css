@@ -1,0 +1,114 @@
+/* Speaking an answer: one row under the answer box of a recall question. */
+
+.sa {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	margin-top: -0.3rem;
+}
+
+.sa[hidden] {
+	display: none;
+}
+
+.sa p {
+	margin: 0;
+}
+
+.sa-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.7rem;
+}
+
+/* While it records, the row keeps to one line on a phone. */
+.sa-row.is-live {
+	flex-wrap: nowrap;
+}
+
+.sa svg {
+	flex: none;
+	width: 1.2em;
+	height: 1.2em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* Large enough for a thumb. */
+.sa .lp-btn {
+	min-height: 2.5rem;
+	padding-inline: 0.9rem;
+}
+
+.sa-stop {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--lp-rust);
+	box-shadow: 0 0 0 4px var(--lp-rust-soft);
+	color: var(--lp-accent-ink);
+	font-size: 1.1rem;
+	cursor: pointer;
+}
+
+.sa-stop:focus-visible {
+	outline: 2px solid var(--lp-accent);
+	outline-offset: 3px;
+}
+
+/* How loud it is right now, to show that the microphone hears. */
+.sa-bars {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 3px;
+	min-width: 0;
+	max-width: 16rem;
+	height: 2rem;
+	margin-left: 0.2rem;
+}
+
+.sa-bars i {
+	flex: 1;
+	min-width: 0;
+	height: calc(10% + 90% * var(--loud, 0));
+	border-radius: 2px;
+	background: var(--lp-rust);
+}
+
+.sa-time {
+	flex: none;
+	min-width: 2.4em;
+	color: var(--lp-muted);
+	font-size: calc(0.85rem * var(--lp-font-scale, 1));
+	font-variant-numeric: tabular-nums;
+}
+
+.sa-note {
+	font-size: calc(0.9rem * var(--lp-font-scale, 1));
+}
+
+.sa-note:empty {
+	display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.sa-waiting {
+		animation: sa-wait 1.8s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes sa-wait {
+	to {
+		opacity: 0.55;
+	}
+}
