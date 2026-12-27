@@ -9,6 +9,7 @@
 }
 .entry p,
 .entry dl,
+.entry dt,
 .entry dd,
 .entry figure {
 	margin: 0;
