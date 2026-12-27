@@ -939,7 +939,15 @@ export class Raid {
 		const { x, y } = tree;
 		const isOx = by === "cattle";
 		this.size = isOx ? 1.1 * sizeFor(by, y) : 1.32 * sizeFor(by, y);
-		const stand = { x: x + side * (isOx ? 105 : 160) * this.size, y: y + 24 };
+		const beside = x + side * (isOx ? 105 : 160) * this.size;
+		// Where a seat stands in its place, it stands in front of it.
+		const down = [24, 52, 80].find((far) =>
+			ways.isFree(by, [
+				{ x: beside, y: y + far },
+				{ x: beside + side, y: y + far },
+			]),
+		);
+		const stand = { x: beside, y: y + (down ?? 24) };
 		const beyond = side > 0 ? FIELD.right + 170 : FIELD.left - 170;
 		const home = { x: beyond, y: Math.min(FIELD.height - 160, Math.max(330, stand.y + 30)) };
 		const going = (way: Spot[]): Going => ({

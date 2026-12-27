@@ -3,12 +3,13 @@ import { test } from "node:test";
 import { getSeed } from "../../data/learnPali";
 import { PLACES, WRITTEN_PLACES, placeOfSeed } from "../../data/learnPali/places";
 import { hourOf, moonlight, orbAt } from "./groveGround";
-import { rng } from "./groveTrees";
+import { SPRITE, drawMoment, rng, type Ctx } from "./groveTrees";
+import { SHAPES, momentOf } from "./groveGrowing";
 import { newMemory } from "./memory";
 import { wallOf } from "./vocabulary";
 import { bushesAround } from "./groveGround";
 import { BITES } from "./groveItems";
-import { SneakingElephant } from "./groveAnimals";
+import { Raid, SneakingElephant } from "./groveAnimals";
 import { Ways } from "./groveWays";
 import {
 	blockedAt,
@@ -28,16 +29,21 @@ import {
 	hasRoom,
 	plant,
 	streamX,
+	thingBlockedAt,
+	treeSize,
 	treeState,
 } from "./groveRules";
 import {
 	CLEARINGS,
+	TREE_KINDS,
 	emptyGrove,
 	isCleared,
 	mergeGroves,
 	nextKey,
 	sanitizeGrove,
 	type Hurt,
+	type ThingId,
+	type TreeKind,
 } from "./groveState";
 import {
 	DAY_MS,
@@ -350,6 +356,101 @@ test("ground that grew by itself stays, and from then on the learner chooses", (
 	for (let i = 0; i < 9; i++) grove = clearGround(grove, place.id);
 	assert.equal(grove.ground[place.id], CLEARINGS.length - 1, "and no more than there is");
 	assert.equal(mergeGroves(grove, emptyGrove()).ground[place.id], CLEARINGS.length - 1);
+});
+
+/** A passage of this place that has parts, and so a bigger tree, or one that hasn’t. */
+const seedWith = (parts: boolean) => place.seedIds.find((id) => Boolean(getSeed(id)?.parts) === parts) as string;
+
+/** How far its wood reaches to either side where a full-grown tree meets the ground, in units of its picture. */
+function footOf(kind: TreeKind): number {
+	let far = 0;
+	for (let shape = 0; shape < SHAPES; shape++) {
+		let [scale, dx, dy] = [1, -SPRITE.footX, -SPRITE.footY];
+		const kept: [number, number, number][] = [];
+		const mark = (x: number, y: number, r = 0) => {
+			// Up to the height of a seat beside it.
+			if (y * scale + dy > -40) far = Math.max(far, Math.abs(x * scale + dx) + r * scale);
+		};
+		const context = {
+			save: () => kept.push([scale, dx, dy]),
+			restore: () => ([scale, dx, dy] = kept.pop() ?? [1, 0, 0]),
+			translate: (x: number, y: number) => ([dx, dy] = [dx + x * scale, dy + y * scale]),
+			scale: (by: number) => (scale *= by),
+			moveTo: mark,
+			lineTo: mark,
+			quadraticCurveTo: (_x: number, _y: number, x: number, y: number) => mark(x, y),
+			arc: mark,
+		} as Partial<Ctx>;
+		const g = new Proxy(context, { get: (own, name) => Reflect.get(own, name) ?? (() => {}) });
+		drawMoment({ getContext: () => g } as unknown as HTMLCanvasElement, kind, { ...momentOf(3), shape }, 1);
+	}
+	return far;
+}
+
+test("a low seat may stand in a tree’s shade, and never cuts through its trunk", () => {
+	const seedId = seedWith(false);
+	const [x, y] = [430, 560];
+	const halves = { seat: 52, bench: 58, "seat-bodhi": 72 } as const;
+	const at = (kind: TreeKind) => ({ ...emptyGrove(), trees: { [seedId]: { kind, x, y, at: 1 } } });
+	for (const { id: kind } of TREE_KINDS) {
+		const grove = at(kind);
+		const why = (thing: ThingId, dx: number, dy: number) =>
+			thingBlockedAt(place, grove, land, thing, x + dx, y + dy);
+		const foot = footOf(kind) * treeSize(y);
+		assert.ok(foot > 8 && foot < 100, `${kind} ${foot}`);
+		for (const [thing, half] of Object.entries(halves) as [keyof typeof halves, number][]) {
+			for (const side of [-1, 1]) {
+				const near = Array.from({ length: 200 }, (_, dx) => dx).find((dx) => !why(thing, dx * side, 0));
+				assert.ok(near && near >= half + foot, `${thing} is clear of the ${kind}: ${near}, ${foot}`);
+				assert.ok(near < half + foot + 18, `and in its shade: ${near}, ${foot}`);
+			}
+			assert.equal(why(thing, 0, 0), "taken");
+			assert.equal(why(thing, 0, 54), null, `${thing} before the ${kind}`);
+			assert.equal(why(thing, 0, -60), "taken", "the trunk would stand before it");
+			assert.equal(why(thing, 0, -80), null);
+		}
+	}
+	for (const thing of ["wheel", "hut", "hall", "well", "seat-wayside", "flower-flax"] as const) {
+		assert.equal(thingBlockedAt(place, at("mango"), land, thing, x - 90, y), "taken", `${thing} keeps its distance`);
+	}
+});
+
+test("a tree may give its shade to a seat that is there already, and a longer passage’s tree needs more room", () => {
+	const [short, long] = [false, true].map((parts) => seedWith(parts));
+	const seat = { x: 430, y: 560 };
+	const grove = placeThing(emptyGrove(), place.id, "seat", seat, NOW);
+	const why = (dx: number, seedId = short, kind: TreeKind = "mango") =>
+		blockedAt(place, grove, seat.x + dx, seat.y, { seedId, kind });
+	assert.equal(why(75), null);
+	assert.equal(why(75, long), "taken");
+	assert.equal(why(84, long), null);
+	assert.equal(why(75, short, "banyan"), "taken", "its hanging roots reach the ground");
+	assert.equal(why(40), "taken");
+	assert.equal(blockedAt(place, grove, seat.x + 76, seat.y), "taken", "animals keep off");
+	const hut = placeThing(emptyGrove(), place.id, "hut", seat, NOW);
+	assert.equal(blockedAt(place, hut, seat.x + 120, seat.y, { seedId: short, kind: "mango" }), "taken");
+	// Whatever stands closer from before stays where it is.
+	const close = { ...grove, trees: { [short]: tree({ x: seat.x + 30, y: seat.y }) } };
+	const kept = sanitizeLearnPaliProgress(JSON.parse(JSON.stringify({ ...emptyLearnPaliProgress(), grove: close })), NOW);
+	assert.deepEqual(kept.grove.things[place.id].seat, close.things[place.id].seat);
+	assert.deepEqual(kept.grove.trees[short], close.trees[short]);
+});
+
+test("an elephant that comes for a tree doesn’t stand on the seat beside it", () => {
+	const [x, y] = [350, 560];
+	const seat = { x: x + 90, y: y + 4 };
+	const solids = [
+		{ x, y, room: 35 },
+		{ ...seat, room: 50 },
+	];
+	const ways = new Ways({ land, stones: [], closed: false, posts: false, road: true, solids, bushes: [] });
+	for (const by of ["elephant", "cattle"] as const) {
+		const raid = new Raid({ id: "", x, y }, by, 1, ways, () => true, 0);
+		let now = 0;
+		while (!raid.isLeaving(now + 100)) now += 100;
+		const { y: stands } = raid.actor(now);
+		assert.ok(stands > seat.y + 40, `${by} ${stands}`);
+	}
 });
 
 test("a full clearing has no room until more ground is cleared", () => {
