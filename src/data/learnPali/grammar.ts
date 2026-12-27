@@ -544,6 +544,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"second-assurance",
 			"not-clean-by-water",
 			"the-empty-world",
+			"greed-cannot-see",
+			"known-by-living-together",
 		],
 		checks: [
 			{
@@ -690,6 +692,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"safe-refuge",
 			"turning-away",
 			"when-things-become-clear",
+			"greed-cannot-see",
 		],
 		checks: [
 			{
@@ -846,6 +849,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"good-friends",
 			"what-you-often-think",
 			"when-things-become-clear",
+			"greed-seen-within",
 		],
 		checks: [
 			{
@@ -995,6 +999,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"first-assurance",
 			"second-assurance",
 			"only-the-seen",
+			"preserving-truth",
 		],
 		checks: [
 			{
@@ -1296,6 +1301,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"right-to-doubt",
 			"heart-without-borders",
 			"what-he-reveres",
+			"known-by-living-together",
 		],
 		checks: [
 			{
@@ -1764,6 +1770,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"turning-away",
 			"where-they-spring-from",
 			"the-empty-world",
+			"two-causes-of-right-view",
 		],
 		checks: [
 			{

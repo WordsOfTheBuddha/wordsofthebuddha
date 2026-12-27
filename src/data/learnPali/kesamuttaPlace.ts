@@ -8,7 +8,7 @@ export const KESAMUTTA_PLACE = {
 	name: "Kesamutta",
 	about: "A market town of the Kālāmas, in Kosala.",
 	story: "Here the Kālāmas asked the Buddha which teachers to believe, and he told them how to find out.",
-	planned: 8,
+	planned: 13,
 	at: [84.86, 26.33] as [number, number],
 	seedIds: [
 		"right-to-doubt",
@@ -19,6 +19,12 @@ export const KESAMUTTA_PLACE = {
 		"compassion-joy-equanimity",
 		"first-assurance",
 		"second-assurance",
+		// From other discourses. See kesamuttaElsewhere.ts.
+		"preserving-truth",
+		"greed-cannot-see",
+		"greed-seen-within",
+		"known-by-living-together",
+		"two-causes-of-right-view",
 	],
 	core: ["what-not-to-go-by", "know-for-yourselves", "heart-without-borders", "first-assurance"],
 };
@@ -92,6 +98,11 @@ export const KESAMUTTA_GROUNDWORK: Record<string, Groundwork> = {
 	"compassion-joy-equanimity": { wordsFrom: ["heart-without-borders"], guides: ["case-endings", "compounds"] },
 	"first-assurance": { guides: ["if-it-is-so", "case-endings"] },
 	"second-assurance": { wordsFrom: ["first-assurance"], guides: ["if-it-is-so", "i-we-future"] },
+	"preserving-truth": { guides: ["this-all-other", "i-we-future"] },
+	"greed-cannot-see": { wordsFrom: ["for-good-or-harm"], guides: ["case-endings", "verbs-moods"] },
+	"greed-seen-within": { wordsFrom: ["for-good-or-harm"], guides: ["if-it-is-so", "indeclinables-frames"] },
+	"known-by-living-together": { guides: ["case-endings", "having-done"] },
+	"two-causes-of-right-view": { guides: ["who-what", "from-because"] },
 };
 
 /** New themes. "loving-kindness" also takes heart-without-borders. */
@@ -102,7 +113,7 @@ export const KESAMUTTA_THEMES: LearnPaliTheme[] = [
 		paliTitle: "Attanāva jāneyyātha",
 		kind: "quality",
 		description: "How to weigh a teaching: what not to go by, what to ask, and what one can be sure of either way.",
-		seedIds: ["right-to-doubt", "what-not-to-go-by", "for-good-or-harm", "know-for-yourselves", "first-assurance", "second-assurance"],
+		seedIds: ["right-to-doubt", "what-not-to-go-by", "for-good-or-harm", "know-for-yourselves", "first-assurance", "second-assurance", "preserving-truth", "greed-cannot-see", "greed-seen-within", "known-by-living-together", "two-causes-of-right-view"],
 	},
 	{
 		id: "four-immeasurables",
@@ -120,6 +131,6 @@ export const KESAMUTTA_CARD = {
 	themes: ["Doubt", "Testing a teaching", "Loving-kindness"],
 	pali: "attanāva jāneyyātha",
 	english: "when you know for yourselves",
-	passages: 8,
+	passages: 13,
 	other: "The other road stays open.",
 };

@@ -905,7 +905,7 @@ export const KESAMUTTA_QUEST: Quest = {
 	title: "Test one belief",
 	needs: ["what-not-to-go-by", "know-for-yourselves", "heart-without-borders", "first-assurance"],
 	core: { title: "The advice to the Kālāmas", from: "One talk at Kesamutta" },
-	about: "Put the whole talk in order, then test one belief of your own the way the Kālāmas were told to.",
+	about: "Put the whole talk in order, then test one belief of your own the way the Kālāmas were told to. When it is done, a stupa comes to your grove.",
 	tasks: {
 		title: "What to go by",
 		about: "Sort the reasons people give for a belief: the ones not to go by, and the ones to look at. When it is done, a gate comes to your grove.",

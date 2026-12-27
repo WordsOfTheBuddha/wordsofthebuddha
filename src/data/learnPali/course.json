@@ -1,6 +1,6 @@
 {
- "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. The count may still change",
- "version": 5,
+ "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. Five from other discourses joined them on 27 December. The count may still change",
+ "version": 6,
  "kinds": {
   "trust": "saddhā: confidence, stories of the Buddha, why to go on",
   "conduct": "sīla: what I do and say",
@@ -40,15 +40,17 @@
     "deer-park"
    ],
    "quest": "Test one belief you hold by the Buddha's questions to the Kālāmas.",
-   "passages": 8,
+   "passages": 13,
    "kinds": {
     "trust": 3,
-    "wisdom": 2,
-    "conduct": 1,
-    "kindness": 2
+    "wisdom": 5,
+    "conduct": 2,
+    "kindness": 2,
+    "mind": 1
    },
    "depths": {
-    "1": 8
+    "1": 12,
+    "2": 1
    }
   },
   {
@@ -816,6 +818,105 @@
    "wordsFrom": [
     "first-assurance"
    ]
+  },
+  {
+   "id": "preserving-truth",
+   "title": "Preserving the truth",
+   "source": "MN 95",
+   "place": "kesamutta",
+   "taughtAt": "Opāsāda, in Kosala",
+   "commentaryPlace": false,
+   "line": "evaṁ me saddhā’ti—iti vadaṁ saccamanurakkhati, na tveva tāva ekaṁsena niṭṭhaṁ gacchati: ‘idameva saccaṁ, moghamaññan’ti",
+   "words": 15,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "this-all-other",
+    "i-we-future"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "greed-cannot-see",
+   "title": "What greed can’t see",
+   "source": "Iti 88",
+   "place": "kesamutta",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Luddho atthaṁ na jānāti, luddho dhammaṁ na passati; Andhatamaṁ tadā hoti, yaṁ lobho sahate naraṁ",
+   "words": 15,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "for-good-or-harm"
+   ]
+  },
+  {
+   "id": "greed-seen-within",
+   "title": "Is there greed in me now?",
+   "source": "AN 6.47",
+   "place": "kesamutta",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "santaṁ vā ajjhattaṁ lobhaṁ ‘atthi me ajjhattaṁ lobho’ti pajānāsi, asantaṁ vā ajjhattaṁ lobhaṁ ‘natthi me ajjhattaṁ lobho’ti pajānāsi",
+   "words": 18,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "if-it-is-so",
+    "indeclinables-frames"
+   ],
+   "wordsFrom": [
+    "for-good-or-harm"
+   ]
+  },
+  {
+   "id": "known-by-living-together",
+   "title": "It takes time to know someone",
+   "source": "AN 4.192",
+   "place": "kesamutta",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Saṁvāsena, bhikkhave, sīlaṁ veditabbaṁ, tañca kho dīghena addhunā, na ittaraṁ",
+   "words": 10,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "having-done"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "two-causes-of-right-view",
+   "title": "Two causes of right view",
+   "source": "AN 2.126",
+   "place": "kesamutta",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Dveme, bhikkhave, paccayā sammādiṭṭhiyā uppādāya. Katame dve? Parato ca ghoso, yoniso ca manasikāro",
+   "words": 13,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-what",
+    "from-because"
+   ],
+   "wordsFrom": []
   },
   {
    "id": "all-ablaze",

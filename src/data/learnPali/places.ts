@@ -185,7 +185,7 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 		story: "Here the Kālāmas asked the Buddha which teachers to believe, and he told them how to find out.",
 		events: KESAMUTTA_EVENTS,
 		seedIds: KESAMUTTA_PLACE.seedIds,
-		planned: 8,
+		planned: 13,
 		land: [700, 590, 860, 385],
 		at: [84.86, 26.33],
 		nudge: [-26, -8],
