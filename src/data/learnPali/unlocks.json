@@ -575,12 +575,12 @@
 			"gives": "itself",
 			"needs": [
 				{
-					"count": "quest",
-					"atLeast": 1
+					"item": "stupa",
+					"daysAfter": 1
 				}
 			],
-			"how": "Finish the quest of this grove.",
-			"note": "Kesamutta has no image of the Buddha, so its quest changes the land: the rice of the Kālāmas ripens, and their town lights its lamps after dark."
+			"how": "Give the stupa its place. The day after, the rice is ripe.",
+			"note": "The quest brings the stupa, and the day after it stands, the land changes: the rice of the Kālāmas ripens, and their town lights its lamps after dark."
 		},
 		{
 			"id": "ground-2",
@@ -930,7 +930,30 @@
 				}
 			],
 			"how": "Finish the quest of this grove.",
-			"note": "Each place has its own image. Kesamutta is a short stop and has none."
+			"note": "Each place has its own image. Kesamutta has a stupa instead."
+		},
+		{
+			"id": "stupa",
+			"title": "A stupa of brick",
+			"kind": "marker",
+			"status": "live",
+			"scope": "grove",
+			"places": [
+				"kesamutta"
+			],
+			"gives": "place",
+			"needs": [
+				{
+					"count": "quest",
+					"atLeast": 1
+				}
+			],
+			"how": "Finish the quest of this grove.",
+			"source": {
+				"suttaId": "dn16",
+				"label": "DN 16"
+			},
+			"note": "Chosen by Siddharth on 27 December, in place of an image. DN 16 names those who are worthy of a stupa. It is drawn after the one at Kesariya in Bihar. That this was the Kālāmas’ town is often said, but we found no firm evidence, so the card says “often linked with”."
 		},
 		{
 			"id": "wheel",

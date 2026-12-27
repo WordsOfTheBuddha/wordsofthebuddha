@@ -1141,6 +1141,7 @@ import "../../styles/learn-pali.css";
 			well: ["", "The ground is marked, and digging has begun.", "Its wall is built. There is no water in it yet.", "There is water to drink, for anyone who comes by."][openGrove(Date.now()).well],
 			hut: "An empty hut, for saying the teachings by heart.",
 			"seat-wayside": "A seat in the shade, for whoever comes along the road.",
+			stupa: "The Buddha looks out on every side, as he taught the Kālāmas to fill every direction with loving-kindness. It is drawn after the great stupa at Kesariya, which is often linked with their town.",
 			"seat-bodhi": "A slab of stone with fresh grass on it, to sit on under a tree.",
 		};
 		const toRead = writings().length ? "Read what you wrote" : undefined;
@@ -3045,14 +3046,15 @@ import "../../styles/learn-pali.css";
 		render();
 	}
 
-	/** The quest brought the Buddha’s image, and it does not stand in this grove yet. */
-	const hasBuddhaToPlace = () =>
-		!progress.grove.things[place.id]?.buddha &&
-		groveItems(progress, place, Date.now()).some(({ item, state }) => item.id === "buddha" && state === "open");
+	/** What the quest brought, the Buddha’s image or the stupa, while it does not stand in this grove yet. */
+	const giftToPlace = (): "buddha" | "stupa" | undefined => {
+		const open = groveItems(progress, place, Date.now()).filter(({ item, state }) => belongsTo(item, place.id) && state === "open");
+		return (["buddha", "stupa"] as const).find((id) => !progress.grove.things[place.id]?.[id] && open.some(({ item }) => item.id === id));
+	};
 
 	function renderQuestSummary({ mode, title, earned = [] }: SessionState): string {
 		const roads = roadsFrom(progress, Date.now());
-		const toPlace = mode === "quest" && earned.length > 0 && hasBuddhaToPlace();
+		const toPlace = mode === "quest" && earned.length > 0 ? giftToPlace() : undefined;
 		return `
 			<div class="lp-summary">
 				<div class="lp-session-body">
@@ -3061,7 +3063,7 @@ import "../../styles/learn-pali.css";
 					${earned.length ? `
 						<p>This brings to your grove:</p>
 						<ul class="lp-earned">${earned.map(({ title: name }) => `<li>${esc(name)}</li>`).join("")}</ul>
-						${toPlace ? "<p>Choose where the Buddha sits.</p>" : ""}` : "<p>You can come back to it whenever you like.</p>"}
+						${toPlace ? `<p>Choose where the ${toPlace === "buddha" ? "Buddha sits" : "stupa stands"}.</p>` : ""}` : "<p>You can come back to it whenever you like.</p>"}
 					${mode === "quest" && roads.length ? `<p>${esc(`The road from your grove now leads to ${roads.map(({ name }) => name).join(" and ")}.`)}</p>` : ""}
 				</div>
 				<div class="lp-session-footer">
@@ -3673,7 +3675,8 @@ import "../../styles/learn-pali.css";
 			const { mode, seedIds: ids } = session;
 			showGrove();
 			if (mode === "quest") {
-				if (hasBuddhaToPlace()) field?.openMenu("add", "buddha");
+				const gift = giftToPlace();
+				if (gift) field?.openMenu("add", gift);
 			} else if (mode === "tasks") field?.say(`The gate is closed, and ${intrudersOf(place).many} stay outside. Tap it to open it.`);
 			else if (mode !== "recite" && mode !== "practise") field?.rain(ids);
 			else if (progress.grove.recited[place.id] && !progress.grove.things[place.id]?.[recitalItem()?.id ?? ""]) field?.openMenu("add", recitalItem()?.id);

@@ -1046,7 +1046,8 @@ export class GroveField {
 		let moving = Boolean(this.glide);
 		const items: { y: number; draw: () => void }[] = [];
 		const things = view.grove.things[view.place.id] ?? {};
-		const { buddha } = things;
+		/** What the quest brings: the Buddha’s image, or the stupa. */
+		const gift = things.buddha ?? things.stupa;
 		const arriving = this.still || !this.arrivedAt ? 1 : Math.min(1, (now - this.arrivedAt) / ARRIVE_MS);
 		const hour = hourOf(Date.now());
 		const lamps = hour === "night" || hour === "dusk";
@@ -1070,7 +1071,7 @@ export class GroveField {
 			const grow = this.growth(key, now);
 			if (grow !== 1) moving = true;
 			const relief = id === "buddha" ? this.relief : undefined;
-			const lit = lamps && (id === "buddha" || id === "hut");
+			const lit = lamps && ["buddha", "stupa", "hut"].includes(id);
 			items.push({
 				y,
 				draw: () =>
@@ -1196,9 +1197,9 @@ export class GroveField {
 		items.sort((a, b) => a.y - b.y);
 		for (const item of items) item.draw();
 
-		if (buddha && arriving < 1) {
+		if (gift && arriving < 1) {
 			moving = true;
-			this.drawPetals(g, buddha.x, buddha.y, arriving);
+			this.drawPetals(g, gift.x, gift.y, arriving);
 		}
 		for (const [id, at] of this.rainOn) {
 			const tree = view.trees.find((entry) => entry.id === id);
@@ -1377,8 +1378,10 @@ export class GroveField {
 	/** Where the story takes place: before the Buddha, or in the open. */
 	private stage(): [number, number] {
 		const { place, grove } = this.view as FieldView;
-		const buddha = grove.things[place.id]?.buddha;
-		return buddha ? [buddha.x, buddha.y] : [place.land[0] + 175, place.land[1] - 120];
+		const { buddha, stupa } = grove.things[place.id] ?? {};
+		// In Kesamutta it is before the stupa.
+		const at = buddha ?? stupa;
+		return at ? [at.x, at.y] : [place.land[0] + 175, place.land[1] - 120];
 	}
 
 	private scene(
@@ -1586,8 +1589,9 @@ export class GroveField {
 			dot(g, (x - FIELD.left) * s, y * s, 5, "#fffdf7");
 			dot(g, (x - FIELD.left) * s, y * s, 3.6, state.wild ? "#c9703a" : "#2f6b46");
 		}
-		const buddha = this.view.grove.things[this.view.place.id]?.buddha;
-		if (buddha) dot(g, (buddha.x - FIELD.left) * s, buddha.y * s, 5, "#e6b143");
+		const { buddha, stupa } = this.view.grove.things[this.view.place.id] ?? {};
+		const gift = buddha ?? stupa;
+		if (gift) dot(g, (gift.x - FIELD.left) * s, gift.y * s, 5, "#e6b143");
 		const [left, top] = this.toField(0, 0);
 		g.strokeStyle = "#fffdf7";
 		g.lineWidth = 3;
@@ -1824,6 +1828,7 @@ export class GroveField {
 			if (action)
 				row.append(button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id)));
 			if (other) row.append(button(other, "lp-btn lp-btn-small", () => this.events.gate()));
+			if (id === "stupa") row.append(story(-1));
 			card = make("section", "lp-field-card", make("h3", "", title), make("p", "", text), row);
 			x = thing.x;
 			y =
@@ -2169,7 +2174,7 @@ export class GroveField {
 		const { what, x, y } = placing;
 		this.placing = null;
 		if ("thing" in what) {
-			if (what.thing === "buddha") {
+			if (what.thing === "buddha" || what.thing === "stupa") {
 				this.arrivedAt = performance.now();
 				this.lookAt([x, y - 110]);
 			}

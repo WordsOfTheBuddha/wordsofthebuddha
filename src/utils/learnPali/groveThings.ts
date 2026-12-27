@@ -17,6 +17,7 @@ import {
 } from "./groveItems";
 import { paintTown } from "./groveHorizon";
 import { IMAGE_TALL, buddhaOf } from "./groveImages";
+import { drawStupa } from "./groveStupa";
 import { streamX } from "./groveRules";
 import { TREE_KINDS, isThing, type ThingId, type TreeKind } from "./groveState";
 import {
@@ -66,6 +67,12 @@ export const THING_ART: Record<ThingId, Art> = {
 			if (relief) drawBuddha(g, relief, 0, 0, { ...buddhaOf(placeId), lamps });
 			if (garland) drawGarland(g, 0, -44, 146, 20);
 		},
+	},
+	stupa: {
+		wide: 160,
+		tall: 235,
+		room: [225, 245, 90],
+		draw: (g, { lamps }) => drawStupa(g, 0, 0, lamps),
 	},
 	wheel: { wide: 46, tall: 122, room: [50, 130, 25], draw: (g) => drawWheel(g, 0, 0) },
 	hut: { wide: 95, tall: 135, room: [130, 150, 40], draw: (g, { lamps }) => drawHut(g, 0, 0, lamps) },

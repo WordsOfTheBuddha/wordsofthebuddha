@@ -21,6 +21,7 @@ export const THINGS = {
 	seat: 1,
 	bench: 1,
 	buddha: 1,
+	stupa: 1,
 	wheel: 1,
 	hut: 1,
 	hall: 1,

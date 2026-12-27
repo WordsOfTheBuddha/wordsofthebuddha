@@ -143,6 +143,7 @@ const THING_ROOM: Record<ThingId, number> = {
 	seat: 105,
 	bench: 105,
 	buddha: 170,
+	stupa: 185,
 	wheel: 100,
 	hut: 150,
 	hall: 140,
@@ -188,7 +189,7 @@ export function thingBlockedAt(
 	x: number,
 	y: number,
 ): Blocked | null {
-	const found = blockedAt(place, grove, x, y, thing === "buddha" ? 80 : 0);
+	const found = blockedAt(place, grove, x, y, thing === "buddha" || thing === "stupa" ? 80 : 0);
 	return found ?? (isCleared(land, x, y) ? null : "wild");
 }
 
