@@ -35,6 +35,9 @@ const {
 // Generate alphabet for A-Z navigation
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const isSearchOnly = mode === "search-only";
+/** The visible label is short so that the filters fit in one row; this says what it does. */
+const REFERENCES_FILTER_HINT =
+	"Include references: reference translations by Bhikkhu Sujato, for discourses not yet translated here";
 ---
 
 <div
@@ -198,18 +201,17 @@ const isSearchOnly = mode === "search-only";
 			<!-- Row 1: Filter Checkboxes with Counts -->
 			<div class="rounded-t-lg bg-[var(--surface-elevated)] p-4">
 				<div class="flex items-center gap-4">
-					<!-- Filter icon and Show: label - hidden on mobile -->
-					<div class="hidden md:flex items-center gap-1">
-						<div class="w-5 h-5 text-gray-600 dark:text-gray-400">
-							<Fragment set:html={Funnel} />
-						</div>
-						<span class="text-sm font-medium text-gray-700 dark:text-gray-300">
-							Show:
-						</span>
+					<div class="hidden lg:block w-5 h-5 shrink-0 text-gray-600 dark:text-gray-400" aria-hidden="true">
+						<Fragment set:html={Funnel} />
 					</div>
-					<!-- Fixed two columns on phones: counts arriving later must not re-wrap the row. -->
-					<div class="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap">
-						<label class="flex items-center gap-2 cursor-pointer">
+					<!-- One row from md up, with room for a large count on every filter. Fixed columns
+					     below that: counts arriving later must not re-wrap the row. -->
+					<div
+						role="group"
+						aria-label="Show in results"
+						class="grid flex-1 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 md:flex md:flex-wrap md:gap-x-3 lg:gap-x-4"
+					>
+						<label class="flex items-center gap-2 md:gap-1.5 lg:gap-2 cursor-pointer">
 							<input
 								type="checkbox"
 								id="search-filter-discourses"
@@ -221,7 +223,7 @@ const isSearchOnly = mode === "search-only";
 								Discourses <span id="count-discourses" class="text-gray-500 dark:text-gray-400"></span>
 							</span>
 						</label>
-						<label class="flex items-center gap-2 cursor-pointer">
+						<label class="flex items-center gap-2 md:gap-1.5 lg:gap-2 cursor-pointer">
 							<input
 								type="checkbox"
 								id="search-filter-topics-qualities"
@@ -230,12 +232,12 @@ const isSearchOnly = mode === "search-only";
 								class="rounded border-gray-300 dark:border-gray-600 text-[var(--primary-color)] focus:ring-[var(--primary-color)]"
 							/>
 							<span class="text-sm">
-								<span class="hidden md:inline">Topics & Qualities</span>
-								<span class="md:hidden">Topics</span>
+								<span class="hidden lg:inline">Topics & Qualities</span>
+								<span class="lg:hidden">Topics</span>
 								<span id="count-topics-qualities" class="text-gray-500 dark:text-gray-400"></span>
 							</span>
 						</label>
-						<label class="flex items-center gap-2 cursor-pointer">
+						<label class="flex items-center gap-2 md:gap-1.5 lg:gap-2 cursor-pointer">
 							<input
 								type="checkbox"
 								id="search-filter-persons"
@@ -246,7 +248,7 @@ const isSearchOnly = mode === "search-only";
 								Persons <span id="count-persons" class="text-gray-500 dark:text-gray-400"></span>
 							</span>
 						</label>
-						<label class="flex items-center gap-2 cursor-pointer">
+						<label class="flex items-center gap-2 md:gap-1.5 lg:gap-2 cursor-pointer">
 							<input
 								type="checkbox"
 								id="search-filter-similes"
@@ -257,7 +259,7 @@ const isSearchOnly = mode === "search-only";
 								Similes <span id="count-similes" class="text-gray-500 dark:text-gray-400"></span>
 							</span>
 						</label>
-						<label class="flex items-center gap-2 cursor-pointer">
+						<label class="flex items-center gap-2 md:gap-1.5 lg:gap-2 cursor-pointer">
 							<input
 								type="checkbox"
 								id="search-filter-glosses"
@@ -269,15 +271,20 @@ const isSearchOnly = mode === "search-only";
 								Glosses <span id="count-glosses" class="text-gray-500 dark:text-gray-400"></span>
 							</span>
 						</label>
-						<label class="col-span-2 flex items-center gap-2 cursor-pointer">
+						<!-- Not a kind of result: it adds translations to the search. -->
+						<label
+							class="flex items-center gap-2 md:gap-1.5 lg:gap-2 cursor-pointer lg:border-l lg:border-[color:var(--surface-border)] lg:pl-4"
+							title={REFERENCES_FILTER_HINT}
+						>
 							<input
 								type="checkbox"
 								id="search-filter-include-references"
 								value="include-references"
+								aria-label={REFERENCES_FILTER_HINT}
 								class="rounded border-gray-300 dark:border-gray-600 text-[var(--primary-color)] focus:ring-[var(--primary-color)]"
 							/>
 							<span class="text-sm">
-								Include reference translations
+								+ References
 							</span>
 						</label>
 					</div>
@@ -341,6 +348,7 @@ const isSearchOnly = mode === "search-only";
 					<h3 class="font-semibold mb-2">Simple search</h3>
 					<ul class="space-y-1">
 							<li>Default search matches titles, descriptions, IDs, and topics/qualities/similes. When those say little, the search also looks inside the discourses. Use <em>Search the sutta texts</em> under the results to look inside them every time (one-time download).</li>
+							<li><em>+ References</em> also searches the discourses that are here only as reference translations, by Bhikkhu Sujato.</li>
 							<li><code class="not-prose">quest</code> — finds “quest” (fuzzy)</li>
 							<li><code class="not-prose">^SN</code> or <code class="not-prose">^AN</code> — only in that collection (e.g. SN, AN, MN, DHP)</li>
 							<li><code class="not-prose">!word</code> — exclude discourses containing <em>word</em></li>
@@ -1346,7 +1354,7 @@ const isSearchOnly = mode === "search-only";
 
 	function getSearchEmptyMessage(): string {
 		if (!hasSearchContentFiltersSelected()) {
-			return "Select what to search—Discourses, Topics & Qualities, Persons, Similes, Glosses, or reference translations—using the filters above.";
+			return "Select what to search—Discourses, Topics & Qualities, Persons, Similes, Glosses, or References—using the filters above.";
 		}
 		return NO_MATCHES_MESSAGE;
 	}
