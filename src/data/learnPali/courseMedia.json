@@ -1,6 +1,18 @@
 {
 	"base": "https://hear.wordsofthebuddha.org/course",
 	"files": {
+		"grove/cow.mp3": {
+			"file": "grove/cow.0c407c89b301.mp3",
+			"bytes": 15783,
+			"sha256": "0c407c89b301228ede0cd7bf4bfdb4e1356cd59952e1d40eff040f0ebd5f1db6",
+			"type": "audio/mpeg"
+		},
+		"grove/stream.mp3": {
+			"file": "grove/stream.c26e1cb31c1e.mp3",
+			"bytes": 188547,
+			"sha256": "c26e1cb31c1e9988dd5f01f72727950b3229534e384582de58dd0789114b235d",
+			"type": "audio/mpeg"
+		},
 		"home/film-tall.mp4": {
 			"file": "home/film-tall.be139ddb6840.mp4",
 			"bytes": 4516521,
