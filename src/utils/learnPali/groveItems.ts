@@ -1,4 +1,5 @@
 /** The things that stand in the grove, each drawn with its foot at (x, y). */
+import { GAITS, STANDING, drawLegs, feetOf, mix, pathOf, smooth, type Foot, type Leg, type Motion } from "./groveGait";
 import { dot, oval, rng, type Ctx } from "./groveTrees";
 
 const TAU = Math.PI * 2;
@@ -15,81 +16,120 @@ const line = (g: Ctx, color: string, width: number, path: string) => {
 	g.lineWidth = width;
 	g.lineCap = "round";
 	g.lineJoin = "round";
-	g.stroke(new Path2D(path));
+	g.stroke(pathOf(path));
 };
 const shape = (g: Ctx, color: string, path: string) => {
 	g.fillStyle = color;
-	g.fill(new Path2D(path));
+	g.fill(pathOf(path));
 };
 
 /* ---- deer ---- */
 export type Deer = {
 	kind?: "stag" | "doe" | "fawn";
-	pose?: "graze" | "stand" | "rest";
 	size?: number;
 	right?: boolean;
-	step?: number;
-	/** Legs swing with `step`. */
-	walking?: boolean;
+	/** How it walks, trots or leaps just then. */
+	motion?: Motion;
+	/** Milliseconds, for the head and the tail. */
+	now?: number;
+	/** From 0 to 1, lowers the head to the grass. */
+	graze?: number;
+	/** From 0 to 1, lies down. */
+	lie?: number;
 };
+
+/** Near hind, near fore, far hind, far fore: hip, joint and foot. A hind leg bends back at the hock. */
+const DEER_LEGS: readonly Leg[] = [
+	{ line: [[29, -42], [33, -22], [31, -2]], ahead: false },
+	{ line: [[-19, -36], [-22, -18], [-20, -2]], ahead: true },
+	{ line: [[23, -36], [27, -20], [24, -1]], ahead: false },
+	{ line: [[-13, -34], [-11.5, -18], [-10, -1]], ahead: true },
+];
+
+/** Over a wall: the fore legs fold up and reach out, the hind legs push off, trail, and come under it. */
+function leapingFeet(part: number): Foot[] {
+	const up = Math.sin(Math.PI * part);
+	const fore = { x: 9 - 26 * smooth(part * 1.25), y: 0, up: 5 + 19 * up, tip: up * (1 - part) };
+	const hind = {
+		x: 20 - 34 * smooth((part - 0.45) / 0.55),
+		y: 0,
+		up: 24 * smooth((part - 0.12) / 0.5) * (1.25 - part),
+		tip: up,
+	};
+	return [hind, fore, { ...hind, x: hind.x - 5 }, { ...fore, x: fore.x + 5 }];
+}
 
 /** A spotted deer (chital), looking left. */
 export function drawDeer(
 	g: Ctx,
 	x: number,
 	y: number,
-	{ kind = "doe", pose = "stand", size = 1, right = false, step = 0, walking = false }: Deer = {},
+	{ kind = "doe", size = 1, right = false, motion = STANDING, now = 0, graze = 0, lie = 0 }: Deer = {},
 ): void {
 	const s = size * (kind === "fawn" ? 0.62 : kind === "stag" ? 1.08 : 0.94);
 	const coat = "#b87442",
 		dark = "#8f5530",
 		pale = "#f3e3c8";
-	const nod = Math.sin(step) * 0.03;
+	const { phase, go, leap, up: high = 0, fast = 0 } = motion;
+	const round = phase * TAU;
 	oval(g, x, y + 1, 42 * s, 9 * s, SHADOW);
-	const bob = walking ? Math.abs(Math.cos(step)) * 1.6 * s : 0;
-	at(g, x, y - bob, right ? -s : s, s, () => {
-		if (pose === "rest") {
+	/** It lies on its folded legs. On the way down, the knees go first. */
+	const rests = lie > 0.94;
+	const rise = leap === undefined ? Math.cos(round * 2) * mix(0.9, 2.4, fast) * go : 0;
+	const body = rests ? 0 : 25 * smooth(lie) - rise;
+	const kneel = rests ? 0 : Math.sin(Math.PI * smooth(lie)) * 0.2;
+	at(g, x, y - high, right ? -s : s, s, () => {
+		// Up over the top, and down again.
+		if (leap !== undefined) g.rotate(0.3 * Math.cos(Math.PI * leap));
+		const inBody = (draw: () => void) =>
+			at(g, 0, body, 1, 1, () => {
+				g.rotate(kneel);
+				draw();
+			});
+		if (rests) {
 			shape(g, coat, "M-28 -4 C-34 -22 -14 -32 8 -30 C30 -28 40 -16 36 -4 C20 4 -16 4 -28 -4 Z");
 			shape(g, pale, "M-24 -2 C-10 4 18 5 34 -2 C20 6 -14 6 -24 -2 Z");
 			line(g, dark, 4.5, "M-22 -3 L-38 -1 M12 0 L-4 3");
 		} else {
-			const k = walking ? Math.sin(step) * 7 : pose === "stand" ? Math.sin(step) * 1.2 : 0;
-			line(g, dark, 4.6, `M-13 -34 L${-10 + k} -1 M23 -36 L27 -20 L${24 - k} -1`);
-			shape(
-				g,
-				coat,
-				"M-26 -52 C-20 -62 0 -58 16 -61 C30 -62 36 -52 33 -41 C28 -28 10 -30 -6 -29 C-20 -28 -30 -38 -26 -52 Z",
-			);
-			shape(g, pale, "M-16 -31 C-4 -27 14 -28 26 -34 C16 -24 -8 -23 -16 -31 Z");
-			line(g, coat, 5.2, `M-19 -36 L-22 -18 L${-20 - k} -2 M29 -42 L33 -22 L${31 + k} -2`);
-			line(
-				g,
-				"#4a3026",
-				4.4,
-				`M${-20 - k} -2 L${-20 - k} -1 M${31 + k} -2 L${31 + k} -1 M${-10 + k} -1 L${-10 + k} 0 M${24 - k} -1 L${24 - k} 0`,
-			);
+			const feet = leap === undefined ? feetOf(GAITS.deer, motion) : leapingFeet(leap);
+			const legs = (which: readonly number[], color: string, width: number) =>
+				drawLegs(g, DEER_LEGS, feet, which, color, width, { color: "#4a3026", width: 4.4, from: 0, to: 1 }, body);
+			legs([2, 3], dark, 4.6);
+			inBody(() => {
+				shape(
+					g,
+					coat,
+					"M-26 -52 C-20 -62 0 -58 16 -61 C30 -62 36 -52 33 -41 C28 -28 10 -30 -6 -29 C-20 -28 -30 -38 -26 -52 Z",
+				);
+				shape(g, pale, "M-16 -31 C-4 -27 14 -28 26 -34 C16 -24 -8 -23 -16 -31 Z");
+			});
+			legs([0, 1], coat, 5.2);
 		}
-		const lift = pose === "rest" ? 24 : 0;
+		const lift = rests ? 24 : 0;
+		g.translate(0, body);
+		g.rotate(kneel);
 		// The dark line of the back, then rows of white spots.
-		line(g, dark, 2.2, pose === "rest" ? "M-16 -30 C0 -33 20 -31 33 -19" : "M-18 -59 C0 -59 18 -63 33 -51");
+		line(g, dark, 2.2, rests ? "M-16 -30 C0 -33 20 -31 33 -19" : "M-18 -59 C0 -59 18 -63 33 -51");
 		for (let i = 0; i < 15; i++) {
 			const sx = -17 + (i % 6) * 8.4 + (i > 5 ? 3.5 : 0) + (i > 11 ? 5 : 0),
 				sy = -53 + Math.floor(i / 6) * 7.4 + Math.sin(i * 2) * 1.4 + lift * 1.06;
 			dot(g, sx, sy, 1.75, "#fbf0da");
 		}
-		// Tail.
-		shape(
-			g,
-			pose === "rest" ? dark : coat,
-			`M32 ${-54 + lift} C40 ${-52 + lift} 40 ${-42 + lift} 37 ${-37 + lift} C33 ${-42 + lift} 33 ${-48 + lift} 32 ${-54 + lift} Z`,
-		);
-		line(g, "#fff6e4", 2, `M36 ${-48 + lift} L37 ${-40 + lift}`);
+		// The tail stands up in a leap.
+		at(g, 32, -54 + lift, 1, 1, () => {
+			if (leap !== undefined) g.rotate(-1.5);
+			shape(g, rests ? dark : coat, "M0 0 C8 2 8 12 5 17 C1 12 1 6 0 0 Z");
+			line(g, "#fff6e4", 2, "M4 6 L5 14");
+		});
 		g.translate(-22, -50 + lift);
-		g.rotate((pose === "graze" ? -1.92 : 0) + nod);
+		// The head goes with the steps, and lies back a little in a leap.
+		const nod =
+			Math.sin(round * 2 + 1.1) * mix(0.05, 0.025, fast) * go + Math.sin(now / 900) * 0.03 * (1 - go);
+		g.rotate(-1.92 * graze - 2 * kneel + nod - (leap === undefined ? 0 : 0.35 * Math.cos(Math.PI * leap)));
 		shape(g, coat, "M-4 8 C-10 -6 -14 -18 -14 -28 L-3 -30 C0 -18 8 -8 12 0 C8 10 0 12 -4 8 Z");
 		shape(g, pale, "M-5 8 C-10 -4 -14 -16 -14 -26 L-10 -25 C-9 -14 -5 -4 1 6 Z");
 		g.translate(-10, -31);
-		g.rotate(pose === "graze" ? 0.55 : 0);
+		g.rotate(0.55 * graze);
 		if (kind === "stag") {
 			line(g, "#7a5636", 2.7, "M2 -5 C8 -16 14 -26 6 -42 M7 -14 L-2 -21 M10 -27 L18 -36");
 			line(g, "#94704a", 2.7, "M-2 -5 C-4 -18 2 -28 -8 -42 M-3 -14 L-12 -20 M-1 -27 L6 -34");

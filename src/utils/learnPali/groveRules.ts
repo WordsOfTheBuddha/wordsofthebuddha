@@ -42,8 +42,10 @@ export const GROVE_SETTINGS = {
 	/** Seconds until an elephant may steal a look while someone is there, first and later. It touches nothing. */
 	sneakAfter: [25, 70],
 	sneakAgainAfter: [100, 260],
-	/** How fast it walks, as a share of its usual pace: ambling, or in a hurry. */
-	elephantPace: [0.55, 1.35],
+	/** How fast it walks, as a share of its usual pace: ambling, or stepping out. */
+	elephantPace: [0.75, 1.35],
+	/** How often it is the tusker alone, a mother alone, a mother with her calf, or the two grown ones together. */
+	elephantParties: { tusker: 0.5, mother: 0.18, calf: 0.22, both: 0.1 },
 	/** Seconds that it looks before it moves on, and how often it may try another spot. */
 	sneakLook: [4, 9],
 	sneakSpots: 3,
@@ -74,6 +76,9 @@ export const GROVE_SETTINGS = {
 	heronAfter: [3, 28],
 	heronStays: [60, 150],
 	heronAgainAfter: [40, 120],
+	/** The chance that one comes to the grove's stream, once that runs, and seconds until it wades on. */
+	heronStreamChance: 0.6,
+	heronWades: [5, 14],
 	/** How many well-recalled passages bring one more. */
 	tendedPerDeer: 3,
 };
@@ -329,8 +334,6 @@ export type DeerVisit = {
 	stay: boolean;
 	/** Left out, they are deer. */
 	kind?: "deer" | "cattle";
-	/** The gate, when they come that way. */
-	gate?: { x: number; y: number };
 };
 
 /** How many passages were practised today. */
@@ -353,20 +356,17 @@ export function passingDeer(progress: LearnPaliProgress, place: LearnPaliPlace, 
 	return { count: comes ? 1 : 0, stay: false };
 }
 
-/** Cattle of the village graze where something was learned. They come in where the gate is or will be, or over a wall that is not finished. */
-export function cattleVisit(
-	progress: LearnPaliProgress,
-	place: LearnPaliPlace,
-	gate: { x: number; y: number } | null,
-	walled: boolean,
-): DeerVisit {
+/**
+ * Cattle of the village graze where something was learned. They come along the road, and in where the
+ * wall leaves them room. A wall two stones high or more keeps them out, and so does a closed gate:
+ * then they graze outside it.
+ */
+export function cattleVisit(progress: LearnPaliProgress, place: LearnPaliPlace): DeerVisit {
 	const learned = place.seedIds.filter((id) => progress.seeds[id] && isLearned(progress.seeds[id])).length;
-	const comes = learned > 0 && (gate || !walled);
 	return {
 		kind: "cattle",
-		count: comes ? Math.min(GROVE_SETTINGS.cattleMost, 1 + Math.floor(learned / 3)) : 0,
+		count: learned ? Math.min(GROVE_SETTINGS.cattleMost, 1 + Math.floor(learned / 3)) : 0,
 		stay: false,
-		...(gate ? { gate } : {}),
 	};
 }
 

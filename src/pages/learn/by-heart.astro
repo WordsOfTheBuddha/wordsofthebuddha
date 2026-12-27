@@ -137,7 +137,6 @@ import "../../styles/learn-pali.css";
 		TRYOUT_GROVE_KEY,
 		cattleVisit,
 		deerVisit,
-		gateAt,
 		intrudersOf,
 		passingDeer,
 		growWildflower,
@@ -855,7 +854,7 @@ import "../../styles/learn-pali.css";
 			knocked,
 			green: Math.min(1, learned / 8),
 			herd: place.cattle
-				? cattleVisit(progress, place, (stands || wall.ringDone) && !isShut ? gateAt(open.land) : null, wall.ringDone)
+				? cattleVisit(progress, place)
 				: open.has("deer") ? deerVisit(progress, true, water, now) : passingDeer(progress, place, now),
 			told: place.events.map((event) => isTold(progress, place, event)),
 			lessons: placeSeeds.map((seed) => ({ id: seed.id, title: seed.title, learned: Boolean(seeds[seed.id] && isLearned(seeds[seed.id])) })),

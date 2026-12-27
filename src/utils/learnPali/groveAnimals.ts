@@ -1,25 +1,24 @@
 /** Animals that come and go while someone is in the grove. They change nothing. */
 import { drawCow, type Cow } from "./groveCattle";
-import { drawElephant, drawSpray } from "./groveElephant";
+import { drawElephant, drawSpray, type ElephantKind } from "./groveElephant";
+import { Flight } from "./groveFlight";
+import { smooth } from "./groveGait";
 import { isRiverOpen } from "./groveHerons";
 import { RIVER } from "./groveHorizon";
 import { BITES, drawDeer, type Deer } from "./groveItems";
 import { GROVE_SETTINGS, gateAt, poolAt, roadY, streamX, type DeerVisit, type Land } from "./groveRules";
 import { FIELD, type Placed } from "./groveState";
-import type { Ctx } from "./groveTrees";
+import { oval, rng, type Ctx } from "./groveTrees";
+import { GATHERS, Walk, type Going, type Place } from "./groveWalk";
+import { gap, sizeFor, type Spot, type Ways } from "./groveWays";
 import { drawBird, drawButterfly } from "./groveWild";
 
-type Spot = { x: number; y: number };
 export type Actor = { y: number; draw: (g: Ctx) => void };
 /** Things farther up the field are farther away. */
 type Depth = (y: number) => number;
 
 const between = ([low, high]: readonly number[]) => (low + Math.random() * (high - low)) * 1000;
-const ease = (t: number) => t * t * (3 - 2 * t);
-const along = (from: Spot, to: Spot, t: number): Spot => ({
-	x: from.x + (to.x - from.x) * t,
-	y: from.y + (to.y - from.y) * t,
-});
+const share = (n: number) => n - Math.floor(n);
 
 type Look = ({ deer: Deer["kind"] } | { cow: Pick<Cow, "coat" | "calf"> }) & {
 	pose: "graze" | "stand" | "rest";
@@ -38,106 +37,182 @@ const CATTLE: readonly Look[] = [
 	{ cow: { coat: "red" }, pose: "graze" },
 	{ cow: { coat: "white", calf: true }, pose: "stand" },
 ];
-/** Field units a second. */
-const PACE = { deer: 95, cattle: 48 };
-const ELEPHANT_PACE = 105;
 
-type Walk = {
+type Guest = {
 	look: Look;
-	/** From beyond the edge of the picture, perhaps through the gate, to where it grazes. */
-	way: Spot[];
-	pace: number;
+	/** Beyond the edge of the picture, so that none appears out of nowhere. */
+	home: Spot;
+	/** Where it grazes, or null until it has found a way there. */
+	spot: Spot;
 	comes: number;
+	comesBy: Walk | null;
 	leaves: number;
+	goesBy: Walk | null;
+	/** Whether it looks right while it stays. */
 	right: boolean;
+	/** Keeps two of them from doing the same at once. */
+	odd: number;
 };
 
-/** How long the walk takes, in milliseconds. */
-const timeOf = ({ way, pace }: Pick<Walk, "way" | "pace">) => (lengthOf(way) / pace) * 1000;
+/** So long before it goes, it lifts its head or gets up. In milliseconds. */
+const GETS_UP = 1900;
+/** It looks for a way out again after so long, if there was none. */
+const TRIES_AGAIN = 15_000;
 
-const gap = (a: Spot, b: Spot) => Math.hypot(b.x - a.x, b.y - a.y);
-const lengthOf = (way: Spot[]) => way.slice(1).reduce((sum, spot, i) => sum + gap(way[i], spot), 0);
-
-/** The point at this part of the way, and the leg of it that leads there. */
-function onWay(way: Spot[], part: number): Spot & { from: Spot; to: Spot } {
-	let left = lengthOf(way) * part;
-	for (let i = 1; i < way.length; i++) {
-		const [from, to] = [way[i - 1], way[i]];
-		const far = gap(from, to);
-		if (left <= far || i === way.length - 1)
-			return { ...along(from, to, far ? Math.min(1, left / far) : 1), from, to };
-		left -= far;
+/** How its head and body are while it stays, `since` it came and `until` it goes, and whether they move just then. */
+function restOf(
+	pose: Look["pose"],
+	odd: number,
+	since: number,
+	until: number,
+): { graze: number; lie: number; moves: boolean } {
+	const settled = smooth((since - 900) / 1300) * smooth(until / 1000);
+	if (pose === "rest") {
+		const lie = Math.min(smooth((since - 900) / 1700), smooth(until / 1700));
+		return { graze: 0, lie, moves: lie > 0 && lie < 1 };
 	}
-	return { ...way[0], from: way[0], to: way[0] };
+	// It looks up now and then, or down, for one that mostly stands.
+	const every = 15_000 + odd * 5200;
+	const time = share(since / every + 0.02) * every;
+	const down = pose === "graze" ? 0.78 : 0.34;
+	const low = smooth(time / 1200) * smooth((down * every - time) / 1100);
+	const graze = low * settled;
+	return { graze, lie: 0, moves: graze > 0 && graze < 1 };
 }
+
+const whoOf = ({ kind = "deer" }: DeerVisit) => kind;
 
 /** Deer or cattle walk up, graze a while and go back. Deer stay where there is water. */
 export class Herd {
-	private walks: Walk[] = [];
+	private guests: Guest[] = [];
 	private want = "";
+	private who: "deer" | "cattle" = "deer";
+	private ways: (() => Ways) | null = null;
+	private land: Land = [0, 0, 1, 1];
+	private open: (spot: Spot) => boolean = () => true;
+	private still = false;
 
 	/** Call it with every new view. It starts a visit only when the visit has changed. */
-	invite(visit: DeerVisit, land: Land, open: (spot: Spot) => boolean, now: number, still: boolean): void {
-		const want = [visit.count, visit.stay, visit.gate?.x, ...land].join();
+	invite(
+		visit: DeerVisit,
+		land: Land,
+		ways: () => Ways,
+		open: (spot: Spot) => boolean,
+		now: number,
+		still: boolean,
+	): void {
+		// The wall and the gate may have changed since they came in.
+		Object.assign(this, { ways, land, open, still, who: whoOf(visit) });
+		const want = [visit.count, visit.stay, this.who, ...land].join();
 		if (want === this.want) return;
 		this.want = want;
 		const [cx, cy, , ry] = land;
 		// Those already here stay where they are. Any that are too many walk off.
-		this.walks = this.walks.filter((walk) => now < walk.leaves + timeOf(walk));
-		const here = this.walks.filter(({ leaves }) => leaves > now);
-		here.forEach((walk, i) => {
-			if (i >= visit.count) walk.leaves = Math.max(now, walk.comes + timeOf(walk));
-			else if (visit.stay) walk.leaves = Infinity;
+		this.guests = this.guests.filter((guest) => !this.isGone(guest, now));
+		const here = this.guests.filter(({ leaves }) => leaves > now);
+		here.forEach((guest, i) => {
+			if (i >= visit.count) {
+				const soon = Math.max(now, guest.comes + (guest.comesBy?.lasts ?? 0)) + GETS_UP;
+				guest.leaves = Math.min(guest.leaves, soon);
+			} else if (visit.stay) guest.leaves = Infinity;
 		});
-		const { kind = "deer", gate } = visit;
-		const added = (kind === "deer" ? DEER : CATTLE).slice(here.length, visit.count).flatMap((look, n) => {
+		// Whoever had not set off yet stays at home.
+		this.guests = this.guests.filter((guest) => guest.comesBy || here.indexOf(guest) < visit.count);
+		const isDeer = this.who === "deer";
+		(isDeer ? DEER : CATTLE).slice(here.length, visit.count).forEach((look, n) => {
 			const i = here.length + n;
-			const spot = this.findSpot(land, visit.stay && i % 2 === 0, open);
-			if (!spot) return [];
+			const byWater = visit.stay && i % 2 === 0;
+			const spot = this.findSpot(byWater);
+			if (!spot) return;
+			const gate = gateAt(land);
 			const side = spot.x > cx ? 1 : -1;
-			const home = gate
-				? { x: FIELD.right + 90, y: roadY(gate, FIELD.right) }
-				: {
-						// From beyond the edge of the picture, so that none appears out of nowhere.
+			const home = isDeer
+				? {
 						x: side > 0 ? FIELD.right + 90 : FIELD.left - 90,
 						y: Math.max(cy - ry * 0.3, Math.min(cy + ry * 0.75, spot.y - 20)),
-					};
-			const way = gate
-				? [home, { x: gate.x + 60, y: roadY(gate, gate.x + 60) }, { x: gate.x - 50, y: gate.y }, spot]
-				: [home, spot];
-			const pace = PACE[kind];
-			const comes = still ? -1e9 : now + 600 + n * (kind === "deer" ? 1700 : 3200);
-			const { deerGraze, cattleGraze } = GROVE_SETTINGS;
-			const leaves =
-				visit.stay || still
-					? Infinity
-					: kind === "deer"
-						? now + 20_000 + between(deerGraze)
-						: comes + timeOf({ way, pace }) + between(cattleGraze);
-			// Those at the stream look towards the water.
-			return [
-				{
-					look,
-					way,
-					pace,
-					comes,
-					leaves,
-					right: visit.stay && i % 2 === 0 ? spot.x < streamX(spot.y) : i % 3 === 1,
-				},
-			];
+					}
+				: { x: FIELD.right + 90, y: roadY(gate, FIELD.right) };
+			const guest: Guest = {
+				look,
+				home,
+				spot,
+				comes: still ? -Infinity : now + 600 + n * (isDeer ? 1700 : 4200),
+				comesBy: null,
+				leaves: Infinity,
+				goesBy: null,
+				// Those at the stream look towards the water.
+				right: byWater ? spot.x < streamX(spot.y) : i % 3 === 1,
+				odd: share(i * 0.37 + 0.11),
+			};
+			this.guests.push(guest);
+			if (still) this.setOff(guest);
+			else if (!visit.stay) {
+				const { deerGraze, cattleGraze } = GROVE_SETTINGS;
+				guest.leaves = guest.comes + between(isDeer ? deerGraze : cattleGraze);
+			}
 		});
-		this.walks.push(...added);
 	}
 
-	private findSpot([cx, cy, rx, ry]: Land, byWater: boolean, open: (spot: Spot) => boolean): Spot | null {
-		for (let i = 0; i < 40; i++) {
-			const turn = Math.random() * Math.PI * 2;
-			const out = 0.25 + Math.random() * 0.6;
+	private isGone = ({ leaves, goesBy }: Guest, now: number): boolean =>
+		goesBy !== null && now > leaves + goesBy.lasts;
+
+	/** Finds its way in as it sets off. Where the wall keeps it out, it grazes outside. */
+	private setOff(guest: Guest): void {
+		const ways = this.ways?.();
+		if (!ways) return;
+		const { look, home } = guest;
+		const others = this.guests
+			.filter((other) => other !== guest && other.comesBy)
+			.map(({ spot }) => spot);
+		let way = ways.find(this.who, home, guest.spot, others);
+		if (!way) {
+			for (let tries = 0; tries < 5 && !way; tries++) {
+				const outside = this.findSpot(false, true);
+				if (!outside) break;
+				guest.spot = outside;
+				way = ways.find(this.who, home, outside, others);
+			}
+		}
+		const long = way ? gap(home, guest.spot) : 0;
+		guest.comesBy = new Walk(this.who, way ?? [home, guest.spot], {
+			hurries: this.who === "deer" && long > 260,
+			size: sizeOf(look),
+			hurdles: way ? ways.hurdles(way) : [],
+			ends: guest.right,
+		});
+		// The time it grazes counts from when it is there.
+		if (guest.leaves < Infinity) guest.leaves += guest.comesBy.lasts;
+	}
+
+	/** Finds its way out, or stays longer while there is none. */
+	private turnBack(guest: Guest): void {
+		const { look, home, spot } = guest;
+		const ways = this.ways?.();
+		const way = ways?.find(this.who, spot, home);
+		if (!ways || !way) {
+			guest.leaves += TRIES_AGAIN;
+			return;
+		}
+		guest.goesBy = new Walk(this.who, way, {
+			hurries: this.who === "deer",
+			size: sizeOf(look),
+			hurdles: ways.hurdles(way),
+		});
+	}
+
+	private findSpot(byWater: boolean, outside = false): Spot | null {
+		const [cx, cy, rx, ry] = this.land;
+		const ways = this.ways?.();
+		for (let i = 0; i < 90; i++) {
+			// Outside, they keep to the side of the road and to the front, where they can be seen.
+			const turn = outside ? -0.9 + Math.random() * 2.6 : Math.random() * Math.PI * 2;
+			const out = outside ? 1.13 + Math.random() * 0.22 : 0.25 + Math.random() * 0.6;
 			const y = cy + Math.sin(turn) * ry * out;
 			const bank = Math.random() > 0.5 ? 88 : -88;
 			const spot = { x: byWater ? streamX(y) + bank : cx + Math.cos(turn) * rx * out, y };
-			const near = this.walks.some(({ way }) => gap(way[way.length - 1], spot) < 90);
-			if (!near && open(spot)) return spot;
+			const near = this.guests.some((guest) => gap(guest.spot, spot) < 120);
+			if (near || !this.open(spot)) continue;
+			if (!outside || (ways?.isOpen(this.who, spot) && y < FIELD.height - 150)) return spot;
 		}
 		return null;
 	}
@@ -145,30 +220,44 @@ export class Herd {
 	/** Those in sight, and whether any of them is walking. */
 	actors(now: number, depth: Depth): { actors: Actor[]; walking: boolean } {
 		let walking = false;
-		const actors = this.walks.flatMap(({ look, way, pace, comes, leaves, right }, i): Actor[] => {
-			const time = timeOf({ way, pace });
-			const part = Math.min(1, (now - comes) / time, 1 - (now - leaves) / time);
+		this.guests = this.guests.filter((guest) => !this.isGone(guest, now));
+		const actors = this.guests.flatMap((guest): Actor[] => {
 			// Someone still to come keeps the picture alive.
-			if (now < comes) walking = true;
-			if (part <= 0) return [];
-			const moves = part < 1;
-			if (moves) walking = true;
-			const at = onWay(way, part);
-			const goes = now > leaves;
-			const facing = moves ? at.to.x > at.from.x !== goes : right;
+			if (now < guest.comes) walking = true;
+			if (now < guest.comes) return [];
+			if (!guest.comesBy) this.setOff(guest);
+			if (now > guest.leaves - GETS_UP && !guest.goesBy && !this.still) this.turnBack(guest);
+			const { look, comes, comesBy, leaves, goesBy, odd } = guest;
+			if (!comesBy) return [];
+			const since = this.still ? Infinity : now - comes - comesBy.lasts;
+			const goes = goesBy && now > leaves;
+			const place = goes ? goesBy.at(now - leaves) : comesBy.at(this.still ? Infinity : now - comes);
+			let rest = { graze: 0, lie: 0, moves: false };
+			if (!goes && since >= 0) {
+				rest = this.still
+					? {
+							graze: look.pose === "graze" ? 1 : 0,
+							lie: look.pose === "rest" ? 1 : 0,
+							moves: false,
+						}
+					: restOf(look.pose, odd, since, leaves - now);
+			}
+			// It still brings its feet together.
+			if (!goes && since < GATHERS + 100) walking = true;
+			if (place.walks || rest.moves || (goes && now < leaves + goesBy.lasts)) walking = true;
 			return [
 				{
-					y: at.y,
+					y: place.y,
 					draw: (g) => {
 						const pose = {
-							pose: moves ? "stand" : look.pose,
-							size: 1.05 * depth(at.y),
-							right: facing,
-							step: moves ? (now * pace) / 8550 + i : now / 900 + i * 2,
-							walking: moves,
+							size: 1.05 * depth(place.y),
+							right: place.right,
+							motion: place.motion,
+							now: this.still ? 0 : now + odd * 9000,
+							graze: rest.graze,
 						};
-						if ("cow" in look) drawCow(g, at.x, at.y, { ...pose, ...look.cow });
-						else drawDeer(g, at.x, at.y, { ...pose, kind: look.deer });
+						if ("cow" in look) drawCow(g, place.x, place.y, { ...pose, ...look.cow });
+						else drawDeer(g, place.x, place.y, { ...pose, kind: look.deer, lie: rest.lie });
 					},
 				},
 			];
@@ -178,57 +267,67 @@ export class Herd {
 
 	/** Whether any of them is there to look at. */
 	get present(): boolean {
-		return this.walks.length > 0;
-	}
-
-	/** How long until one of them sets off, in milliseconds. */
-	nextMove(now: number): number {
-		const next = Math.min(...this.walks.map(({ leaves }) => leaves).filter((at) => at > now), Infinity);
-		return next - now;
+		return this.guests.length > 0;
 	}
 }
 
-/** A walk in one go. It may stop on the way, and it never goes quite straight. */
-type Leg = {
-	from: Spot;
-	to: Spot;
-	at: number;
-	until: number;
-	/** How far it strays to either side, and where on the way it stands still for a while. */
-	sway: number;
-	rest: { part: number; ms: number };
-};
+/** A young one takes shorter steps. */
+const sizeOf = (look: Look): number =>
+	"cow" in look
+		? look.cow.calf
+			? 0.58
+			: 1
+		: look.deer === "fawn"
+			? 0.62
+			: look.deer === "stag"
+				? 1.08
+				: 0.94;
 
-type Sneak = {
+/** A walk in one go. */
+type Leg = { way: Spot[]; to: Spot; at: number; until: number; walk: Walk; rests: Going["rests"] };
+
+/** One elephant of those that came together. */
+type Member = {
+	kind: ElephantKind;
 	/** To the first spot, perhaps to others near it, and away. */
 	legs: Leg[];
-	hurry: boolean;
 	/** For one that comes to drink: whether it throws up water, for each time it lifts its trunk. */
 	sprays: boolean[] | null;
 	/** For one that comes to eat: the plant. */
 	plant: Spot | null;
 	/** Whether the clearing, or the water, is to its right. */
 	right: boolean;
+	/** Beyond the edge of the picture. */
+	home: Spot;
 };
 
-type Print = Spot & { at: number; size: number; right: boolean };
+/** How big each of them is beside the tusker. The calf is drawn to the measure of its mother. */
+const SIZES: Record<ElephantKind, number> = { tusker: 1, mother: 0.92, calf: 0.92 };
 
-function legOf(from: Spot, to: Spot, at: number, pace: number, plain = false): Leg {
-	const far = Math.hypot(to.x - from.x, to.y - from.y);
-	const rests = !plain && far > 250 && Math.random() < 0.6;
-	const rest = { part: 0.3 + Math.random() * 0.45, ms: rests ? between([1.2, 3.5]) : 0 };
-	const sway = plain ? 0 : Math.min(26, far * 0.05) * (Math.random() < 0.5 ? -1 : 1);
-	return { from, to, at, until: at + (far / (ELEPHANT_PACE * pace)) * 1000 + rest.ms, sway, rest };
+type Print = Spot & { at: number; size: number; right: boolean; kind: ElephantKind };
+
+function legOf(ways: Ways, way: Spot[], at: number, going: Going): Leg {
+	const walk = new Walk("elephant", way, { hurdles: ways.hurdles(way), ...going });
+	return { way, to: way[way.length - 1], at, until: at + walk.lasts, walk, rests: going.rests };
 }
 
-/** Where it is on the way, and whether it walks just then. */
-function onLeg({ from, to, at, until, sway, rest }: Leg, now: number): Spot & { walks: boolean } {
-	const walk = until - at - rest.ms;
-	const stops = at + walk * rest.part;
-	const walks = now < stops || now > stops + rest.ms;
-	const part = walk ? (now < stops ? now - at : Math.max(walk * rest.part, now - at - rest.ms)) / walk : 1;
-	const spot = along(from, to, Math.min(1, Math.max(0, part)));
-	return { x: spot.x, y: spot.y + Math.sin(part * Math.PI * 2) * sway, walks };
+/** On a longer way it may stop and listen. */
+function restsOn(way: readonly Spot[]): { part: number; ms: number }[] {
+	const long = gap(way[0], way[way.length - 1]);
+	return long > 250 && Math.random() < 0.6
+		? [{ part: 0.3 + Math.random() * 0.45, ms: between([1.6, 4]) }]
+		: [];
+}
+
+function firstWay<T extends Spot>(
+	spots: readonly T[],
+	find: (spot: T) => Spot[] | null,
+): [T, Spot[]] | [null, null] {
+	for (const spot of spots) {
+		const way = find(spot);
+		if (way) return [spot, way];
+	}
+	return [null, null];
 }
 
 /** One drink: the trunk in the water, then lifted, and perhaps some of it thrown up. In milliseconds. */
@@ -241,7 +340,89 @@ const EAT_MS = EAT.pull + EAT.lift + EAT.chew + EAT.lower;
 export type Water = "none" | "inside" | "outside" | "river";
 /** Where it stops, on which side of the clearing, and what it eats there. */
 type Stop = Spot & { side: number; plant?: Spot };
-const sizeAt = (y: number, depth: Depth) => 0.62 * depth(y) + 0.12;
+const sizeAt = (y: number) => sizeFor("elephant", y);
+
+/** Who comes: the tusker, the mother on her own or with her calf, or the two grown ones. */
+export type ElephantParty = "tusker" | "mother" | "calf" | "both";
+
+function pickParty(): ElephantParty {
+	const { elephantParties } = GROVE_SETTINGS;
+	let left = Math.random();
+	for (const [who, chance] of Object.entries(elephantParties) as [ElephantParty, number][])
+		if ((left -= chance) < 0) return who;
+	return "tusker";
+}
+
+/** Where one of them is, walking or standing. */
+function placeOf({ legs }: Member, now: number): Place & { stands: boolean } {
+	const leg = legs.filter(({ at }) => at <= now).at(-1) ?? legs[0];
+	return { ...leg.walk.at(now - leg.at), stands: now >= leg.until };
+}
+
+/** Where a calf stands beside its mother, in her measures: how far ahead of her middle, and how far to our side. */
+const BESIDE = [
+	[30, 40],
+	[-10, 42],
+	[62, 34],
+	[-60, 40],
+	[40, -40],
+	[-40, -40],
+] as const;
+
+/**
+ * A calf that goes wherever its mother goes, close beside her: it sets off a moment after her, takes two
+ * steps to one of hers, and stands by her. Without room for that, it stays at home.
+ */
+function calfOf({ legs, home, right, plant }: Member, ways: Ways): Member | null {
+	const size = SIZES.calf;
+	const besides = (at: Spot): Spot[] => {
+		const by = size * sizeAt(at.y);
+		// Where she eats, it doesn't stand before the plant.
+		const spots = plant ? [BESIDE[1], BESIDE[3], BESIDE[5]] : BESIDE;
+		return spots.map(([ahead, near]) => ({
+			x: at.x + (right ? ahead : -ahead) * by,
+			y: at.y + near * by,
+		}));
+	};
+	const out = { x: home.x + (right ? -70 : 70), y: home.y + 26 };
+	let from: Spot = out;
+	const own: Leg[] = [];
+	for (const leg of legs) {
+		const last = leg === legs[legs.length - 1];
+		const start = from;
+		/** The way she takes, a little to the side of it. Where there is no room for that, it finds its own. */
+		const wayTo = (spot: Spot): Spot[] | null => {
+			const { length } = leg.way;
+			const [out, there] = [leg.way[0], leg.to];
+			const beside = leg.way.map(({ x, y }, i) => {
+				const part = i / (length - 1);
+				return {
+					x: x + (start.x - out.x) * (1 - part) + (spot.x - there.x) * part,
+					y: y + (start.y - out.y) * (1 - part) + (spot.y - there.y) * part,
+				};
+			});
+			return ways.isFree("elephant", beside) ? beside : ways.find("elephant", start, spot);
+		};
+		const [to, way] = firstWay(last ? [out] : besides(leg.to), wayTo);
+		if (!to || !way) return null;
+		const before = own[own.length - 1];
+		const at = Math.max(leg.at + between([0.4, 1.1]), before ? before.until + 200 : 0);
+		const going: Going = {
+			size,
+			calf: true,
+			// It stops where she stops.
+			rests: leg.rests,
+			...(last ? {} : { ends: right }),
+		};
+		// It keeps up with her.
+		const stops = (leg.rests ?? []).reduce((sum, { ms }) => sum + ms, 0);
+		const alone = legOf(ways, way, at, going).walk.lasts - stops;
+		const pace = Math.max(0.6, Math.min(2, alone / Math.max(1500, leg.until - at + 500 - stops)));
+		own.push(legOf(ways, way, at, { ...going, pace }));
+		from = to;
+	}
+	return { kind: "calf", home: out, legs: own, sprays: null, plant: null, right };
+}
 
 /**
  * An elephant that comes while someone is there. It steals up to the clearing,
@@ -249,7 +430,8 @@ const sizeAt = (y: number, depth: Depth) => 0.62 * depth(y) + 0.12;
  * once there is water, it comes to drink.
  */
 export class SneakingElephant {
-	private sneak: Sneak | null = null;
+	/** Whoever is there: first the one that leads, then a calf or another one with it. */
+	private party: Member[] = [];
 	private last: Spot | null = null;
 	private prints: Print[] = [];
 	private nextAt = Infinity;
@@ -259,30 +441,35 @@ export class SneakingElephant {
 		if (this.nextAt === Infinity) this.nextAt = now + between(GROVE_SETTINGS.sneakAfter);
 	}
 
-	/** Sends one now, to eat, to drink or to the edge of the clearing, somewhere else than the last time and in sight if it can. */
+	/**
+	 * Sends one now, to eat, to drink or to the edge of the clearing, somewhere else than the last time and in
+	 * sight if it can. Now and then two come, or a mother with her calf.
+	 */
 	come(
 		land: Land,
 		water: Water,
 		plants: Spot[],
-		see: { depth: Depth; inSight: (spot: Spot) => boolean; open: (spot: Spot) => boolean },
+		see: { ways: Ways; inSight: (spot: Spot) => boolean; open: (spot: Spot) => boolean },
 		now: number,
+		who: ElephantParty = pickParty(),
 	): void {
 		const food =
-			water !== "river" && Math.random() < GROVE_SETTINGS.feedChance ? this.meals(land, plants, see) : [];
+			water !== "river" && Math.random() < GROVE_SETTINGS.feedChance
+				? this.meals(land, plants, see)
+				: [];
 		const drinks = food.length
 			? false
 			: water === "outside" ||
 				water === "river" ||
 				(water === "inside" && Math.random() < GROVE_SETTINGS.drinkChance);
-		const banks = drinks ? this.banks(land, water, see.depth).filter(see.open) : [];
+		const banks = drinks ? this.banks(land, water).filter(see.open) : [];
 		const spots: Stop[] = food.length ? food : banks.length ? banks : this.edges(land);
 		const near = spots.filter(see.inSight).slice(0, 4);
 		const last = this.last;
 		const far = (spot: Spot) => (last ? Math.hypot(spot.x - last.x, spot.y - last.y) : 0);
-		const to = (near.length ? near : spots.slice(0, 4)).reduce((a, b) => (far(b) > far(a) ? b : a));
-		this.last = to;
+		const choice = (near.length ? near : spots.slice(0, 4)).sort((a, b) => far(b) - far(a));
 		// Out of the woods, and never along the road.
-		const from = {
+		const homeOf = (to: Stop) => ({
 			x: to.side > 0 ? FIELD.right + 170 : FIELD.left - 170,
 			y:
 				water === "river" && banks.length
@@ -290,49 +477,118 @@ export class SneakingElephant {
 					: water === "outside" && banks.length
 						? to.y + 40
 						: to.y + (to.y < gateAt(land).y ? -60 : 60),
-		};
+		});
 		const { elephantPace, sneakLook, sneakSpots, sprayChance, sneakAgainAfter } = GROVE_SETTINGS;
-		const pace = () => elephantPace[0] + Math.random() * (elephantPace[1] - elephantPace[0]);
-		const legs = [legOf(from, to, now, pace())];
+		const kind = who === "tusker" || who === "both" ? "tusker" : "mother";
+		// With a calf she takes her time.
+		const slow = who === "calf" ? 0.8 : 1;
+		const pace = () => slow * (elephantPace[0] + Math.random() * (elephantPace[1] - elephantPace[0]));
+		const { ways } = see;
+		// It takes the first spot that it can walk to. A high wall keeps it from the water inside.
+		const [to, way] = firstWay(choice, (spot) => ways.find("elephant", homeOf(spot), spot));
+		if (!to || !way) {
+			this.nextAt = now + between(sneakAgainAfter);
+			return;
+		}
+		this.last = to;
+		const home = homeOf(to);
+		const right = to.side < 0;
+		const size = SIZES[kind];
+		const legs = [legOf(ways, way, now, { pace: pace(), size, rests: restsOn(way), ends: right })];
 		const plant = to.plant ?? null;
 		const sprays = banks.length ? Array.from({ length: 3 }, () => Math.random() < sprayChance) : null;
 		let leaves =
 			legs[0].until + (plant ? BITES * EAT_MS : sprays ? sprays.length * DRINK_MS : between(sneakLook));
+		const goOn = (way: Spot[], by: Going) => {
+			legs.push(legOf(ways, way, leaves, { ...by, size }));
+			leaves = legs[legs.length - 1].until;
+		};
 		// One that only looks may try again a little farther along the edge.
 		for (let tries = Math.floor(Math.random() * sneakSpots); !sprays && !plant && tries > 0; tries--) {
 			const here = legs[legs.length - 1].to;
 			const next = this.edges(land).find((spot) => {
 				const far = Math.hypot(spot.x - here.x, spot.y - here.y);
-				return spot.side === to.side && far > 60 && far < 210;
+				return spot.side === to.side && far > 90 && far < 230;
 			});
-			if (!next) break;
-			legs.push(legOf(here, next, leaves, pace() * 0.8, true));
-			leaves = legs[legs.length - 1].until + between(sneakLook);
+			const on = next && ways.find("elephant", here, next);
+			if (!on) break;
+			goOn(on, { pace: pace() * 0.8, ends: right });
+			leaves += between(sneakLook);
 		}
-		legs.push(legOf(legs[legs.length - 1].to, from, leaves, pace()));
-		this.sneak = { legs, hurry: false, sprays, plant, right: to.side < 0 };
-		this.nextAt = legs[legs.length - 1].until + between(sneakAgainAfter);
+		const here = legs[legs.length - 1].to;
+		const back = ways.find("elephant", here, home) ?? [here, home];
+		goOn(back, { pace: pace(), rests: restsOn(back) });
+		const leader: Member = { kind, home, legs, sprays, plant, right };
+		const other =
+			who === "calf"
+				? calfOf(leader, ways)
+				: who === "both"
+					? this.second(
+							leader,
+							(banks.length
+								? this.banks(land, water).filter(see.open)
+								: this.edges(land)
+							).filter((spot) => {
+								const far = Math.hypot(spot.x - to.x, spot.y - to.y);
+								return far > 190 && far < 520 && spot.y > 0;
+							}),
+							homeOf,
+							ways,
+						)
+					: null;
+		this.party = other ? [leader, other] : [leader];
+		this.nextAt = this.isGoneAt + between(sneakAgainAfter);
+	}
+
+	/** Another grown one that comes a little later, to a spot not far off, and leaves with the first. */
+	private second(
+		{ legs, sprays }: Member,
+		spots: Stop[],
+		homeOf: (to: Stop) => Spot,
+		ways: Ways,
+	): Member | null {
+		const [to, way] = firstWay(spots.slice(0, 5), (spot) => ways.find("elephant", homeOf(spot), spot));
+		if (!to || !way) return null;
+		const right = to.side < 0;
+		const size = SIZES.mother;
+		const at = legs[0].at + between([2.5, 6]);
+		const comes = legOf(ways, way, at, { size, ends: right });
+		const last = legs[legs.length - 1].at + between([0.8, 2.5]);
+		const drinks = Math.max(1, Math.round((last - comes.until) / DRINK_MS));
+		const leaves = sprays ? comes.until + drinks * DRINK_MS : Math.max(last, comes.until + 3000);
+		const home = homeOf(to);
+		const back = ways.find("elephant", to, home) ?? [to, home];
+		return {
+			kind: "mother",
+			home,
+			legs: [comes, legOf(ways, back, leaves, { size })],
+			sprays: sprays && Array.from({ length: drinks }, () => Math.random() < 0.2),
+			plant: null,
+			right,
+		};
 	}
 
 	/** Spots just outside plants near the clearing, with room for the trunk to reach them. */
-	private meals(
-		land: Land,
-		plants: Spot[],
-		{ depth, inSight }: { depth: Depth; inSight: (spot: Spot) => boolean },
-	): Stop[] {
+	private meals(land: Land, plants: Spot[], { inSight }: { inSight: (spot: Spot) => boolean }): Stop[] {
 		const [cx, cy, rx, ry] = land;
 		const gate = gateAt(land);
 		const stops = plants
 			.filter((plant) => {
 				const out = Math.hypot((plant.x - cx) / rx, (plant.y - cy) / ry);
 				// To either side, where nothing hides it and no buttons lie over it.
-				const beside = Math.abs(plant.x - cx) > rx * 0.55 && plant.y > 380 && plant.y < FIELD.height - 180;
-				return beside && out < 1.45 && Math.hypot(plant.x - gate.x, plant.y - gate.y) > 230 && inSight(plant);
+				const beside =
+					Math.abs(plant.x - cx) > rx * 0.55 && plant.y > 380 && plant.y < FIELD.height - 180;
+				return (
+					beside &&
+					out < 1.45 &&
+					Math.hypot(plant.x - gate.x, plant.y - gate.y) > 230 &&
+					inSight(plant)
+				);
 			})
 			.map((plant) => {
 				const side = plant.x > cx ? 1 : -1;
 				const y = plant.y + 3;
-				return { x: plant.x + side * 122 * sizeAt(y, depth), y, side, plant };
+				return { x: plant.x + side * 122 * sizeAt(y), y, side, plant };
 			})
 			.sort(() => Math.random() - 0.5);
 		// Where all of it can be seen, if there is such a spot.
@@ -342,7 +598,7 @@ export class SneakingElephant {
 
 	/** The plant it eats from, and how many mouthfuls it has taken. */
 	meal(now: number): { plant: Spot; bites: number } | null {
-		const { plant, legs } = this.sneak ?? {};
+		const { plant, legs } = this.party[0] ?? {};
 		if (!plant || !legs || now < legs[0].until) return null;
 		const since = Math.min(now, legs[1].at) - legs[0].until;
 		return { plant, bites: Math.min(BITES, Math.floor((since + EAT_MS - EAT.pull) / EAT_MS)) };
@@ -362,7 +618,7 @@ export class SneakingElephant {
 	}
 
 	/** Spots beside the water, just far enough from it for the trunk to hang in. */
-	private banks(land: Land, water: Water, depth: Depth): (Spot & { side: number })[] {
+	private banks(land: Land, water: Water): (Spot & { side: number })[] {
 		if (water === "river") {
 			return Array.from({ length: 60 }, () => {
 				const x = FIELD.left + 120 + Math.random() * (FIELD.right - FIELD.left - 240);
@@ -375,87 +631,131 @@ export class SneakingElephant {
 		return Array.from({ length: 24 }, () => {
 			const side = Math.random() < 0.5 ? -1 : 1;
 			const y = water === "outside" ? pool.y + 12 : cy + (Math.random() * 1.3 - 0.6) * ry;
-			const reach = 118 * sizeAt(y, depth) + (water === "outside" ? 50 : 6);
+			const reach = 118 * sizeAt(y) + (water === "outside" ? 50 : 6);
 			return { x: (water === "outside" ? pool.x : streamX(y)) + side * reach, y, side };
 		});
 	}
 
 	get isDue(): (now: number) => boolean {
-		return (now) => !this.sneak && now >= this.nextAt;
+		return (now) => !this.isHere && now >= this.nextAt;
 	}
 
 	wait(now: number): number {
-		return this.sneak ? 0 : this.nextAt - now;
+		return this.isHere ? 0 : this.nextAt - now;
 	}
 
-	/** What the one here has come for. Without either, it has something to hide. */
+	get isHere(): boolean {
+		return this.party.length > 0;
+	}
+
+	/** Who is there, the one that leads first. */
+	get kinds(): ElephantKind[] {
+		return this.party.map(({ kind }) => kind);
+	}
+
+	/** When the last of them has gone. */
+	private get isGoneAt(): number {
+		return Math.max(...this.party.map(({ legs }) => legs[legs.length - 1].until));
+	}
+
+	/** What the first one has come for. Without either, it has something to hide. */
 	get comesTo(): "eat" | "drink" | null {
-		return this.sneak?.plant ? "eat" : this.sneak?.sprays ? "drink" : null;
+		const [leader] = this.party;
+		return leader?.plant ? "eat" : leader?.sprays ? "drink" : null;
 	}
 
-	/** Seen! It turns at once. */
-	startle(now: number): void {
-		const sneak = this.sneak;
-		const home = sneak?.legs[0].from;
-		const at = this.at(now);
-		if (!sneak || !home || !at || this.comesTo || now >= sneak.legs[sneak.legs.length - 1].at) return;
-		sneak.legs = [legOf(at, home, now, 2.4, true)];
-		sneak.hurry = true;
-		this.nextAt = sneak.legs[0].until + between(GROVE_SETTINGS.sneakAgainAfter);
+	/** Seen! They turn at once. */
+	startle(now: number, ways: Ways): void {
+		const [leader] = this.party;
+		if (!leader || this.comesTo || now >= leader.legs[leader.legs.length - 1].at) return;
+		for (const member of this.party) {
+			const { kind, home, legs } = member;
+			const at = placeOf(member, now);
+			// The other one follows a moment later.
+			const from = member === leader ? now : now + 350;
+			const way = ways.find("elephant", at, home) ?? [at, home];
+			const going = { hurries: true, size: SIZES[kind], calf: kind === "calf" };
+			const { phase } = at.motion;
+			const flees = legOf(ways, way, from, member === leader && at.walks ? { ...going, phase } : going);
+			const waits = {
+				...legs[0],
+				to: at,
+				at: now - 1,
+				until: now,
+				walk: new Walk("elephant", [at, at], at.walks ? { ...going, phase } : going),
+			};
+			member.legs = member === leader ? [flees] : [waits, flees];
+		}
+		this.nextAt = this.isGoneAt + between(GROVE_SETTINGS.sneakAgainAfter);
 	}
 
-	/** Where it is now, or null. */
-	at(now: number): (Spot & { walks: boolean; goesTo: Spot | null }) | null {
-		const { legs } = this.sneak ?? {};
-		if (!legs) return null;
-		if (now > legs[legs.length - 1].until) {
-			this.sneak = null;
+	/** Where the first one is now, or null. */
+	at(now: number): (Place & { stands: boolean }) | null {
+		if (!this.isHere) return null;
+		if (now > this.isGoneAt) {
+			this.party = [];
 			return null;
 		}
-		const begun = legs.filter(({ at }) => at <= now);
-		const leg = begun[begun.length - 1] ?? legs[0];
-		if (now >= leg.until) return { ...leg.to, walks: false, goesTo: null };
-		return { ...onLeg(leg, now), goesTo: leg.to };
+		return placeOf(this.party[0], now);
 	}
 
-	actor(now: number, depth: Depth): Actor | null {
-		const at = this.at(now);
-		const sneak = this.sneak;
-		if (!at || !sneak) return null;
-		const { legs, sprays, hurry } = sneak;
-		const size = sizeAt(at.y, depth);
-		const stands = !at.goesTo;
-		if (sprays && stands) return this.drinker(at, size, sneak, now);
-		if (sneak.plant && stands) return this.eater(at, size, sneak, now);
-		// A few steps to the side are taken with the eyes on the clearing.
-		const ahead = at.goesTo ? at.goesTo.x - at.x : 0;
-		const last = legs[legs.length - 1];
-		const aside = at.goesTo && at.goesTo !== last.to && legs[0].to !== at.goesTo;
-		const right = stands || aside ? sneak.right : Math.abs(ahead) > 1 ? ahead > 0 : at.x > legs[0].from.x;
-		if (at.walks) this.leavePrint(at, size, right, now);
-		const since = legs.filter(({ until }) => until <= now).at(-1)?.until ?? now;
-		const until = legs.find(({ at: begins }) => begins > now)?.at ?? now;
-		const looking = stands ? Math.min(1, (now - since) / 900, Math.max(0, until - now) / 700) : 0;
-		return {
-			y: at.y,
-			draw: (g) =>
-				drawElephant(g, at.x, at.y, {
-					size,
-					step: at.walks ? now / (hurry ? 95 : 240) : 0,
-					// It stretches its trunk towards the leaves, slowly, and smells the air.
-					reach: ease(looking) * 0.5,
-					curl: at.walks ? 0 : Math.sin(now / 800),
-					right,
-				}),
-		};
+	/** Where each of them is that has set off. */
+	places(now: number): Place[] {
+		return this.party.filter(({ legs }) => now >= legs[0].at).map((member) => placeOf(member, now));
+	}
+
+	/** Whether (x, y) is on one of them. */
+	isOn(x: number, y: number, now: number): boolean {
+		return (
+			this.at(now) !== null &&
+			this.party.some((member) => {
+				const at = placeOf(member, now);
+				const [wide, tall] = member.kind === "calf" ? [50, 90] : [110, 160];
+				return Math.abs(x - at.x) < wide && y < at.y + 20 && y > at.y - tall;
+			})
+		);
+	}
+
+	actors(now: number): Actor[] {
+		if (!this.at(now)) return [];
+		return this.party
+			.filter(({ legs }) => now >= legs[0].at)
+			.map((member) => {
+				const at = placeOf(member, now);
+				const { kind, legs, sprays, plant } = member;
+				const size = SIZES[kind] * sizeAt(at.y);
+				if (kind === "calf" && at.stands) return this.playing(at, size, member, now);
+				if (sprays && at.stands) return this.drinker(at, size, member, now);
+				if (plant && at.stands) return this.eater(at, size, member, now);
+				if (at.walks) this.leavePrint(at, kind, size, now);
+				const since = legs.filter(({ until }) => until <= now).at(-1)?.until ?? now;
+				const until = legs.find(({ at: begins }) => begins > now)?.at ?? now;
+				const looking = at.stands ? Math.min(1, (now - since - 300) / 1200, (until - now) / 900) : 0;
+				return {
+					y: at.y,
+					draw: (g) =>
+						drawElephant(g, at.x, at.y, {
+							kind,
+							size,
+							motion: at.motion,
+							now,
+							// It stretches its trunk towards the leaves, slowly, and smells the air.
+							reach: smooth(looking) * 0.5,
+							curl: Math.sin(now / 800) * smooth(looking),
+							right: at.right,
+						}),
+				};
+			});
 	}
 
 	/** One foot after the other, to either side of its way. */
-	private leavePrint({ x, y }: Spot, size: number, right: boolean, now: number): void {
-		const last = this.prints[this.prints.length - 1];
-		if (last && now - last.at < 4000 && Math.hypot(x - last.x, (y - last.y) * 1.6) < 38 * size) return;
-		const foot = this.prints.length % 2 ? 7 : -5;
-		this.prints.push({ x, y: y + foot * size, at: now, size, right });
+	private leavePrint({ x, y, right }: Place, kind: ElephantKind, size: number, now: number): void {
+		const own = this.prints.filter((print) => print.kind === kind);
+		const last = own[own.length - 1];
+		const foot = kind === "calf" ? size * 0.55 : size;
+		if (last && now - last.at < 4000 && gap({ x, y }, last) < 52 * foot) return;
+		const side = own.length % 2 ? 7 : -5;
+		this.prints.push({ x, y: y + side * foot, at: now, size: foot, right, kind });
 	}
 
 	/** Its footprints, each with how much of it is still to be seen: from 1 down to 0. */
@@ -468,24 +768,53 @@ export class SneakingElephant {
 		}));
 	}
 
-	private eater(at: Spot, size: number, { legs, right }: Sneak, now: number): Actor {
+	private eater(at: Place, size: number, { legs, kind }: Member, now: number): Actor {
+		const { right, motion } = at;
 		const time = (now - legs[0].until) % EAT_MS;
 		const lifting = time - EAT.pull;
-		const eat = ease(Math.min(1, Math.max(0, lifting / EAT.lift), Math.max(0, (EAT_MS - time) / EAT.lower)));
+		const eat = smooth(
+			Math.min(1, Math.max(0, lifting / EAT.lift), Math.max(0, (EAT_MS - time) / EAT.lower)),
+		);
 		// It tugs at the leaves, and later chews.
 		const curl = lifting < 0 ? Math.sin(now / 210) * 0.9 : Math.sin(now / 160) * 0.25 * eat;
 		const leaves = lifting > 0 && lifting < EAT.lift + 350;
 		return {
 			y: at.y,
-			draw: (g) => drawElephant(g, at.x, at.y, { size, eat, curl, leaves, right }),
+			draw: (g) => drawElephant(g, at.x, at.y, { kind, size, motion, now, eat, curl, leaves, right }),
 		};
 	}
 
-	private drinker(at: Spot, size: number, { legs, right, sprays }: Sneak, now: number): Actor {
+	/** A calf dips its trunk in, puts it to its mouth, swings it about, and looks at its mother. */
+	private playing(at: Place, size: number, { legs }: Member, now: number): Actor {
+		const { right, motion } = at;
+		const leg = legs.filter(({ until }) => until <= now).at(-1) ?? legs[0];
+		const settles = smooth((now - leg.until) / 900);
+		const time = (now - leg.until) % 7400;
+		const eat = settles * smooth(Math.min((time - 1300) / 700, (3300 - time) / 600));
+		const reach = settles * smooth(Math.min((time - 4200) / 800, (6600 - time) / 700)) * 0.62;
+		const curl = settles * Math.sin(now / 310) * (1 - eat) * 1.7;
+		return {
+			y: at.y,
+			draw: (g) =>
+				drawElephant(g, at.x, at.y, {
+					kind: "calf",
+					size,
+					motion,
+					now: now * 1.3,
+					reach,
+					eat,
+					curl,
+					right,
+				}),
+		};
+	}
+
+	private drinker(at: Place, size: number, { legs, sprays, kind }: Member, now: number): Actor {
+		const { right, motion } = at;
 		const since = now - legs[0].until;
 		const time = since % DRINK_MS;
 		const up = time - DRINK.low;
-		const lifted = ease(
+		const lifted = smooth(
 			Math.min(1, Math.max(0, up / DRINK.lift), Math.max(0, (DRINK_MS - time) / DRINK.lift)),
 		);
 		const sprayed = sprays?.[Math.floor(since / DRINK_MS)];
@@ -495,22 +824,126 @@ export class SneakingElephant {
 			draw: (g) => {
 				// Without a spray the trunk only goes halfway, to the mouth.
 				const reach = lifted * (sprayed ? 1 : 0.35);
-				drawElephant(g, at.x, at.y, { size, reach, curl: Math.sin(now / 700) * (1 - lifted), right });
+				drawElephant(g, at.x, at.y, {
+					kind,
+					size,
+					motion,
+					now,
+					reach,
+					curl: Math.sin(now / 700) * (1 - lifted),
+					right,
+				});
 				if (sprayed && part > 0 && part < 1) drawSpray(g, at.x, at.y, size, right, part);
 			},
 		};
 	}
 }
 
+/** How long it eats from the tree, and when the branch breaks. */
+const TAKES_MS = 3600;
+const BREAKS_MS = 1500;
+const FALLS_MS = 2100;
+
+/** Elephants came, or a stray ox, while nobody looked in: one walks up to a tree, takes a branch, and leaves. */
+export class Raid {
+	private readonly comesBy: Walk;
+	private readonly goesBy: Walk;
+	private readonly size: number;
+	/** It is already on its way when the learner first sees it. */
+	private readonly begins: number;
+
+	constructor(
+		readonly tree: Spot & { id: string },
+		private readonly by: "elephant" | "cattle",
+		private readonly side: number,
+		ways: Ways,
+		private readonly isSeen: (spot: Spot) => boolean,
+		now: number,
+	) {
+		const { x, y } = tree;
+		const isOx = by === "cattle";
+		this.size = isOx ? 1.1 * sizeFor(by, y) : 1.32 * sizeFor(by, y);
+		const stand = { x: x + side * (isOx ? 105 : 160) * this.size, y: y + 24 };
+		const beyond = side > 0 ? FIELD.right + 170 : FIELD.left - 170;
+		const home = { x: beyond, y: Math.min(FIELD.height - 160, Math.max(330, stand.y + 30)) };
+		const going = (way: Spot[]): Going => ({
+			pace: isOx ? 1.7 : 1.55,
+			size: this.size / sizeFor(by, y),
+			hurdles: ways.hurdles(way),
+		});
+		const way = ways.find(by, home, stand) ?? [home, stand];
+		this.comesBy = new Walk(by, way, { ...going(way), ends: side < 0 });
+		const back = ways.find(by, stand, home) ?? [stand, home];
+		this.goesBy = new Walk(by, back, going(back));
+		this.begins = now - this.comesBy.firstSeen(isSeen);
+	}
+
+	private get stands(): number {
+		return this.begins + this.comesBy.lasts;
+	}
+
+	/** Until then the tree is whole. */
+	isBroken(now: number): boolean {
+		return now > this.stands + BREAKS_MS;
+	}
+
+	/** It has what it came for, and turns to go. */
+	isLeaving(now: number): boolean {
+		return now > this.stands + TAKES_MS;
+	}
+
+	/** It has walked out of sight. */
+	isOver(now: number): boolean {
+		const since = now - this.stands - TAKES_MS;
+		return since > 0 && (since > this.goesBy.lasts || !this.isSeen(this.goesBy.at(since)));
+	}
+
+	actor(now: number): Actor {
+		const { by, size, tree } = this;
+		const since = now - this.stands;
+		const leaves = since > TAKES_MS;
+		const { x, y, motion, right } = leaves
+			? this.goesBy.at(since - TAKES_MS)
+			: this.comesBy.at(now - this.begins);
+		const reach = smooth(Math.min((since - 200) / 900, (TAKES_MS - 150 - since) / 900));
+		// It pulls at the branch until it gives.
+		const pulls = since > 900 && since < BREAKS_MS ? Math.sin(now / 70) * 0.05 : 0;
+		return {
+			y,
+			draw: (g) => {
+				const pose = { size, motion, now, right, reach: reach + pulls * reach };
+				if (by === "cattle") drawCow(g, x, y, { ...pose, coat: "grey" });
+				else
+					drawElephant(g, x, y, {
+						...pose,
+						reach: Math.min(1, pose.reach),
+						leaves: since > BREAKS_MS && !leaves,
+					});
+				this.drawFalling(g, tree, (since - BREAKS_MS) / FALLS_MS);
+			},
+		};
+	}
+
+	private drawFalling(g: Ctx, tree: Spot, part: number): void {
+		if (part <= 0 || part > 1.4) return;
+		const random = rng(5);
+		const { size, side } = this;
+		for (let i = 0; i < 26; i++) {
+			const fall = Math.min(1, Math.max(0, part * 1.25 - random() * 0.3));
+			const x = tree.x + side * (20 + random() * 130);
+			const y = tree.y - 170 * size * (1 - fall) - random() * 40 * (1 - fall) + random() * 24;
+			g.globalAlpha = Math.min(1, (1.4 - part) * 3) * (fall ? 1 : 0);
+			oval(g, x + Math.sin(fall * 8 + i) * 12, y, 7, 4, i % 3 ? "#5f9a5a" : "#8b6a48", fall * 6 + i);
+		}
+		g.globalAlpha = 1;
+	}
+}
+
 type Visit = {
 	kind: "butterfly" | "bird";
 	flower: Placed;
-	/** Which side it comes from: -1 left, 1 right. */
-	side: number;
-	at: number;
-	arrives: number;
-	leaves: number;
-	gone: number;
+	comes: Flight;
+	goes: Flight;
 };
 
 /** A butterfly or a bird that comes to a wildflower now and then. Nobody announces it. */
@@ -532,7 +965,7 @@ export class FlowerVisitor {
 
 	/** Sends one when it is time, to a flower that can be seen from here if there is one. */
 	move(flowers: Placed[], inSight: (flower: Placed) => boolean, now: number): void {
-		if (this.visit && now > this.visit.gone) {
+		if (this.visit && now > this.visit.goes.until) {
 			this.visit = null;
 			this.nextAt = now + between(GROVE_SETTINGS.visitorAgainAfter);
 		}
@@ -541,12 +974,18 @@ export class FlowerVisitor {
 		const from = seen.length ? seen : flowers;
 		const flower =
 			Math.random() < 0.5 ? from[from.length - 1] : from[Math.floor(Math.random() * from.length)];
-		const kind = Math.random() < 0.65 ? "butterfly" : "bird";
-		const flight = kind === "butterfly" ? 6500 : 2300;
-		const arrives = now + flight;
-		const leaves = arrives + 7000 + Math.random() * 6000;
+		this.send(Math.random() < 0.65 ? "butterfly" : "bird", flower, now);
+	}
+
+	/** It comes in over one edge of the field, and goes on over the other. */
+	send(kind: Visit["kind"], flower: Placed, now: number): void {
 		const side = Math.random() < 0.5 ? -1 : 1;
-		this.visit = { kind, flower, side, at: now, arrives, leaves, gone: leaves + flight };
+		const isBird = kind === "bird";
+		const spot = { x: flower.x + (isBird ? side * 24 : 0), y: flower.y + (isBird ? 4 : 1) };
+		const flight = isBird ? { pace: 300, climb: 250 } : { pace: 92, climb: 190 };
+		const comes = new Flight(spot, side, now, "in", flight);
+		const goes = new Flight(spot, -side, comes.until + 7000 + Math.random() * 6000, "out", flight);
+		this.visit = { kind, flower, comes, goes };
 	}
 
 	get present(): boolean {
@@ -560,35 +999,34 @@ export class FlowerVisitor {
 	actor(now: number, depth: Depth): Actor | null {
 		const visit = this.visit;
 		if (!visit) return null;
-		const { kind, flower, side, at, arrives, leaves, gone } = visit;
-		const away =
-			now < arrives ? 1 - (now - at) / (arrives - at) : Math.max(0, (now - leaves) / (gone - leaves));
+		const { kind, flower, comes, goes } = visit;
+		const flight = now > goes.at ? goes : comes;
+		const { x, up, away } = flight.placeAt(now);
+		const flies = away > 0;
 		const size = depth(flower.y);
-		const leaving = now > leaves;
-		// It goes on past the flower, not back the way it came.
-		const way = leaving ? -side : side;
+		const { y } = flight.spot;
 		if (kind === "butterfly") {
-			const flutter = Math.min(1, away * 5);
-			const x = flower.x + way * 380 * away + Math.sin(now / 420) * 26 * flutter;
-			const lift = 21 * size + 210 * away + Math.sin(now / 260) * 20 * flutter;
-			const open = away > 0 ? Math.abs(Math.sin(now / 75)) : 0.5 + 0.5 * Math.sin(now / 620);
-			return {
-				y: flower.y + 1,
-				draw: (g) => drawButterfly(g, x, flower.y - lift, open, 1.15 * size, flower.at),
-			};
+			const flutter = Math.min(1, away / 70);
+			const lift = 21 * size + up + (Math.sin(now / 260) * 18 + Math.sin(now / 173) * 9) * flutter;
+			const open = flies ? Math.abs(Math.sin(now / 75)) : 0.5 + 0.5 * Math.sin(now / 620);
+			const sway = Math.sin(now / 420) * 24 * flutter;
+			return { y, draw: (g) => drawButterfly(g, x + sway, y - lift, open, 1.15 * size, flower.at) };
 		}
-		const stand = flower.x + side * 24;
-		const x = stand + way * 520 * away;
-		const lift = 330 * away ** 1.4;
-		const beat = (now % 3200) / 3200;
-		const peck = away > 0 || beat < 0.55 ? 0 : Math.abs(Math.sin((beat - 0.55) * 14));
+		const beat = share(now / 3200);
+		const peck = flies || beat < 0.55 ? 0 : Math.abs(Math.sin((beat - 0.55) * 14));
+		// A small bird beats its wings a few times, then shuts them and drops a little.
+		const bound = share(now / 820);
+		const near = Math.min(1, away / 120);
+		const shut = near === 1 && bound > 0.62;
+		const wave = -Math.sin(bound * Math.PI * 2) * 11 * near;
 		return {
-			y: flower.y + 4,
+			y,
 			draw: (g) =>
-				drawBird(g, x, flower.y + 4 - lift, {
-					flap: away > 0 ? Math.sin(now / 45) : null,
+				drawBird(g, x, y - up + wave * size, {
+					flap: flies ? (shut ? "shut" : Math.sin(now / 24)) : null,
+					tilt: flies ? flight.slope(away) * (now > goes.at ? 1 : -0.6) : 0,
 					peck,
-					right: side < 0,
+					right: flight.right,
 					size: 1.25 * size,
 				}),
 		};

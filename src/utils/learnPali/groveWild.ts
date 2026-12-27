@@ -82,8 +82,10 @@ export function drawButterfly(g: Ctx, x: number, y: number, open: number, size: 
 }
 
 type BirdPose = {
-	/** From -1, wings down, to 1, wings up. Null when they are folded. */
-	flap: number | null;
+	/** From -1, wings down, to 1, wings up, or shut for a moment in flight. Null while it stands. */
+	flap: number | "shut" | null;
+	/** How steeply it climbs, or comes down, below 0. */
+	tilt?: number;
 	/** 0 upright, 1 head to the ground. */
 	peck?: number;
 	right?: boolean;
@@ -95,12 +97,13 @@ export function drawBird(
 	g: Ctx,
 	x: number,
 	y: number,
-	{ flap, peck = 0, right = false, size = 1 }: BirdPose,
+	{ flap, tilt = 0, peck = 0, right = false, size = 1 }: BirdPose,
 ): void {
+	const stands = flap === null;
 	g.save();
 	g.translate(x, y);
 	g.scale(right ? -size : size, size);
-	if (flap === null) {
+	if (stands) {
 		oval(g, 0, 1, 10, 2.4, "rgba(30,60,35,.24)");
 		g.strokeStyle = "#5b4636";
 		g.lineWidth = 1.2;
@@ -112,11 +115,24 @@ export function drawBird(
 		}
 	}
 	g.translate(0, -10);
-	g.rotate(-0.5 * peck);
-	oval(g, 12, -1, 8, 2.4, "#3a4a5e", flap === null ? -0.25 : 0);
-	oval(g, 0, 0, 9.4, 6.2, "#4d6179", 0.12);
-	oval(g, -3.4, 1.6, 6, 4.4, "#e08a4c", 0.2);
-	dot(g, -8, -5.4, 4.6, "#4d6179");
+	g.rotate(-0.5 * peck + tilt * 0.7);
+	/** From the shoulder up over the wrist to the tip, or down. */
+	const wing = (beat: number, color: string, from: number) => {
+		const tip = -beat * 19;
+		g.fillStyle = color;
+		g.beginPath();
+		g.moveTo(from - 5, -2);
+		g.quadraticCurveTo(from - 4, tip * 0.75 - 2, from + 6, tip - 1);
+		g.quadraticCurveTo(from + 9, tip * 0.92, from + 8, tip * 0.7);
+		g.quadraticCurveTo(from + 8, tip * 0.4, from + 11, -1);
+		g.fill();
+	};
+	if (typeof flap === "number") wing(flap * 0.9 + 0.08, "#2f3d4f", -4);
+	oval(g, 12, -1, 8, 2.4, "#3a4a5e", stands ? -0.25 : 0);
+	oval(g, 0, 0, 9.4, stands ? 6.2 : 5.4, "#4d6179", 0.12);
+	oval(g, -3.4, 1.6, 6, stands ? 4.4 : 3.8, "#e08a4c", 0.2);
+	dot(g, -8, stands ? -5.4 : -3.4, 4.6, "#4d6179");
+	g.translate(0, stands ? 0 : 2);
 	oval(g, -9, -3.6, 3, 2.4, "#e08a4c");
 	g.fillStyle = "#3b3029";
 	g.beginPath();
@@ -125,7 +141,7 @@ export function drawBird(
 	g.lineTo(-12, -4);
 	g.fill();
 	dot(g, -9.4, -6.4, 1, "#1d1a18");
-	if (flap === null) oval(g, 3.4, -0.8, 7, 3.6, "#3a4a5e", 0.2);
-	else oval(g, 2.4, -2 - flap * 7, 4.6, 3 + Math.abs(flap) * 7, "#3a4a5e", 0.3);
+	if (typeof flap === "number") wing(flap, "#3a4a5e", 0);
+	else oval(g, 3.4, -0.8, stands ? 7 : 8, stands ? 3.6 : 3, "#3a4a5e", stands ? 0.2 : 0.05);
 	g.restore();
 }

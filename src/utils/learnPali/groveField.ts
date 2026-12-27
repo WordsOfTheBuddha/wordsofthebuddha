@@ -1,11 +1,11 @@
 /** The grove as a wide field: drag to look around, tap to open a tree or to plant. */
 import { calledOf, savedAs, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
-import { FlowerVisitor, Herd, SneakingElephant } from "./groveAnimals";
-import { drawCow, drawHoofprints } from "./groveCattle";
+import { FlowerVisitor, Herd, Raid, SneakingElephant } from "./groveAnimals";
+import { drawHoofprints } from "./groveCattle";
 import { Herons } from "./groveHerons";
 import { RIVER } from "./groveHorizon";
-import { drawElephant, drawFootprint, drawPrints } from "./groveElephant";
+import { drawFootprint, drawPrints } from "./groveElephant";
 import {
 	bushesAround,
 	type Bush,
@@ -64,6 +64,7 @@ import { SPRITE, dot, drawBuddha, drawMonk, oval, rng, treeSprite, type Ctx } fr
 import { grownFrom, lifeOf, momentOf, noteSeen, shapeOf, type Life, type SeenTrees } from "./groveGrowing";
 import { GrowingTree } from "./groveGrowingTree";
 import { TreePainter } from "./groveTreePainter";
+import { Ways } from "./groveWays";
 
 export type FieldTree = {
 	id: string;
@@ -187,8 +188,6 @@ const GLOW_MS = 1500;
 /** The grove steps aside for a menu, if this much room is left for it, in pixels. */
 const MAKE_ROOM_MS = 520;
 const FREE_LEAST = 400;
-/** An elephant or an ox walks up, takes a branch at half way, and leaves. */
-const RAID_MS = 11000;
 const SCENE_MS = 1800;
 /** How long a short message stays. */
 const TOLD_MS = 7000;
@@ -241,7 +240,13 @@ function reliefCredit(placeId: string): (Node | string)[] {
 		Object.assign(a, { href, target: "_blank", rel: "noopener noreferrer" });
 		return a;
 	};
-	return [`${carving} Photo: `, link(photographer, photo), ", ", link(license, licenseUrl), `, ${changes}.`];
+	return [
+		`${carving} Photo: `,
+		link(photographer, photo),
+		", ",
+		link(license, licenseUrl),
+		`, ${changes}.`,
+	];
 }
 
 /** The learner's own zoom, kept on this device for the next visit. */
@@ -337,7 +342,10 @@ export class GroveField {
 	private growing: GrowingTree | null = null;
 	private readonly painter = new TreePainter(() => this.draw());
 	private arrivedAt = 0;
-	private raid: { id: string; at: number } | null = null;
+	private raid: Raid | null = null;
+	private raidRead = false;
+	/** The way in and round whatever stands here, for each kind of animal. */
+	private ways: { key: string; all: Ways } | null = null;
 	private herd = new Herd();
 	private herons = new Herons();
 	private elephant = new SneakingElephant();
@@ -399,7 +407,8 @@ export class GroveField {
 		this.layer.addEventListener(
 			"scroll",
 			({ target }) => {
-				if (target instanceof HTMLElement) this.scrolled = { menu: this.menuKey(), top: target.scrollTop };
+				if (target instanceof HTMLElement)
+					this.scrolled = { menu: this.menuKey(), top: target.scrollTop };
 			},
 			true,
 		);
@@ -426,7 +435,14 @@ export class GroveField {
 	/** The learner goes to another grove. Nothing that happens in this one goes on there. */
 	leave(): void {
 		this.growing?.stop();
-		Object.assign(this, { view: null, open: null, story: null, placing: null, growing: null, raid: null });
+		Object.assign(this, {
+			view: null,
+			open: null,
+			story: null,
+			placing: null,
+			growing: null,
+			raid: null,
+		});
 		Object.assign(this, { grown: null, told: null, glide: null, before: null, covered: 0 });
 		this.rainOn.clear();
 		this.laidAt.clear();
@@ -462,8 +478,17 @@ export class GroveField {
 		if (first) this.lookAt(this.firstLook());
 		const hurt = view.trees.find((tree) => tree.before);
 		if (hurt) {
-			this.raid = { id: hurt.id, at: performance.now() + 700 };
-			this.lookAt([hurt.x + 120 * this.raidSide(hurt), hurt.y - 110]);
+			const side = this.raidSide(hurt);
+			this.raidRead = false;
+			this.lookAt([hurt.x + 120 * side, hurt.y - 110]);
+			this.raid = new Raid(
+				hurt,
+				view.place.cattle ? "cattle" : "elephant",
+				side,
+				this.waysOf(view),
+				this.isInView,
+				performance.now(),
+			);
 			const line = this.raidLine(hurt);
 			this.status.textContent = `${line.title}. ${line.text}`;
 		} else if (view.knocked.length) {
@@ -479,6 +504,7 @@ export class GroveField {
 		this.herd.invite(
 			view.herd,
 			view.land,
+			() => this.waysOf(view),
 			({ x, y }) => !blockedAt(view.place, view.grove, x, y),
 			now,
 			this.still,
@@ -510,7 +536,7 @@ export class GroveField {
 	/** What to show of a tree: how it stood when the learner saw it last, until it grows on from there. */
 	private lifeShown({ id, kind, state }: FieldTree): Life {
 		const now = lifeOf(state);
-		return (!this.still && this.raid?.id !== id && grownFrom(this.seen, id, now)) || now;
+		return (!this.still && this.raid?.tree.id !== id && grownFrom(this.seen, id, now)) || now;
 	}
 
 	/** One tree after another grows to where practice has brought it, once nothing covers the grove. */
@@ -520,7 +546,8 @@ export class GroveField {
 			growing.stop();
 			this.growing = null;
 		}
-		if (this.growing || !this.painter.isIdle || this.raid || this.open || this.story || this.placing) return;
+		if (this.growing || !this.painter.isIdle || this.raid || this.open || this.story || this.placing)
+			return;
 		for (const tree of trees) {
 			const { id, kind, state } = tree;
 			const from = this.lifeShown(tree);
@@ -619,7 +646,10 @@ export class GroveField {
 		const [cx, , rx] = view?.land ?? [0, 0, FIELD.right];
 		// A tall screen is only as wide as the clearing, or it would be nearly all sky.
 		const across = 2 * Math.max(rx + 70, Math.abs(orbAt(Date.now())[0] - cx) + 60);
-		const fit = Math.max(width / (FIELD.right - FIELD.left), Math.min(width / across, height / FIELD.height));
+		const fit = Math.max(
+			width / (FIELD.right - FIELD.left),
+			Math.min(width / across, height / FIELD.height),
+		);
 		return Math.min(1, fit / this.base);
 	}
 
@@ -808,8 +838,13 @@ export class GroveField {
 						? IDLE_MS
 						: this.elephant.tracks(now).length
 							? FADE_MS
-							: Math.min(this.elephant.wait(now), this.visitor.wait(now), this.herons.wait(now));
-				if (wait < Infinity) this.timer = window.setTimeout(() => this.draw(), Math.max(IDLE_MS, wait));
+							: Math.min(
+									this.elephant.wait(now),
+									this.visitor.wait(now),
+									this.herons.wait(now),
+								);
+				if (wait < Infinity)
+					this.timer = window.setTimeout(() => this.draw(), Math.max(IDLE_MS, wait));
 			}
 		});
 	}
@@ -824,8 +859,45 @@ export class GroveField {
 	private bushesOf({ place, land, way, road, ringDone, stream }: FieldView): Bush[] {
 		const pool = ringDone && stream === 3;
 		const key = `${place.id} ${land} ${pool} ${way} ${road}`;
-		if (this.bushes.key !== key) this.bushes = { key, all: bushesAround(land, pool, way, road, place.scene) };
+		if (this.bushes.key !== key)
+			this.bushes = { key, all: bushesAround(land, pool, way, road, place.scene) };
 		return this.bushes.all;
+	}
+
+	/** Where animals can walk now. It is only worked out again when something they walk round has changed. */
+	private waysOf(view: FieldView): Ways {
+		const { place, land, ring, ringDone, gate, gateOpen, begun, road, grove, trees } = view;
+		const things = Object.entries(grove.things[place.id] ?? {});
+		const closed = gate && !gateOpen;
+		const key = [
+			place.id,
+			land,
+			ring.map(({ met, stones }) => (met ? stones : 0)).join(""),
+			closed,
+			road,
+			this.bushes.key,
+			...trees.map(({ x, y, state }) => `${x} ${y} ${state.size}`),
+			...things.map(([id, { x, y }]) => `${id} ${x} ${y}`),
+		].join();
+		if (this.ways?.key !== key) {
+			const stones = this.ringOf(view).map(({ x, y }, n) => ({
+				x,
+				y,
+				high: ring[n].met ? ring[n].stones : 0,
+			}));
+			const solids = [
+				...trees.map(({ x, y, state }) => ({ x, y, room: 14 + state.size * 7 })),
+				...things.map(([id, { x, y }]) => ({
+					x,
+					y,
+					room: THING_ART[thingOf(id) as ThingId].wide * 0.8,
+				})),
+			];
+			const bushes = begun ? this.bushesOf(view) : [];
+			const posts = ringDone && place.water !== "well";
+			this.ways = { key, all: new Ways({ land, stones, closed, posts, road, solids, bushes }) };
+		}
+		return this.ways.all;
 	}
 
 	/** An elephant took another mouthful, so less of the plant is left. */
@@ -857,6 +929,10 @@ export class GroveField {
 		(x - this.camera.x) * this.scale > 30 - this.width / 2 &&
 		(x - this.camera.x) * this.scale < this.width / 2 - this.covered - 30 &&
 		Math.abs(y - this.camera.y) * this.scale < this.height / 2 - 60;
+
+	/** Any part of an elephant that stands here can be seen. */
+	private isInView = ({ x }: { x: number; y: number }): boolean =>
+		Math.abs(x - this.camera.x) * this.scale < this.width / 2 + 190 * this.scale;
 
 	private groundImage(dark: boolean): HTMLCanvasElement {
 		const { place, land, begun, way, road, stream, green, ringDone, ripe } = this.view as FieldView;
@@ -1019,7 +1095,9 @@ export class GroveField {
 			items.push({
 				y: gate.y,
 				draw: () =>
-					this.scaled(g, gate.x, gate.y, gateSize(gate), () => drawTheGate(g, gate.x, gate.y, view.gateOpen)),
+					this.scaled(g, gate.x, gate.y, gateSize(gate), () =>
+						drawTheGate(g, gate.x, gate.y, view.gateOpen),
+					),
 			});
 		}
 		if (view.questReady) {
@@ -1038,19 +1116,21 @@ export class GroveField {
 		const { actors, walking } = this.herd.actors(now, depth);
 		const busy = this.raid || this.story || this.placing;
 		if (view.place.water === "river" && !this.still) {
-			this.herons.move(view.land, this.isInSight, now);
-			for (const heron of this.herons.actors(now)) items.push({ y: heron.y, draw: () => heron.draw(g) });
-			if (this.herons.isFlying(now)) moving = true;
+			const shallows = { land: view.land, stream: view.begun && view.stream === 3, lotus: view.lotus };
+			this.herons.move(shallows, this.isInSight, now);
+			for (const heron of this.herons.actors(now))
+				items.push({ y: heron.y, draw: () => heron.draw(g) });
+			if (this.herons.isMoving(now)) moving = true;
 		}
 		if (this.elephant.isDue(now) && !busy) this.sendElephant(now);
 		this.browse(now);
-		const sneaking = busy ? null : this.elephant.actor(now, depth);
+		const elephants = busy ? [] : this.elephant.actors(now);
 		if (!this.still) this.visitor.move(this.wildflowers, this.isInSight, now);
 		const visitor = this.visitor.actor(now, depth);
-		for (const actor of [...actors, ...(sneaking ? [sneaking] : []), ...(visitor ? [visitor] : [])]) {
+		for (const actor of [...actors, ...elephants, ...(visitor ? [visitor] : [])]) {
 			items.push({ y: actor.y, draw: () => actor.draw(g) });
 		}
-		if (walking || sneaking || visitor) moving = true;
+		if (walking || elephants.length || visitor) moving = true;
 		for (const { x, y, size, right, left } of this.still ? [] : this.elephant.tracks(now)) {
 			if (this.isInBush(view, x, y) || (view.place.water === "river" && y < RIVER.low + 4)) continue;
 			items.push({
@@ -1063,14 +1143,19 @@ export class GroveField {
 			});
 		}
 		const raid = this.raid;
-		const raided = raid && view.trees.find((tree) => tree.id === raid.id);
-		const part = raid ? (now - raid.at) / RAID_MS : 1;
-		if (raid && (!raided || part >= 1 || this.still)) {
+		const raided = raid && view.trees.find((tree) => tree.id === raid.tree.id);
+		if (raid && (!raided || raid.isOver(now) || this.still)) {
 			this.raid = null;
 			queueMicrotask(() => this.showLayer());
-		} else if (raid && raided) {
+		} else if (raid) {
 			moving = true;
-			items.push({ y: raided.y + 24, draw: () => this.drawRaid(g, raided, part, now) });
+			const raider = raid.actor(now);
+			items.push({ y: raider.y, draw: () => raider.draw(g) });
+			// What it did can be read until it turns to go. Then the menus come back.
+			if (raid.isLeaving(now) && !this.raidRead) {
+				this.raidRead = true;
+				queueMicrotask(() => this.showLayer());
+			}
 		}
 		const event = this.story && view.place.events[this.story.index];
 		if (event?.scene && this.story) {
@@ -1083,7 +1168,17 @@ export class GroveField {
 			if (this.growing) moving = true;
 			const grow = this.growth(tree.id, now);
 			if (grow !== 1) moving = true;
-			const shown = raided === tree && tree.before && part < 0.5 ? { ...tree, state: tree.before } : tree;
+			const isWhole = raid && raided === tree && tree.before && !raid.isBroken(now);
+			// How it looks with its branch gone is drawn beforehand, so that it never blinks.
+			if (isWhole)
+				this.painter.picture(
+					tree.kind,
+					lifeOf(tree.state),
+					shapeOf(tree.id),
+					this.sharpness(tree),
+					now,
+				);
+			const shown = isWhole ? { ...tree, state: tree.before as TreeState } : tree;
 			if (tree.state.atRisk)
 				items.push({
 					y: 0,
@@ -1141,7 +1236,12 @@ export class GroveField {
 	}
 
 	/** The wall, in front of or behind whatever stands near it. */
-	private ringStones(g: Ctx, view: FieldView, dark: boolean, now: number): { y: number; draw: () => void }[] {
+	private ringStones(
+		g: Ctx,
+		view: FieldView,
+		dark: boolean,
+		now: number,
+	): { y: number; draw: () => void }[] {
 		return this.ringOf(view).flatMap((spot, n) => {
 			const word = view.ring[n];
 			if (!word.met) return [];
@@ -1223,7 +1323,8 @@ export class GroveField {
 			const lift = this.still ? 0 : Math.sin(now / 700 + i);
 			return {
 				y,
-				draw: () => drawLotus(g, x, y + lift, (["red", "white", "blue"] as const)[i], 1.05 * depth(y)),
+				draw: () =>
+					drawLotus(g, x, y + lift, (["red", "white", "blue"] as const)[i], 1.05 * depth(y)),
 			};
 		});
 	}
@@ -1248,47 +1349,29 @@ export class GroveField {
 			if (water === "river") return top > 150 || left > this.tools.offsetWidth + 70;
 			return water === "outside" || blockedAt(place, grove, spot.x, spot.y) !== "taken";
 		};
-		this.elephant.come(land, water, plants, { depth, inSight: this.isInSight, open }, now);
+		this.elephant.come(
+			land,
+			water,
+			plants,
+			{ ways: this.waysOf(view), inSight: this.isInSight, open },
+			now,
+		);
 		// One that comes to eat or drink is simply there to be noticed.
-		if (!this.elephant.comesTo) this.say(ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)]);
+		const { kinds } = this.elephant;
+		if (kinds.length && !this.elephant.comesTo)
+			this.say(
+				kinds.includes("calf")
+					? "Leaves rustle. An elephant has brought her calf."
+					: kinds.length > 1
+						? "Leaves rustle. Two elephants are trying to steal a look."
+						: ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)],
+			);
 	}
 
 	/** It comes out of the nearer woods: -1 left, 1 right. Once the wall is finished, the only way in is on the right. */
 	private raidSide({ x }: FieldTree): number {
 		const { land, ringDone } = this.view as FieldView;
 		return x < land[0] && !ringDone ? -1 : 1;
-	}
-
-	private drawRaid(g: Ctx, tree: FieldTree, part: number, now: number): void {
-		const cattle = (this.view as FieldView).place.cattle;
-		const size = cattle ? 1.15 * depth(tree.y) : 0.62 + 0.5 * depth(tree.y) * 0.6;
-		const side = this.raidSide(tree);
-		const stand = tree.x + side * (cattle ? 105 : 175) * size;
-		const far = side * 760;
-		const ease = (t: number) => 1 - (1 - t) ** 2;
-		const walking = part < 0.36 || part > 0.66;
-		const x =
-			part < 0.36
-				? stand + far * (1 - ease(Math.max(0, part) / 0.36))
-				: part > 0.66
-					? stand + far * ((part - 0.66) / 0.34) ** 1.6
-					: stand;
-		const reach = part < 0.36 || part > 0.62 ? 0 : Math.min(1, (part - 0.36) / 0.08, (0.62 - part) / 0.08);
-		const right = part > 0.66 === side > 0;
-		if (cattle) {
-			const step = walking ? now / 150 : reach === 1 ? now / 190 : 0;
-			drawCow(g, x, tree.y + 24, { coat: "grey", size, step, walking, reach, right });
-		} else {
-			drawElephant(g, x, tree.y + 24, { size, step: walking ? now / 170 : 0, reach, right });
-		}
-		if (part < 0.5 || part > 0.74) return;
-		const random = rng(5);
-		for (let i = 0; i < 26; i++) {
-			const fall = Math.min(1, (part - 0.5) / 0.16 + random() * 0.2);
-			const lx = tree.x + side * (20 + random() * 130);
-			const ly = tree.y - 190 * depth(tree.y) * (1 - fall) - random() * 40 * (1 - fall) + random() * 24;
-			oval(g, lx + Math.sin(fall * 8 + i) * 12, ly, 7, 4, i % 3 ? "#5f9a5a" : "#8b6a48", fall * 6 + i);
-		}
 	}
 
 	/** Where the story takes place: before the Buddha, or in the open. */
@@ -1357,12 +1440,18 @@ export class GroveField {
 		if (state.evergreen) oval(g, x, y + 3, 122 * s * 1.6, 40 * s * 1.6, "rgba(255,226,140,.5)");
 		if (state.size) {
 			const size = growing
-				? growing.tree.from.stage + (growing.tree.to.stage - growing.tree.from.stage) * growing.part(now)
+				? growing.tree.from.stage +
+					(growing.tree.to.stage - growing.tree.from.stage) * growing.part(now)
 				: life.stage;
 			const wide = Math.min(3, size);
 			oval(g, x + 6, y + 4, (24 + wide * 22) * grow, (8 + wide * 6) * grow, "rgba(20,50,30,.28)");
 		}
-		const box = [x - SPRITE.footX * s, y - SPRITE.footY * s, SPRITE.width * s, SPRITE.height * s] as const;
+		const box = [
+			x - SPRITE.footX * s,
+			y - SPRITE.footY * s,
+			SPRITE.width * s,
+			SPRITE.height * s,
+		] as const;
 		if (growing) {
 			if (!growing.draw(g, ...box, now)) this.growing = null;
 			return;
@@ -1378,7 +1467,9 @@ export class GroveField {
 		if (!state.due && !tree.ready) return;
 		const top = y - this.treeHeight(tree) - 26;
 		// The mark keeps its size on the screen when the whole grove is in view.
-		this.scaled(g, x, top + 21, Math.max(1, 0.55 / this.scale), () => this.drawMark(g, x, top, state.due));
+		this.scaled(g, x, top + 21, Math.max(1, 0.55 / this.scale), () =>
+			this.drawMark(g, x, top, state.due),
+		);
 	}
 
 	private drawMark(g: Ctx, x: number, top: number, due: boolean): void {
@@ -1522,7 +1613,9 @@ export class GroveField {
 			layer.append(this.story.reader ?? this.storyPanel(this.story.index));
 			return;
 		}
-		const raided = this.raid && view.trees.find((tree) => tree.id === this.raid?.id);
+		const raid = this.raid;
+		const raided =
+			raid && !raid.isLeaving(performance.now()) && view.trees.find((tree) => tree.id === raid.tree.id);
 		if (raided) {
 			layer.append(this.message(this.raidLine(raided)));
 			return;
@@ -1613,7 +1706,12 @@ export class GroveField {
 	}
 
 	private message({ title, text }: Message, ...more: Node[]): HTMLElement {
-		return make("div", "lp-field-dock", make("div", "", make("h2", "", title), make("p", "", text)), ...more);
+		return make(
+			"div",
+			"lp-field-dock",
+			make("div", "", make("h2", "", title), make("p", "", text)),
+			...more,
+		);
 	}
 
 	private placingDock({ what, stage, x, y }: Placing): HTMLElement {
@@ -1710,7 +1808,12 @@ export class GroveField {
 					make("h3", "", title),
 					make("p", "", text),
 					make("p", "lp-field-credit", ...reliefCredit(place.id)),
-					make("div", "lp-field-row", ...teaches, story(place.events.findIndex((event) => event.relief))),
+					make(
+						"div",
+						"lp-field-row",
+						...teaches,
+						story(place.events.findIndex((event) => event.relief)),
+					),
 				),
 			);
 			x = thing.x;
@@ -1718,11 +1821,15 @@ export class GroveField {
 		} else if (thing) {
 			const { title, text, action, other } = (this.view as FieldView).about(id);
 			const row = make("div", "lp-field-row");
-			if (action) row.append(button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id)));
+			if (action)
+				row.append(button(action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.go(id)));
 			if (other) row.append(button(other, "lp-btn lp-btn-small", () => this.events.gate()));
 			card = make("section", "lp-field-card", make("h3", "", title), make("p", "", text), row);
 			x = thing.x;
-			y = thing.y - (id === "gate" ? (this.view?.gate ? GATE.tall : 40) : THING_ART[id as ThingId].tall) - 8;
+			y =
+				thing.y -
+				(id === "gate" ? (this.view?.gate ? GATE.tall : 40) : THING_ART[id as ThingId].tall) -
+				8;
 		} else {
 			const id = (open as { tree: string }).tree;
 			const tree = trees.find((entry) => entry.id === id);
@@ -1732,7 +1839,9 @@ export class GroveField {
 			}
 			const row = make("div", "lp-field-row");
 			if (tree.action) {
-				row.append(button(tree.action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.tree(id)));
+				row.append(
+					button(tree.action, "lp-btn lp-btn-small lp-btn-primary", () => this.events.tree(id)),
+				);
 			}
 			card = make(
 				"section",
@@ -1918,7 +2027,12 @@ export class GroveField {
 				make(
 					"header",
 					"",
-					make("div", "", this.heading("What happened here"), make("p", "", `${place.name}. ${place.about}`)),
+					make(
+						"div",
+						"",
+						this.heading("What happened here"),
+						make("p", "", `${place.name}. ${place.about}`),
+					),
 					close,
 				),
 				make(
@@ -1969,7 +2083,9 @@ export class GroveField {
 			make(
 				"div",
 				"lp-field-row",
-				button(`Read ${event.label}`, "lp-btn lp-btn-small lp-btn-primary", () => this.read(index, event)),
+				button(`Read ${event.label}`, "lp-btn lp-btn-small lp-btn-primary", () =>
+					this.read(index, event),
+				),
 			),
 		);
 		const taught = lessons.filter(({ id }) => event.seedIds?.includes(id));
@@ -1983,7 +2099,11 @@ export class GroveField {
 					...taught.map(({ id, title, learned }) => {
 						const text = [
 							make("b", "", title),
-							make("small", "", learned ? "Learned" : planted.has(id) ? "Growing" : "Not planted yet"),
+							make(
+								"small",
+								"",
+								learned ? "Learned" : planted.has(id) ? "Growing" : "Not planted yet",
+							),
 						];
 						return make(
 							"li",
@@ -2087,7 +2207,13 @@ export class GroveField {
 				this.pinch = { gap, zoom: this.zoom, at: this.toField(x, y) };
 			}
 			if (this.fingers.size > 1) return;
-			this.drag = { x: event.offsetX, y: event.offsetY, cx: this.camera.x, cy: this.camera.y, moved: false };
+			this.drag = {
+				x: event.offsetX,
+				y: event.offsetY,
+				cx: this.camera.x,
+				cy: this.camera.y,
+				moved: false,
+			};
 		});
 		canvas.addEventListener("pointermove", (event) => {
 			const { drag, placing, pinch } = this;
@@ -2123,7 +2249,12 @@ export class GroveField {
 				event.preventDefault();
 				const turn = event.deltaY * (event.deltaMode ? 16 : 1);
 				const { offsetX: x, offsetY: y } = event;
-				this.zoomAt(this.zoom * Math.exp(-turn * (event.ctrlKey ? 0.01 : 0.002)), this.toField(x, y), x, y);
+				this.zoomAt(
+					this.zoom * Math.exp(-turn * (event.ctrlKey ? 0.01 : 0.002)),
+					this.toField(x, y),
+					x,
+					y,
+				);
 			},
 			{ passive: false },
 		);
@@ -2152,16 +2283,24 @@ export class GroveField {
 		if (!view || this.story) return;
 		const now = performance.now();
 		const elephant = this.placing || this.raid ? null : this.elephant.at(now);
-		if (elephant && Math.abs(x - elephant.x) < 110 && y < elephant.y + 20 && y > elephant.y - 160) {
-			const { comesTo } = this.elephant;
+		if (elephant && this.elephant.isOn(x, y, now)) {
+			const { comesTo, kinds } = this.elephant;
+			const many = kinds.length > 1;
 			if (comesTo === "drink")
-				return this.say(`It has come to the ${elephant.y < RIVER.low ? "river" : "stream"} to drink.`);
-			if (comesTo === "eat") return this.say("It is eating leaves. They grow back in a few days.");
-			this.elephant.startle(now);
-			this.say("Seen! It wasn’t doing anything. Really.");
+				return this.say(
+					`${many ? "They have" : "It has"} come to the ${elephant.y < RIVER.low ? "river" : "stream"} to drink.`,
+				);
+			if (comesTo === "eat")
+				return this.say(
+					kinds.includes("calf")
+						? "She is eating leaves, with her calf beside her. They grow back in a few days."
+						: "It is eating leaves. They grow back in a few days.",
+				);
+			this.elephant.startle(now, this.waysOf(view));
+			this.say(`Seen! ${many ? "They weren’t" : "It wasn’t"} doing anything. Really.`);
 			return;
 		}
-		if (this.raid) {
+		if (this.raid && !this.raid.isLeaving(now)) {
 			this.raid = null;
 		} else if (this.placing) {
 			Object.assign(this.placing, { x, y, stage: "chosen" });
@@ -2174,7 +2313,9 @@ export class GroveField {
 				const reach = (tree.state.size < 2 ? 44 : 95 * depth(tree.y)) + slack;
 				const top = this.treeHeight(tree) + (tree.state.due || tree.ready ? 50 : 10);
 				return (
-					Math.abs(x - tree.x) < reach && y < tree.y + 22 + slack && y > tree.y - Math.max(70, top) - slack
+					Math.abs(x - tree.x) < reach &&
+					y < tree.y + 22 + slack &&
+					y > tree.y - Math.max(70, top) - slack
 				);
 			});
 			const thing = Object.entries(view.grove.things[view.place.id] ?? {})
@@ -2189,7 +2330,11 @@ export class GroveField {
 				Math.abs(x - gate.x) < GATE.wide + slack &&
 				y < gate.y + 16 &&
 				y > gate.y - (view.gate ? GATE.tall : 40) - 40;
-			this.open = hit ? { tree: hit.id } : thing || atGate ? { thing: thing ? thing[0] : "gate" } : null;
+			this.open = hit
+				? { tree: hit.id }
+				: thing || atGate
+					? { thing: thing ? thing[0] : "gate" }
+					: null;
 			if (!this.open) this.tapRing(view, x, y, slack);
 		}
 		this.showLayer();
