@@ -41,6 +41,20 @@ export const GETS_OVER: Record<Walker, number> = { deer: 3, cattle: 1, elephant:
 export const STEEP = 2.2;
 export const gap = (a: Spot, b: Spot): number => Math.hypot(b.x - a.x, (b.y - a.y) * STEEP);
 
+/**
+ * Cattle are drawn from the side. Straight up or down the field they would seem to be pushed along, so they
+ * take a gentle slope, and turn back on another where the way is too short for one.
+ */
+const SLOPES: readonly Walker[] = ["cattle"];
+/** How much more it costs to go that way, for one that keeps to gentle slopes. */
+const steepness = (dx: number, dy: number): number => {
+	const slope = Math.abs(dy) / Math.max(0.001, Math.abs(dx));
+	return slope <= 0.62 ? 1 : slope <= 1.05 ? 3 : 14;
+};
+/** Turning round is worth going this much farther for. */
+const TURNS_ROUND = 150;
+const turnsBack = (a: Spot, b: Spot, c: Spot): boolean => (b.x - a.x) * (c.x - b.x) < 0;
+
 const CELL = 14;
 const EDGE = 190;
 const LEFT = FIELD.left - EDGE;
@@ -188,10 +202,11 @@ export class Ways {
 				if (others.some((other) => gap(at, other) < 62)) cost[cell] += 5;
 			}
 		}
-		const cells = search(cost, cellOf(from), cellOf(to));
+		const gentle = SLOPES.includes(who);
+		const cells = search(cost, cellOf(from), cellOf(to), gentle);
 		if (!cells) return null;
 		const way = [from, ...cells.slice(1, -1).map(middleOf), to];
-		return rounded(straightened(way, cost), cost);
+		return rounded(straightened(way, cost, gentle), cost, gentle);
 	}
 
 	/** Whether nothing stands in this way. */
@@ -231,10 +246,17 @@ export class Ways {
 	}
 }
 
+const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy])).filter(([dx, dy]) => dx || dy);
+const SLOPING = [-1, 1].flatMap((dy) => [-2, 2].map((dx) => [dx, dy]));
+
 /** The cheapest way over the cells, or null. */
-function search(cost: Float32Array, start: number, goal: number): number[] | null {
-	const spent = new Float32Array(cost.length).fill(Infinity);
-	const before = new Int32Array(cost.length).fill(-1);
+function search(cost: Float32Array, start: number, goal: number, gentle: boolean): number[] | null {
+	// One that keeps to slopes is at a cell either on its way to the left or to the right.
+	const count = cost.length;
+	const spent = new Float32Array(gentle ? count * 2 : count).fill(Infinity);
+	const before = new Int32Array(spent.length).fill(-1);
+	const moves = gentle ? [...AROUND, ...SLOPING] : AROUND;
+	const dearer = moves.map(([dx, dy]) => (gentle ? steepness(dx, dy) : 1));
 	// The nearest cells come first. Kept in two plain lists, so that a phone finds a way in a few milliseconds.
 	const guesses: number[] = [];
 	const cells: number[] = [];
@@ -269,63 +291,78 @@ function search(cost: Float32Array, start: number, goal: number): number[] | nul
 		cells[i] = cell;
 	};
 	const [gx, gy] = [goal % WIDE, Math.floor(goal / WIDE)];
-	const guess = (cell: number) => Math.hypot((cell % WIDE) - gx, (Math.floor(cell / WIDE) - gy) * STEEP);
+	const guess = (at: number) => {
+		const cell = at % count;
+		return Math.hypot((cell % WIDE) - gx, (Math.floor(cell / WIDE) - gy) * STEEP);
+	};
 	spent[start] = 0;
 	push(guess(start), start);
+	if (gentle) {
+		spent[start + count] = 0;
+		push(guess(start), start + count);
+	}
 	while (cells.length) {
-		const [total, cell] = [guesses[0], cells[0]];
+		const [total, at] = [guesses[0], cells[0]];
 		drop();
+		const cell = at % count;
 		if (cell === goal) {
 			const way = [];
-			for (let at = goal; at >= 0; at = before[at]) way.push(at);
+			for (let back = at; back >= 0; back = before[back]) way.push(back % count);
 			return way.reverse();
 		}
-		if (total > spent[cell] + guess(cell) + 1e-3) continue;
+		if (total > spent[at] + guess(at) + 1e-3) continue;
 		const [x, y] = [cell % WIDE, Math.floor(cell / WIDE)];
-		for (let dy = -1; dy <= 1; dy++) {
-			for (let dx = -1; dx <= 1; dx++) {
-				const [nx, ny] = [x + dx, y + dy];
-				if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= WIDE || ny >= TALL) continue;
-				const next = ny * WIDE + nx;
-				// Whoever stands at the end of the way may stand close to something.
-				const price = next === goal ? Math.min(cost[next], 3) : cost[next];
-				if (price === Infinity) continue;
-				const now = spent[cell] + Math.hypot(dx, dy * STEEP) * price;
-				// Rounding alone must not make a cell look cheaper, or the search would go over it again.
-				if (now >= spent[next] - 1e-3) continue;
-				spent[next] = now;
-				before[next] = cell;
-				push(now + guess(next), next);
+		moves.forEach(([dx, dy], i) => {
+			const [nx, ny] = [x + dx, y + dy];
+			if (nx < 0 || ny < 0 || nx >= WIDE || ny >= TALL) return;
+			const next = ny * WIDE + nx;
+			// Whoever stands at the end of the way may stand close to something.
+			let price = next === goal ? Math.min(cost[next], 3) : cost[next];
+			// A longer step passes over two more cells.
+			if (Math.abs(dx) > 1) price = Math.max(price, cost[cell + dx / 2], cost[next - dx / 2]);
+			if (price === Infinity) return;
+			let now = spent[at] + Math.hypot(dx, dy * STEEP) * price * dearer[i];
+			let to = next;
+			if (gentle) {
+				const right = dx ? dx > 0 : at >= count;
+				if (right !== at >= count) now += TURNS_ROUND / CELL;
+				if (right) to += count;
 			}
-		}
+			// Rounding alone must not make a cell look cheaper, or the search would go over it again.
+			if (now >= spent[to] - 1e-3) return;
+			spent[to] = now;
+			before[to] = at;
+			push(now + guess(to), to);
+		});
 	}
 	return null;
 }
 
 /** What it costs to go straight from one spot to the other. */
-function costBetween(cost: Float32Array, a: Spot, b: Spot): number {
+function costBetween(cost: Float32Array, a: Spot, b: Spot, gentle = false): number {
 	const far = gap(a, b);
 	const parts = Math.max(1, Math.ceil(far / 7));
 	let sum = 0;
 	for (let i = 0; i <= parts; i++) {
 		sum += cost[cellOf({ x: a.x + ((b.x - a.x) * i) / parts, y: a.y + ((b.y - a.y) * i) / parts })];
 	}
-	return (sum / (parts + 1)) * far;
+	return (sum / (parts + 1)) * far * (gentle ? steepness(b.x - a.x, b.y - a.y) : 1);
 }
 
 /** Leaves out every turn that isn't needed. */
-function straightened(way: Spot[], cost: Float32Array): Spot[] {
+function straightened(way: Spot[], cost: Float32Array, gentle: boolean): Spot[] {
 	const sums = [0];
 	for (let i = 1; i < way.length; i++) {
 		// From one cell to the next it may brush the corner of a third.
-		const price = costBetween(cost, way[i - 1], way[i]);
-		sums.push(sums[i - 1] + (price < Infinity ? price : 2 * gap(way[i - 1], way[i])));
+		const price = costBetween(cost, way[i - 1], way[i], gentle);
+		const back = gentle && i > 1 && turnsBack(way[i - 2], way[i - 1], way[i]) ? TURNS_ROUND : 0;
+		sums.push(sums[i - 1] + back + (price < Infinity ? price : 2 * gap(way[i - 1], way[i])));
 	}
 	const kept = [way[0]];
 	for (let i = 0; i < way.length - 1;) {
 		let next = i + 1;
 		for (let j = Math.min(way.length - 1, i + 46); j > next; j--) {
-			if (costBetween(cost, way[i], way[j]) <= (sums[j] - sums[i]) * 1.04 + 2) {
+			if (costBetween(cost, way[i], way[j], gentle) <= (sums[j] - sums[i]) * 1.04 + 2) {
 				next = j;
 				break;
 			}
@@ -337,11 +374,13 @@ function straightened(way: Spot[], cost: Float32Array): Spot[] {
 }
 
 /** Cuts the corners, so that it walks in curves, but not where that would lead into something. */
-function rounded(way: Spot[], cost: Float32Array): Spot[] {
+function rounded(way: Spot[], cost: Float32Array, gentle: boolean): Spot[] {
 	let line = way;
 	for (let round = 0; round < 3; round++) {
 		line = line.flatMap((spot, i) => {
 			if (!i || i === line.length - 1) return [spot];
+			// Where it turns back, it stops and turns. A curve there would lead straight up or down.
+			if (gentle && turnsBack(line[i - 1], spot, line[i + 1])) return [spot];
 			const cut = (other: Spot, by: number) => {
 				const part = Math.min(0.25, by / (gap(spot, other) || 1));
 				return { x: spot.x + (other.x - spot.x) * part, y: spot.y + (other.y - spot.y) * part };

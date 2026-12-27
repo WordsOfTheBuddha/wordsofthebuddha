@@ -86,18 +86,25 @@ export class Walk {
 			return { x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part, far };
 		});
 		const rights = sidesOf(spots);
+		const turns =
+			who === "cattle"
+				? rights.flatMap((right, i) => ((rights[i + 1] ?? right) !== right ? [i] : []))
+				: [];
 		let phase = going.phase ?? 0;
 		let time = 0;
 		this.points = spots.map((spot, i): Point => {
 			const { far } = spot;
 			const left = long - far;
 			// It breaks into a trot once it is on its way, and out of it before it gets there.
+			// Cattle stop before they turn back.
+			const stops = turns.reduce((near, at) => Math.min(near, Math.abs(far - spots[at].far)), Infinity);
 			const fast = hurries ? smooth((far - 30) / 70) * smooth((left - 40) / 110) : 0;
 			let speed = (kind.walk + (kind.fast - kind.walk) * fast) * pace;
 			speed *= Math.min(
 				1,
 				0.28 + 0.72 * smooth(far / kind.starts),
 				0.28 + 0.72 * smooth(left / kind.starts),
+				0.28 + 0.72 * smooth(stops / kind.starts),
 			);
 			let [leap, up, over] = [-1, 0, 0];
 			const tall = sizeFor(who, spot.y) * size;
@@ -124,7 +131,7 @@ export class Walk {
 				phase += ground / (strideOf(gait, fast) * tall);
 			}
 			const rest = rests.find(({ part }) => i && spots[i - 1].far < part * long && far >= part * long);
-			const waits = rest?.ms ?? 0;
+			const waits = turns.includes(i) ? GATHERS + 150 : (rest?.ms ?? 0);
 			const [a, b] = [spots[Math.max(0, i - 2)], spots[Math.min(steps, i + 2)]];
 			const ground = b.far - a.far || 1;
 			const [across, sinks] = [(b.x - a.x) / ground, (b.y - a.y) / ground];

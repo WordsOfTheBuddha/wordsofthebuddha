@@ -73,6 +73,36 @@ test("cattle step over one stone, and never over two", () => {
 	assert.equal(grove(2, { closed: true }).ways.find("cattle", road(), middle), null);
 });
 
+test("cattle at a closed gate go where they look, and never straight up or down the field", () => {
+	const { ways } = grove(3, { closed: true });
+	const outside = [
+		{ x: 1330, y: 400 },
+		{ x: 1290, y: 900 },
+		{ x: 1000, y: 1010 },
+	];
+	for (const spot of outside) {
+		for (const [from, to] of [
+			[road(), spot],
+			[spot, road()],
+		]) {
+			const way = ways.find("cattle", from, to);
+			assert.ok(way, `a way to ${to.x}, ${to.y}`);
+			const walk = new Walk("cattle", way);
+			let last = walk.at(0);
+			let [aside, all] = [0, 0];
+			for (let time = 50; time < walk.lasts; time += 50) {
+				const now = walk.at(time);
+				const ahead = (now.x - last.x) * (now.right ? 1 : -1);
+				const far = Math.hypot(now.x - last.x, now.y - last.y);
+				all += far;
+				if (ahead < 0.6 * far) aside += far;
+				last = now;
+			}
+			assert.ok(aside < all * 0.03, `it goes aside for ${aside} of ${all}`);
+		}
+	}
+});
+
 test("cattle find an opening in the wall when the gate is closed", () => {
 	const { ways } = grove(2, { closed: true, opening: 90 });
 	const way = ways.find("cattle", road(), middle);
