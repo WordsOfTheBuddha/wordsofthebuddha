@@ -10,12 +10,15 @@ import { fileURLToPath } from "node:url";
 import { glob } from "glob";
 import matter from "gray-matter";
 import type { DiscourseSuggestEntry } from "./discourseIdSuggest";
+import { qualitySideOf } from "./ContentTagUtils";
 import { buildAllContent, canonicalOnSlug } from "./discover-data";
 import {
 	dedupePageEntries,
+	PAGE_KIND_LABEL,
 	SITE_PAGE_SUGGESTIONS,
 	type PageSuggestEntry,
 } from "./pageSuggest";
+import { QUALITY_SIDE } from "./qualitySide";
 import {
 	isRootPostCandidate,
 	parsePostSlugFromGlobPath,
@@ -119,11 +122,18 @@ function loadCatalogEntries(): PageSuggestEntry[] {
 			...(item.synonyms ?? []),
 			...(item.redirects ?? []),
 		].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+		const side =
+			item.type === "topic" || item.type === "quality"
+				? qualitySideOf(item.slug, item.redirects)
+				: undefined;
 		out.push({
 			kind: item.type,
 			title: item.title,
 			href: `/on/${canonicalOnSlug(item.slug)}`,
 			aliases,
+			...(side
+				? { label: `${QUALITY_SIDE[side].emoji} ${PAGE_KIND_LABEL[item.type]}` }
+				: {}),
 		});
 	}
 	return out;

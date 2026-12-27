@@ -24,6 +24,11 @@ export interface ReferenceDiscourseCardsInitOptions {
 	getActiveFilter?: () => string;
 	applyFilter?: (filter: string) => void;
 	syncRefToggleVisibility?: (visible: boolean) => void;
+	/** Draw and remove the references as something other than cards. */
+	renderer?: {
+		add: (posts: ReferencePost[]) => void;
+		remove: () => void;
+	};
 }
 
 const isDev = import.meta.env.DEV;
@@ -64,7 +69,7 @@ function slugFromPostItem(post: Element) {
 	return href.replace(/^\//, "");
 }
 
-type ReferencePost = {
+export type ReferencePost = {
 	slug: string;
 	title: string;
 	description: string;
@@ -294,6 +299,10 @@ export function initReferenceDiscourseCards(
 	}
 
 	function removeReferenceCards() {
+		if (options.renderer) {
+			options.renderer.remove();
+			return;
+		}
 		grid
 			?.querySelectorAll(".post-item--reference")
 			.forEach((el) => el.remove());
@@ -302,6 +311,11 @@ export function initReferenceDiscourseCards(
 	}
 
 	function loadReferenceCards(referencePostsData: ReferencePost[]) {
+		if (options.renderer) {
+			options.renderer.add(referencePostsData);
+			updateDiscoursePostLinks();
+			return;
+		}
 		const nativeSlugs = new Set(
 			[
 				...(grid?.querySelectorAll(

@@ -1,0 +1,67 @@
+---
+import { ENCYCLOPEDIA_FOCUS } from "../../utils/encyclopedia";
+import { transformId } from "../../utils/transformId";
+import { splitStart } from "../../utils/entryStart";
+import type { EntryListRow } from "../../utils/entryStart";
+
+interface Props {
+	rows: EntryListRow[];
+	heading?: string;
+	/** An essay on the subject comes before the discourses. */
+	post?: { url: string; title: string; description?: string };
+}
+
+const { rows, heading = "Where to start", post } = Astro.props;
+const { shown, rest } = splitStart(rows);
+---
+
+<section aria-labelledby="start" class="entry-start">
+	<h2 id="start">{heading}</h2>
+	{
+		post && (
+			<a href={post.url} class:list={["entry-essay", ENCYCLOPEDIA_FOCUS]}>
+				<span class="muted">Essay</span> {post.title}
+				{post.description && <span class="start-note entry-clamp">{post.description}</span>}
+			</a>
+		)
+	}
+	{
+		[shown, rest].map((group, index) => {
+			if (group.length === 0) return null;
+			const list = (
+				<ol class="start-list">
+					{group.map((row) => (
+						<li>
+							<a
+								href={`/${row.id}`}
+								class:list={["post-link", ENCYCLOPEDIA_FOCUS]}
+								data-base-href={`/${row.id}`}
+							>
+								<span class="discourse-id">{transformId(row.id)}</span> {row.title}
+							</a>
+							{row.note ? (
+								<p class="start-note">
+									{row.note.charAt(0).toUpperCase() + row.note.slice(1)}
+								</p>
+							) : (
+								row.description && (
+									<p class="start-note entry-clamp">{row.description}</p>
+								)
+							)}
+						</li>
+					))}
+				</ol>
+			);
+			return index === 0 ? (
+				list
+			) : (
+				<details class="entry-more">
+					<summary class={ENCYCLOPEDIA_FOCUS}>
+						Show the other {group.length} picks
+					</summary>
+					{list}
+				</details>
+			);
+		})
+	}
+</section>

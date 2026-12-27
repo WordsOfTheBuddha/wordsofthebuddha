@@ -1,0 +1,200 @@
+# Choices made by hand for the /on/<slug> pages. Anything here replaces what
+# the rules in src/utils/entryPageSelection.ts would pick; leave a page out and
+# the rules choose. Run `yarn gen:entry-pages` to see a change.
+#
+#   craving:
+#     passages:                 # quoted first, in this order
+#       - id: sn12.2
+#         paragraph: 9          # the number after # in a discourse link
+#         end: 10               # optional, to quote a run of paragraphs
+#         mark: craving         # optional, words to highlight and shorten around
+#     start:                    # the whole "Where to start" list, in this order
+#       - id: mn38
+#         note: Why it arises   # optional, else the discourse summary shows
+#
+# A topic's hand-picked discourses stay in src/pages/topic/_topics/<slug>.yaml.
+
+# Similes whose wording in the discourse differs from the simile's name, so the
+# rules cannot find the paragraph.
+acacia-leaf:
+  passages:
+    - id: sn56.32
+      paragraph: 2
+      mark: "acacia leaves"
+archer:
+  passages:
+    - id: sn3.24
+      paragraph: 19
+      mark: "archery"
+beautifully-designed-royal-chariots-wearing-out:
+  passages:
+    - id: dhp146-156
+      paragraph: 6
+      mark: "chariots of kings wear out"
+bull-elephant-breaking-bonds:
+  passages:
+    - id: dn21
+      paragraph: 59
+      mark: "bonds and fetters"
+buried-treasure:
+  passages:
+    - id: kp8
+      paragraph: 1
+      mark: "buries a treasure"
+chaff-without-grain:
+  passages:
+    - id: snp2.6
+      paragraph: 9
+      mark: "sweep away the chaff"
+chariot:
+  passages:
+    - id: sn5.10
+      paragraph: 9
+      mark: "the word ‘chariot’ is used"
+crescent-moon:
+  passages:
+    - id: mn146
+      paragraph: 60
+      mark: "moon"
+dominant-fragrance:
+  passages:
+    - id: mn107
+      paragraph: 23
+      mark: "fragrance"
+    - id: sn22.102
+      paragraph: 7
+      mark: "fragrance"
+    - id: sn45.141-145
+      paragraph: 3
+      mark: "fragrance"
+dyeing-a-baby-monkey-vs-a-new-pair-of-garments:
+  passages:
+    - id: mn56
+      paragraph: 114
+      mark: "baby monkey"
+fingersnap:
+  passages:
+    - id: mn152
+      paragraph: 12
+      mark: "snap his fingers"
+fragrant-powder:
+  passages:
+    - id: iti76
+      paragraph: 9
+      mark: "tagara in a leaf"
+garland-of-flowers:
+  passages:
+    - id: mn5
+      paragraph: 47
+      mark: "garland"
+gold-purification:
+  passages:
+    - id: an3.101
+      paragraph: 1
+      mark: "raw gold"
+grass-mover-cutting-a-clump-of-coarse-grass:
+  passages:
+    - id: sn22.102
+      paragraph: 4
+      mark: "reed-cutter"
+heap-of-garbage:
+  passages:
+    - id: dhp44-59
+      paragraph: 15
+      mark: "heap of refuse"
+himalayan-mountains:
+  passages:
+    - id: dhp290-305
+      paragraph: 15
+      mark: "Himalayan peaks"
+impure-and-pure:
+  passages:
+    - id: snp2.6
+      paragraph: 10
+      mark: "let the pure"
+large-pot:
+  passages:
+    - id: sn20.4
+      paragraph: 2
+      mark: "a hundred pots"
+make-an-island:
+  passages:
+    - id: sn47.9
+      paragraph: 11
+      mark: "your own island"
+    - id: sn47.13
+      paragraph: 13
+      mark: "your own island"
+mountain-rock-unshaken-by-wind:
+  passages:
+    - id: dhp76-89
+      paragraph: 6
+      mark: "solid rock"
+overturned-waterpot:
+  passages:
+    - id: an11.13
+      paragraph: 14
+      mark: "overturned pot"
+poisoned-arrow:
+  passages:
+    - id: sn17.7
+      paragraph: 3
+      mark: "dart dipped in poison"
+rainfall-clearing-away-dust:
+  passages:
+    - id: sn54.9
+      paragraph: 11
+      mark: "rain cloud"
+recalling-journeying-through-villages:
+  passages:
+    - id: mn39
+      paragraph: 30
+      mark: "from his own village"
+    - id: mn77
+      paragraph: 83
+      mark: "from his own village"
+rubbish-and-trash:
+  passages:
+    - id: snp2.6
+      paragraph: 8
+      mark: "cast out the rubbish"
+seed:
+  passages:
+    - id: an3.34
+      paragraph: 5
+      mark: "seeds"
+shaking-a-strainer:
+  passages:
+    - id: mn56
+      paragraph: 40
+      mark: "strainer"
+sun-and-shade:
+  passages:
+    - id: mn102
+      paragraph: 20
+      mark: "sunlight"
+thief-led-to-execution:
+  passages:
+    - id: sn12.70
+      paragraph: 90
+      mark: "seize a thief"
+traveler-recalling-journey-between-villages:
+  passages:
+    - id: dn2
+      paragraph: 137
+      mark: "from his own village"
+treacherous-servant:
+  passages:
+    - id: sn22.85
+      paragraph: 37
+      mark: "employ him as a servant"
+villager-hearing-news-of-home:
+  passages:
+    - id: mn105
+      paragraph: 12
+      mark: "away from his own village"
+wild-deer:
+  passages:
+    - id: snp1.3
+      paragraph: 5
+      mark: "a deer unbound"

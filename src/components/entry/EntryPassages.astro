@@ -1,0 +1,111 @@
+---
+import type { EncyclopediaPassage } from "../../types/encyclopedia";
+import type { EntryLink } from "../../types/entryPage";
+import { ENCYCLOPEDIA_FOCUS } from "../../utils/encyclopedia";
+import { passageAnchor, passageParagraphs } from "../../utils/entryPassageView";
+import { transformId } from "../../utils/transformId";
+
+interface Props {
+	passages: EncyclopediaPassage[];
+	heading?: string;
+	id?: string;
+	/** Passages shown before "Show more". */
+	visible?: number;
+	/** Keep the Pāli behind a button. A gloss is about the Pāli, so it shows it. */
+	paliButton?: boolean;
+	/** Subjects a simile is said of, by discourse id. */
+	about?: Record<string, EntryLink[]>;
+}
+
+const {
+	passages,
+	heading = "In the discourses",
+	id = "passages",
+	visible = passages.length,
+	paliButton = false,
+	about = {},
+} = Astro.props;
+const hasPali = passages.some((passage) => passage.pali);
+const groups = [passages.slice(0, visible), passages.slice(visible)];
+---
+
+<section
+	aria-labelledby={id}
+	class:list={["entry-passages", paliButton && "entry-passages--pali-off"]}
+>
+	<div class="entry-bar">
+		<h2 id={id}>{heading}</h2>
+		{
+			paliButton && hasPali && (
+				<button
+					type="button"
+					class:list={["entry-text-btn", ENCYCLOPEDIA_FOCUS]}
+					data-entry-pali
+					aria-pressed="false"
+				>
+					Show Pāli
+				</button>
+			)
+		}
+	</div>
+	{
+		groups.map((group, index) => {
+			const figures = group.map((passage) => (
+				<figure class="passage">
+					<blockquote>
+						{passageParagraphs(passage).map((segments) => (
+							<p>
+								{segments.map((segment) =>
+									segment.marked ? <mark>{segment.text}</mark> : segment.text,
+								)}
+							</p>
+						))}
+						{passage.pali && (
+							<p class="passage-pali" lang="pi">{passage.pali}</p>
+						)}
+					</blockquote>
+					<figcaption>
+						<a
+							href={`/${passage.id}#${passageAnchor(passage)}`}
+							class={ENCYCLOPEDIA_FOCUS}
+						>
+							{transformId(passage.id)} {passage.title}
+						</a>
+						{about[passage.id]?.length > 0 && (
+							<p class="muted passage-about">
+								Said of{" "}
+								{about[passage.id]!.map((link, at) => (
+									<>
+										{at > 0 && ", "}
+										<a href={`/on/${link.slug}`} class={ENCYCLOPEDIA_FOCUS}>{link.title}</a>
+									</>
+								))}
+							</p>
+						)}
+					</figcaption>
+				</figure>
+			));
+			if (index === 0 || group.length === 0) return figures;
+			return (
+				<details class="entry-more">
+					<summary class={ENCYCLOPEDIA_FOCUS}>
+						{group.length === 1
+							? "Show 1 more passage"
+							: `Show ${group.length} more passages`}
+					</summary>
+					{figures}
+				</details>
+			);
+		})
+	}
+</section>
+
+<script>
+	import { initPaliButtons } from "../../utils/entryPaliClient";
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", initPaliButtons);
+	} else {
+		initPaliButtons();
+	}
+</script>

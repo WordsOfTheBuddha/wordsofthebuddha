@@ -13,6 +13,8 @@ const INDEX_FILES = [
 	"reference-search-index.json",
 	"suggestions-index.json",
 	"discourse-suggest-index.json",
+	"gloss-index.json",
+	"entry-index.json",
 ];
 const GENERATED_DIR = "generated";
 const CATEGORY_INDEX_FILE = "category-search-index.json";

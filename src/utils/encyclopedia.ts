@@ -379,19 +379,20 @@ export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] 
 		}));
 }
 
-const COLLECTION_NAMES: ReadonlyArray<[string, string]> = [
-	["dn", "Dīgha Nikāya"],
-	["mn", "Majjhima Nikāya"],
-	["sn", "Saṁyutta Nikāya"],
-	["an", "Aṅguttara Nikāya"],
-	["kp", "Khuddakapāṭha"],
-	["dhp", "Dhammapada"],
-	["ud", "Udāna"],
-	["iti", "Itivuttaka"],
-	["snp", "Sutta Nipāta"],
-	["thag", "Theragāthā"],
-	["thig", "Therīgāthā"],
-	["kd", "Khandhaka"],
+/** Collection ids and names in canon order. */
+export const COLLECTION_NAMES: ReadonlyArray<[string, string]> = [
+	["dn", "Long Discourses"],
+	["mn", "Middle Length Discourses"],
+	["sn", "Connected Discourses"],
+	["an", "Numerical Discourses"],
+	["kp", "Minor Passages"],
+	["dhp", "The Path of Dhamma"],
+	["ud", "Inspired Utterances"],
+	["iti", "As It Was Said"],
+	["snp", "The Buddha’s Ancient Discourses"],
+	["thag", "Verses of the Elder Bhikkhus"],
+	["thig", "Verses of the Elder Bhikkhunīs"],
+	["kd", "The Great Chapter"],
 ];
 
 /** Canonical collection id (`dn`, `mn`, `sn`, …) for a discourse slug. */
@@ -404,6 +405,10 @@ export function collectionRank(id: string): number {
 	const collection = discourseCollection(id);
 	const at = COLLECTION_NAMES.findIndex(([prefix]) => prefix === collection);
 	return at < 0 ? COLLECTION_NAMES.length : at;
+}
+
+export function collectionName(collection: string): string {
+	return COLLECTION_NAMES.find(([prefix]) => prefix === collection)?.[1] ?? "Other";
 }
 
 export interface EncyclopediaCollectionGroup {
@@ -464,6 +469,18 @@ export function glossesNamePerson(
 /** First letter of the headword without its accent, for A to Z browsing. */
 export function entryLetter(entry: { norm: string }): string {
 	return entry.norm.match(/[a-z]/)?.[0] ?? "";
+}
+
+/**
+ * The person page a gloss address leads to: the gloss only links to one person
+ * and has no text of its own. A name shared by several people keeps its page,
+ * because it is where a reader tells them apart.
+ */
+export function personPageOfGloss(entry: EncyclopediaEntry): string | null {
+	if (entry.kind !== "person" || entry.related.length !== 1) return null;
+	if (entry.items.some((item) => item.gloss?.trim() || item.note?.trim())) return null;
+	const [link] = entry.related;
+	return link?.kind === "person" ? link.slug : null;
 }
 
 export function discourseCount(entry: EncyclopediaEntry): number {

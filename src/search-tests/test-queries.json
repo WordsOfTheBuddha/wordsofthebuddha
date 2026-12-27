@@ -437,9 +437,9 @@
 		},
 		{
 			"id": "multi-mandatory-right-attention-jhana",
-			"query": "'right 'attention 'jhana",
+			"query": "'right 'attention 'jhāna",
 			"category": "mandatory-terms",
-			"description": "Mandatory terms with ' prefix - MN 43 should be #1 as all 3 terms appear in visible area (description has jhāna, snippet has right and attention)",
+			"description": "Mandatory terms with ' prefix, spelled with diacritics because marked terms match exactly - MN 43 should be #1 as all 3 terms appear in visible area (description has jhāna, snippet has right and attention)",
 			"assertions": [
 				{
 					"type": "has",
@@ -507,9 +507,9 @@
 		},
 		{
 			"id": "multi-quoted-right-attention-jhana",
-			"query": "\"right attention jhana\"",
+			"query": "\"right attention jhāna\"",
 			"category": "quoted-phrase",
-			"description": "Quoted phrase search - should give same results as mandatory terms",
+			"description": "Quoted search, spelled with diacritics because quoted words match exactly - should give same results as mandatory terms",
 			"assertions": [
 				{
 					"type": "has",
@@ -567,7 +567,7 @@
 		},
 		{
 			"id": "prefix-sn22-phrase",
-			"query": "^SN22 \"āsavānaṁ khaya\"",
+			"query": "^SN22 \"āsavānaṁ khayo\"",
 			"category": "prefix-filter",
 			"description": "SN 22 prefix with quoted Pali phrase",
 			"assertions": [
@@ -575,21 +575,21 @@
 					"type": "has",
 					"slug": "sn22.101",
 					"maxPosition": 5,
-					"reason": "SN 22.101 matches the āsavānaṁ khaya phrase in Pali content"
+					"reason": "SN 22.101 has āsavānaṁ khayo twice in its Pali text; quoted words match whole and exactly, so the bare stem khaya finds nothing"
 				}
 			]
 		},
 		{
 			"id": "prefix-sn-phrase",
-			"query": "^SN \"āsavānaṁ khaya\"",
+			"query": "^SN \"āsavānaṁ khayo\"",
 			"category": "prefix-filter",
 			"description": "SN collection prefix with quoted Pali phrase",
 			"assertions": [
 				{
 					"type": "has",
 					"slug": "sn22.101",
-					"maxPosition": 50,
-					"reason": "SN 22.101 should appear somewhere in SN-scoped results"
+					"maxPosition": 10,
+					"reason": "SN 22.101 has āsavānaṁ khayo in its Pali text and few SN discourses do"
 				}
 			]
 		},

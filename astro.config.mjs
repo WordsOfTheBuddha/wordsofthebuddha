@@ -89,6 +89,8 @@ const vercelTimestampCache = existsSync(join(__dirname, ".timestamp-cache.json")
 const vercelEncyclopediaFiles = [
 	"generated/encyclopedia-index.json.gz",
 	"generated/encyclopedia-meta.json",
+	"generated/gloss-index.json.gz",
+	"generated/entry-index.json.gz",
 	...globSync("src/data/encyclopedia/*.yaml", {
 		cwd: __dirname,
 		nodir: true,
@@ -252,6 +254,8 @@ export default defineConfig({
 			"generated/suggestions-index.json",
 			"generated/discourse-suggest-index.json",
 			"generated/encyclopedia-index.json",
+			"generated/gloss-index.json",
+			"generated/entry-index.json",
 		],
 	}),
 

@@ -3,6 +3,8 @@
  * the bottom-drawer reader fragment so both show the same content.
  */
 
+import { qualitySideOf } from "./ContentTagUtils";
+import { renderSideSign } from "./qualitySide";
 import type {
 	EncyclopediaEntry,
 	EncyclopediaPassage,
@@ -17,6 +19,7 @@ import {
 	encyclopediaPath,
 	senseGroups,
 } from "./encyclopedia";
+import { passageAnchor, passageParagraphs } from "./entryPassageView";
 import { transformId } from "./transformId";
 
 function escapeHtml(value: string): string {
@@ -32,60 +35,14 @@ function escapeAttribute(value: string): string {
 	return escapeHtml(value);
 }
 
-function passageParagraphs(passage: EncyclopediaPassage) {
-	const marks = (
-		passage.marks?.length
-			? passage.marks
-			: passage.mark
-				? [passage.mark]
-				: []
-	)
-		.filter(([start, end]) => end > start)
-		.sort((a, b) => a[0] - b[0]);
-	const paragraphs: Array<Array<{ text: string; marked: boolean }>> = [];
-	let offset = 0;
-	for (const part of passage.english.split("\n\n")) {
-		const start = offset;
-		const end = offset + part.length;
-		const segments: Array<{ text: string; marked: boolean }> = [];
-		let cursor = start;
-		for (const [rawStart, rawEnd] of marks) {
-			const markStart = Math.max(start, rawStart);
-			const markEnd = Math.min(end, rawEnd);
-			if (markEnd <= markStart || markStart < cursor) continue;
-			if (markStart > cursor) {
-				segments.push({
-					text: passage.english.slice(cursor, markStart),
-					marked: false,
-				});
-			}
-			segments.push({
-				text: passage.english.slice(markStart, markEnd),
-				marked: true,
-			});
-			cursor = markEnd;
-		}
-		if (cursor < end) {
-			segments.push({ text: passage.english.slice(cursor, end), marked: false });
-		}
-		if (segments.length > 0) paragraphs.push(segments);
-		offset = end + 2;
-	}
-	return paragraphs;
-}
-
-function passageAnchor(passage: EncyclopediaPassage) {
-	const end = passage.endParagraph;
-	return end && end > passage.paragraph
-		? `${passage.paragraph}-${end}`
-		: `${passage.paragraph}`;
-}
-
 function relatedLinks(items: EncyclopediaRelated[]): string {
 	return items
 		.map(
 			(item, index) =>
-				`${index > 0 ? ", " : ""}<a href="${escapeAttribute(`/on/${item.slug}`)}" class="${ENCYCLOPEDIA_FOCUS}">${escapeHtml(item.title)}</a>`,
+				{
+				const side = item.kind === "person" || item.kind === "simile" ? undefined : qualitySideOf(item.slug);
+				return `${index > 0 ? ", " : ""}<a href="${escapeAttribute(`/on/${item.slug}`)}" class="${ENCYCLOPEDIA_FOCUS}">${side ? renderSideSign(side) : ""}${escapeHtml(item.title)}</a>`;
+			},
 		)
 		.join("");
 }
@@ -171,7 +128,7 @@ function senseListHtml(entry: EncyclopediaEntry): string {
 		})
 		.join("");
 	return `
-		<section aria-labelledby="senses">
+		<section class="entry-senses" aria-labelledby="senses">
 			<h2 id="senses">${groups.length > 1 ? "Senses" : "Also explained as"}</h2>
 			<ul class="sense-list">${rows}</ul>
 		</section>
@@ -182,7 +139,7 @@ function familyListHtml(entry: EncyclopediaEntry): string {
 	const family = entry.family ?? [];
 	if (family.length === 0) return "";
 	return `
-		<section aria-labelledby="related-words">
+		<section class="entry-family" aria-labelledby="related-words">
 			<h2 id="related-words">Related words</h2>
 			<ul class="family-list">
 				${family
@@ -224,9 +181,7 @@ export function renderEncyclopediaEntryArticleHtml(
 
 	const leadMeaning = lead
 		? `<p class="entry-meaning">
-				${!leadIsHeadword ? `<strong>${escapeHtml(lead.head)}</strong>` : ""}
-				${!leadIsHeadword && lead.definition ? ": " : ""}
-				${escapeHtml(lead.definition)}
+				${!leadIsHeadword ? `<strong>${escapeHtml(lead.head)}</strong>${lead.definition ? ": " : ""}` : ""}${escapeHtml(lead.definition)}
 			</p>`
 		: "";
 	const exploreLine =
@@ -240,7 +195,7 @@ export function renderEncyclopediaEntryArticleHtml(
 
 	const passagesSection =
 		passages.length > 0
-			? `<section aria-labelledby="passages">
+			? `<section class="entry-passages" aria-labelledby="passages">
 					<h2 id="passages">In the discourses</h2>
 					${passages.map(passageHtml).join("")}
 				</section>`
@@ -248,7 +203,7 @@ export function renderEncyclopediaEntryArticleHtml(
 
 	const discoursesSection =
 		totalDiscourses > 0
-			? `<section aria-labelledby="discourses">
+			? `<section class="entry-list" aria-labelledby="discourses">
 					<h2 id="discourses">${totalDiscourses === 1 ? "Discourse" : `All ${escapeHtml(countLabel)}`}</h2>
 					${collections
 						.map((group) => {
@@ -277,6 +232,7 @@ export function renderEncyclopediaEntryArticleHtml(
 	return `
 		<header class="entry-head">
 			<h1 class="pali-paragraph" lang="pi">${escapeHtml(entry.pali)}</h1>
+			<p class="entry-kind">Gloss</p>
 			${leadMeaning}
 			<p class="entry-meta">Found in ${escapeHtml(countLabel)}.</p>
 			${exploreLine}

@@ -1,0 +1,66 @@
+---
+/**
+ * The encyclopedia index. `/encyclopedia` draws the view its address asks for;
+ * Discover shows the first view and changes it in place.
+ */
+import {
+	queryEntryIndex,
+	renderIndexControls,
+	renderIndexList,
+	type EntryIndexQuery,
+} from "../utils/entryIndexList";
+import { readEntryIndexData } from "../utils/entryIndexData.server";
+import "../styles/entry-index.css";
+
+interface Props {
+	query?: EntryIndexQuery;
+	/** Keep the address in step with the view. */
+	syncUrl?: boolean;
+}
+
+const { query = { kind: "theme", q: "", letter: "", page: 1 }, syncUrl = false } =
+	Astro.props;
+const result = queryEntryIndex(query, await readEntryIndexData());
+---
+
+<div
+	class="entry-index not-prose"
+	data-entry-index
+	data-kind={result.kind}
+	data-letter={result.letter}
+	data-side={result.side ?? ""}
+	data-page={result.page}
+	data-sync-url={syncUrl ? "true" : "false"}
+>
+	<form method="get" action="/encyclopedia" role="search" data-index-form>
+		<input type="hidden" name="kind" value={result.kind} />
+		{result.side && <input type="hidden" name="side" value={result.side} />}
+		<input
+			class="index-find"
+			type="search"
+			name="q"
+			value={result.q}
+			autocomplete="off"
+			placeholder="Filter by name, synonym or Pāli"
+			aria-label="Filter the encyclopedia"
+			data-index-find
+		/>
+	</form>
+	<div data-index-controls set:html={renderIndexControls(result)} />
+	<p class="sr-only" role="status" data-index-status></p>
+	<div data-index-list set:html={renderIndexList(result)} />
+</div>
+
+<script>
+	import { attachEntryIndex } from "../utils/entryIndexClient";
+
+	function init() {
+		for (const root of document.querySelectorAll<HTMLElement>("[data-entry-index]")) {
+			if (root.dataset.ready) continue;
+			root.dataset.ready = "true";
+			attachEntryIndex(root);
+		}
+	}
+	init();
+	document.addEventListener("astro:page-load", init);
+</script>

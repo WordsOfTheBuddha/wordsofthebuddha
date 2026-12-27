@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+	applyMultiTermBoost,
+	calculatePhraseProximityBoost,
 	categoryMatchesAllNonStopwordTerms,
 	countCategoryNonStopwordTermMatches,
 	formatSearchResultsQueryLabel,
@@ -288,6 +290,81 @@ describe("stripAnnotations", () => {
 		assert.equal(
 			stripAnnotations("through the |jhānas::::jah-naas|."),
 			"through the jhānas.",
+		);
+	});
+});
+
+describe("words with diacritics", () => {
+	it("counts jhāna as one word when measuring how close terms are", () => {
+		const near = calculatePhraseProximityBoost(
+			undefined,
+			undefined,
+			"Radical attention supports jhāna for a bhikkhu.",
+			["attention", "jhana"],
+		);
+		assert.equal(near.hasAnyProximity, true);
+		assert.equal(near.closestSpan, 3);
+	});
+
+	it("gives back part of the scattered penalty inside one passage", () => {
+		const score = (closestSpan: number) =>
+			applyMultiTermBoost({
+				score: 75,
+				matchType: "multi-term-content",
+				nonStopwordTerms: ["right", "attention", "jhana"],
+				nonStopwordMatches: 3,
+				termMatchScore: 3,
+				visibleAreaMatches: 0,
+				visibleTermMatchScore: 0,
+				closestSpan,
+			});
+		assert.ok(score(50) > score(200));
+		assert.equal(score(250), score(Infinity));
+		assert.ok(score(50) - score(Infinity) <= 5);
+	});
+});
+
+describe("repeated passages", () => {
+	const hit = (
+		slug: string,
+		score: number,
+		matchType: string,
+		contentSnippet: string,
+	): ScoredResult => ({
+		type: "discourse",
+		score,
+		matchType,
+		item: { slug },
+		priority: 1,
+		nonStopwordMatches: 0,
+		contentSnippet,
+	});
+	const passage =
+		"samaye tathāgato sabbanimittānaṁ amanasikārā ekaccānaṁ vedanānaṁ nirodhā <mark>animittaṁ</mark> cetosamādhiṁ upasampajja viharati";
+
+	it("stay above matches inside another word", () => {
+		const ranked = rankResultsWithDiversity([
+			hit("dn16", 76, "content-whole-word", passage),
+			hit("sn47.9", 75, "content-whole-word", passage),
+			hit("sn45.49", 57, "content-infix", "etaṁ pubbanimittaṁ yadidaṁ aruṇuggaṁ"),
+		]);
+		assert.deepEqual(
+			ranked.map((r) => r.item.slug),
+			["dn16", "sn47.9", "sn45.49"],
+		);
+	});
+
+	it("are not judged by the highlight markup", () => {
+		const mark = (word: string) =>
+			`<mark class="bg-yellow-100 dark:bg-yellow-900 rounded box-decoration-clone">${word}</mark> ${word}`;
+		const ranked = rankResultsWithDiversity([
+			hit("a", 63, "content-prefix", mark("animitta")),
+			hit("b", 62, "content-prefix", mark("kusala")),
+			hit("c", 58, "content-infix", "etaṁ pubbaṅgamaṁ etaṁ aruṇuggaṁ yadidaṁ"),
+		]);
+		assert.deepEqual(
+			ranked.map((r) => r.item.slug),
+			["a", "b", "c"],
 		);
 	});
 });

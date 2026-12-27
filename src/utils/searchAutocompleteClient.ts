@@ -13,9 +13,12 @@ import {
 	compactDiscourseIdQuery,
 	type DiscourseSuggestHit,
 } from "./discourseIdSuggest";
+import type { GlossRow } from "./glossIndex";
 import {
 	composeNavSuggestions,
+	composeWordSuggestions,
 	hasCatalogKindFilter,
+	type GlossSuggestHit,
 	type NavSuggestItem,
 	type PageSuggestEntry,
 	type PageSuggestHit,
@@ -163,7 +166,9 @@ export interface SearchAutocompleteOptions {
 	matchDiscourses?: (query: string) => DiscourseSuggestHit[];
 	onDiscourseSelect?: (hit: DiscourseSuggestHit) => void;
 	pageEntries?: readonly PageSuggestEntry[];
-	onPageSelect?: (hit: PageSuggestHit) => void;
+	/** A getter, because glosses load after the other lists. */
+	getGlosses?: () => readonly GlossRow[];
+	onPageSelect?: (hit: PageSuggestHit | GlossSuggestHit) => void;
 	/** Stretch to the input, or grow left from a compact navbar field. */
 	alignDropdown?: "stretch" | "end";
 }
@@ -233,6 +238,7 @@ export function attachSearchAutocomplete(
 		matchDiscourses,
 		onDiscourseSelect,
 		pageEntries,
+		getGlosses,
 		onPageSelect,
 		alignDropdown = "stretch",
 	} = options;
@@ -244,6 +250,8 @@ export function attachSearchAutocomplete(
 	let currentRecentItems: string[] = [];
 	let currentNavItems: NavSuggestItem[] = [];
 	let currentToken: ActiveToken | null = null;
+	/** In word-completion mode, how many nav rows sit above the completions. */
+	let leadCount = 0;
 	let listMouseDown = false;
 	const textMeasurer = createTextMeasurer(input);
 	const paddingLeft = Number.parseFloat(window.getComputedStyle(input).paddingLeft) || 0;
@@ -279,6 +287,7 @@ export function attachSearchAutocomplete(
 		currentRecentItems = [];
 		currentNavItems = [];
 		currentToken = null;
+		leadCount = 0;
 		dropdown.classList.add("hidden");
 		list.replaceChildren();
 		resetDropdownPosition();
@@ -318,7 +327,7 @@ export function attachSearchAutocomplete(
 	function getActiveItemCount(): number {
 		if (mode === "recent") return currentRecentItems.length;
 		if (mode === "nav") return currentNavItems.length;
-		return currentSuggestions.length;
+		return currentSuggestions.length + currentNavItems.length;
 	}
 
 	function updateActiveOption() {
@@ -345,7 +354,11 @@ export function attachSearchAutocomplete(
 			return;
 		}
 
-		currentSuggestions.forEach((entry, index) => {
+		currentNavItems.slice(0, leadCount).forEach((navItem, index) => {
+			list.appendChild(renderNavItem(navItem, index));
+		});
+		currentSuggestions.forEach((entry, at) => {
+			const index = leadCount + at;
 			const item = createSuggestionItemButton(inputId, index);
 			item.innerHTML = highlightMatch(
 				formatSuggestionForQuery(entry.text, currentToken!.raw),
@@ -361,7 +374,13 @@ export function attachSearchAutocomplete(
 			list.appendChild(item);
 		});
 
-		positionDropdownAtToken(currentToken);
+		currentNavItems.slice(leadCount).forEach((navItem, at) => {
+			const index = leadCount + currentSuggestions.length + at;
+			list.appendChild(renderNavItem(navItem, index));
+		});
+
+		if (currentNavItems.length > 0) positionDropdownFullWidth();
+		else positionDropdownAtToken(currentToken);
 		dropdown.classList.remove("hidden");
 		open = true;
 		setExpanded(true);
@@ -469,7 +488,14 @@ export function attachSearchAutocomplete(
 	}
 
 	function renderPageNavHit(
-		hit: PageSuggestHit,
+		hit: {
+			kind: string;
+			kindLabel: string;
+			title: string;
+			/** Shown after the title: a Pāli word, or a gloss's English. */
+			pali?: string;
+			english?: string;
+		},
 		index: number,
 	): HTMLButtonElement {
 		const item = createSuggestionItemButton(inputId, index);
@@ -487,12 +513,37 @@ export function attachSearchAutocomplete(
 		const titlesEl = document.createElement("span");
 		titlesEl.className = "search-suggest-discourse-titles";
 		titlesEl.textContent = hit.title;
+		for (const [text, className] of [
+			[hit.pali, "search-suggest-pali"],
+			[hit.english, "search-suggest-en"],
+		] as const) {
+			if (!text) continue;
+			const sep = document.createElement("span");
+			sep.className = "search-suggest-title-sep";
+			sep.textContent = " · ";
+			const el = document.createElement("span");
+			el.className = className;
+			el.textContent = text;
+			titlesEl.append(sep, el);
+		}
 
 		const inner = document.createElement("span");
 		inner.className = "search-suggest-discourse-inner";
 		inner.append(metaEl, titlesEl);
 		item.append(inner);
 		return item;
+	}
+
+	function renderNavItem(navItem: NavSuggestItem, index: number): HTMLButtonElement {
+		if (navItem.type === "discourse") return renderDiscourseNavHit(navItem.hit, index);
+		if (navItem.type === "gloss") {
+			const { title, label } = navItem.hit;
+			return renderPageNavHit(
+				{ kind: "gloss", kindLabel: "Gloss", title, english: label },
+				index,
+			);
+		}
+		return renderPageNavHit({ ...navItem.hit, pali: navItem.hit.word }, index);
 	}
 
 	function renderNavSuggestions() {
@@ -503,11 +554,7 @@ export function attachSearchAutocomplete(
 		}
 
 		currentNavItems.forEach((navItem, index) => {
-			const item =
-				navItem.type === "discourse"
-					? renderDiscourseNavHit(navItem.hit, index)
-					: renderPageNavHit(navItem.hit, index);
-			list.appendChild(item);
+			list.appendChild(renderNavItem(navItem, index));
 		});
 
 		positionDropdownFullWidth();
@@ -516,7 +563,29 @@ export function attachSearchAutocomplete(
 		setExpanded(true);
 	}
 
+	/** The page and glosses for the typed word, when nothing else matches. */
+	function showWordSuggestions(items: NavSuggestItem[]) {
+		if (items.length === 0) {
+			close();
+			return;
+		}
+		mode = "nav";
+		currentSuggestions = [];
+		currentRecentItems = [];
+		currentToken = null;
+		currentNavItems = items;
+		activeIndex = -1;
+		renderNavSuggestions();
+	}
+
 	function refreshIndexSuggestions() {
+		const word = composeWordSuggestions(
+			input.value,
+			pageEntries ?? [],
+			getGlosses?.() ?? [],
+		);
+		const lead = word.page ? [word.page] : [];
+		const wordItems = [...lead, ...word.glosses];
 		const cursor = input.selectionStart ?? input.value.length;
 		const token = parseActiveToken(input.value, cursor);
 		currentToken = token;
@@ -525,7 +594,7 @@ export function attachSearchAutocomplete(
 			!token?.suggestable ||
 			!shouldOfferIndexSuggestions(input.value, token.raw)
 		) {
-			close();
+			showWordSuggestions(wordItems);
 			return;
 		}
 
@@ -533,13 +602,14 @@ export function attachSearchAutocomplete(
 			.suggest(token.raw)
 			.filter((entry) => !isCaseOnlySuggestion(entry.text, token.raw));
 		if (next.length === 0) {
-			close();
+			showWordSuggestions(wordItems);
 			return;
 		}
 
 		mode = "index";
 		currentRecentItems = [];
-		currentNavItems = [];
+		currentNavItems = wordItems;
+		leadCount = lead.length;
 		currentSuggestions = next;
 		activeIndex = -1;
 		renderIndexSuggestions();
@@ -574,6 +644,7 @@ export function attachSearchAutocomplete(
 			input.value,
 			discourses,
 			pageEntries ?? [],
+			getGlosses?.() ?? [],
 		);
 		if (next.length === 0) {
 			if (isIdQuery || hasCatalogKindFilter(input.value)) {
@@ -650,7 +721,12 @@ export function attachSearchAutocomplete(
 			acceptNavItem(index);
 			return;
 		}
-		acceptSuggestion(index);
+		const at = index - leadCount;
+		if (at >= 0 && at < currentSuggestions.length) {
+			acceptSuggestion(at);
+		} else {
+			acceptNavItem(at < 0 ? index : index - currentSuggestions.length);
+		}
 	}
 
 	function onInput() {

@@ -2,7 +2,7 @@
 export const prerender = true;
 import Layout from "../../layouts/Layout.astro";
 import BottomDrawer from "../../components/BottomDrawer.astro";
-import ExploreWidget from "../../components/ExploreWidget.astro";
+import EntryIndex from "../../components/EntryIndex.astro";
 import AnthologyCards from "../../components/AnthologyCards.astro";
 import OftenRead from "../../components/OftenRead.astro";
 import CollectionCards from "../../components/CollectionCards.astro";
@@ -14,7 +14,6 @@ const seoTitle = "Browse the Pāli Canon — Suttas by Collection and Topic";
 	seoTitle={seoTitle}
 	seoDescription="Browse the suttas of the Pāli canon by collection, or explore by topic, quality, simile, and person — parallel Pāli and English across the Majjhima, Saṁyutta, Aṅguttara, and Dīgha Nikāyas."
 	showAuth="signed-in"
-	showSearch={false}
 >
 	<main class="container mx-auto px-3 sm:px-4 pt-0">
 		<section class="max-w-4xl mx-auto px-1 pt-10 pb-4 text-center">
@@ -25,7 +24,7 @@ const seoTitle = "Browse the Pāli Canon — Suttas by Collection and Topic";
 				Discover the Dhamma through the Buddha's words
 			</h1>
 			<p class="text-lg max-w-2xl mx-auto mb-0" style="color:var(--text-muted);">
-				Read parallel Pāli and English texts — browse collections or explore by topics, persons, and similes.
+				Read parallel Pāli and English texts — browse collections or look up qualities, topics, persons, similes, and glosses.
 			</p>
 		</section>
 
@@ -50,20 +49,25 @@ const seoTitle = "Browse the Pāli Canon — Suttas by Collection and Topic";
 			<CollectionCards />
 		</section>
 
-		<section class="max-w-4xl mx-auto px-4 mb-14">
-			<h2 class="text-2xl font-semibold mb-2">Topics, Persons & Similes</h2>
+		<section class="max-w-4xl mx-auto px-4 mb-14" aria-labelledby="encyclopedia-heading">
+			<div class="flex flex-wrap items-baseline justify-between gap-x-4 mb-2">
+				<h2 id="encyclopedia-heading" class="text-2xl font-semibold !mt-0 !mb-0">Encyclopedia</h2>
+				<a href="/encyclopedia" class="text-sm font-medium" style="color:var(--link-color);">Open the full page &rarr;</a>
+			</div>
 			<p class="mb-3 text-sm" style="color:var(--text-muted);">
-				Browse an A–Z index, search across the site, or look up a Pāli term in the encyclopedia.
+				Qualities, topics, persons, similes, and glosses of Pāli words, in one place.
 			</p>
-			<nav class="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Browse indexes">
-				<a href="/qualities" class="font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] rounded-sm" style="color:var(--link-color);">Qualities</a>
-				<a href="/person" class="font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] rounded-sm" style="color:var(--link-color);">Persons</a>
-				<a href="/simile" class="font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] rounded-sm" style="color:var(--link-color);">Similes</a>
-				<a href="/encyclopedia" class="font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] rounded-sm" style="color:var(--link-color);">Encyclopedia</a>
-			</nav>
-			<ExploreWidget mode="full" title="" />
+			<EntryIndex />
 		</section>
 	</main>
 
 	<BottomDrawer />
+
+	<!-- Searches made here before the search box moved to the top bar. -->
+	<script is:inline>
+		{
+			const q = new URLSearchParams(location.search).get("q");
+			if (q) location.replace(`/search?q=${encodeURIComponent(q)}`);
+		}
+	</script>
 </Layout>

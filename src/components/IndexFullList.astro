@@ -1,0 +1,116 @@
+---
+/**
+ * A whole list of the encyclopedia on one page: /qualities, /person, /simile.
+ * It looks like the encyclopedia index, which shows short rows a few at a time.
+ */
+import {
+	INDEX_KINDS,
+	KIND_NAME,
+	entryIndexHref,
+	FULL_LIST,
+	type IndexKind,
+} from "../utils/entryIndexList";
+import { readEntryIndexData } from "../utils/entryIndexData.server";
+import "../styles/entry-index.css";
+
+interface Filter {
+	/** A row shows when its `data-tags` holds this. Empty shows every row. */
+	value: string;
+	label: string;
+	emoji?: string;
+	count?: number;
+}
+
+interface Props {
+	kind: IndexKind;
+	heading: string;
+	lead: string;
+	placeholder: string;
+	letters: string[];
+	filters?: Filter[];
+	filtersLabel?: string;
+	/** Rows of any chosen filter show, instead of one filter at a time. */
+	multiple?: boolean;
+}
+
+const { kind, heading, lead, placeholder, letters, filters = [], filtersLabel, multiple = false } =
+	Astro.props;
+const data = await readEntryIndexData();
+const counts: Record<IndexKind, number> = {
+	theme: data.pages.filter((page) => page.kind === "topic" || page.kind === "quality").length,
+	person: data.pages.filter((page) => page.kind === "person").length,
+	simile: data.pages.filter((page) => page.kind === "simile").length,
+	gloss: data.glosses.length,
+};
+---
+
+<main class="container mx-auto py-8">
+	<div class="entry-index index-full not-prose max-w-4xl" data-index-full>
+		<h1 class="text-2xl font-bold mb-2">{heading}</h1>
+		<p class="mb-6" style="color:var(--text-muted);">
+			{lead} Part of the <a href="/encyclopedia" style="color:var(--link-color);">encyclopedia</a>.
+		</p>
+		<input
+			class="index-find"
+			type="search"
+			autocomplete="off"
+			placeholder={placeholder}
+			aria-label={placeholder}
+			data-full-find
+		/>
+		<nav class="index-kinds" aria-label="Kind">
+			{
+				INDEX_KINDS.map((name) => (
+					<a
+						href={FULL_LIST[name]?.href ?? entryIndexHref({ kind: name })}
+						aria-current={name === kind ? "true" : undefined}
+					>
+						{KIND_NAME[name]} <span>{counts[name].toLocaleString("en")}</span>
+					</a>
+				))
+			}
+		</nav>
+		{
+			filters.length > 0 && (
+				<div
+					class="index-kinds index-sides"
+					role="group"
+					aria-label={filtersLabel}
+					data-full-filters={multiple ? "multiple" : "single"}
+				>
+					{filters.map(({ value, label, emoji, count }) => (
+						<button type="button" data-full-filter={value} aria-pressed={value === "" ? "true" : "false"}>
+							{emoji && <span aria-hidden="true">{emoji}</span>}
+							{label}
+							{count !== undefined && <span>{count}</span>}
+						</button>
+					))}
+				</div>
+			)
+		}
+		<nav class="index-letters" aria-label="First letter">
+			{letters.map((letter) => <a href={`#${letter}`} data-full-letter={letter}>{letter}</a>)}
+		</nav>
+		<p class="sr-only" role="status" data-full-status></p>
+		<p class="index-empty" data-full-empty hidden>
+			Nothing here matches. Try another spelling, or <a href="/encyclopedia" data-full-elsewhere
+				>look in the whole encyclopedia</a
+			>.
+		</p>
+		<slot />
+	</div>
+</main>
+
+<script>
+	import { attachFullList } from "../utils/indexFullListClient";
+
+	function init() {
+		for (const root of document.querySelectorAll<HTMLElement>("[data-index-full]")) {
+			if (root.dataset.ready) continue;
+			root.dataset.ready = "true";
+			attachFullList(root);
+		}
+	}
+	init();
+	document.addEventListener("astro:page-load", init);
+</script>

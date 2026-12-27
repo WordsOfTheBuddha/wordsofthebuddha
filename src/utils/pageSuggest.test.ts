@@ -209,7 +209,7 @@ describe("composeNavSuggestions", () => {
 		assert.equal(items[0]?.hit.href, "/fire");
 	});
 
-	it("shows an exact topic after a single discourse match", () => {
+	it("shows the topic for the typed word before a discourse", () => {
 		const items = composeNavSuggestions(
 			"craving",
 			[discourse("sn22.31", "Craving")],
@@ -219,7 +219,7 @@ describe("composeNavSuggestions", () => {
 			items.map((item) =>
 				item.type === "page" ? item.hit.href : item.hit.slug,
 			),
-			["sn22.31", "/on/craving"],
+			["/on/craving", "sn22.31"],
 		);
 	});
 
@@ -231,7 +231,7 @@ describe("composeNavSuggestions", () => {
 		assert.equal(items[0]?.hit.kindLabel, "Simile");
 	});
 
-	it("shows an exact catalog page after four discourse matches", () => {
+	it("shows the topic for the typed word before four discourses", () => {
 		const items = composeNavSuggestions(
 			"craving",
 			[
@@ -246,11 +246,11 @@ describe("composeNavSuggestions", () => {
 			items.map((item) =>
 				item.type === "page" ? item.hit.href : item.hit.slug,
 			),
-			["sn22.31", "an4.199", "iti58", "sn1.63", "/on/craving"],
+			["/on/craving", "sn22.31", "an4.199", "iti58", "sn1.63"],
 		);
 	});
 
-	it("hides catalog pages when more than four discourses match", () => {
+	it("leads with the topic for the typed word, however many discourses match", () => {
 		const items = composeNavSuggestions(
 			"mindfulness",
 			[
@@ -266,7 +266,7 @@ describe("composeNavSuggestions", () => {
 			items.map((item) =>
 				item.type === "page" ? item.hit.href : item.hit.slug,
 			),
-			["/mindfulness", "mn10", "sn47.1", "sn47.2", "mn118", "an8.81"],
+			["/on/mindfulness", "/mindfulness", "mn10", "sn47.1", "sn47.2", "mn118", "an8.81"],
 		);
 	});
 
@@ -338,7 +338,7 @@ describe("composeNavSuggestions", () => {
 		}
 	});
 
-	it("still shows the essay when catalog pages are suppressed", () => {
+	it("shows the essay after the topic it is named for", () => {
 		const items = composeNavSuggestions(
 			"mindfulness",
 			[
@@ -350,9 +350,10 @@ describe("composeNavSuggestions", () => {
 			],
 			pages,
 		);
-		assert.equal(items[0]?.type, "page");
-		assert.equal(items[0]?.hit.kind, "essay");
-		assert.ok(!items.some((item) => item.type === "page" && item.hit.kind === "topic"));
+		assert.deepEqual(
+			items.flatMap((item) => (item.type === "page" ? [item.hit.kind] : [])),
+			["topic", "essay"],
+		);
 	});
 
 	it("shows exact site pages after discourses", () => {
