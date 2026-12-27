@@ -3,7 +3,7 @@
  * over the stones only where an animal of that kind can.
  */
 import type { Bush } from "./groveGround";
-import { GATE_SLANT } from "./groveItems";
+import { GATE_SLANT, isPlant } from "./groveItems";
 import { RIVER } from "./groveHorizon";
 import { depth, gateAt, gateSize, roadY, streamX, type Land } from "./groveRules";
 import { FIELD } from "./groveState";
@@ -108,6 +108,11 @@ export class Ways {
 
 	constructor(private readonly terrain: Terrain) {
 		this.wall = wallOf(terrain.stones);
+	}
+
+	/** The bushes and the high grass round the clearing. */
+	get plants(): Bush[] {
+		return this.terrain.bushes.filter(({ kind }) => isPlant(kind));
 	}
 
 	/** What a step costs in each cell of the field. Where nothing gets through, it has no end. */

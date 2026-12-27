@@ -4,9 +4,19 @@ import { drawElephant, drawSpray, type ElephantKind } from "./groveElephant";
 import { Flight } from "./groveFlight";
 import { smooth } from "./groveGait";
 import { isRiverOpen } from "./groveHerons";
+import { bushScale } from "./groveGround";
 import { RIVER } from "./groveHorizon";
 import { BITES, drawDeer, type Deer } from "./groveItems";
-import { GROVE_SETTINGS, gateAt, poolAt, roadY, streamX, type DeerVisit, type Land } from "./groveRules";
+import {
+	GROVE_SETTINGS,
+	depth as depthAt,
+	gateAt,
+	poolAt,
+	roadY,
+	streamX,
+	type DeerVisit,
+	type Land,
+} from "./groveRules";
 import { FIELD, type Placed } from "./groveState";
 import { oval, rng, type Ctx } from "./groveTrees";
 import { GATHERS, Walk, type Going, type Place } from "./groveWalk";
@@ -80,6 +90,9 @@ function restOf(
 	return { graze, lie: 0, moves: graze > 0 && graze < 1 };
 }
 
+/** Where the mouth of one that grazes is, for a full-grown one: so far ahead of its middle, and off the ground. */
+const MOUTH = { deer: { ahead: 46, up: 5 }, cattle: { ahead: 51, up: 8 } };
+
 const whoOf = ({ kind = "deer" }: DeerVisit) => kind;
 
 /** Deer or cattle walk up, graze a while and go back. Deer stay where there is water. */
@@ -90,6 +103,7 @@ export class Herd {
 	private ways: (() => Ways) | null = null;
 	private land: Land = [0, 0, 1, 1];
 	private open: (spot: Spot) => boolean = () => true;
+	private grass: () => Spot[] = () => [];
 	private still = false;
 
 	/** Call it with every new view. It starts a visit only when the visit has changed. */
@@ -100,9 +114,10 @@ export class Herd {
 		open: (spot: Spot) => boolean,
 		now: number,
 		still: boolean,
+		grass: () => Spot[] = () => [],
 	): void {
 		// The wall and the gate may have changed since they came in.
-		Object.assign(this, { ways, land, open, still, who: whoOf(visit) });
+		Object.assign(this, { ways, land, open, still, grass, who: whoOf(visit) });
 		const want = [visit.count, visit.stay, this.who, ...land].join();
 		if (want === this.want) return;
 		this.want = want;
@@ -140,10 +155,11 @@ export class Herd {
 				comesBy: null,
 				leaves: Infinity,
 				goesBy: null,
-				// Those at the stream look towards the water.
-				right: byWater ? spot.x < streamX(spot.y) : i % 3 === 1,
+				// Those at the stream look towards the water. Cattle eat from the side they come from.
+				right: byWater ? spot.x < streamX(spot.y) : isDeer && i % 3 === 1,
 				odd: share(i * 0.37 + 0.11),
 			};
+			guest.spot = this.toGrass(guest);
 			this.guests.push(guest);
 			if (still) this.setOff(guest);
 			else if (!visit.stay) {
@@ -167,9 +183,11 @@ export class Herd {
 		let way = ways.find(this.who, home, guest.spot, others);
 		if (!way) {
 			for (let tries = 0; tries < 5 && !way; tries++) {
-				const outside = this.findSpot(false, true);
+				const outside = this.findPlant(guest, ways) ?? this.findSpot(false, true);
 				if (!outside) break;
 				guest.spot = outside;
+				// It eats from the side it comes from, and need not turn.
+				guest.right = home.x < outside.x;
 				way = ways.find(this.who, home, outside, others);
 			}
 		}
@@ -198,6 +216,56 @@ export class Herd {
 			size: sizeOf(look),
 			hurdles: ways.hurdles(way),
 		});
+	}
+
+	/** How far its mouth is ahead of its middle, and off the ground, where it stands. */
+	private mouthOf(look: Look, y: number): { ahead: number; up: number } {
+		const { ahead, up } = MOUTH[this.who];
+		const size = sizeOf(look) * 1.05 * depthAt(y);
+		return { ahead: ahead * size, up: up * size };
+	}
+
+	/** A step or two from its spot, so that there are blades of grass at its mouth. */
+	private toGrass({ look, spot, right }: Guest): Spot {
+		const [cx, cy, rx, ry] = this.land;
+		// Clear of the wall and of the others.
+		const isFree = (there: Spot) =>
+			Math.hypot((there.x - cx) / rx, (there.y - cy) / ry) < 0.87 &&
+			!this.guests.some((guest) => gap(guest.spot, there) < 100) &&
+			this.open(there);
+		const { ahead } = this.mouthOf(look, spot.y);
+		const mouth = { x: spot.x + (right ? ahead : -ahead), y: spot.y };
+		const near = this.grass()
+			.map((blade) => ({ blade, far: gap(blade, mouth) }))
+			.filter(({ far }) => far < 160)
+			.sort((a, b) => a.far - b.far);
+		for (const { blade } of near) {
+			const there = { x: spot.x + blade.x - mouth.x, y: blade.y + 1 };
+			if (isFree(there)) return there;
+		}
+		return spot;
+	}
+
+	/** Beside a bush or high grass outside the clearing, with its mouth in the leaves. */
+	private findPlant({ look, home }: Guest, ways: Ways): Spot | null {
+		const [cx, cy, rx, ry] = this.land;
+		const spots = ways.plants.flatMap((plant): Spot[] => {
+			const [dx, dy] = [(plant.x - cx) / rx, (plant.y - cy) / ry];
+			const [turn, out] = [Math.atan2(dy, dx), Math.hypot(dx, dy)];
+			// To the side of the road and to the front, where it can be seen.
+			if (turn < -0.9 || turn > 1.7 || out < 1.08 || out > 1.5) return [];
+			const { ahead } = this.mouthOf(look, plant.y);
+			const x = plant.x + (home.x < plant.x ? -1 : 1) * (ahead + 18 * bushScale(plant));
+			return [{ x, y: plant.y + 1 }];
+		});
+		const free = spots.filter(
+			(spot) =>
+				spot.y < FIELD.height - 150 &&
+				ways.isOpen(this.who, spot) &&
+				this.open(spot) &&
+				!this.guests.some((guest) => gap(guest.spot, spot) < 120),
+		);
+		return free[Math.floor(Math.random() * free.length)] ?? null;
 	}
 
 	private findSpot(byWater: boolean, outside = false): Spot | null {
@@ -263,6 +331,14 @@ export class Herd {
 			];
 		});
 		return { actors, walking };
+	}
+
+	/** Where the mouths of those that have set off will be while they graze. */
+	get mouths(): Spot[] {
+		return this.guests.flatMap(({ look, spot, right, comesBy }) => {
+			const { ahead, up } = this.mouthOf(look, spot.y);
+			return comesBy ? [{ x: spot.x + (right ? ahead : -ahead), y: spot.y - up }] : [];
+		});
 	}
 
 	/** Whether any of them is there to look at. */

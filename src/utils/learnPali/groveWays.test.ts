@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLACES } from "../../data/learnPali/places";
-import { SneakingElephant, type ElephantParty } from "./groveAnimals";
+import { Herd, SneakingElephant, type ElephantParty } from "./groveAnimals";
 import { Flight } from "./groveFlight";
 import { feetOf, GAITS, strideOf } from "./groveGait";
+import { bushScale, bushesAround, grassIn } from "./groveGround";
+import { isPlant } from "./groveItems";
 import { ringSpots } from "./groveRing";
 import { GROVE_SETTINGS, gateAt, landAt, roadY, streamX } from "./groveRules";
 import { CLEARINGS, FIELD, isCleared } from "./groveState";
@@ -99,6 +101,44 @@ test("cattle at a closed gate go where they look, and never straight up or down 
 				last = now;
 			}
 			assert.ok(aside < all * 0.03, `it goes aside for ${aside} of ${all}`);
+		}
+	}
+});
+
+test("cattle and deer lower their heads only where something grows", () => {
+	const { terrain } = grove(3);
+	const { land } = terrain;
+	const grass = grassIn(land, 3, 0.5);
+	const bushes = bushesAround(land, false, true, true, place.scene);
+	const plants = bushes.filter(({ kind }) => isPlant(kind));
+	for (const [kind, closed] of [
+		["cattle", true],
+		["cattle", false],
+		["deer", true],
+	] as const) {
+		const ways = new Ways({ ...terrain, bushes, closed });
+		for (let run = 0; run < 8; run++) {
+			const herd = new Herd();
+			herd.invite(
+				{ kind, count: 3, stay: false },
+				land,
+				() => ways,
+				() => true,
+				0,
+				false,
+				() => grass,
+			);
+			for (let time = 0; time < 20_000; time += 1000) herd.actors(time, () => 1);
+			const mouths = herd.mouths;
+			assert.equal(mouths.length, 3);
+			for (const { x, y } of mouths) {
+				const blade = grass.some((one) => Math.abs(one.x - x) < 9 && y < one.y + 3 && y > one.y - 14);
+				const plant = plants.some((one) => {
+					const size = bushScale(one);
+					return Math.abs(one.x - x) < 34 * size && y < one.y + 3 && y > one.y - 34 * size;
+				});
+				assert.ok(blade || plant, `${kind} eat nothing at ${x}, ${y}`);
+			}
 		}
 	}
 });

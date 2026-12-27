@@ -276,6 +276,7 @@ function paintRoad(g: Ctx, cleared: Land, color: string): void {
 	g.fill();
 }
 
+type Spot = { x: number; y: number };
 export type Bush = { x: number; y: number; kind: number; size: number };
 
 /** Undergrowth, thick at the edge of the cleared ground and thinner farther out. */
@@ -325,6 +326,27 @@ function wildBushes(): Bush[] {
 	})).sort((a, b) => a.y - b.y);
 }
 
+/** How big a bush is painted, farther up or down the field. */
+export const bushScale = ({ y, size }: Bush): number => size * (0.62 + 0.36 * ((y - 250) / 700));
+
+/** Pebbles in the bed of a stream that is dry or only trickles. */
+const pebblesIn = (stream: number): number => (stream === 1 || stream === 2 ? 70 : 0);
+
+/** The blades of grass in the clearing, none of them in the stream. The greener it is, the more there are. */
+export function grassIn([cx, cy, rx, ry]: Land, stream: number, green: number): (Spot & { tone: number })[] {
+	const random = rng(9);
+	for (let i = 0; i < pebblesIn(stream) * 4; i++) random();
+	const grass: (Spot & { tone: number })[] = [];
+	for (let i = 0; i < 260 + 900 * green; i++) {
+		const x = FIELD.left + 60 + random() * (WIDTH - 120);
+		const y = 250 + random() * 900;
+		const tone = random() > 0.5 ? 0 : 1;
+		if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1) continue;
+		if (!stream || Math.abs(x - streamX(y)) >= 34) grass.push({ x, y, tone });
+	}
+	return grass;
+}
+
 /** The light of the hour over everything. */
 function tintAll(g: Ctx, tint?: string, top = 0, height = FIELD.height): void {
 	if (!tint) return;
@@ -342,8 +364,7 @@ function paintBushes(g: Ctx, bushes: Bush[], dark: boolean, eaten: (bush: Bush) 
 	p.scale(SHARP, SHARP);
 	p.translate(-FIELD.left, 0);
 	for (const bush of bushes) {
-		const { x, y, kind, size } = bush;
-		drawScrub(p, x, y, kind, size * (0.62 + 0.36 * ((y - 250) / 700)), eaten(bush));
+		drawScrub(p, bush.x, bush.y, bush.kind, bushScale(bush), eaten(bush));
 	}
 	if (dark) {
 		p.globalCompositeOperation = "source-atop";
@@ -389,8 +410,6 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	const sky = SKIES[theme][hour];
 	const land = scene ? { ...LAND[theme], grass: SCENE_GRASS[scene][theme] } : LAND[theme];
 	const [cx, cy, rx, ry] = cleared;
-	const inside = (x: number, y: number, by = 1) =>
-		((x - cx) / (rx * by)) ** 2 + ((y - cy) / (ry * by)) ** 2 <= 1;
 
 	const air = g.createLinearGradient(0, 0, 0, 300);
 	air.addColorStop(0, sky.top);
@@ -453,7 +472,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 		course(36, land.water);
 		course(8, land.shine);
 	}
-	for (let i = 0; i < (stream === 1 || stream === 2 ? 70 : 0); i++) {
+	for (let i = 0; i < pebblesIn(stream); i++) {
 		const y = 250 + random() * 900;
 		oval(
 			g,
@@ -466,11 +485,7 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	}
 
 	g.lineWidth = 2;
-	for (let i = 0; i < 260 + 900 * green; i++) {
-		const x = FIELD.left + 60 + random() * (WIDTH - 120);
-		const y = 250 + random() * 900;
-		const tone = random() > 0.5 ? 0 : 1;
-		if (!inside(x, y) || (stream && Math.abs(x - streamX(y)) < 34)) continue;
+	for (const { x, y, tone } of grassIn(cleared, stream, green)) {
 		g.strokeStyle = land.blade[tone];
 		g.beginPath();
 		g.moveTo(x - 5, y - 8);

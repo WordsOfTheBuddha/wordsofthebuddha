@@ -10,6 +10,7 @@ import {
 	bushesAround,
 	type Bush,
 	drawClearing,
+	grassIn,
 	hourOf,
 	orbAt,
 	paintGround,
@@ -554,6 +555,7 @@ export class GroveField {
 			({ x, y }) => !blockedAt(view.place, view.grove, x, y),
 			now,
 			this.still,
+			() => grassIn(view.land, view.stream, view.green),
 		);
 		if (!this.still) {
 			if (view.begun && !view.place.cattle) this.elephant.expect(now);
