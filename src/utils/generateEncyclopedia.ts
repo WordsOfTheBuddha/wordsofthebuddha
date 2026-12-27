@@ -341,6 +341,7 @@ function personLink(
 	slug: string,
 	title: string,
 	occurrences: EncyclopediaOccurrence[] = [],
+	otherNames: readonly string[] = [],
 ): CuratedLink | null {
 	const linkSlug = onSlug(slug);
 	if (!linkSlug || isAnonymousPersonLabel(title)) return null;
@@ -357,6 +358,14 @@ function personLink(
 			seedNorms.push(norm);
 			surfaces.set(norm, tokens[0]);
 		}
+	}
+	// "Moggallāna" is a headword of its own, and it is Mahāmoggallāna.
+	for (const name of otherNames) {
+		const norm = automationKeyForText(name);
+		if (/\s/.test(name.trim()) || !isPaliHeadword(name) || norm.length < 2) continue;
+		norms.add(norm);
+		if (!seedNorms.includes(norm)) seedNorms.push(norm);
+		surfaces.set(norm, name);
 	}
 	const unique = sortOccurrences(dedupeOccurrences(occurrences));
 	return {
@@ -415,7 +424,13 @@ function personLinksFromJson(data: unknown): CuratedLink[] {
 				typeof (row as { title?: unknown }).title === "string"
 					? (row as { title: string }).title
 					: slug;
-			const link = personLink(slug, title, discoursesFromPersonRow(row));
+			const otherNames = (row as { otherNames?: unknown } | null)?.otherNames;
+			const link = personLink(
+				slug,
+				title,
+				discoursesFromPersonRow(row),
+				Array.isArray(otherNames) ? otherNames.map(String) : [],
+			);
 			if (link) links.push(link);
 		}
 	}

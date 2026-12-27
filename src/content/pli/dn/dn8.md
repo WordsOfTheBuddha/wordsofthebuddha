@@ -1,6 +1,6 @@
 ---
 slug: dn8
-character: Naked Ascetic Kassapa
+character: Naked Ascetic Kassapa of Ujuññā
 source: suttacentral/bilara-data
 title: Mahāsīhanādasutta
 edition: ms

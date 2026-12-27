@@ -22,6 +22,8 @@ type CurationEntry = {
 	title?: string;
 	/** Bio text; may hold up to two paragraphs as an array or a "\n\n"-joined string. */
 	description?: string | string[];
+	/** Shorter or older names of the same person, for glosses, search, and Ask. */
+	otherNames?: string[];
 };
 
 type DiscourseRef = {
@@ -303,6 +305,7 @@ export async function generatePersonMappings(root = process.cwd()) {
 			{
 				title: string;
 				description?: string;
+				otherNames?: string[];
 				discourses: DiscourseRef[];
 			}
 		>
@@ -316,6 +319,9 @@ export async function generatePersonMappings(root = process.cwd()) {
 			out[letter][slug] = {
 				title: agg.title,
 				...(agg.description ? { description: agg.description } : {}),
+				...(curation[slug]?.otherNames?.length
+					? { otherNames: curation[slug].otherNames }
+					: {}),
 				discourses: list,
 			};
 		}

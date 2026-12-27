@@ -10,6 +10,8 @@ export interface AiAskPersonRecord {
 	slug: string;
 	title: string;
 	description: string;
+	/** Shorter or older names of the same person. */
+	otherNames?: string[];
 	discourseIds: string[];
 	/** First linked discourse description, when the person has no bio. */
 	sampleDescription: string;
@@ -50,18 +52,10 @@ const COMMON_NOUN_PERSON_KEYS = new Set([
 	"night",
 	"day",
 ]);
-/** Other names a question may use, beyond the title and slug. */
+/** Distinctive names for figures whose English title is a common noun. */
 const PERSON_QUESTION_ALIASES: Record<string, readonly string[]> = {
 	moon: ["candima", "candimasa"],
 	sun: ["suriya"],
-	// Shorter or other names of people whose cards carry the fuller one
-	"brahma-sanankumara": ["sanankumara"],
-	"buddha-kassapa": ["kassapa buddha"],
-	"heavenly-musician-pancasikha": ["pancasikha"],
-	kimila: ["kimbila"],
-	mahakotthika: ["kotthika", "kotthita", "mahakotthita"],
-	mahamoggallana: ["moggallana"],
-	"punna-mantaniputta": ["mantaniputta"],
 };
 const PERSON_ROLE_PREFIX = /^(deity|god|goddess|spirit)\s+(.+)$/;
 const MAX_HINT_PERSONS = 160;
@@ -74,6 +68,7 @@ type PersonGroup = Record<
 	{
 		title?: string;
 		description?: string;
+		otherNames?: string[];
 		discourses?: { id?: string; title?: string; description?: string }[];
 	}
 >;
@@ -172,7 +167,10 @@ export function personQuestionKeys(record: AiAskPersonRecord): string[] {
 			add(`goddess ${name}`);
 		}
 	}
-	for (const alias of PERSON_QUESTION_ALIASES[record.slug] || []) {
+	for (const alias of [
+		...(PERSON_QUESTION_ALIASES[record.slug] || []),
+		...(record.otherNames || []),
+	]) {
 		add(alias);
 	}
 	return [...keys];
@@ -262,6 +260,7 @@ export function loadAskPersonRecords(): AiAskPersonRecord[] {
 				description: clipBio(
 					typeof data?.description === "string" ? data.description : "",
 				),
+				...(data.otherNames?.length ? { otherNames: data.otherNames } : {}),
 				discourseIds,
 				sampleDescription,
 			});
