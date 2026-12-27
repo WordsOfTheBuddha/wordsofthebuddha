@@ -98,6 +98,8 @@ import "../styles/entry-page.css";
 		/** Guards async content (e.g. the encyclopedia link) against stale renders. */
 		private renderSeq: number = 0;
 		private popoverBody: HTMLElement | null = null;
+		/** Strip level with the close button; holds the encyclopedia link. */
+		private topBar: HTMLElement | null = null;
 		private reader: HTMLElement | null = null;
 		private readerBody: HTMLElement | null = null;
 		private readerBackBtn: HTMLButtonElement | null = null;
@@ -131,6 +133,7 @@ import "../styles/entry-page.css";
 							<path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06z"/>
 						</svg>
 					</button>
+					<div class="drawer-top-bar" hidden></div>
 					<div class="popover-body"></div>
 					<div class="drawer-encyclopedia-reader" hidden role="region" aria-label="Pāli encyclopedia entry">
 						<div class="drawer-reader-bar">
@@ -158,6 +161,7 @@ import "../styles/entry-page.css";
 			closeBtn?.addEventListener("click", () => this.hide());
 
 			this.popoverBody = this.popover.querySelector(".popover-body");
+			this.topBar = this.popover.querySelector(".drawer-top-bar");
 			this.reader = this.popover.querySelector(
 				".drawer-encyclopedia-reader",
 			);
@@ -272,7 +276,7 @@ import "../styles/entry-page.css";
 			}
 
 			if (!alreadyOpen) {
-				this.readerOrigin = trigger.closest(".dict-shell")
+				this.readerOrigin = this.popoverBody.querySelector(".dict-shell")
 					? "dictionary"
 					: "gloss";
 			}
@@ -450,7 +454,7 @@ import "../styles/entry-page.css";
 			if (restoreFocus) {
 				const fallback = trigger?.isConnected
 					? trigger
-					: (this.popoverBody.querySelector(
+					: (this.popover.querySelector(
 							".drawer-encyclopedia-link",
 						) as HTMLElement | null);
 				fallback?.focus({ preventScroll: true });
@@ -461,7 +465,7 @@ import "../styles/entry-page.css";
 			content: string,
 			contentType: "markdown" | "dictionary",
 			primaryText?: string,
-			opts: { preserveReader?: boolean } = {},
+			opts: { preserveReader?: boolean; encyclopediaLinkHtml?: string | null } = {},
 		) {
 			if (!this.popover) return;
 			if (!opts.preserveReader || !this.isEncyclopediaReaderOpen()) {
@@ -494,10 +498,8 @@ import "../styles/entry-page.css";
 							primaryText
 								? `
 							<div class="title">
-								<span class="title-main">
-									<span class="title-text">${primaryText}</span>
-									${paliTerm ? `<span class="pali-term">[${paliTerm}]</span>` : ""}
-								</span>
+								<span class="title-text">${primaryText}</span>
+								${paliTerm ? `<span class="pali-term">[${paliTerm}]</span>` : ""}
 							</div>
 						`
 								: ""
@@ -513,6 +515,13 @@ import "../styles/entry-page.css";
 				contentEl.innerHTML = content;
 			}
 
+			// A gloss's link arrives a moment later, so its strip is held open now
+			// and the text doesn't move.
+			this.setTopBar(
+				opts.encyclopediaLinkHtml ?? "",
+				encyclopediaTerms.length > 0,
+			);
+
 			this.popover.inert = false;
 			this.popover.setAttribute("aria-hidden", "false");
 			this.popover.classList.add("visible");
@@ -526,23 +535,21 @@ import "../styles/entry-page.css";
 			}
 		}
 
+		private setTopBar(linkHtml: string, keepOpen = false) {
+			if (!this.topBar) return;
+			this.topBar.innerHTML = linkHtml;
+			this.topBar.hidden = !linkHtml && !keepOpen;
+			const link = this.topBar.querySelector("a");
+			if (link) this.bindLink(link);
+		}
+
 		private async attachEncyclopediaLink(
 			renderSeq: number,
 			terms: string[],
 		) {
 			const html = await buildEncyclopediaLinkHtml(terms);
-			if (!html || renderSeq !== this.renderSeq || !this.isVisible) {
-				return;
-			}
-			const title = this.popover?.querySelector(
-				".tooltip-content .title",
-			);
-			if (!title || title.querySelector(".drawer-encyclopedia-link")) {
-				return;
-			}
-			title.insertAdjacentHTML("beforeend", html);
-			const link = title.querySelector(".drawer-encyclopedia-link");
-			if (link) this.bindLink(link);
+			if (renderSeq !== this.renderSeq || !this.isVisible) return;
+			this.setTopBar(html ?? "");
 		}
 
 		hide() {
@@ -1342,7 +1349,6 @@ import "../styles/entry-page.css";
 		headerHtml: string,
 		dpdBodyHtml: string,
 		pedPanel: PedPanelHtml | null,
-		encyclopediaLinkHtml: string | null = null,
 	): string {
 		const showBack = dictionaryLookupStack.length > 0;
 		const hasPed = !!pedPanel;
@@ -1377,7 +1383,6 @@ import "../styles/entry-page.css";
 							${backBtn}
 							${headerHtml}
 						</div>
-						${encyclopediaLinkHtml ?? ""}
 					</div>
 					${chipsRow}
 				</div>
@@ -1486,9 +1491,10 @@ import "../styles/entry-page.css";
 						view.headerHtml,
 						view.dpdBodyHtml,
 						null,
-						encyclopediaLinkHtml,
 					),
 					"dictionary",
+					undefined,
+					{ encyclopediaLinkHtml },
 				);
 				if (enableNavigation) addNavigationControls();
 
@@ -1540,11 +1546,10 @@ import "../styles/entry-page.css";
 								headerHtml,
 								view.dpdBodyHtml,
 								pedPanel,
-								encyclopediaLinkHtml,
 							),
 							"dictionary",
 							undefined,
-							{ preserveReader: true },
+							{ preserveReader: true, encyclopediaLinkHtml },
 						);
 						applyDictPanelPreference(
 							bottomPopover
