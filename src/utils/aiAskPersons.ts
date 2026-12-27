@@ -3,6 +3,7 @@
  */
 
 import personMappings from "../data/personMappings.json";
+import { plainSummary } from "./entryStart";
 import { transformId } from "./transformId";
 
 export interface AiAskPersonRecord {
@@ -74,6 +75,13 @@ let cachedBySlug: Map<string, AiAskPersonRecord> | null = null;
 
 function clip(value: string, max: number): string {
 	return value.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** A biography as plain text, without link markup, cut at a word. */
+function clipBio(value: string): string {
+	const plain = plainSummary(value);
+	if (plain.length <= MAX_DESCRIPTION) return plain;
+	return `${plain.slice(0, plain.lastIndexOf(" ", MAX_DESCRIPTION - 2))} …`;
 }
 
 /** Fold diacritics / punctuation for exact-ish matching. */
@@ -243,9 +251,8 @@ export function loadAskPersonRecords(): AiAskPersonRecord[] {
 			out.push({
 				slug: slug.trim().toLowerCase(),
 				title,
-				description: clip(
+				description: clipBio(
 					typeof data?.description === "string" ? data.description : "",
-					MAX_DESCRIPTION,
 				),
 				discourseIds,
 				sampleDescription,
