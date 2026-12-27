@@ -1,6 +1,6 @@
 ---
 slug: sn7.14
-character: Brahmin Naṁ
+character: Old Brahmin Put Out by His Sons
 source: suttacentral/bilara-data
 title: Mahāsālasutta
 edition: ms

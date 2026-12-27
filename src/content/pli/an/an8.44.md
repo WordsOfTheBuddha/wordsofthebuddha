@@ -1,6 +1,6 @@
 ---
 slug: an8.44
-character: Young Brahmin Vāseṭṭha
+character: Layman Vāseṭṭha of Vesālī
 source: suttacentral/bilara-data
 title: Vāseṭṭhasutta
 edition: ms

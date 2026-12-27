@@ -1188,6 +1188,11 @@ function isUnidentifiedBharadvajaGotta(pali: string): boolean {
 export function isFalseCharacterLabel(label: string): boolean {
 	const folded = fold(label);
 	if (/\bbhagavā\b/.test(folded)) return true;
+	// "Then Māra the Evil One … the nun Selā", "for this young god", "named",
+	// "with his bowl as clean as before": sentence words, not names.
+	if (/\bmaro papima\b/.test(folded)) return true;
+	if (/\b(?:ayanhi|yathadhotena)\b/.test(folded)) return true;
+	if (/^(?:deity nama|brahmin nam)$/.test(folded)) return true;
 	if (/\byena\b/.test(folded) && /\bwanderer\b/.test(folded)) return true;
 	if (/\bbhikkhak/.test(folded)) return true;
 	if (/\bbhāradvājagott/.test(folded)) return true;

@@ -4,7 +4,7 @@ description: The Blessed One decides to teach the group of five, meets Upaka on 
 qualities: faith, liberation, right effort
 theme: inspiration, principle
 slug: kd1.6
-character: ["Upaka", "Aññā Koṇḍañña"]
+character: ["Upaka the Ājīvaka", "Aññā Koṇḍañña"]
 ---
 
 Atha kho bhagavato etadahosi— “kassa nu kho ahaṁ paṭhamaṁ dhammaṁ deseyyaṁ? Ko imaṁ dhammaṁ khippameva ājānissatī”ti? Atha kho bhagavato etadahosi— “ayaṁ kho āḷāro kālāmo paṇḍito byatto medhāvī dīgharattaṁ apparajakkhajātiko; yannūnāhaṁ āḷārassa kālāmassa paṭhamaṁ dhammaṁ deseyyaṁ, so imaṁ dhammaṁ khippameva ājānissatī”ti.

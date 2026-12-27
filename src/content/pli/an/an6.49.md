@@ -1,7 +1,7 @@
 ---
 slug: an6.49
 character:
-  - Venerable Khema
+  - "Venerable Khema, friend of Sumana"
   - Venerable Sumana
 source: suttacentral/bilara-data
 title: Khemasutta
