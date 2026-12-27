@@ -22,6 +22,7 @@ import { externalDataStoreVitePlugin } from "./src/integrations/externalDataStor
 import { mnVaggaSections } from "./src/data/mnVaggaStructure.generated.ts";
 import { WOTB_LEGACY_SLUG, WOTB_SLUG } from "./src/utils/anthologySlugs.ts";
 import { organicSearchRedirects } from "./src/utils/organicSearch.ts";
+import { personPageRedirects } from "./src/utils/personRedirects.ts";
 
 const mnVaggaRedirects = Object.fromEntries(
 	Object.entries(mnVaggaSections).flatMap(([pannasa, sections]) =>
@@ -261,6 +262,7 @@ export default defineConfig({
 
 	redirects: {
 		...organicSearchRedirects,
+		...personPageRedirects,
 		"/dhammapada": "/dhp",
 		"/suttanipata": "/snp",
 		"/sitemap.rss": "/sitemap.xml",

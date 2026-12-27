@@ -6,6 +6,7 @@ import {
 	createSlugVariants,
 	matchesSlugValue,
 } from "../../utils/discover-data";
+import { movedPersonPath } from "../../utils/personRedirects";
 
 interface PersonMap {
 	[letter: string]: {
@@ -35,7 +36,8 @@ Object.values(typedPersonMappings).forEach((group) => {
 });
 
 if (!personMatch) {
-	return Astro.redirect("/person");
+	const moved = movedPersonPath(canonicalOnSlug(decodeURIComponent(id)));
+	return moved ? Astro.redirect(moved, 301) : Astro.redirect("/person");
 }
 
 return Astro.redirect(`/on/${canonicalOnSlug(personMatch)}`, 301);
