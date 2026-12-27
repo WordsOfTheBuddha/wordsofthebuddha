@@ -8,6 +8,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
 import { decodeMaybeGzip } from "./gzipJsonFile";
+import { listedHeadword } from "./encyclopediaHeadwords";
+import { automationKeyForText } from "./encyclopediaKey";
 import { getIndexFilePath } from "./loadSearchIndexData.server";
 import {
 	encyclopediaPath,
@@ -36,6 +38,12 @@ export function encyclopediaOverlayDir(root = process.cwd()): string {
 	return path.join(root, "src", "data", "encyclopedia");
 }
 
+/** A note written for another form of a word goes on its headword. */
+function headwordNorm(norm: string): string {
+	const headword = listedHeadword(norm);
+	return headword ? automationKeyForText(headword) : norm;
+}
+
 export function loadEncyclopediaOverlay(
 	root = process.cwd(),
 ): Map<string, EncyclopediaItem[]> {
@@ -57,9 +65,10 @@ export function loadEncyclopediaOverlay(
 			const doc = yaml.load(readFileSync(filePath, "utf8"));
 			const parsed = overlayItemsFromDocument(doc, fallbackNorm);
 			if (!parsed) continue;
-			const previous = overlay.get(parsed.norm);
+			const norm = headwordNorm(parsed.norm);
+			const previous = overlay.get(norm);
 			overlay.set(
-				parsed.norm,
+				norm,
 				previous
 					? mergeEncyclopediaItems(parsed.items, previous)
 					: parsed.items,
@@ -92,8 +101,9 @@ export function loadEncyclopediaPassageOverlay(
 			const doc = yaml.load(readFileSync(filePath, "utf8"));
 			const parsed = manualPassagesFromDocument(doc, fallbackNorm);
 			if (!parsed) continue;
-			overlay.set(parsed.norm, [
-				...(overlay.get(parsed.norm) ?? []),
+			const norm = headwordNorm(parsed.norm);
+			overlay.set(norm, [
+				...(overlay.get(norm) ?? []),
 				...parsed.passages,
 			]);
 		} catch (err) {

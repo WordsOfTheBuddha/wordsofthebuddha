@@ -19,6 +19,7 @@ import {
 	paliTextHasDefiniendumLemma,
 	paliTextHasLemma,
 } from "./encyclopedia";
+import { findHeadwordNorm } from "./encyclopediaHeadwords";
 import {
 	discourseBlocks,
 	pickPassages,
@@ -230,8 +231,7 @@ export function buildEntryPages(root = repoRoot): EntryPagesFile {
 		const words: Record<string, string> = {};
 		const glossLabels: string[] = [];
 		for (const head of heads) {
-			const norm = automationKeyForText(head.replace(/\s*\+\s*/g, " + "));
-			const entry = glosses[norm] ?? glosses[automationKeyForText(head)];
+			const entry = glosses[findHeadwordNorm(head, glosses) ?? ""];
 			if (!entry) continue;
 			words[head] = entry.norm;
 			glossLabels.push(
