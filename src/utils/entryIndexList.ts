@@ -85,6 +85,12 @@ function sortKey(title: string, isPerson: boolean): string {
 	return isPerson ? key.replace(HONORIFIC, "") : key;
 }
 
+/** Word breakdowns, such as "sa + saṅkhāra", follow the words of their letter. */
+function glossSortKey(pali: string): string {
+	const key = glossKey(pali);
+	return pali.includes("+") ? `${key.charAt(0)}~${key}` : key;
+}
+
 function itemsByKind(data: EntryIndexData): Record<IndexKind, Item[]> {
 	let items = itemCache.get(data);
 	if (items) return items;
@@ -104,7 +110,7 @@ function itemsByKind(data: EntryIndexData): Record<IndexKind, Item[]> {
 		items.gloss.push({
 			names: [glossKey(row[1]), glossKey(row[2])],
 			text: glossKey(data.glossTexts[row[0]] ?? ""),
-			sort: glossKey(row[1]),
+			sort: glossSortKey(row[1]),
 			uses: row[3],
 			source: row,
 		});
