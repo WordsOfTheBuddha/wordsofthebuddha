@@ -133,7 +133,6 @@ export const encyclopediaVariants: Record<string, readonly string[]> = {
 	damayati: ["damayanti"],
 	harāyati: ["harāyeyya"],
 	jigucchati: ["jiguccheyya"],
-	paridevati: ["paridevayanti"],
 	parivajjeti: ["parivajjati"],
 	vedeti: ["vedayati"],
 	viharati: ["viharanti"],
@@ -162,28 +161,31 @@ export const encyclopediaVariants: Record<string, readonly string[]> = {
 	vacīduccarita: ["vacīduccarit"],
 	viddasu: ["vidassu"],
 	visattikā: ["vissatika"],
+
+	// Close forms that mean the same in the glosses
+	abhiññā: ["abhiññāya"],
+	pariññā: ["pariññāya"],
+	parinibbāyati: ["parinibbāyi", "parinibbāti"],
+	pakāseti: ["pakāsesi"],
+	paridevati: ["paridevayanti", "paridevi"],
+	pasaṁsati: ["pasaṁsi"],
+	vimuccati: ["vimucci"],
+	amaccharī: ["amacchara"],
+	anapekkha: ["anapekkhī"],
+	dummedha: ["dummedhī"],
+	macchariya: ["macchera", "macchara"],
+	sambodhi: ["sambodha"],
+	santuṭṭhi: ["santuṭṭhitā"],
+	asantuṭṭhi: ["asantuṭṭhitā"],
+	rāgakkhaya: ["khaya rāga"],
+	dosakkhaya: ["khaya dosa"],
+	mohakkhaya: ["khaya moha"],
 };
 
 /** Look-alikes that are different words, so the build doesn't name them again. */
 export const separateWords: ReadonlyArray<readonly string[]> = [
-	// Undecided. Each group reads alike in English, and could become one entry.
-	["abhiññā", "abhiññāya"],
-	["pariññā", "pariññāya"],
-	["parinibbāyati", "parinibbāyi", "parinibbāti"],
-	["pakāseti", "pakāsesi"],
-	["paridevati", "paridevi"],
-	["pasaṁsati", "pasaṁsi"],
-	["vimuccati", "vimucci"],
-	["amacchara", "amaccharī"],
-	["anapekkha", "anapekkhī"],
-	["dummedha", "dummedhī"],
-	["macchariya", "macchera", "macchara"],
-	["sambodhi", "sambodha"],
-	["santuṭṭhi", "santuṭṭhitā"],
-	["asantuṭṭhi", "asantuṭṭhitā"],
-	["rāgakkhaya", "khaya rāga"],
-	["dosakkhaya", "khaya dosa"],
-	["mohakkhaya", "khaya moha"],
+	// Close in meaning or form, and kept apart on purpose
+	["abhiññā", "pariññā"],
 	["māra", "mārake"],
 
 	// Different words

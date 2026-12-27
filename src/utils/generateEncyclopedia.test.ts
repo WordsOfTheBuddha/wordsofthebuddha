@@ -1351,7 +1351,7 @@ describe("possibleDoubles", () => {
 			[],
 		);
 		assert.deepEqual(
-			names([headword("sambodhi", ["full awakening"]), headword("sambodha", ["full awakening"])]),
+			names([headword("kaṅkhā", ["doubt"]), headword("kaṅkhati", ["doubt"])]),
 			[],
 		);
 	});
