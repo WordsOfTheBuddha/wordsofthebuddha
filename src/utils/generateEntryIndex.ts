@@ -19,7 +19,7 @@ import { plainSummary } from "./entryStart";
 import { type GlossIndexFile, type GlossRow } from "./glossIndex";
 import { writeGzipCompanion } from "./gzipJsonFile";
 
-const ABOUT_CHARS = 170;
+const ABOUT_CHARS = 130;
 const GLOSS_CHARS = 120;
 
 const generatedDir = path.resolve(
