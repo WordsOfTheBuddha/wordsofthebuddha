@@ -160,7 +160,7 @@ export class DiscoverRenderer {
 						item.synonyms && item.synonyms.length > 0
 							? `
 						<div class="text-gray-600 dark:text-gray-400 text-xs">
-							Synonyms: ${this.highlight(item.synonyms.join(", "))}
+							${item.type === "person" ? "Also called" : "Synonyms"}: ${this.highlight(item.synonyms.join(", "))}
 						</div>
 					`
 							: ""

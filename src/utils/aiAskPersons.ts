@@ -3,12 +3,15 @@
  */
 
 import personMappings from "../data/personMappings.json";
+import { plainSummary } from "./entryStart";
 import { transformId } from "./transformId";
 
 export interface AiAskPersonRecord {
 	slug: string;
 	title: string;
 	description: string;
+	/** Shorter or older names of the same person. */
+	otherNames?: string[];
 	discourseIds: string[];
 	/** First linked discourse description, when the person has no bio. */
 	sampleDescription: string;
@@ -65,6 +68,7 @@ type PersonGroup = Record<
 	{
 		title?: string;
 		description?: string;
+		otherNames?: string[];
 		discourses?: { id?: string; title?: string; description?: string }[];
 	}
 >;
@@ -74,6 +78,13 @@ let cachedBySlug: Map<string, AiAskPersonRecord> | null = null;
 
 function clip(value: string, max: number): string {
 	return value.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** A biography as plain text, without link markup, cut at a word. */
+function clipBio(value: string): string {
+	const plain = plainSummary(value);
+	if (plain.length <= MAX_DESCRIPTION) return plain;
+	return `${plain.slice(0, plain.lastIndexOf(" ", MAX_DESCRIPTION - 2))} …`;
 }
 
 /** Fold diacritics / punctuation for exact-ish matching. */
@@ -156,7 +167,10 @@ export function personQuestionKeys(record: AiAskPersonRecord): string[] {
 			add(`goddess ${name}`);
 		}
 	}
-	for (const alias of PERSON_QUESTION_ALIASES[record.slug] || []) {
+	for (const alias of [
+		...(PERSON_QUESTION_ALIASES[record.slug] || []),
+		...(record.otherNames || []),
+	]) {
 		add(alias);
 	}
 	return [...keys];
@@ -243,10 +257,10 @@ export function loadAskPersonRecords(): AiAskPersonRecord[] {
 			out.push({
 				slug: slug.trim().toLowerCase(),
 				title,
-				description: clip(
+				description: clipBio(
 					typeof data?.description === "string" ? data.description : "",
-					MAX_DESCRIPTION,
 				),
+				...(data.otherNames?.length ? { otherNames: data.otherNames } : {}),
 				discourseIds,
 				sampleDescription,
 			});

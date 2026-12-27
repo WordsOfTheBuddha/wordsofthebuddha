@@ -11,6 +11,7 @@ import {
 } from "../../utils/encyclopedia";
 import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
 import { renderEncyclopediaEntryArticleHtml } from "../../utils/encyclopediaEntryHtml";
+import { movedPersonPath } from "../../utils/personRedirects";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import "../../styles/entry-page.css";
 
@@ -28,6 +29,11 @@ if (found && param !== found.canonical) {
 const personPage = found && personPageOfGloss(found.entry);
 if (personPage) {
 	return Astro.redirect(`/on/${personPage}`, 301);
+}
+// A headword that was only a card for someone who now has another one.
+const movedPerson = found ? undefined : movedPersonPath(param);
+if (movedPerson) {
+	return Astro.redirect(movedPerson, 301);
 }
 // SSR cannot rewrite onto the prerendered /404 page (Astro forbids it and
 // the preview responded 500). Render the miss here.

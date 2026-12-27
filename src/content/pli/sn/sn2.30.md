@@ -6,7 +6,6 @@ character:
   - Deity Nīko
   - Deity Ākoṭaka
   - Deity Vegabbhari
-  - Deity Māro Pāpimā Begabbhariṁ
   - Deity Asama
 source: suttacentral/bilara-data
 title: Nānātitthiyasāvakasutta

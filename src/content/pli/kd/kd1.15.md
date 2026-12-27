@@ -4,7 +4,7 @@ description: Sāriputta hears from Assaji the verse on phenomena that arise from
 qualities: faith, wisdom, liberation
 theme: inspiration, principle
 slug: kd1.15
-character: ["Sāriputta", "Moggallāna", "Assaji"]
+character: ["Sāriputta", "Mahāmoggallāna", "Assaji"]
 ---
 
 Tena kho pana samayena sañcayo paribbājako rājagahe paṭivasati mahatiyā paribbājakaparisāya saddhiṁ aḍḍhateyyehi paribbājakasatehi. Tena kho pana samayena sāriputtamoggallānā sañcaye paribbājake brahmacariyaṁ caranti. Tehi katikā katā hoti— “yo paṭhamaṁ amataṁ adhigacchati, so itarassa ārocetū”ti.

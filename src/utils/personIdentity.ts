@@ -336,6 +336,9 @@ export function personFilterClass(label: string): PersonFilterClass | null {
 
 const EXTRA_PERSON_FILTER_CLASSES: Record<string, PersonFilterClass[]> = {
 	brahmasahampati: ["Awakened One"],
+	poormanrebornamongthegods: ["Deities & Gods"],
+	oldbrahminputoutbyhissons: ["Lay follower"],
+	peopleofpancasala: ["Lay follower"],
 };
 
 /** One person may appear in more than one browse filter. */

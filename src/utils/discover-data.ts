@@ -407,6 +407,7 @@ export function buildAllContent(
 						const d = data as {
 							title: string;
 							description?: string;
+							otherNames?: string[];
 							discourses: any[];
 						};
 						items.push(
@@ -416,6 +417,7 @@ export function buildAllContent(
 									slug,
 									type: "person",
 									title: d.title,
+									...(d.otherNames ? { synonyms: d.otherNames } : {}),
 									browseLetter: String(letter).toUpperCase(),
 									discourses: (d.discourses || []).map(
 										(x: any) => ({

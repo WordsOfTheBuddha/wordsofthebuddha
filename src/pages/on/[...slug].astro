@@ -120,16 +120,13 @@ const personFallback =
 	contentType === "person" && !content.description
 		? personFallbackContext(canonicalSlug)
 		: undefined;
-/** Person bios can hold two paragraphs; meta descriptions stay single-line. */
+/** Person bios hold links and up to two paragraphs; meta descriptions are one plain line. */
 const pageSeoDescription =
-	(
+	plainSummary(
 		(topicMeta?.description as string | undefined) ??
-		content.description ??
-		personFallback?.replace(/_([^_]+)_/g, "$1") ??
-		""
-	)
-		.replace(/\s+/g, " ")
-		.trim() || null;
+			content.description ??
+			personFallback,
+	) || null;
 
 const hasReferenceOnlyDiscourses = referencePostsForPage.length > 0;
 const entry = getEntryPage(canonicalSlug);

@@ -4,6 +4,7 @@ description: The Buddha shares a simile of a mountain to illustrate the inevitab
 theme: urgency
 simile: mountain
 slug: sn3.25
+character: King Pasenadi of Kosala
 image: himalayas.webp
 imageCaption: Himalayas, Nicholas Roerich, 1933
 ---

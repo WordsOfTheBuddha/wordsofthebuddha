@@ -2,7 +2,7 @@
 slug: sn4.18
 character:
   - Māra the Evil One
-  - Brahmin Yathādhotena Pattena Pañcasāla
+  - People of Pañcasālā
 source: suttacentral/bilara-data
 title: Piṇḍasutta
 edition: ms

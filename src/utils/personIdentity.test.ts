@@ -566,6 +566,15 @@ describe("personFilterClass", () => {
 			"Awakened One",
 		]);
 	});
+
+	it("files the people whose names the discourses leave out", () => {
+		assert.deepEqual(personFilterClasses("Poor Man Reborn Among the Gods"), [
+			"Deities & Gods",
+		]);
+		assert.deepEqual(personFilterClasses("Old Brahmin Put Out by His Sons"), [
+			"Lay follower",
+		]);
+	});
 });
 
 describe("Dhanañjānī homonyms", () => {

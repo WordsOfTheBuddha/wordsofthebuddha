@@ -56,43 +56,18 @@ describe("resolveCharacterLinks", () => {
 		assert.equal(unknown?.label, "Some Unknown Person");
 	});
 
-	it("adds an appear-count fallback for 1-discourse persons without a bio", () => {
-		const [dabba] = resolveCharacterLinks(["Venerable Dabba Mallaputta"]);
-		assert.equal(dabba?.href, "/on/dabba-mallaputta");
-		assert.equal(dabba?.description, undefined);
-		assert.match(
-			dabba?.fallbackContext ?? "",
-			/^_Appears in 1 discourse in this library\._/,
-		);
-	});
-
-	it("appends the first discourse description for 2-discourse fallbacks", () => {
-		const [dasama] = resolveCharacterLinks(["Householder Dasama"]);
-		assert.match(
-			dasama?.fallbackContext ?? "",
-			/^_Appears in 2 discourses in this library\._ .+/,
-		);
-		assert.equal(personFallbackContext("dasama"), dasama?.fallbackContext);
-	});
-
-	it("uses the same fallback on the person page as in the popover", () => {
-		const [mucalinda] = resolveCharacterLinks(["Mucalinda"]);
-		assert.match(
-			mucalinda?.fallbackContext ?? "",
-			/^_Appears in 2 discourses in this library\._ A serpent king coils/,
-		);
-		assert.equal(
-			personFallbackContext("mucalinda"),
-			mucalinda?.fallbackContext,
-		);
-		assert.equal(personFallbackContext("ananda"), undefined);
-	});
-
-	it("gives no fallback for 3+ discourse persons without a bio", () => {
-		const [dona] = resolveCharacterLinks(["Brahmin Doṇa"]);
-		assert.equal(dona?.href, "/on/dona");
-		assert.equal(dona?.description, undefined);
-		assert.equal(dona?.fallbackContext, undefined);
+	it("shows the biography, not the appear-count line, when there is one", () => {
+		for (const label of [
+			"Venerable Dabba Mallaputta",
+			"Householder Dasama",
+			"Mucalinda",
+			"Brahmin Doṇa",
+		]) {
+			const [person] = resolveCharacterLinks([label]);
+			assert.ok(person?.description, label);
+			assert.equal(person?.fallbackContext, undefined, label);
+			assert.equal(personFallbackContext(label), undefined, label);
+		}
 	});
 
 	it("skips empty entries and de-duplicates case-insensitively", () => {
