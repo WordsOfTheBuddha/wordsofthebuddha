@@ -669,6 +669,8 @@ import Layout from "../layouts/Layout.astro";
 							"/search-meta.json",
 							"/suggestions-index.json",
 							"/discourse-suggest-index.json",
+							"/gloss-index.json",
+							"/entry-index.json",
 						].map(async (url) => {
 							try {
 								const res = await fetch(url, { method: "HEAD" });
@@ -1140,6 +1142,8 @@ import Layout from "../layouts/Layout.astro";
 				urls.push("/search-index.json");
 				urls.push("/suggestions-index.json");
 				urls.push("/discourse-suggest-index.json");
+				urls.push("/gloss-index.json");
+				urls.push("/entry-index.json");
 			}
 
 			if (urls.length === 0) {

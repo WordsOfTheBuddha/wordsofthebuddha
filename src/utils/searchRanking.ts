@@ -2637,19 +2637,8 @@ export function rankResultsWithDiversity(
 
 // ==================== PAGINATION ====================
 
-/**
- * Get page size based on viewport
- */
-export function getPageSize(isMobile: boolean): number {
-	return isMobile ? 20 : 100;
-}
-
-/**
- * Check if viewport is mobile
- */
-export function isMobileViewport(): boolean {
-	return typeof window !== "undefined" && window.innerWidth < 768;
-}
+/** Results shown before "Show More", short enough that glosses stay in reach. */
+export const SEARCH_PAGE_SIZE = 20;
 
 /**
  * Count remaining results by type

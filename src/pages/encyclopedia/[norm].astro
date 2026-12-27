@@ -6,6 +6,7 @@ import {
 	discourseCount,
 	discourseCountLabel,
 	encyclopediaPath,
+	personPageOfGloss,
 	senseGroups,
 } from "../../utils/encyclopedia";
 import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
@@ -23,6 +24,10 @@ try {
 const found = getEncyclopediaEntry(param);
 if (found && param !== found.canonical) {
 	return Astro.redirect(encyclopediaPath(found.canonical), 301);
+}
+const personPage = found && personPageOfGloss(found.entry);
+if (personPage) {
+	return Astro.redirect(`/on/${personPage}`, 301);
 }
 // SSR cannot rewrite onto the prerendered /404 page (Astro forbids it and
 // the preview responded 500). Render the miss here.

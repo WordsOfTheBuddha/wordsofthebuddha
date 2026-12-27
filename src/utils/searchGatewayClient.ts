@@ -12,6 +12,7 @@ import {
 	uniqueExactDiscourse,
 	type DiscourseSuggestEntry,
 } from "./discourseIdSuggest";
+import { loadedGlosses, loadGlosses } from "./glossIndexClient";
 import type { PageSuggestEntry } from "./pageSuggest";
 
 export interface SearchGatewayOptions {
@@ -127,12 +128,21 @@ export function attachSearchGateway(options: SearchGatewayOptions): void {
 					goToHref(hit.href);
 				},
 				pageEntries,
+				getGlosses: loadedGlosses,
 				onPageSelect: (hit) => {
 					goToHref(hit.href);
 				},
 			});
 			// Indexes load on focus, so the user may already be in the box.
 			if (document.activeElement === input) autocomplete.refresh();
+			// Glosses only add rows at the end, so they load after the rest.
+			void loadGlosses()
+				.then(() => {
+					if (document.activeElement === input) autocomplete?.refresh();
+				})
+				.catch((error) => {
+					console.warn("Search gateway: failed to load glosses", error);
+				});
 		})();
 
 		await loadPromise;

@@ -257,6 +257,18 @@ const isSearchOnly = mode === "search-only";
 								Similes <span id="count-similes" class="text-gray-500 dark:text-gray-400"></span>
 							</span>
 						</label>
+						<label class="flex items-center gap-2 cursor-pointer">
+							<input
+								type="checkbox"
+								id="search-filter-glosses"
+								value="glosses"
+								checked
+								class="rounded border-gray-300 dark:border-gray-600 text-[var(--primary-color)] focus:ring-[var(--primary-color)]"
+							/>
+							<span class="text-sm">
+								Glosses <span id="count-glosses" class="text-gray-500 dark:text-gray-400"></span>
+							</span>
+						</label>
 						<label class="col-span-2 flex items-center gap-2 cursor-pointer">
 							<input
 								type="checkbox"
@@ -422,6 +434,8 @@ const isSearchOnly = mode === "search-only";
 			<div id="search-results-list">
 				<!-- Will be populated by JavaScript -->
 			</div>
+			<!-- Glosses always follow the ranked results. -->
+			<section id="search-glosses" class="gloss-results hidden mt-10" aria-labelledby="search-glosses-heading"></section>
 		</div>
 
 		<!-- No Results Message (copy set by client script) -->
@@ -727,6 +741,13 @@ const isSearchOnly = mode === "search-only";
 		type DiscourseSuggestEntry,
 	} from "../utils/discourseIdSuggest";
 	import type { PageSuggestEntry } from "../utils/pageSuggest";
+	import { searchGlosses } from "../utils/glossIndex";
+	import {
+		loadedGlosses,
+		loadEntryIndex,
+		loadGlosses,
+	} from "../utils/glossIndexClient";
+	import { renderGlossSection } from "../utils/glossResults";
 	import type Fuse from "fuse.js";
 	import {
 		hasNativeSearchIndexContent,
@@ -756,6 +777,7 @@ const isSearchOnly = mode === "search-only";
 		topicsQualities: true,
 		similes: false,
 		persons: false,
+		glosses: true,
 		includeReferences: false,
 		searchInsideDiscourses: false,
 	};
@@ -801,6 +823,7 @@ const isSearchOnly = mode === "search-only";
 	let searchResults: HTMLElement | null = null;
 	let searchResultsList: HTMLElement | null = null;
 	let searchResultsCount: HTMLElement | null = null;
+	let searchGlossesEl: HTMLElement | null = null;
 	let noResultsEl: HTMLElement | null = null;
 	let noResultsMessageEl: HTMLElement | null = null;
 	let searchInput: HTMLInputElement | null = null;
@@ -830,6 +853,7 @@ const isSearchOnly = mode === "search-only";
 		searchResults = widget.querySelector("#search-results");
 		searchResultsList = widget.querySelector("#search-results-list");
 		searchResultsCount = widget.querySelector("#search-results-count");
+		searchGlossesEl = widget.querySelector("#search-glosses");
 		noResultsEl = widget.querySelector("#no-results");
 		noResultsMessageEl = widget.querySelector("#no-results-message");
 		searchInput = widget.querySelector("#search-input");
@@ -1091,9 +1115,13 @@ const isSearchOnly = mode === "search-only";
 				window.location.assign(hit.href);
 			},
 			pageEntries,
+			getGlosses: loadedGlosses,
 			onPageSelect: (hit) => {
 				window.location.assign(hit.href);
 			},
+		});
+		void loadGlosses().catch((error) => {
+			console.warn("Failed to load glosses:", error);
 		});
 		// Attached after the user started typing (indexes load lazily on /search).
 		if (searchInputTyped && document.activeElement === searchInput) {
@@ -1272,13 +1300,48 @@ const isSearchOnly = mode === "search-only";
 			searchFilters.topicsQualities ||
 			searchFilters.similes ||
 			searchFilters.persons ||
+			searchFilters.glosses ||
 			searchFilters.includeReferences
 		);
 	}
 
+	function clearGlossSection() {
+		searchGlossesEl?.classList.add("hidden");
+		if (searchGlossesEl) searchGlossesEl.innerHTML = "";
+		const count = widget.querySelector("#count-glosses");
+		if (count) count.textContent = "";
+	}
+
+	/** Fills the Glosses section under the results, once its lists have loaded. */
+	async function showGlosses(query: string, generation: number, onlyGlosses: boolean) {
+		// An ID or page reference asks for a discourse, not a word.
+		if (!query.trim() || compactDiscourseIdQuery(query)) {
+			clearGlossSection();
+			return;
+		}
+		try {
+			const rows = searchGlosses(query, await loadGlosses());
+			if (generation !== searchGeneration) return;
+			const count = widget.querySelector("#count-glosses");
+			if (count) count.textContent = rows.length > 0 ? `(${rows.length})` : "";
+			if (!searchFilters.glosses || rows.length === 0 || !searchGlossesEl) {
+				searchGlossesEl?.classList.add("hidden");
+				return;
+			}
+			const index = await loadEntryIndex();
+			if (generation !== searchGeneration) return;
+			renderGlossSection(searchGlossesEl, rows, index);
+			searchGlossesEl.classList.remove("hidden");
+			if (onlyGlosses) hideEmptyResultsMessage();
+		} catch (error) {
+			console.warn("Failed to load glosses:", error);
+			if (generation === searchGeneration) clearGlossSection();
+		}
+	}
+
 	function getSearchEmptyMessage(): string {
 		if (!hasSearchContentFiltersSelected()) {
-			return "Select what to search—Discourses, Topics & Qualities, Persons, Similes, or reference translations—using the filters above.";
+			return "Select what to search—Discourses, Topics & Qualities, Persons, Similes, Glosses, or reference translations—using the filters above.";
 		}
 		return NO_MATCHES_MESSAGE;
 	}
@@ -1393,8 +1456,7 @@ const isSearchOnly = mode === "search-only";
 		minEditDistance,
 		SCORE,
 		rankResultsWithDiversity,
-		getPageSize,
-		isMobileViewport,
+		SEARCH_PAGE_SIZE,
 		countRemainingByType,
 		formatRemainingText,
 		isStopword,
@@ -1489,6 +1551,7 @@ const isSearchOnly = mode === "search-only";
 			}
 			hideEmptyResultsMessage();
 			updateResultCounts(0, 0, 0, 0);
+			clearGlossSection();
 			searchQuery = "";
 			updateURL(); // Clear q parameter from URL
 			setSearchInsideStatus(null);
@@ -2458,6 +2521,11 @@ const isSearchOnly = mode === "search-only";
 			// Render results
 			const { transformId } = await import("../utils/transformId");
 			renderSearchResults(rankedResults, query, transformId);
+			void showGlosses(
+				hasSlugFilter ? "" : effectiveQuery || normalizedQuery,
+				generation,
+				rankedResults.length === 0,
+			);
 
 			if (trackCandidate && rankedResults.length > 0 && isValidRecentSearchQuery(query)) {
 				recentSearchCandidate = { query: query.trim() };
@@ -2673,7 +2741,7 @@ const isSearchOnly = mode === "search-only";
 		const highlightFn = (text: string) => highlightText(text, query);
 		if (!DiscoverRendererCtor) throw new Error("Search result renderer not loaded");
 		const renderer = new DiscoverRendererCtor(expandedItems, toggleExpanded, highlightFn);
-		const PAGE_SIZE = getPageSize(isMobileViewport());
+		const PAGE_SIZE = SEARCH_PAGE_SIZE;
 
 		// Dev mode flag for debug info
 		const isDevMode = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -2909,6 +2977,12 @@ const isSearchOnly = mode === "search-only";
 			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
 		});
 
+		widget.querySelector("#search-filter-glosses")?.addEventListener("change", (e) => {
+			searchFilters.glosses = (e.target as HTMLInputElement).checked;
+			persistExploreFilters();
+			if (searchQuery) void performSearch(searchQuery, { trackCandidate: false });
+		});
+
 		widget.querySelector("#search-filter-include-references")?.addEventListener("change", async (e) => {
 			const checked = (e.target as HTMLInputElement).checked;
 			searchFilters.includeReferences = checked;
@@ -3006,6 +3080,7 @@ const isSearchOnly = mode === "search-only";
 			["search-filter-topics-qualities", "topicsQualities"],
 			["search-filter-similes", "similes"],
 			["search-filter-persons", "persons"],
+			["search-filter-glosses", "glosses"],
 			["search-filter-include-references", "includeReferences"],
 		];
 		for (const [id, key] of pairs) {
@@ -3051,6 +3126,7 @@ const isSearchOnly = mode === "search-only";
 						if (typeof s.topicsQualities === "boolean") searchFilters.topicsQualities = s.topicsQualities;
 						if (typeof s.similes === "boolean") searchFilters.similes = s.similes;
 						if (typeof s.persons === "boolean") searchFilters.persons = s.persons;
+						if (typeof s.glosses === "boolean") searchFilters.glosses = s.glosses;
 						if (typeof s.includeReferences === "boolean") searchFilters.includeReferences = s.includeReferences;
 						if (typeof s.searchInsideDiscourses === "boolean") {
 							searchFilters.searchInsideDiscourses = s.searchInsideDiscourses;

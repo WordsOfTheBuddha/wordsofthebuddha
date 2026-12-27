@@ -1,5 +1,6 @@
 import type { DiscourseSuggestHit } from "./discourseIdSuggest";
 import { compactDiscourseIdQuery, MIN_TITLE_SUGGEST_LEN } from "./discourseIdSuggest";
+import { glossHref, glossLabel, matchGlosses, type GlossRow } from "./glossIndex";
 import { normalizeForComparison } from "./searchRanking";
 
 export type PageSuggestKind =
@@ -22,11 +23,20 @@ export interface PageSuggestEntry {
 export interface PageSuggestHit extends PageSuggestEntry {
 	exact: boolean;
 	kindLabel: string;
+	/** The Pāli word that led here, when the title differs from the query. */
+	word?: string;
+}
+
+export interface GlossSuggestHit {
+	title: string;
+	label: string;
+	href: string;
 }
 
 export type NavSuggestItem =
 	| { type: "discourse"; hit: DiscourseSuggestHit }
-	| { type: "page"; hit: PageSuggestHit };
+	| { type: "page"; hit: PageSuggestHit }
+	| { type: "gloss"; hit: GlossSuggestHit };
 
 export const PAGE_KIND_LABEL: Record<PageSuggestKind, string> = {
 	essay: "Essay",
@@ -372,7 +382,7 @@ export function hasCatalogKindFilter(rawQuery: string): boolean {
  * surface matching catalog pages for the remaining words. ID-shaped queries
  * stay discourse-only.
  */
-export function composeNavSuggestions(
+function composeSiteSuggestions(
 	query: string,
 	discourses: readonly DiscourseSuggestHit[],
 	pages: readonly PageSuggestEntry[],
@@ -430,4 +440,89 @@ export function composeNavSuggestions(
 	}
 
 	return items;
+}
+
+/** A list with fewer rows than this has room for a second gloss. */
+const SHORT_LIST = 5;
+
+/** The topic or quality whose title, or own Pāli word, is exactly the query. */
+function pageForWord(
+	queryNorm: string,
+	pages: readonly PageSuggestEntry[],
+	exactGlosses: readonly GlossRow[],
+): { entry: PageSuggestEntry; word?: string } | null {
+	const themes = pages.filter(
+		(page) => page.kind === "topic" || page.kind === "quality",
+	);
+	const titled = themes.find((page) => normalizePageKey(page.title) === queryNorm);
+	if (titled) return { entry: titled };
+	for (const gloss of exactGlosses) {
+		const entry = gloss[4] && themes.find((page) => page.href === `/on/${gloss[4]}`);
+		if (entry) return { entry, word: gloss[1] };
+	}
+	return null;
+}
+
+/**
+ * The page for the typed word, and the glosses that follow everything else:
+ * one under a full list, up to two under a short one. Longer words that only
+ * start with the query fill a short list, never a full one.
+ */
+export function composeWordSuggestions(
+	query: string,
+	pages: readonly PageSuggestEntry[],
+	glosses: readonly GlossRow[],
+	shown: readonly NavSuggestItem[] = [],
+): { page: NavSuggestItem | null; glosses: NavSuggestItem[] } {
+	const queryNorm = normalizePageKey(query);
+	if (
+		compactDiscourseIdQuery(query) ||
+		queryNorm.length < MIN_TITLE_SUGGEST_LEN ||
+		hasCatalogKindFilter(query)
+	) {
+		return { page: null, glosses: [] };
+	}
+	const matches = matchGlosses(query, glosses);
+	const own = pageForWord(queryNorm, pages, matches.exact);
+	const page: NavSuggestItem | null = own && {
+		type: "page",
+		hit: { ...toPageHit(own.entry, true), word: own.word },
+	};
+	const hrefs = new Set(
+		[...shown, ...(page ? [page] : [])].map((item) => item.hit.href),
+	);
+	const isNew = (row: GlossRow) => !(row[4] && hrefs.has(`/on/${row[4]}`));
+	const isShort = hrefs.size < SHORT_LIST;
+	const rows = [
+		...matches.exact.filter(isNew),
+		...(isShort ? matches.longer.filter((row) => row[3] > 1 && isNew(row)) : []),
+	].slice(0, isShort ? 2 : 1);
+	return {
+		page,
+		glosses: rows.map((row) => ({
+			type: "gloss",
+			hit: { title: row[1], label: glossLabel(row), href: glossHref(row) },
+		})),
+	};
+}
+
+/**
+ * The full list: the page for the typed word first, then every suggestion the
+ * site finds in its own order, then glosses. Empty when the site finds none,
+ * so the caller can offer word completions instead.
+ */
+export function composeNavSuggestions(
+	query: string,
+	discourses: readonly DiscourseSuggestHit[],
+	pages: readonly PageSuggestEntry[],
+	glosses: readonly GlossRow[] = [],
+): NavSuggestItem[] {
+	const base = composeSiteSuggestions(query, discourses, pages);
+	if (base.length === 0) return base;
+	const word = composeWordSuggestions(query, pages, glosses, base);
+	return [
+		...(word.page ? [word.page] : []),
+		...base.filter((item) => item.hit.href !== word.page?.hit.href),
+		...word.glosses,
+	];
 }

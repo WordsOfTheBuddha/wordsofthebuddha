@@ -471,6 +471,18 @@ export function entryLetter(entry: { norm: string }): string {
 	return entry.norm.match(/[a-z]/)?.[0] ?? "";
 }
 
+/**
+ * The person page a gloss address leads to: the gloss only links to one person
+ * and has no text of its own. A name shared by several people keeps its page,
+ * because it is where a reader tells them apart.
+ */
+export function personPageOfGloss(entry: EncyclopediaEntry): string | null {
+	if (entry.kind !== "person" || entry.related.length !== 1) return null;
+	if (entry.items.some((item) => item.gloss?.trim() || item.note?.trim())) return null;
+	const [link] = entry.related;
+	return link?.kind === "person" ? link.slug : null;
+}
+
 export function discourseCount(entry: EncyclopediaEntry): number {
 	const ids = new Set<string>();
 	for (const item of entry.items) {

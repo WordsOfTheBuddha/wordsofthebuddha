@@ -11,6 +11,7 @@ import { decodeMaybeGzip } from "./gzipJsonFile";
 import { getIndexFilePath } from "./loadSearchIndexData.server";
 import {
 	encyclopediaPath,
+	personPageOfGloss,
 	manualPassagesFromDocument,
 	mergeEncyclopediaItems,
 	mergeOverlayIntoIndex,
@@ -205,6 +206,7 @@ export function encyclopediaSitemapPaths(root = process.cwd()): string[] {
 		const index = loadEncyclopediaIndex(root);
 		const norms = Object.values(index.entries)
 			.filter((entry) => entry.status === "seeded" || entry.status === "reviewed")
+			.filter((entry) => !personPageOfGloss(entry))
 			.map((entry) => entry.norm)
 			.sort();
 		for (const norm of norms) paths.push(encyclopediaPath(norm));
