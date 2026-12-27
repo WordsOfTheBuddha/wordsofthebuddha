@@ -169,7 +169,8 @@
 			var name = parts[1].normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 				.replace(/\s*\+\s*/g, "_").replace(/[^a-z0-9_]+/g, "-");
 			var url = new URL(parts[0] + "/" + name + ".json", base);
-			cache[id] = fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" })
+			// From another site this sends no cookies. A preview of this site needs its own.
+			cache[id] = fetch(url, { credentials: "same-origin", referrerPolicy: "no-referrer" })
 				.then(function (response) {
 					if (!response.ok) throw new Error("wotb-card: " + response.status);
 					return response.json();
