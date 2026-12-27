@@ -63,6 +63,8 @@ import { THING_ART, drawTheGate, drawThing, paintTreePicture } from "./groveThin
 import { SPRITE, dot, drawBuddha, drawMonk, oval, rng, treeSprite, type Ctx } from "./groveTrees";
 import { grownFrom, lifeOf, momentOf, noteSeen, shapeOf, type Life, type SeenTrees } from "./groveGrowing";
 import { GrowingTree } from "./groveGrowingTree";
+import { GroveSound, type Cue } from "./groveSound";
+import { courseMediaUrl, isCourseMedia } from "./courseMedia";
 import { TreePainter } from "./groveTreePainter";
 import { Ways } from "./groveWays";
 
@@ -195,6 +197,9 @@ const TOLD_MS = 7000;
 const IDLE_MS = 140;
 /** Footprints fade slowly: often enough to look smooth. */
 const FADE_MS = 2500;
+/** How long until an elephant is heard again while it drinks or eats: one drink, and one mouthful. */
+const DRINK_AGAIN_MS = 7600;
+const EAT_AGAIN_MS = 5400;
 const ELEPHANT_LINES = [
 	"Leaves rustle. An elephant is trying to steal a look.",
 	"Someone large is tiptoeing at the edge of the grove.",
@@ -355,6 +360,19 @@ export class GroveField {
 	private told: { message: string; until: number } | null = null;
 	private story: { index: number; at: number; reader?: HTMLElement } | null = null;
 	private readonly tools = make("div", "lp-field-tools");
+	private readonly sound = new GroveSound({
+		where: () => (!this.el.isConnected || !this.view ? "away" : this.menu || this.story ? "behind" : "here"),
+		recording: (name) => {
+			const file = `grove/${name}.mp3`;
+			return isCourseMedia(file) ? courseMediaUrl(file) : null;
+		},
+	});
+	/** What an elephant was last heard doing, and when. */
+	private heard = { doing: "", at: 0 };
+	private raidHeard: Raid | null = null;
+	private hadBird = false;
+	private nextLow = 0;
+	private readonly soundTool = button("", "", () => this.turnSound(!this.sound.on));
 	private readonly storyTool: HTMLButtonElement;
 	private readonly fullTool: HTMLButtonElement;
 	private readonly zoomIn = button(icon("in"), "", () => this.zoomBy(ZOOM_STEP));
@@ -376,7 +394,7 @@ export class GroveField {
 		this.mini.setAttribute("aria-hidden", "true");
 		this.status.setAttribute("role", "status");
 		this.fullTool = button("", "", () => this.fill(!this.isFull));
-		const zoom = make("div", "lp-field-zoom", this.fullTool, this.zoomIn, this.zoomOut);
+		const zoom = make("div", "lp-field-zoom", this.soundTool, this.fullTool, this.zoomIn, this.zoomOut);
 		for (const [node, name] of [
 			[this.zoomIn, "Zoom in"],
 			[this.zoomOut, "Zoom out"],
@@ -395,6 +413,9 @@ export class GroveField {
 		this.storyTool = button(icon("info"), "lp-field-tool lp-field-info", () => this.tell(-1));
 		this.storyTool.title = "What happened here";
 		this.fill(false);
+		this.showSound();
+		// Browsers let a page sound only once it was pressed, so a learner who had it on hears it from the first press.
+		for (const press of ["pointerup", "keydown"]) this.el.addEventListener(press, () => this.sound.wake());
 		document.addEventListener("fullscreenchange", () => {
 			if (!document.fullscreenElement && this.isFull) this.fill(false);
 		});
@@ -413,6 +434,25 @@ export class GroveField {
 			true,
 		);
 		this.listen();
+	}
+
+	private turnSound(on: boolean): void {
+		this.sound.turn(on);
+		this.showSound();
+	}
+
+	private showSound(): void {
+		const { on } = this.sound;
+		this.soundTool.replaceChildren(icon(on ? "sound" : "silent"));
+		this.soundTool.title = on ? "Turn the sound off" : "Hear the grove";
+		this.soundTool.setAttribute("aria-label", "Sound of the grove");
+		this.soundTool.setAttribute("aria-pressed", String(on));
+	}
+
+	/** Lets something at this spot of the field be heard, from the side where it is seen. */
+	private hear(cue: Cue, x: number, after = 0): void {
+		const side = ((x - this.camera.x) * this.scale) / (this.width / 2);
+		this.sound.cue(cue, { pan: side * 0.8, far: Math.min(0.6, 0.12 + Math.max(0, Math.abs(side) - 0.8)) }, after);
 	}
 
 	/** The menu that is open, if any. */
@@ -450,6 +490,7 @@ export class GroveField {
 		this.herons = new Herons();
 		this.elephant = new SneakingElephant();
 		this.visitor = new FlowerVisitor();
+		this.sound.leave();
 		this.layer.replaceChildren();
 	}
 
@@ -461,6 +502,11 @@ export class GroveField {
 	update(view: FieldView): void {
 		const first = !this.view;
 		this.view = view;
+		this.sound.show({
+			place: view.place,
+			stream: view.stream,
+			grown: view.trees.filter(({ state }) => state.size > 1).length,
+		});
 		useRelief(this.relief, view.place.id);
 		this.canvas.setAttribute(
 			"aria-label",
@@ -605,6 +651,7 @@ export class GroveField {
 		for (const id of ids) this.rainOn.set(id, at);
 		const tree = this.view?.trees.find((entry) => ids.includes(entry.id));
 		if (tree) this.lookAt([tree.x, tree.y - 60]);
+		if (tree && !this.still) this.hear("rain", tree.x, 0.2);
 		this.draw();
 	}
 
@@ -862,6 +909,32 @@ export class GroveField {
 		if (this.bushes.key !== key)
 			this.bushes = { key, all: bushesAround(land, pool, way, road, place.scene) };
 		return this.bushes.all;
+	}
+
+	/** Leaves that an elephant pulls at, a branch it breaks, water it stirs, a small bird that has come to a flower, and the cattle. */
+	private hearAnimals(now: number): void {
+		const { raid } = this;
+		if (raid?.isBroken(now) && this.raidHeard !== raid) {
+			this.raidHeard = raid;
+			this.hear("branch", raid.tree.x);
+		}
+		const at = raid || this.story || this.placing ? null : this.elephant.at(now);
+		const doing = at?.stands ? (this.elephant.comesTo ?? "") : "";
+		const again = doing === "drink" ? DRINK_AGAIN_MS : EAT_AGAIN_MS;
+		if (at && doing && (doing !== this.heard.doing || now - this.heard.at > again)) {
+			this.hear(doing === "drink" ? "splash" : "rustle", at.x);
+			this.heard = { doing, at: now };
+		} else if (!doing) this.heard.doing = "";
+		const bird = this.visitor.birdAt(now);
+		if (bird && !this.hadBird) this.hear("smallBird", bird.x, 0.4);
+		this.hadBird = Boolean(bird);
+		// Cattle that graze low now and then.
+		if (!this.view?.place.cattle || !this.herd.present) this.nextLow = 0;
+		else if (!this.nextLow) this.nextLow = now + 7000 + Math.random() * 9000;
+		else if (now > this.nextLow) {
+			this.sound.cue("cow", { pan: Math.random() - 0.5, far: 0.45 });
+			this.nextLow = now + 50_000 + Math.random() * 90_000;
+		}
 	}
 
 	/** Where animals can walk now. It is only worked out again when something they walk round has changed. */
@@ -1125,6 +1198,7 @@ export class GroveField {
 		}
 		if (this.elephant.isDue(now) && !busy) this.sendElephant(now);
 		this.browse(now);
+		this.hearAnimals(now);
 		const elephants = busy ? [] : this.elephant.actors(now);
 		if (!this.still) this.visitor.move(this.wildflowers, this.isInSight, now);
 		const visitor = this.visitor.actor(now, depth);
@@ -1281,6 +1355,8 @@ export class GroveField {
 	lay(ids: string[]): void {
 		const at = performance.now() + 300;
 		ids.forEach((id, i) => this.laidAt.set(id, at + i * LAY_AGAIN_MS));
+		// Many stones at once are heard as a few.
+		ids.slice(0, 5).forEach((id, i) => this.hear("stone", this.spotOf(id)?.x ?? this.camera.x, (300 + LAY_MS * 0.9 + i * LAY_AGAIN_MS) / 1000));
 		// Beside an open menu, all of the wall is in view.
 		const spot = this.before ? undefined : this.spotOf(ids[0]);
 		const beside = this.menu && this.isWide ? 240 / this.scale : 0;
@@ -1359,7 +1435,7 @@ export class GroveField {
 		);
 		// One that comes to eat or drink is simply there to be noticed.
 		const { kinds } = this.elephant;
-		if (kinds.length && !this.elephant.comesTo)
+		if (kinds.length && !this.elephant.comesTo) {
 			this.say(
 				kinds.includes("calf")
 					? "Leaves rustle. An elephant has brought her calf."
@@ -1367,6 +1443,8 @@ export class GroveField {
 						? "Leaves rustle. Two elephants are trying to steal a look."
 						: ELEPHANT_LINES[Math.floor(Math.random() * ELEPHANT_LINES.length)],
 			);
+			this.hear("rustle", this.elephant.at(now)?.x ?? land[0]);
+		}
 	}
 
 	/** It comes out of the nearer woods: -1 left, 1 right. Once the wall is finished, the only way in is on the right. */

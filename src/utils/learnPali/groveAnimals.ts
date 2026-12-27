@@ -992,6 +992,12 @@ export class FlowerVisitor {
 		return this.visit !== null;
 	}
 
+	/** The flower that a bird has come to, once it is there. */
+	birdAt(now: number): Placed | null {
+		const { kind, flower, comes } = this.visit ?? {};
+		return kind === "bird" && flower && comes && now > comes.until ? flower : null;
+	}
+
 	wait(now: number): number {
 		return this.visit ? 0 : this.nextAt - now;
 	}

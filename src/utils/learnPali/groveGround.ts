@@ -25,7 +25,7 @@ export function orbAt(now: number): [number, number] {
 	return [Math.round(1240 - 1080 * part), Math.round(182 - 112 * Math.sin(Math.PI * part))];
 }
 
-type Hour = "dawn" | "day" | "dusk" | "night";
+export type Hour = "dawn" | "day" | "dusk" | "night";
 
 export function hourOf(now: number): Hour {
 	const hour = new Date(now).getHours();
