@@ -50,6 +50,7 @@ const STATIC_PAGES = [
 	"/explorer",
 	"/privacy",
 	"/public-domain",
+	"/embed",
 	"/support",
 ];
 

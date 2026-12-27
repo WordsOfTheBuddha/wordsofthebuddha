@@ -32,6 +32,9 @@ public/audio/*.bak
 
 # generated scripts
 public/offline-manifest.json
+public/embed/v1/*.json
+public/embed/v1/on/
+public/embed/v1/encyclopedia/
 
 # macOS-specific files
 .DS_Store

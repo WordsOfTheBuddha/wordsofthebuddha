@@ -38,6 +38,27 @@
 			]
 		},
 		{
+			"source": "/embed/v1/(.*)",
+			"headers": [
+				{
+					"key": "Access-Control-Allow-Origin",
+					"value": "*"
+				},
+				{
+					"key": "Cross-Origin-Resource-Policy",
+					"value": "cross-origin"
+				},
+				{
+					"key": "Cache-Control",
+					"value": "public, max-age=3600, stale-while-revalidate=604800"
+				},
+				{
+					"key": "X-Robots-Tag",
+					"value": "noindex"
+				}
+			]
+		},
+		{
 			"source": "/sw.js",
 			"headers": [
 				{

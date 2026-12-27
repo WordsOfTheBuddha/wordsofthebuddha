@@ -30,6 +30,7 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 	"/offline",
 	"/privacy",
 	"/public-domain",
+	"/embed",
 	"/support",
 	"/success",
 	"/buddha-quotes",
