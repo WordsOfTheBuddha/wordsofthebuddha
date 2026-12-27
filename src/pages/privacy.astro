@@ -119,33 +119,37 @@ const effectiveDate = new Date().toLocaleDateString(undefined, {
 			required to use the feature.
 		</p>
 
-		<h3>Recordings of your recitation</h3>
+		<h3 id="recordings">Recordings of your recitation</h3>
 		<p>
-			In the by-heart course, and on its homepage, you can record yourself
-			saying a passage. The recording stays in your browser, and is gone
-			when you leave the question or the page, unless you ask to have it
-			checked.
+			In the by-heart course, you can speak an answer instead of typing
+			it when you’re signed in. When you stop, the recording is sent to
+			be written down, and the words appear in the answer box. If you
+			cancel, nothing is sent. The recording is gone from your browser
+			once it is written down, or when you leave the question.
 		</p>
 		<p>
-			If you ask for a check, the recording is sent through our server to
+			The recording is sent through our server to
 			<a href="https://openrouter.ai/privacy">OpenRouter</a>, which passes
-			it to Google’s Gemini. Gemini writes down what it hears, so that we
-			can compare it with the passage. We send it only on terms under
-			which neither keeps the recording nor trains AI models with it. We
-			don’t send your name or email address with it, and we don’t keep the
-			recording or what was written down. We store only how many checks
-			you use each day. Please say only the passage in a recording.
+			it to Google’s Gemini. Gemini writes down what it hears. We send it
+			only on terms under which neither trains AI models with it. Google
+			doesn’t keep recordings as a rule, but it may keep one that its
+			safety check flags for up to 90 days, to look into abuse. We don’t
+			send your name or email address with it. We don’t keep the recording,
+			and we don’t keep what was written down: it goes to the answer box
+			in your browser. We store only how many recordings you use each day.
+			Please say only the passage in a recording.
 		</p>
 		<p>
-			On the homepage you can try this without an account. To limit how
-			many checks each visitor gets, we store a daily count under a code
-			made from your internet (IP) address. The code changes every day,
-			and we don’t store the address itself with it.
+			On the course’s homepage you can record yourself saying one line
+			without an account. That recording stays in your browser until you
+			ask to have it checked, and then it is sent in the same way. To
+			limit how many checks each visitor gets, we store a daily count
+			under a code made from your internet (IP) address. The code changes
+			every day, and we don’t store the address itself with it.
 		</p>
 		<p>
-			Checks are only for people aged 18 or over, as Google’s terms
-			require. You can always listen back and compare it yourself without
-			sending anything.
+			Recordings are only for people aged 18 or over, as Google’s terms
+			require. You can always type your answer instead.
 		</p>
 
 		<h3>Offline use and caching</h3>

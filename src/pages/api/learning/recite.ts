@@ -5,7 +5,7 @@ import { verifyUserForAskQuota } from "../../../middleware/auth";
 import { clientIpFromRequest } from "../../../utils/aiRateLimit";
 import { VISITOR_PASSAGE, VISITOR_SECONDS, VISITOR_WAIT } from "../../../utils/learnPali/reciteLimit";
 import { checksLeft, learner, takeCheck, visitor } from "../../../utils/learnPali/reciteQuota";
-import { LimitReached, writeDown } from "../../../utils/learnPali/reciteServer";
+import { LimitReached, NotReached, writeDown } from "../../../utils/learnPali/reciteServer";
 
 /** Two minutes of 16 kHz mono sound, which also fits the host's limit for one request. */
 const MAX_BYTES = 4_000_000;
@@ -46,10 +46,10 @@ export const GET: APIRoute = async ({ request, url, cookies }) => {
 
 /** Writes down one recitation of the passage named in the address. The recording is passed on and never saved. */
 export const POST: APIRoute = async ({ request, url, cookies }) => {
-	if (!isOpen()) return reply(404, { error: "Checking isn’t open yet." });
+	if (!isOpen()) return reply(404, { error: "Recording isn’t open yet." });
 	const { uid } = await reciterOf(cookies);
 	const visit = isVisit(url);
-	if (!uid && !visit) return reply(401, { error: "Please sign in to have a recording checked." });
+	if (!uid && !visit) return reply(401, { error: "Please sign in to speak your answer." });
 	const seed = getSeed(visit ? VISITOR_PASSAGE : (url.searchParams.get("passage") ?? ""));
 	const most = visit ? VISITOR_BYTES : MAX_BYTES;
 	const tooLong = `Please keep a recording under ${visit ? `${VISITOR_SECONDS} seconds` : "two minutes"}.`;
@@ -62,7 +62,7 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
 	if (sound.length > most) return reply(413, { error: tooLong });
 
 	const check = await takeCheck(uid ? learner(uid) : visitor(clientIpFromRequest(request)));
-	if (!check) return reply(429, { error: "That’s all the checks for today. You can still listen back and compare." });
+	if (!check) return reply(429, { error: "No recordings left for today." });
 	try {
 		const { heard } = await writeDown(
 			{ base64: sound.toString("base64"), mimeType },
@@ -72,7 +72,8 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
 	} catch (error) {
 		console.error("[recite] check failed:", error);
 		await check.giveBack().catch(() => undefined);
-		if (error instanceof LimitReached) return reply(503, { error: "Checking isn’t available just now. This didn’t use up a check. You can still listen back and compare it yourself." });
-		return reply(502, { error: "The check didn’t work just now. Your recording is still here, so you can try again." });
+		if (error instanceof LimitReached) return reply(503, { error: "Speaking isn’t available now. You can type it." });
+		if (error instanceof NotReached) return reply(504, { error: "Couldn’t connect. Your recording is still here." });
+		return reply(502, { error: "That didn’t work. Your recording is still here." });
 	}
 };

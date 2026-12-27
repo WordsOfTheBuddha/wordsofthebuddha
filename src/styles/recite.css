@@ -1,4 +1,4 @@
-/* “Say it aloud”, beside the typing field of a recall question. */
+/* “Say it aloud”, for trying it on the course's homepage. */
 
 .rc {
 	display: flex;
@@ -95,12 +95,6 @@
 	font-size: calc(0.85rem * var(--lp-font-scale, 1));
 	font-variant-numeric: tabular-nums;
 	text-align: right;
-}
-
-/* The typing field makes room for a recording, and opens again when it is used. */
-.lp-question-shell:has(.rc:is([data-step="recording"], [data-step="kept"], [data-step="checking"])) textarea:not(:focus) {
-	height: 3rem;
-	min-height: 0;
 }
 
 .rc-note:empty {
