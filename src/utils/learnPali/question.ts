@@ -27,6 +27,9 @@ export type Ask = {
 	wordBank?: boolean;
 };
 
+/** A microphone, drawn in the text colour. Shown only where the browser can listen. */
+const MIC_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>`;
+
 export function esc(value: string): string {
 	return value
 		.replace(/&/g, "&amp;")
@@ -290,7 +293,11 @@ export function questionBody(item: LearnPaliItem, ask: Ask): string {
 		case "own":
 			return `
 				<p class="lp-question-sub">There is no wrong answer. What you write is kept at the seat in your grove, for you to read again.</p>
-				<textarea class="lp-cloze-input lp-long-input" rows="5" maxlength="${MAX_WORDS}" data-role="own-input" autocomplete="off" aria-label="Your own words" ${disabled}>${esc(typed)}</textarea>
+				<div class="lp-own-input">
+					<textarea class="lp-cloze-input lp-long-input" rows="5" maxlength="${MAX_WORDS}" data-role="own-input" autocomplete="off" aria-label="Your own words" ${disabled}>${esc(typed)}</textarea>
+					${checked ? "" : `<button type="button" class="lp-dictate-btn" data-action="dictate" aria-pressed="false" aria-label="Speak your answer" title="Speak your answer">${MIC_ICON}</button>`}
+				</div>
+				${checked ? "" : `<p class="lp-dictate-status" data-dictate-status role="status" aria-live="polite" hidden></p>`}
 			`;
 		case "cloze":
 			return `

@@ -71,6 +71,7 @@ import "../../styles/learn-pali.css";
 		type Ask,
 		type AskedLine,
 	} from "../../utils/learnPali/question";
+	import { canDictate, createDictation } from "../../utils/learnPali/dictation";
 	import {
 		MAX_FONT_SIZE_STEP,
 		applyLessonOutcome,
@@ -299,6 +300,10 @@ import "../../styles/learn-pali.css";
 
 	const root = document.getElementById("learn-pali-app");
 	if (!root) throw new Error("Missing #learn-pali-app mount");
+
+	// "Say it in your own words" can be spoken where the browser can listen.
+	const dictation = createDictation(root);
+	document.documentElement.classList.toggle("lp-can-dictate", canDictate());
 
 	/** The groves still being written are tried out with a copy of the progress. */
 	const {
@@ -1960,9 +1965,12 @@ import "../../styles/learn-pali.css";
 			</div>`;
 	}
 
-	/** Text size on one side and closing on the other, above the title. */
+	/**
+	 * Text size on one side and closing on the other, above the title. The report
+	 * link sits beside the close button, so on a phone it takes no line of its own.
+	 */
 	const sessionTools = (close: "exit-session" | "close-guide") =>
-		`<div class="lp-session-tools">${renderFontSizeControls()}${closeButton(close)}</div>`;
+		`<div class="lp-session-tools">${renderFontSizeControls()}<button type="button" class="report-issue-cta__button lp-session-report print:hidden" data-report-issue-open>Spot an error? Report it</button>${closeButton(close)}</div>`;
 
 	function renderFocusedGuideView(guide: LearnPaliGrammarGuide): string {
 		const at = GRAMMAR_GUIDES.findIndex((item) => item.id === guide.id);
@@ -3519,6 +3527,13 @@ import "../../styles/learn-pali.css";
 		const target = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-action]");
 		if (!target) return;
 		const action = target.dataset.action;
+
+		if (action === "dictate") {
+			dictation.toggle();
+			return;
+		}
+		// Anything else that moves the session on ends listening; a hint can be read while speaking.
+		if (dictation.listening && action !== "show-hint") dictation.stop();
 
 		if (action === "course-tab") {
 			courseTab = target.dataset.tab as CourseTab;

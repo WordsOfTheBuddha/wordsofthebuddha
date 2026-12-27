@@ -1098,9 +1098,21 @@ html.lp-focus-mode #site-footer {
 html.lp-focus-mode .learn-pali {
 	display: flex;
 	flex-direction: column;
-	height: 100%;
+	/* Fill what is left under anything above it, such as the "Spot an error?" link,
+	   so the session's buttons stay on screen. */
+	flex: 1 1 auto;
+	height: auto;
 	min-height: 0;
 	padding: 0;
+}
+
+html.lp-focus-mode #highlight-root {
+	min-height: 0;
+}
+
+/* In a session the report link moves into the session's top row, beside the close button. */
+html.lp-focus-mode .report-issue-cta--corner {
+	display: none;
 }
 
 /* ---------- Session ---------- */
@@ -1236,6 +1248,16 @@ html.lp-focus-mode .learn-pali {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	/* Keeps the report link clear of the text size buttons and the close button. */
+	gap: 0.75rem;
+}
+
+.lp-session-report {
+	min-width: 0;
+	margin: 0 0 0 auto;
+	text-align: right;
+	/* If a narrow phone needs two lines, it reads "Spot an error? / Report it". */
+	text-wrap: balance;
 }
 
 .lp-icon-btn {
@@ -2196,6 +2218,87 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	font-family: inherit;
 	line-height: 1.6;
 	resize: vertical;
+}
+
+/* Speaking an answer: a mic in the corner of the box, where the browser can listen. */
+.lp-own-input {
+	position: relative;
+}
+
+.lp-own-input .lp-long-input {
+	display: block;
+}
+
+.lp-dictate-btn,
+.lp-dictate-status {
+	display: none;
+}
+
+html.lp-can-dictate .lp-own-input:has(.lp-dictate-btn) .lp-long-input {
+	padding-right: 3rem;
+}
+
+html.lp-can-dictate .lp-dictate-btn {
+	position: absolute;
+	right: 0.55rem;
+	bottom: 0.6rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: 1px solid var(--lp-border);
+	border-radius: 999px;
+	background: var(--lp-card);
+	color: var(--lp-muted);
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease;
+}
+
+html.lp-can-dictate .lp-dictate-btn:hover {
+	border-color: color-mix(in srgb, var(--lp-accent) 55%, var(--lp-border));
+	background: var(--lp-accent-soft);
+	color: var(--lp-ink);
+}
+
+html.lp-can-dictate .lp-dictate-btn:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--lp-accent-soft);
+	border-color: var(--lp-accent);
+}
+
+html.lp-can-dictate .lp-dictate-btn[aria-pressed="true"] {
+	border-color: var(--lp-accent);
+	background: var(--lp-accent);
+	color: var(--lp-accent-ink);
+	animation: lp-dictate-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes lp-dictate-pulse {
+	0%,
+	100% {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--lp-accent) 45%, transparent);
+	}
+	50% {
+		box-shadow: 0 0 0 6px color-mix(in srgb, var(--lp-accent) 0%, transparent);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.lp-can-dictate .lp-dictate-btn[aria-pressed="true"] {
+		animation: none;
+	}
+}
+
+html.lp-can-dictate .lp-dictate-status:not([hidden]) {
+	display: block;
+	margin: -0.35rem 0 0;
+	font-size: calc(0.8rem * var(--lp-font-scale, 1));
+	color: var(--lp-muted);
 }
 
 .lp-feedback .lp-answer-line,
