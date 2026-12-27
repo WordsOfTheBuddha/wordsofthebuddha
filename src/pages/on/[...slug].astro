@@ -4,6 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import EntryDiscourseList from "../../components/entry/EntryDiscourseList.astro";
 import EntryPassages from "../../components/entry/EntryPassages.astro";
 import EntryStart from "../../components/entry/EntryStart.astro";
+import EntityPopover from "../../components/EntityPopover.astro";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import CollectionPdfExportModal from "../../components/CollectionPdfExportModal.astro";
 import qualities from "../../data/qualities.json";
@@ -383,13 +384,15 @@ const narrowRows = simileRows.length > OPEN_LIST_MAX ? (entry.narrow ?? []) : []
 											<dt>{label}</dt>
 											<dd class="side-links">
 												{links.map((link) => (
-													<a
-														href={`/on/${link.slug}`}
-														class:list={[ENCYCLOPEDIA_FOCUS, link.side && `side-link--${link.side}`]}
-													>
-														{link.side && <Fragment set:html={renderSideSign(link.side)} />}
-														{link.title}
-													</a>
+													<EntityPopover itemId={link.slug} title={link.title} href={`/on/${link.slug}`} linked>
+														<a
+															href={`/on/${link.slug}`}
+															class:list={[ENCYCLOPEDIA_FOCUS, link.side && `side-link--${link.side}`]}
+														>
+															{link.side && <Fragment set:html={renderSideSign(link.side)} />}
+															{link.title}
+														</a>
+													</EntityPopover>
 												))}
 											</dd>
 										</>
