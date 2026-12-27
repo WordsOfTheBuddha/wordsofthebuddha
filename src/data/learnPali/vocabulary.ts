@@ -232,7 +232,7 @@ export const WORDS: CourseWord[] = [
 	w("n", "putta", "child, son"),
 	w("n", "āyu", "life"),
 	w("n", "ekaputta", "an only child", ["eka", "one"], ["putta", "child"]),
-	w("v", "anurakkhati", "to protect"),
+	w("v", "anurakkhati", "to protect, to preserve"),
 	w("s", "evaṁ", "so, thus"),
 	w("n", "sabbabhūta", "all beings", ["sabba", "all"], ["bhūta", "being"]),
 	w("n", "mānasa", "heart, mind"),
@@ -322,6 +322,37 @@ export const WORDS: CourseWord[] = [
 	w("a", "sukhī", "happy"),
 	w("v", "pariharati", "to maintain, to look after"),
 	w("a", "dutiya", "second"),
+	// Preserving the truth
+	w("n", "saddhā", "faith, confidence"),
+	w("v", "vadati", "to say, to speak"),
+	w("s", "tu", "but"),
+	w("s", "tāva", "so far, yet"),
+	w("n", "ekaṁsa", "certainty, what is definite"),
+	w("n", "niṭṭhā", "conclusion, end"),
+	w("v", "gacchati", "to go"),
+	w("a", "mogha", "empty, wrong"),
+	w("a", "añña", "other, anything else"),
+	// What greed can’t see
+	w("a", "luddha", "greedy"),
+	w("n", "attha", "what is good, benefit; meaning"),
+	w("n", "andhatama", "blinding darkness", ["andha", "blind"], ["tama", "darkness"]),
+	w("s", "tadā", "at that time"),
+	w("v", "sahati", "to overcome"),
+	w("n", "nara", "a person, a man"),
+	// Is there greed in me now?
+	w("a", "santa", "present, being there"),
+	w("a", "asanta", "not present", NOT, ["santa", "present"]),
+	// It takes time to know someone
+	w("n", "saṁvāsa", "dwelling together", ["saṁ", "together"], ["vāsa", "dwelling"]),
+	w("n", "sīla", "virtue"),
+	w("a", "dīgha", "long"),
+	w("n", "addhā", "a stretch of time"),
+	w("a", "ittara", "short, brief"),
+	// Two causes of right view
+	w("s", "dvi", "two"),
+	w("n", "paccaya", "cause, condition"),
+	w("n", "uppāda", "arising"),
+	w("n", "ghosa", "voice, utterance"),
 	// All is ablaze
 	w("a", "āditta", "set on fire, blazing"),
 	w("n", "cakkhu", "eye"),
@@ -361,7 +392,7 @@ export const WORDS: CourseWord[] = [
 	w("n", "kaṅkhā", "doubt, uncertainty"),
 	w("v", "vapayati", "to vanish"),
 	w("s", "yato", "since, from which"),
-	w("v", "pajānāti", "to understand"),
+	w("v", "pajānāti", "to understand, to discern"),
 	w("a", "sahetudhamma", "a thing with its cause", ["sa", "with"], ["hetu", "cause"], ["dhamma", "a thing"]),
 	// What he himself reveres
 	w("s", "yannūna", "what if"),
@@ -441,6 +472,11 @@ mettāsahagatena=mettāsahagata cetasā=ceto disaṁ=disā pharitvā=pharati kar
 paro=para loko=loka lokaṁ=loka sukatadukkaṭānaṁ=sukatadukkaṭa kammānaṁ=kamma phalaṁ=phala vipāko=vipāka athāhaṁ=atha+ahaṁ kāyassa=kāya bhedā=bheda
 maraṇā=maraṇa sugatiṁ=sugati saggaṁ=sagga upapajjissāmīti=upapajjati+iti ayamassa=ima+ta paṭhamo=paṭhama assāso=assāsa adhigato=adhigata
 diṭṭheva=diṭṭha+eva dhamme=dhamma averaṁ=avera abyāpajjhaṁ=abyāpajjha anīghaṁ=anīgha sukhiṁ=sukhī attānaṁ=attā pariharāmīti=pariharati+iti dutiyo=dutiya
+saddhāti=saddhā+iti vadaṁ=vadati saccamanurakkhati=sacca+anurakkhati tveva=tu+eva ekaṁsena=ekaṁsa niṭṭhaṁ=niṭṭhā idameva=ima+eva saccaṁ=sacca moghamaññanti=mogha+añña+iti
+luddho=luddha atthaṁ=attha andhatamaṁ=andhatama sahate=sahati naraṁ=nara
+santaṁ=santa asantaṁ=asanta lobhaṁ=lobha lobhoti=lobha+iti pajānāsi=pajānāti
+saṁvāsena=saṁvāsa sīlaṁ=sīla tañca=ta+ca dīghena=dīgha addhunā=addhā ittaraṁ=ittara
+dveme=dvi+ima dve=dvi paccayā=paccaya sammādiṭṭhiyā=sammādiṭṭhi uppādāya=uppāda katame=katama parato=para ghoso=ghosa manasikāro=manasikāra
 ādittaṁ=āditta ādittā=āditta āditto=āditta kiñca=kiṁ+ca rūpā=rūpa cakkhuviññāṇaṁ=cakkhuviññāṇa cakkhusamphasso=cakkhusamphassa
 yampidaṁ=ya+pi+ima cakkhusamphassapaccayā=cakkhusamphassapaccaya vedayitaṁ=vedayita adukkhamasukhaṁ=adukkhamasukha tampi=ta+pi kena=kiṁ
 rāgagginā=rāgaggi dosagginā=dosaggi mohagginā=mohaggi nibbindaṁ=nibbindati virāgā=virāga vimuttasmiṁ=vimutta vimuttamiti=vimutta+iti ñāṇaṁ=ñāṇa
@@ -501,6 +537,14 @@ export const LOOKALIKES: Array<[string, string]> = [
 	["sukha", "sukhī"],
 	["diṭṭha", "disā"],
 	["phala", "pharati"],
+	["santa", "asanta"],
+	["luddha", "buddha"],
+	["attha", "ettha"],
+	["attha", "atthi"],
+	["tadā", "yadā"],
+	["nara", "para"],
+	["sīla", "khīla"],
+	["uppāda", "upādāna"],
 	["dosa", "moha"],
 	["rāga", "rati"],
 	["rati", "arati"],
@@ -585,6 +629,20 @@ export const CLOSE: string[][] = [
 	["hetu", "ākāra", "mūla"],
 	["diṭṭha", "sacchikata"],
 	["ariya", "garu"],
+	["para", "añña"],
+	["mogha", "suñña"],
+	["vadati", "vuccati", "deseti", "anusāsati"],
+	["tu", "pana", "kho", "ca", "atha", "eva"],
+	["tadā", "atha", "yadā"],
+	["niṭṭhā", "nirodha"],
+	["gacchati", "anupāpuṇāti", "upasampajjati", "phusati"],
+	["attha", "hita", "sukha"],
+	["nara", "purisa", "puggala", "jana"],
+	["santa", "uppanna", "jāta"],
+	["dīgha", "bahu", "bahula"],
+	["paccaya", "hetu", "mūla", "nidāna", "takkahetu", "nayahetu"],
+	["uppāda", "samudaya", "samuppāda", "dukkhasamudaya", "dukkhasamuppāda"],
+	["anurakkhati", "pariharati"],
 	["rāga", "rati", "taṇhā", "chanda", "lobha"],
 	["dosa", "arati"],
 	["virajjati", "nibbindati", "vimuccati", "muccati"],
@@ -694,6 +752,8 @@ export const NEW_WORDS: NewWord[] = [
 	n("lobhakkhaya", "the wearing away of greed", "lobha", "khaya"),
 	n("kusalamūla", "a root of what is wholesome", "kusala", "mūla"),
 	n("lobhamūla", "rooted in greed", "lobha", "mūla"),
+	n("sīlakkhandha", "the aggregate of virtue", "sīla", "khandha"),
+	n("aññadiṭṭhika", "holding another view", "añña", "diṭṭhi"),
 	n("dosakkhaya", "the wearing away of aversion", "dosa", "khaya"),
 	n("mohakkhaya", "the wearing away of delusion", "moha", "khaya"),
 	n("vedanāpaccaya", "with feeling as condition", "vedanā", "paccaya"),

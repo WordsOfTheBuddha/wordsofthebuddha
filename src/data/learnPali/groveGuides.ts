@@ -88,6 +88,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 		],
 		seedIds: [
 			"know-for-yourselves",
+			"preserving-truth",
 		],
 		checks: [
 			{
@@ -195,6 +196,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 		],
 		seedIds: [
 			"for-good-or-harm",
+			"two-causes-of-right-view",
 		],
 		checks: [
 			{
@@ -310,6 +312,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 			"first-assurance",
 			"second-assurance",
 			"what-he-reveres",
+			"greed-seen-within",
 		],
 		checks: [
 			{

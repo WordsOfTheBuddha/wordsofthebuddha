@@ -1,4 +1,5 @@
 import { GAYA_SEEDS } from "./gayaSeeds";
+import { KESAMUTTA_ELSEWHERE_SEEDS } from "./kesamuttaElsewhere";
 import { KESAMUTTA_SEEDS } from "./kesamuttaSeeds";
 import { CRAVING_OWN_WORDS, CRAVING_PARTS } from "./cravingParts";
 import { DEER_PARK_SEEDS } from "./deerParkSeeds";
@@ -1126,5 +1127,6 @@ export const SEEDS: LearnPaliSeed[] = [
 	},
 	...DEER_PARK_SEEDS,
 	...KESAMUTTA_SEEDS,
+	...KESAMUTTA_ELSEWHERE_SEEDS,
 	...GAYA_SEEDS,
 ];

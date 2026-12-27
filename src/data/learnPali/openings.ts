@@ -1,4 +1,5 @@
 import { GAYA_OPENINGS } from "./gayaNext";
+import { KESAMUTTA_ELSEWHERE_OPENINGS } from "./kesamuttaElsewhere";
 import { KESAMUTTA_OPENINGS } from "./kesamuttaNext";
 import type { GuideOpening } from "./types";
 
@@ -9,6 +10,7 @@ import type { GuideOpening } from "./types";
  */
 export const OPENINGS: Record<string, GuideOpening[]> = {
 	...KESAMUTTA_OPENINGS,
+	...KESAMUTTA_ELSEWHERE_OPENINGS,
 	...GAYA_OPENINGS,
 	"dukkha-in-brief": [
 		{

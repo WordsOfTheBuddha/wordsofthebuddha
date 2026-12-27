@@ -1,4 +1,5 @@
 import { GAYA_NEXT } from "./gayaNext";
+import { KESAMUTTA_ELSEWHERE_NEXT } from "./kesamuttaElsewhere";
 import { KESAMUTTA_NEXT } from "./kesamuttaNext";
 import type { NextSteps } from "./types";
 
@@ -8,6 +9,7 @@ import type { NextSteps } from "./types";
  */
 export const NEXT_STEPS: Record<string, NextSteps> = {
 	...KESAMUTTA_NEXT,
+	...KESAMUTTA_ELSEWHERE_NEXT,
 	...GAYA_NEXT,
 	"dukkha-in-brief": {
 		newLine: {
