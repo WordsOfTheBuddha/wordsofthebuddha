@@ -914,14 +914,45 @@ export const PHRASE_PROXIMITY_CONFIG = {
 	// Applied when query has 2+ non-stopword terms but they don't appear near each other
 	// This is significant - items with phrase proximity should win over scattered matches
 	SCATTERED_PENALTY: 15,
+	// Part of that penalty given back when all terms fall in one passage, in any
+	// order. Without it, a long discourse that holds each word somewhere scores
+	// the same as a short one that brings them together.
+	PASSAGE_RELIEF: 5,
+	// Words a passage can span before the relief runs out
+	PASSAGE_MAX_WORDS: 250,
 };
+
+/** Fewest words that hold every term, in any order, not counting paragraph markers. */
+function smallestSpan(
+	termPositions: number[][],
+	words: string[],
+	marker: string,
+): number {
+	const hits = termPositions
+		.flatMap((positions, term) => positions.map((at) => ({ at, term })))
+		.sort((a, b) => a.at - b.at);
+	const realIndex = new Array<number>(words.length);
+	let count = 0;
+	for (let i = 0; i < words.length; i++) {
+		realIndex[i] = count;
+		if (words[i] !== marker) count++;
+	}
+	const last = new Array<number>(termPositions.length).fill(-1);
+	let best = Infinity;
+	for (const { at, term } of hits) {
+		last[term] = realIndex[at]!;
+		const first = Math.min(...last);
+		if (first >= 0) best = Math.min(best, realIndex[at]! - first + 1);
+	}
+	return best;
+}
 
 /**
  * Find all positions of a term in tokenized text
  * Returns array of word indices where the term appears
  */
 function findTermPositions(words: string[], term: string): number[] {
-	const termLower = term.toLowerCase();
+	const termLower = normalizeForComparison(term);
 	const positions: number[] = [];
 
 	for (let i = 0; i < words.length; i++) {
@@ -1083,6 +1114,8 @@ export function calculatePhraseProximity(
 	isAdjacent: boolean;
 	isNear: boolean;
 	minDistance: number;
+	/** Fewest words that hold every term, in any order. */
+	span: number;
 } {
 	// Need at least 2 terms for phrase matching
 	if (terms.length < 2 || !text) {
@@ -1091,23 +1124,25 @@ export function calculatePhraseProximity(
 			isAdjacent: false,
 			isNear: false,
 			minDistance: Infinity,
+			span: Infinity,
 		};
 	}
 
-	// Strip annotations and normalize text
-	const cleanText = stripAnnotations(text).toLowerCase();
+	// Strip annotations and diacritics: the split below only knows ASCII letters,
+	// so "jhāna" would become "jh" and "na" and never sit near another term
+	const cleanText = normalizeForComparison(stripAnnotations(text));
 
 	// Insert paragraph boundary markers before tokenizing
 	// These add significant "distance" between terms that span paragraph/sentence breaks
 	// This prevents matching "ending.\n\nCraving" as if they were a phrase
 	// We insert multiple markers to ensure the distance exceeds MAX_WORD_DISTANCE
 	const PARA_MARKERS =
-		"__PARA__ __PARA__ __PARA__ __PARA__ __PARA__ __PARA__ __PARA__"; // 7 markers = > MAX_WORD_DISTANCE
+		"__para__ __para__ __para__ __para__ __para__ __para__ __para__"; // 7 markers = > MAX_WORD_DISTANCE
 	const textWithBoundaries = cleanText
 		.replace(/\.\s*\n/g, `. ${PARA_MARKERS} `)
 		.replace(/\n\n+/g, ` ${PARA_MARKERS} `);
 
-	// Tokenize into words, removing punctuation (but keeping __PARA__ markers)
+	// Tokenize into words, removing punctuation (but keeping __para__ markers)
 	const words = textWithBoundaries
 		.replace(/[^\w\s_]/g, " ")
 		.split(/\s+/)
@@ -1119,6 +1154,7 @@ export function calculatePhraseProximity(
 			isAdjacent: false,
 			isNear: false,
 			minDistance: Infinity,
+			span: Infinity,
 		};
 	}
 
@@ -1134,8 +1170,11 @@ export function calculatePhraseProximity(
 			isAdjacent: false,
 			isNear: false,
 			minDistance: Infinity,
+			span: Infinity,
 		};
 	}
+
+	const span = smallestSpan(termPositions, words, "__para__");
 
 	// Find the best (minimum) total distance between consecutive terms in order
 	// Uses dynamic programming approach to find optimal positions
@@ -1176,6 +1215,7 @@ export function calculatePhraseProximity(
 			isAdjacent: false,
 			isNear: false,
 			minDistance: Infinity,
+			span,
 		};
 	}
 
@@ -1195,7 +1235,7 @@ export function calculatePhraseProximity(
 		score = PHRASE_PROXIMITY_CONFIG.NEAR_BOOST * distanceRatio;
 	}
 
-	return { score, isAdjacent, isNear, minDistance: minTotalDistance };
+	return { score, isAdjacent, isNear, minDistance: minTotalDistance, span };
 }
 
 /**
@@ -1224,6 +1264,8 @@ export function calculatePhraseProximityBoost(
 		isNear: boolean;
 		minDistance: number;
 	} | null;
+	/** Fewest words that hold every term in one field, in any order. */
+	closestSpan: number;
 } {
 	if (terms.length < 2) {
 		return {
@@ -1233,6 +1275,7 @@ export function calculatePhraseProximityBoost(
 			contentMatch: false,
 			hasAnyProximity: false,
 			bestProximity: null,
+			closestSpan: Infinity,
 		};
 	}
 
@@ -1243,6 +1286,7 @@ export function calculatePhraseProximityBoost(
 	let bestMinDistance = Infinity;
 	let bestIsAdjacent = false;
 	let bestIsNear = false;
+	let closestSpan = Infinity;
 
 	// Helper to update best proximity
 	const updateBestProximity = (proximity: {
@@ -1260,6 +1304,7 @@ export function calculatePhraseProximityBoost(
 	// Check title (highest value)
 	if (title) {
 		const titleProximity = calculatePhraseProximity(title, terms);
+		closestSpan = Math.min(closestSpan, titleProximity.span);
 		if (titleProximity.score > 0) {
 			totalBoost +=
 				titleProximity.score * PHRASE_PROXIMITY_CONFIG.TITLE_MULTIPLIER;
@@ -1271,6 +1316,7 @@ export function calculatePhraseProximityBoost(
 	// Check description
 	if (description) {
 		const descProximity = calculatePhraseProximity(description, terms);
+		closestSpan = Math.min(closestSpan, descProximity.span);
 		if (descProximity.score > 0) {
 			totalBoost +=
 				descProximity.score *
@@ -1283,6 +1329,7 @@ export function calculatePhraseProximityBoost(
 	// Check content - always check for best proximity tracking
 	if (content) {
 		const contentProximity = calculatePhraseProximity(content, terms);
+		closestSpan = Math.min(closestSpan, contentProximity.span);
 		if (contentProximity.score > 0) {
 			// Only add to boost if no title/description match (avoid double-counting)
 			if (!titleMatch && !descriptionMatch) {
@@ -1309,6 +1356,7 @@ export function calculatePhraseProximityBoost(
 		contentMatch,
 		hasAnyProximity,
 		bestProximity,
+		closestSpan,
 	};
 }
 
@@ -2072,6 +2120,8 @@ export interface MultiTermBoostParams {
 	phraseProximityBoost?: number;
 	// Whether the item has any phrase proximity (terms appearing near each other in order)
 	hasAnyProximity?: boolean;
+	// Fewest words that hold every term, in any order
+	closestSpan?: number;
 }
 
 /**
@@ -2097,6 +2147,7 @@ export function applyMultiTermBoost(params: MultiTermBoostParams): number {
 		visibleTermMatchScore,
 		phraseProximityBoost = 0,
 		hasAnyProximity = false,
+		closestSpan = Infinity,
 	} = params;
 
 	let score = initialScore;
@@ -2147,7 +2198,11 @@ export function applyMultiTermBoost(params: MultiTermBoostParams): number {
 		// e.g., "ending craving" - if document has both words but scattered, penalize it
 		// This helps phrase-like queries rank proximity matches higher
 		if (!hasAnyProximity && nonStopwordTerms.length >= 2) {
-			score -= PHRASE_PROXIMITY_CONFIG.SCATTERED_PENALTY;
+			const { SCATTERED_PENALTY, PASSAGE_RELIEF, PASSAGE_MAX_WORDS } =
+				PHRASE_PROXIMITY_CONFIG;
+			score -=
+				SCATTERED_PENALTY -
+				PASSAGE_RELIEF * Math.max(0, 1 - closestSpan / PASSAGE_MAX_WORDS);
 		}
 	} else if (nonStopwordMatches > 1) {
 		// Partial match: smaller boost, weighted by quality
@@ -2230,9 +2285,9 @@ function getStrata(score: number, config: SearchConfig): number {
 function extractSnippetSignatures(snippet: string | undefined): Set<string> {
 	if (!snippet) return new Set();
 
-	// Normalize: lowercase, remove punctuation except spaces, collapse whitespace
-	const normalized = snippet
-		.toLowerCase()
+	// Normalize: drop highlight tags (their class names would look like shared
+	// text) and diacritics (Pali words would split), then punctuation
+	const normalized = normalizeForComparison(snippet.replace(/<[^>]*>/g, " "))
 		.replace(/[^\w\s]/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
@@ -2493,8 +2548,19 @@ export function rankResultsWithDiversity(
 					const penaltyFactor =
 						(overlap - SNIPPET_SIMILARITY_THRESHOLD) /
 						(1 - SNIPPET_SIMILARITY_THRESHOLD);
-					candidateScore -=
-						penaltyFactor * SNIPPET_SIMILARITY_PENALTY;
+					// A repeated passage still answers the query, so it stays above
+					// weaker kinds of match (inside another word, or fuzzy)
+					const floor =
+						item.matchType === "content-whole-word"
+							? Math.min(
+									candidateScore,
+									SCORE.DISCOURSE_CONTENT_WHOLE_WORD_MIN,
+								)
+							: 0;
+					candidateScore = Math.max(
+						floor,
+						candidateScore - penaltyFactor * SNIPPET_SIMILARITY_PENALTY,
+					);
 				}
 			}
 

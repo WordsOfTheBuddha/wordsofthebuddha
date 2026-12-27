@@ -1123,6 +1123,7 @@ export const GET: APIRoute = async ({ url }) => {
 						visibleTermMatchScore,
 						phraseProximityBoost: phraseBoost.boost,
 						hasAnyProximity: phraseBoost.hasAnyProximity,
+						closestSpan: phraseBoost.closestSpan,
 					});
 
 					// Penalize results that only match stopwords when query has non-stopwords
