@@ -11,7 +11,7 @@ import {
 	renderSideMark,
 	type QualitySide,
 } from "./qualitySide";
-import { glossHref, glossKey, glossLabel, type GlossRow } from "./glossIndex";
+import { glossHref, glossKey, glossLabel, glossPaliKeys, type GlossRow } from "./glossIndex";
 
 export const INDEX_KINDS = ["theme", "person", "simile", "gloss"] as const;
 export type IndexKind = (typeof INDEX_KINDS)[number];
@@ -128,7 +128,7 @@ function itemsByKind(data: EntryIndexData): Record<IndexKind, Item[]> {
 	}
 	for (const row of data.glosses) {
 		items.gloss.push({
-			names: [glossKey(row[1]), glossKey(row[2])],
+			names: [...glossPaliKeys(row), glossKey(row[2])],
 			text: glossKey(data.glossTexts[row[0]] ?? ""),
 			sort: glossSortKey(row[1]),
 			uses: row[3],

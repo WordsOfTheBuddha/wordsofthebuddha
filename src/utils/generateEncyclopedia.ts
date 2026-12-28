@@ -27,6 +27,11 @@ import { toChicagoTitleCase } from "./toChicagoTitleCase";
 import { replaceGlossMarkup } from "./glossDisplay";
 import { writeGzipCompanion } from "./gzipJsonFile";
 import {
+	headwordNorms,
+	listedHeadword,
+	possibleDoubles,
+} from "./encyclopediaHeadwords";
+import {
 	loadEncyclopediaOverlay,
 	loadEncyclopediaPassageOverlay,
 } from "./encyclopediaIndex";
@@ -119,6 +124,8 @@ interface SenseDraft {
 
 interface EntryDraft {
 	formCounts: Map<string, number>;
+	/** Written forms filed here whose own key differs from the headword's. */
+	otherForms: Map<string, number>;
 	labelCounts: Map<string, number>;
 	senses: Map<string, SenseDraft>;
 	links: CuratedLink[];
@@ -173,6 +180,7 @@ function bump(counts: Map<string, number>, key: string) {
 function emptyDraft(): EntryDraft {
 	return {
 		formCounts: new Map(),
+		otherForms: new Map(),
 		labelCounts: new Map(),
 		senses: new Map(),
 		links: [],
@@ -191,6 +199,31 @@ function ensureDraft(
 	return draft;
 }
 
+/** Count a written form as the headword's own spelling, or as another form of it. */
+function bumpForm(draft: EntryDraft, norm: string, form: string) {
+	const own = automationKeyForText(form) === norm;
+	bump(own ? draft.formCounts : draft.otherForms, form);
+}
+
+/** Point a map link at the headwords its Pāli is filed under. */
+function fileLink(
+	link: CuratedLink,
+	filed: ReadonlyMap<string, string>,
+): CuratedLink {
+	const to = (norm: string) => filed.get(norm) ?? norm;
+	const surfaces = new Map<string, string>();
+	for (const [norm, surface] of link.surfaces) {
+		const target = to(norm);
+		if (!surfaces.has(target) || norm === target) surfaces.set(target, surface);
+	}
+	return {
+		...link,
+		norms: [...new Set(link.norms.map(to))],
+		seedNorms: [...new Set(link.seedNorms.map(to))],
+		surfaces,
+	};
+}
+
 /** Create a map-only entry. Does not add a spelling vote when glosses already exist. */
 function seedDraft(
 	drafts: Map<string, EntryDraft>,
@@ -199,7 +232,7 @@ function seedDraft(
 ) {
 	if (drafts.has(norm)) return;
 	const draft = emptyDraft();
-	if (surface) bump(draft.formCounts, surface);
+	if (surface) bumpForm(draft, norm, surface);
 	drafts.set(norm, draft);
 }
 
@@ -1600,6 +1633,13 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 			...(occurrences && occurrences.length > 0 ? { occurrences } : {}),
 		};
 	});
+	const forms = [
+		...new Map(
+			rankedLabels(draft.otherForms)
+				.reverse()
+				.map((form) => [automationKeyForText(form), form]),
+		).values(),
+	].reverse();
 	const kind = bestKind(
 		isPerson
 			? draft.links
@@ -1607,7 +1647,8 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 	);
 	return {
 		norm,
-		pali: mostCommonForm(draft.formCounts, norm),
+		pali: listedHeadword(norm) ?? mostCommonForm(draft.formCounts, norm),
+		...(forms.length > 0 ? { forms } : {}),
 		labels: rankedLabels(draft.labelCounts),
 		kind,
 		status: related.length > 0 ? "seeded" : "raw",
@@ -1645,6 +1686,8 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 
 	const paliById = new Map(paliFiles.map((file) => [file.id, file.body]));
 	const blocksById = new Map<string, Map<number, DiscourseBlock>>();
+	const hits: GlossHit[] = [];
+	const formUses = new Map<string, number>();
 	for (const file of files) {
 		const blocks = discourseBlocks(
 			matter(file.body).content,
@@ -1652,36 +1695,16 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 		);
 		blocksById.set(file.id, blocks);
 		for (const hit of extractGlossHits(file.body, file.id)) {
-			const draft = ensureDraft(drafts, hit.norm);
-			bump(draft.formCounts, hit.pali);
-			bump(draft.labelCounts, hit.label);
-			const key = automationKeyForText(hit.gloss);
-			let sense = draft.senses.get(key);
-			if (!sense) {
-				sense = {
-					glossCounts: new Map(),
-					labelCounts: new Map(),
-					occurrences: new Map(),
-					hits: [],
-				};
-				draft.senses.set(key, sense);
-			}
-			bump(sense.glossCounts, hit.gloss);
-			bump(sense.labelCounts, hit.label);
-			if (hit.discourseId && !sense.occurrences.has(hit.discourseId)) {
-				sense.occurrences.set(hit.discourseId, hit.discourseTitle || hit.discourseId);
-			}
-			sense.hits.push(hit);
+			hits.push(hit);
+			bump(formUses, hit.norm);
 		}
 	}
-	const curated = loadCuratedIndex(root, blocksById);
-	const importantWordIndex = buildImportantWordIndex(files, blocksById, curated);
 
 	const simileFile = path.join(root, "src/data/simileMappings.json");
 	const personFile = path.join(root, "src/data/personMappings.json");
 	const simileJson = readJson(simileFile);
 	const personJson = readJson(personFile);
-	const links = [
+	const mapLinks = [
 		...topicLinks(),
 		...qualityLinks(root),
 		...(simileJson ? simileLinksFromJson(simileJson) : simileLinksFromFiles(files)),
@@ -1689,7 +1712,41 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 			? personLinksFromJson(personJson)
 			: personLinksFromFiles(root, files)),
 	];
+	const formNorms = [
+		...formUses.keys(),
+		...mapLinks.flatMap((link) => link.seedNorms),
+	];
+	const filed = headwordNorms(
+		new Map(formNorms.map((norm) => [norm, formUses.get(norm) ?? 0])),
+	);
+	const links = mapLinks.map((link) => fileLink(link, filed));
 	attachPaliOccurrences(links, paliFiles, titles);
+
+	for (const hit of hits) {
+		const norm = filed.get(hit.norm) ?? hit.norm;
+		const draft = ensureDraft(drafts, norm);
+		bumpForm(draft, norm, hit.pali);
+		bump(draft.labelCounts, hit.label);
+		const key = automationKeyForText(hit.gloss);
+		let sense = draft.senses.get(key);
+		if (!sense) {
+			sense = {
+				glossCounts: new Map(),
+				labelCounts: new Map(),
+				occurrences: new Map(),
+				hits: [],
+			};
+			draft.senses.set(key, sense);
+		}
+		bump(sense.glossCounts, hit.gloss);
+		bump(sense.labelCounts, hit.label);
+		if (hit.discourseId && !sense.occurrences.has(hit.discourseId)) {
+			sense.occurrences.set(hit.discourseId, hit.discourseTitle || hit.discourseId);
+		}
+		sense.hits.push(hit);
+	}
+	const curated = loadCuratedIndex(root, blocksById);
+	const importantWordIndex = buildImportantWordIndex(files, blocksById, curated);
 
 	for (const link of links) {
 		for (const norm of link.seedNorms) {
@@ -1875,9 +1932,11 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 		"utf8",
 	);
 	// Small manifest for the bottom-drawer encyclopedia link: every valid
-	// /encyclopedia/<norm> key, so the client can pick a direct entry or fall
-	// back to search without loading the full index.
-	const normsJson = JSON.stringify(Object.keys(ordered));
+	// /encyclopedia/<norm> key, other written forms included, so the client can
+	// pick a direct entry or fall back to search without loading the full index.
+	const normsJson = JSON.stringify(
+		[...new Set([...Object.keys(ordered), ...filed.keys()])].sort(),
+	);
 	await writeFile(
 		path.join(generatedDir, "encyclopedia-norms.json"),
 		normsJson,
@@ -1889,6 +1948,11 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 	console.log(
 		`encyclopedia: wrote ${meta.entries} entries (raw ${meta.byStatus.raw}, seeded ${meta.byStatus.seeded}, reviewed ${meta.byStatus.reviewed}; term ${meta.byKind.term}, topic ${meta.byKind.topic}, quality ${meta.byKind.quality}, person ${meta.byKind.person}, simile ${meta.byKind.simile}, place ${meta.byKind.place}) to generated/encyclopedia-index.json (${kb.toFixed(1)} KB) in ${ms}ms`,
 	);
+	for (const [a, b] of possibleDoubles(Object.values(ordered))) {
+		console.warn(
+			`encyclopedia: "${a}" and "${b}" may be one word. File them together or as separate words in src/data/encyclopediaVariants.ts`,
+		);
+	}
 	return meta;
 }
 

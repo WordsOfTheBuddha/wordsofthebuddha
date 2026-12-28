@@ -28,6 +28,7 @@ import {
 	personDiscourseGroups,
 	personDiscoursesAttachToNorm,
 	queryEncyclopedia,
+	resolveEncyclopediaNorm,
 	senseGroups,
 } from "./encyclopedia";
 import {
@@ -49,6 +50,14 @@ import {
 import type { PassageCandidate } from "./encyclopediaPassages";
 import { loadEncyclopediaPassageOverlay } from "./encyclopediaIndex";
 import { normalizeEncyclopediaPathname } from "./encyclopediaPath";
+import { encyclopediaVariants, separateWords } from "../data/encyclopediaVariants";
+import {
+	headwordNorms,
+	joinedKey,
+	listedHeadword,
+	possibleDoubles,
+} from "./encyclopediaHeadwords";
+import { matchGlosses, searchGlosses, type GlossRow } from "./glossIndex";
 import type { EncyclopediaEntry, EncyclopediaItem } from "../types/encyclopedia";
 
 describe("extractGlossHits", () => {
@@ -1189,5 +1198,161 @@ describe("manual passage overlay loader", () => {
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}
+	});
+});
+
+function headword(pali: string, labels: string[], forms?: string[]): EncyclopediaEntry {
+	return {
+		norm: automationKeyForText(pali),
+		pali,
+		...(forms ? { forms } : {}),
+		labels,
+		kind: "term",
+		status: "raw",
+		related: [],
+		dictionary: null,
+		items: [],
+	};
+}
+
+const PATH = "ariyo aṭṭhaṅgiko maggo";
+const pathEntry = headword(PATH, ["noble eightfold path"], [
+	"ariya + aṭṭhaṅgika + magga",
+]);
+const entries = Object.fromEntries(
+	[pathEntry, headword("kāyagatāsati", ["mindfulness of the body"])].map((item) => [
+		item.norm,
+		item,
+	]),
+);
+
+describe("encyclopediaVariants", () => {
+	it("files every written form under one headword", () => {
+		const owner = new Map<string, string>();
+		for (const [headword, forms] of Object.entries(encyclopediaVariants)) {
+			for (const form of [headword, ...forms]) {
+				const key = joinedKey(form);
+				assert.equal(owner.get(key), undefined, `${form} is listed twice`);
+				owner.set(key, headword);
+			}
+		}
+	});
+
+	it("never joins two words listed as separate", () => {
+		for (const group of separateWords) {
+			const heads = group.map((form) => listedHeadword(form) ?? form).map(joinedKey);
+			assert.equal(new Set(heads).size, group.length, group.join(", "));
+		}
+	});
+});
+
+describe("headwordNorms", () => {
+	it("joins listed forms and spacing, and leaves other words alone", () => {
+		const filed = headwordNorms(
+			new Map([
+				["ariya + atthangika + magga", 6],
+				["ariyo atthangiko maggo", 3],
+				["ariya atthangika magga", 1],
+				["kayagata + sati", 9],
+				["kayagatasati", 5],
+				["na + padalola", 2],
+				["sata", 38],
+				["sati", 83],
+			]),
+		);
+		const path = automationKeyForText(PATH);
+		assert.equal(filed.get("ariya + atthangika + magga"), path);
+		assert.equal(filed.get("ariya atthangika magga"), path);
+		assert.equal(filed.get(path), path);
+		assert.equal(filed.get("kayagata + sati"), "kayagatasati");
+		assert.equal(filed.get("na + padalola"), "na + padalola");
+		assert.equal(filed.get("sata"), "sata");
+		assert.equal(filed.get("sati"), "sati");
+	});
+});
+
+describe("old addresses and searches", () => {
+	it("open the entry that holds the form", () => {
+		const path = automationKeyForText(PATH);
+		for (const old of [
+			"ariya + atthangika + magga",
+			"ariya%20%2B%20atthangika%20%2B%20magga",
+			"ariya atthangika magga",
+			"ariya aṭṭhaṅgika magga",
+		]) {
+			assert.equal(resolveEncyclopediaNorm(old, entries), path);
+		}
+		assert.equal(resolveEncyclopediaNorm("kayagata + sati", entries), "kayagatasati");
+		assert.equal(resolveEncyclopediaNorm("kāyagata", entries), null);
+		assert.equal(resolveEncyclopediaNorm("constructor", entries), null);
+	});
+
+	it("find an entry by another written form", () => {
+		assert.equal(
+			queryEncyclopedia({ version: 1, entries }, { q: "ariya + aṭṭhaṅgika" }).total,
+			1,
+		);
+		const rows: GlossRow[] = [
+			[pathEntry.norm, PATH, "noble eightfold path", 10, "", "ariya + aṭṭhaṅgika + magga"],
+		];
+		assert.equal(matchGlosses("ariya aṭṭhaṅgika magga", rows).exact.length, 1);
+		assert.equal(matchGlosses("ariya", rows).longer.length, 1);
+		assert.equal(searchGlosses("aṭṭhaṅgika", rows).length, 1);
+	});
+});
+
+describe("senses of joined forms", () => {
+	it("share one row under the same English head", () => {
+		const sense = (label: string, gloss: string, ids: string[]): EncyclopediaItem => ({
+			id: gloss,
+			origin: "automation",
+			source: "tooltip",
+			automationKey: automationKeyForText(gloss),
+			label,
+			gloss,
+			occurrences: ids.map((id) => ({ id, title: id })),
+		});
+		const rows = senseGroups({
+			...headword("dhamma", ["mental objects"], ["dhamme"]),
+			items: [
+				sense("mental objects", "thoughts, ideas [dhammā]", ["sn1.1", "sn1.2"]),
+				sense("Mental objects", "thoughts [dhamme]", ["sn1.3"]),
+				sense("doctrine", "tradition [dhammesu]", ["sn1.4"]),
+			],
+		});
+		assert.deepEqual(
+			rows.map((row) => [row.head, row.form, row.occurrences.length]),
+			[
+				["mental objects", "dhammā", 3],
+				["doctrine", undefined, 1],
+			],
+		);
+	});
+});
+
+describe("possibleDoubles", () => {
+	const names = (list: EncyclopediaEntry[]) =>
+		possibleDoubles(list).map((pair) => pair.join(" | "));
+
+	it("names a new case ending, and a spelling with the same English word", () => {
+		assert.deepEqual(
+			names([headword("vitakka", ["thought"]), headword("vitakkānaṁ", ["of ideas"])]),
+			["vitakka | vitakkānaṁ"],
+		);
+		assert.deepEqual(
+			names([headword("ujjota", ["glow"]), headword("ujota", ["Glows"])]),
+			["ujjota | ujota"],
+		);
+	});
+
+	it("passes over look-alikes with another meaning, and listed ones", () => {
+		assert.deepEqual(
+			names([headword("sata", ["mindful"]), headword("sati", ["mindfulness"])]),
+			[],
+		);
+		assert.deepEqual(
+			names([headword("kaṅkhā", ["doubt"]), headword("kaṅkhati", ["doubt"])]),
+			[],
+		);
 	});
 });

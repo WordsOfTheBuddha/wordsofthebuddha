@@ -92,6 +92,8 @@ export interface EncyclopediaEntry {
 	norm: string;
 	/** Most common written form of the bracketed Pāli. */
 	pali: string;
+	/** Other written forms of this headword in the glosses, most used first. */
+	forms?: string[];
 	/** English heads seen in glosses, most frequent first. */
 	labels: string[];
 	kind: EncyclopediaKind;

@@ -5,13 +5,14 @@
 
 import { normalizeForComparison } from "./searchRanking";
 
-/** `norm`, Pāli headword, English label, discourses, slug of its own page. */
+/** `norm`, Pāli headword, English label, discourses, slug of its own page, other written forms. */
 export type GlossRow = [
 	norm: string,
 	pali: string,
 	label: string,
 	discourses: number,
 	page: string,
+	forms?: string,
 ];
 
 export interface GlossIndexFile {
@@ -30,9 +31,15 @@ export function glossKey(value: string): string {
 		.trim();
 }
 
+/** Keys for the headword and its other written forms. */
+export function glossPaliKeys(row: GlossRow): string[] {
+	return [row[1], ...(row[5]?.split(", ") ?? [])].map(glossKey);
+}
+
 interface KeyedRow {
 	row: GlossRow;
-	pali: string;
+	/** The headword and its other written forms. */
+	palis: string[];
 	label: string;
 }
 const keyed = new WeakMap<readonly GlossRow[], KeyedRow[]>();
@@ -42,7 +49,7 @@ function keyedRows(rows: readonly GlossRow[]): KeyedRow[] {
 	if (!list) {
 		list = rows.map((row) => ({
 			row,
-			pali: glossKey(row[1]),
+			palis: glossPaliKeys(row),
 			label: glossKey(row[2]),
 		}));
 		keyed.set(rows, list);
@@ -73,11 +80,11 @@ export function matchGlosses(
 	const exact: GlossRow[] = [];
 	const longer: GlossRow[] = [];
 	if (!key) return { exact, longer };
-	for (const { row, pali, label } of keyedRows(rows)) {
-		if (pali === key) exact.push(row);
+	for (const { row, palis, label } of keyedRows(rows)) {
+		if (palis.includes(key)) exact.push(row);
 		else if (
 			key.length >= MIN_PREFIX_LEN &&
-			(pali.startsWith(key) || label.startsWith(key))
+			(palis.some((pali) => pali.startsWith(key)) || label.startsWith(key))
 		) {
 			longer.push(row);
 		}
@@ -94,11 +101,11 @@ export function searchGlosses(
 	if (key.length < 2) return [];
 	const exact: GlossRow[] = [];
 	const rest: GlossRow[] = [];
-	for (const { row, pali, label } of keyedRows(rows)) {
-		if (pali === key) exact.push(row);
+	for (const { row, palis, label } of keyedRows(rows)) {
+		if (palis.includes(key)) exact.push(row);
 		else if (
 			key.length >= 3 &&
-			(` ${pali}`.includes(` ${key}`) || ` ${label}`.includes(` ${key}`))
+			[...palis, label].some((text) => ` ${text}`.includes(` ${key}`))
 		) {
 			rest.push(row);
 		}
