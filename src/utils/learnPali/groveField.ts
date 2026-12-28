@@ -163,6 +163,8 @@ export type FieldEvents = {
 	course: () => HTMLElement;
 	/** Today's practice of words, or null when there is none. Then the course opens on its words. */
 	words: () => HTMLElement | null;
+	/** A menu is about to open that was not open before. */
+	opens: (menu: MenuName) => void;
 	/** A link to a sutta. */
 	suttaHref: (suttaId: string) => string;
 };
@@ -636,6 +638,7 @@ export class GroveField {
 			this.open = null;
 			return this.say(rest);
 		}
+		if (this.menu !== menu) this.events.opens(menu);
 		this.open = { menu, item };
 		this.showLayer();
 		this.layer.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
@@ -1737,7 +1740,7 @@ export class GroveField {
 			return;
 		}
 		this.el.classList.toggle("has-menu", Boolean(menu));
-		layer.append(menuBar(view.menus, (name) => this.openMenu(name)));
+		layer.append(menuBar(view.menus, menu, (name) => this.openMenu(name)));
 		if (menu) {
 			const events = {
 				recall: (ids: string[]) => {

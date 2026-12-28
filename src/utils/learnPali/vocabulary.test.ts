@@ -21,6 +21,7 @@ import {
 	metWords,
 	sanitizeVocabulary,
 	todaysRound,
+	wordsWaiting,
 	wallInOrder,
 	wallOf,
 	wordsOfForm,
@@ -96,6 +97,32 @@ test("words can be asked as soon as their passage is learned, ten at a time and 
 	}
 	assert.deepEqual(todaysRound(learned, saved, now), [], "none twice on a day");
 	assert.ok(todaysRound(learned, saved, day(9)).length > 0);
+});
+
+test("the words that wait are the rest of the round, and then the next round", () => {
+	const learned = { "craving-arising": START };
+	const now = START + 1000;
+	const met = metWords(learned).size;
+	assert.ok(met > ROUND_SIZE, "there is a second round");
+	let saved: VocabularyProgress = {};
+	let asked = 0;
+	assert.equal(wordsWaiting(null, learned, saved, now), ROUND_SIZE);
+	while (asked < met) {
+		const questions = todaysRound(learned, saved, now);
+		const round = { questions, right: [] as boolean[] };
+		for (const { wordId } of questions) {
+			assert.equal(wordsWaiting(round, learned, saved, now), questions.length - round.right.length);
+			saved = answerWord(saved, learned, wordId, true, now);
+			round.right.push(true);
+		}
+		asked += questions.length;
+		// The last answer is still on screen, and then the round is over: both show the next round.
+		const next = Math.min(ROUND_SIZE, met - asked);
+		assert.equal(wordsWaiting(round, learned, saved, now), next);
+		assert.equal(wordsWaiting(null, learned, saved, now), next);
+		assert.equal(todaysRound(learned, saved, now).length, next, "as many as are then asked");
+	}
+	assert.equal(wordsWaiting(null, learned, saved, now), 0, "none is left today");
 });
 
 test("every question has its answer once and no wrong answer that is also right", () => {

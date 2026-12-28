@@ -185,6 +185,7 @@ import "../../styles/learn-pali.css";
 		isWallFinished,
 		metWords,
 		todaysRound,
+		wordsWaiting,
 		wallInOrder,
 		wallOf,
 		wordsOfPassage,
@@ -1187,6 +1188,9 @@ import "../../styles/learn-pali.css";
 			map: () => showPlaces("map"),
 			course: courseSheet,
 			words: wordsPanel,
+			opens: (menu) => {
+				if (menu === "words") leaveFinishedRound();
+			},
 			tree: (id) => {
 				const sp = progress.seeds[id];
 				const now = Date.now();
@@ -1390,10 +1394,15 @@ import "../../styles/learn-pali.css";
 	const openRound = (now: number) =>
 		wordRound && wordRound.day === localDayKey(new Date(now)) && wordRound.cursor < wordRound.questions.length ? wordRound : null;
 
-	/** How many words are left to practise today. */
-	function wordsLeft(now: number): number {
-		const open = openRound(now);
-		return open ? open.questions.length - open.right.length : todaysRound(learnedPassages(), progress.vocabulary, now).length;
+	/** How many words are ready to practise now: the rest of this round, or the next one. */
+	const wordsLeft = (now: number): number => wordsWaiting(openRound(now), learnedPassages(), progress.vocabulary, now);
+
+	/** After a finished round, the next one, if more words wait. */
+	function leaveFinishedRound(): void {
+		const now = Date.now();
+		if (!wordRound || openRound(now) || !wordsLeft(now)) return;
+		layStones(wordRound);
+		wordRound = null;
 	}
 
 	function wordsPanel(): HTMLElement | null {
@@ -1441,12 +1450,13 @@ import "../../styles/learn-pali.css";
 		const dots = questions.map((_, i) => `<span class="${right[i] === undefined ? (i === cursor ? "is-now" : "") : right[i] ? "is-right" : "is-missed"}"></span>`).join("");
 		const good = question && isItemCorrect(question.item, ask.selection);
 		const more = question ? 0 : wordsLeft(Date.now());
+		const over = more ? "this round is done" : "done for today";
 		const panel = document.createElement("section");
 		panel.className = "lp-story lp-menu lp-sheet lp-practice";
-		panel.setAttribute("aria-label", question ? `Words: ${cursor + 1} of ${total}` : "Words: done for today");
+		panel.setAttribute("aria-label", question ? `Words: ${cursor + 1} of ${total}` : `Words: ${over}`);
 		panel.innerHTML = `
 			<header>
-				<h2 class="lp-sr-only" tabindex="-1">${question ? `Word ${cursor + 1} of ${total}` : "Done for today"}</h2>
+				<h2 class="lp-sr-only" tabindex="-1">${question ? `Word ${cursor + 1} of ${total}` : capital(over)}</h2>
 				<div class="lp-word-dots" aria-hidden="true">${dots}</div>
 			</header>
 			<div class="lp-story-body">
@@ -3541,11 +3551,7 @@ import "../../styles/learn-pali.css";
 		}
 
 		if (action === "practise-words") {
-			// After a finished round, the next one.
-			if (!openRound(Date.now())) {
-				if (wordRound) layStones(wordRound);
-				wordRound = null;
-			}
+			leaveFinishedRound();
 			field?.openMenu("words");
 			return;
 		}

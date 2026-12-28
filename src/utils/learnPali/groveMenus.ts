@@ -148,19 +148,30 @@ export const useRelief = (relief: HTMLImageElement, placeId: string): void => {
 /** The writings open from a seat, the course from its own button, and the others from the bar. */
 export type MenuName = "recall" | "words" | "plant" | "add" | "writings" | "course";
 
-/** The things a learner can always do here. The one that matters most now stands out. */
-export function menuBar(menus: GroveMenus, open: (menu: MenuName) => void): HTMLElement {
-	const ready = menus.items.filter(({ state }) => state === "ready").length;
-	const going = menus.passages.filter(({ group }) => group === "growing" || group === "waiting").length;
-	const first = menus.due.length
-		? "recall"
-		: menus.words
-			? "words"
-			: going
-				? "plant"
-				: ready
-					? "add"
-					: "plant";
+const readyIn = ({ items }: GroveMenus) => items.filter(({ state }) => state === "ready").length;
+const goingIn = ({ passages }: GroveMenus) =>
+	passages.filter(({ group }) => group === "growing" || group === "waiting").length;
+
+/**
+ * The menu that is lit up in the bar: the one that is open, whatever else waits. With none
+ * open, it is what to do first. The course and the writings are open without a button here.
+ */
+export function litMenu(menus: GroveMenus, opened: MenuName | null): MenuName {
+	if (opened) return opened;
+	if (menus.due.length) return "recall";
+	if (menus.words) return "words";
+	return !goingIn(menus) && readyIn(menus) ? "add" : "plant";
+}
+
+/** The things a learner can always do here. The one that is open stands out, or the one that matters most now. */
+export function menuBar(
+	menus: GroveMenus,
+	opened: MenuName | null,
+	open: (menu: MenuName) => void,
+): HTMLElement {
+	const ready = readyIn(menus);
+	const going = goingIn(menus);
+	const lit = litMenu(menus, opened);
 	const entry = (
 		name: Exclude<MenuName, "writings" | "course">,
 		label: string,
@@ -169,11 +180,12 @@ export function menuBar(menus: GroveMenus, open: (menu: MenuName) => void): HTML
 	) => {
 		const node = button(
 			[icon(name), make("span", "", label)],
-			`lp-bar-button ${first === name ? "is-first" : ""}`,
+			`lp-bar-button ${lit === name ? "is-lit" : ""}`,
 			() => open(name),
 		);
 		if (count) node.append(make("b", "", String(count)));
 		node.setAttribute("aria-label", count ? `${label}: ${about}` : label);
+		if (opened === name) node.setAttribute("aria-current", "true");
 		return node;
 	};
 	const bar = make(
