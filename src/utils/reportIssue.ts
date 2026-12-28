@@ -39,6 +39,7 @@ const REPORT_ISSUE_HIDDEN_PATHS = new Set([
 	"/simile",
 	"/support",
 	"/public-domain",
+	"/embed",
 	"/offline",
 	"/register",
 	"/signin",

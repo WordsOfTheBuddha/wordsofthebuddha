@@ -1,0 +1,150 @@
+---
+export const prerender = true;
+import Layout from "../layouts/Layout.astro";
+
+const snippet = `<script src="https://www.wordsofthebuddha.org/embed/v1/card.js" async></script>`;
+const linkExample = `<a href="https://www.wordsofthebuddha.org/on/craving">craving</a>`;
+const wordExample = `<a href="https://www.wordsofthebuddha.org/encyclopedia/tanha">taṇhā</a>`;
+const spanExample = `<span data-wotb="craving">craving</span>`;
+const dataExample = `const entry = await fetch(
+  "https://www.wordsofthebuddha.org/embed/v1/on/craving.json",
+).then((response) => response.json());
+
+entry.title;    // "Craving"
+entry.meaning;  // "A driving ‘thirst’ that reaches out…"
+entry.quotes;   // passages, in English and Pāli`;
+---
+
+<Layout
+	fp="/embed"
+	title="Use the encyclopedia on your site"
+	seoTitle="Use the encyclopedia on your site - Words of the Buddha"
+	seoDescription="Add pop-up cards from the encyclopedia of the Buddha's words to any website with one line of code, or download it all as open data."
+	description="Your readers can open an entry without leaving your page. It is free, for any use."
+	showAuth={false}
+>
+	<section class="embed-guide">
+		<p>
+			Try it here: the Buddha says that <a href="/on/craving">craving</a>
+			(<a href="/encyclopedia/tanha" lang="pi">taṇhā</a>) leads to suffering, and he gives the{" "}
+			<a href="/on/raft">simile of the raft</a> for how to use his teaching. Or see it{" "}
+			<a href="/embed/sample.html">on a sample page</a> that looks nothing like this one.
+		</p>
+
+		<h3>Add the pop-up card</h3>
+		<p>1. Paste this line once, anywhere in your page:</p>
+		<pre><code>{snippet}</code></pre>
+		<p>2. Link to any entry as you would link to any page:</p>
+		<pre><code>{linkExample}</code></pre>
+		<p>
+			The card opens when a reader points at the link, taps it or presses Enter on it. Without
+			the script, it is an ordinary link. Topics, qualities, persons and similes are under{" "}
+			<code>/on/</code>, and Pāli words under <code>/encyclopedia/</code>:
+		</p>
+		<pre><code>{wordExample}</code></pre>
+
+		<h3>Settings</h3>
+		<p>Add these to the script tag if you want them:</p>
+		<ul>
+			<li><code>data-link="off"</code> leaves out every link to this site. The card then names its source in plain text.</li>
+			<li>
+				<code>data-theme="light"</code> or <code>data-theme="dark"</code> fixes the colors.
+				Without it, the card follows the background of your page.
+			</li>
+			<li><code>data-hover="off"</code> opens the card only on a click or tap.</li>
+		</ul>
+		<p>
+			To open a card from a word that isn’t a link, mark the word. To leave one of your links
+			alone, give it <code>data-wotb="off"</code>.
+		</p>
+		<pre><code>{spanExample}</code></pre>
+		<p>
+			The card takes the font of your page. You can set its colors and shape in your own CSS with{" "}
+			<code>--wotb-card-background</code>, <code>--wotb-card-text</code>,{" "}
+			<code>--wotb-card-muted</code>, <code>--wotb-card-link</code>,{" "}
+			<code>--wotb-card-radius</code>, <code>--wotb-card-width</code> and{" "}
+			<code>--wotb-card-font</code>.
+		</p>
+		<p>
+			The card sets no cookies and stores nothing. It asks this site only for the entry that a
+			reader opens or points at. If your site has a content security policy, allow{" "}
+			<code>https://www.wordsofthebuddha.org</code> under <code>script-src</code> and{" "}
+			<code>connect-src</code>.
+		</p>
+
+		<h3>Open data</h3>
+		<p>For your own design, an app or research, use the files the card reads:</p>
+		<ul>
+			<li>
+				<a href="/embed/v1/encyclopedia.json">Everything in one file</a>: 13 MB, or about 3 MB
+				as it is sent.
+			</li>
+			<li>
+				<a href="/embed/v1/index.json">The list of entries</a>, with their titles, kinds and
+				Pāli.
+			</li>
+			<li>
+				One small file for each entry, at the entry’s address, such as{" "}
+				<a href="/embed/v1/on/craving.json"><code>/embed/v1/on/craving.json</code></a>. In the
+				file name of a Pāli word, a space is a hyphen and “ + ” is an underscore.
+			</li>
+		</ul>
+		<pre><code>{dataExample}</code></pre>
+		<p>
+			Each entry has a <code>status</code>. <code>written</code> means that it was composed for
+			its page. <code>gathered</code> means that it was collected from the glosses in the
+			discourses and has not been reviewed as an entry. An old address holds{" "}
+			<code>movedTo</code>, the entry that took its place. If a change would break your code, the
+			files will move to <code>/embed/v2/</code>, and these will stay.
+		</p>
+
+		<h3>License</h3>
+		<p>
+			You can use, change and sell what you make with the encyclopedia. The{" "}
+			<code>license</code> of each entry names what covers it:
+		</p>
+		<ul>
+			<li>
+				<strong>Written entries</strong>, with their meanings, biographies, connections and
+				similes, are{" "}
+				<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.
+				Please credit “Words of the Buddha” with a link to the entry, name the license, and say
+				if you changed the text. The pop-up card gives the credit for you.
+			</li>
+			<li>
+				<strong>Quotes from the discourses, and gathered entries</strong>, which hold the glosses
+				in the discourses, are <a href="/public-domain">public domain (CC0 1.0)</a>. Credit is
+				welcome but not required.
+			</li>
+			<li><strong>The card’s own code</strong> is public domain (CC0 1.0) too.</li>
+		</ul>
+		<p>
+			The quoted Pāli is the Mahāsaṅgīti edition as published by{" "}
+			<a href="https://suttacentral.net" rel="noopener" target="_blank">SuttaCentral</a>, which
+			marks it as public domain.
+		</p>
+	</section>
+	<script is:inline src="/embed/v1/card.js" async></script>
+</Layout>
+
+<style>
+	.embed-guide pre {
+		overflow-x: auto;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--surface-border);
+		border-radius: 0.5rem;
+		background: var(--surface-elevated);
+		color: var(--surface-ink);
+		font-size: 0.875rem;
+		line-height: 1.5;
+	}
+	.embed-guide code {
+		overflow-wrap: anywhere;
+	}
+	.embed-guide pre code {
+		padding: 0;
+		background: none;
+		color: inherit;
+		overflow-wrap: normal;
+	}
+</style>

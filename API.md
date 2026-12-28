@@ -187,6 +187,17 @@ Notes:
 
 -   This endpoint proxies to internal utilities for the dictionary (`src/utils/paliLookup.ts`). Response shape depends on the dictionary source and may evolve; clients should be resilient to additional fields.
 
+## GET /embed/v1/…: the encyclopedia as open data
+
+Static JSON, written at build time by `src/utils/generateEmbedData.ts`. Entries written for the encyclopedia are CC BY 4.0. Quotes from the discourses, and the glosses gathered from them, are public domain (CC0 1.0). Each entry says so under `license`. For the pop-up card and how to add it to a site, see `/embed`.
+
+-   `/embed/v1/on/<slug>.json`: a topic, quality, person or simile, at the same slug as its page
+-   `/embed/v1/encyclopedia/<word>.json`: a Pāli word, at the same name as its page. In the file name, a space is `-` and ` + ` is `_`
+-   `/embed/v1/index.json`: every entry's id, title, kind, status and Pāli
+-   `/embed/v1/encyclopedia.json`: every entry in full
+
+An old address holds `{ "id", "movedTo" }`. The fields are described in `src/utils/embedData.ts` (`EmbedEntry`). Adding a field keeps the version; removing or changing one needs `/embed/v2/`.
+
 ## GET /api/discover
 
 Explore curated content by topics, qualities, similes, and persons (people in discourses), with optional filtering.

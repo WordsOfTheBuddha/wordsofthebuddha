@@ -35,6 +35,7 @@ const BLACKLISTED_SLUGS = new Set([
 	"profile",
 	"privacy", // Legal pages
 	"public-domain",
+	"embed",
 	"review-room", // User-specific pages
 	"dashboard", // Redirects to review-room
 	"admin", // Private admin surfaces
