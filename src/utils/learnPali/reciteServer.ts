@@ -1,3 +1,4 @@
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { OPENROUTER_SITE_NAME, OPENROUTER_SITE_URL, getOpenRouterApiKey } from "../openrouter";
 
 /**
@@ -12,9 +13,11 @@ import { OPENROUTER_SITE_NAME, OPENROUTER_SITE_URL, getOpenRouterApiKey } from "
  * thinking noticed 36, and 3.8 Flash noticed 28. Each marked one of six correct
  * recitations. Changed endings (dukkho for dukkhā) are the hardest to notice.
  *
- * It goes through OpenRouter to the one host of Helium there that keeps nothing
- * (Google Vertex, December 2026). “zdr” makes OpenRouter refuse any other, so
- * what reciter.ts and the privacy page say stays true.
+ * It goes through OpenRouter to Google Vertex. “zdr” and “data_collection” make
+ * OpenRouter refuse hosts that keep everything or train on it. Since October
+ * 2026, Google may still keep what its safety check flags, for up to 90 days
+ * (openrouter.ai/docs/guides/features/zdr). reciteLimit.ts and the privacy page
+ * say so to learners, and have to stay true.
  */
 export const RECITE_MODEL = "google/gemini-helium";
 
@@ -41,6 +44,39 @@ function promptFor(passage: string | null): string {
 /** The limit for the key is reached, or its credit is used up. */
 export class LimitReached extends Error {}
 
+/** No connection was made, so nothing was sent and nothing was charged. */
+export class NotReached extends Error {}
+
+const ADDRESS = "https://openrouter.ai/api/v1/chat/completions";
+/** How long the second try waits for each of the host's internet addresses, in milliseconds. */
+const PATIENCE = 2_000;
+
+/** Whether a request failed before anything could be sent. */
+function neverConnected(error: unknown): boolean {
+	type Cause = { code?: string; syscall?: string; errors?: Cause[] };
+	const cause = (error as { cause?: Cause } | null)?.cause;
+	if (!cause) return false;
+	return (cause.errors ?? [cause]).every(({ code, syscall }) => code === "UND_ERR_CONNECT_TIMEOUT" || syscall === "connect" || syscall === "getaddrinfo");
+}
+
+/** Sends the request, and tries once more if there was no connection. */
+async function send(request: RequestInit): Promise<Response> {
+	try {
+		return await fetch(ADDRESS, request);
+	} catch (error) {
+		if (!neverConnected(error) || request.signal?.aborted) throw error;
+		console.warn("[recite] no connection, trying once more:", (error as Error).cause);
+	}
+	// Node gives each address a quarter of a second, and then waits for the last one only.
+	// On a slow line that passes over the good ones and can end at one that never answers.
+	setDefaultAutoSelectFamilyAttemptTimeout(PATIENCE);
+	try {
+		return await fetch(ADDRESS, request);
+	} catch (error) {
+		throw neverConnected(error) ? new NotReached("OpenRouter could not be reached", { cause: error }) : error;
+	}
+}
+
 export type Written = { heard: string; model: string; tokens: { input: number; output: number }; cost?: number };
 
 export async function writeDown(
@@ -49,7 +85,7 @@ export async function writeDown(
 ): Promise<Written> {
 	const key = getOpenRouterApiKey();
 	if (!key) throw new Error("OPENROUTER_API_KEY is not set");
-	const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+	const response = await send({
 		method: "POST",
 		headers: {
 			"Content-Type": "application/json",

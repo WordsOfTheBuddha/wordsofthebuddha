@@ -356,7 +356,7 @@ function recallAnswer(item: Extract<LearnPaliItem, { kind: "recall" }>, typed: s
 					? "Only the ending differs, and it changes the word’s job."
 					: "";
 		return [
-			`<li><strong lang="pi">${esc(mark.word.replace(/[^\p{L}\p{M} ]/gu, ""))}</strong> <span>You typed <span lang="pi">${esc(mark.typed ?? "")}</span>. ${esc(why)}</span></li>`,
+			`<li><strong lang="pi">${esc(mark.word.replace(/[^\p{L}\p{M} ]/gu, ""))}</strong> <span>Your answer has <span lang="pi">${esc(mark.typed ?? "")}</span>. ${esc(why)}</span></li>`,
 		];
 	});
 	const missed = marks
@@ -369,7 +369,7 @@ function recallAnswer(item: Extract<LearnPaliItem, { kind: "recall" }>, typed: s
 		missed.length ? `<p>Left out: <span lang="pi">${esc(missed.join(", "))}</span></p>` : "",
 		extra.length ? `<p>Not in this passage: <span lang="pi">${esc(extra.join(" "))}</span></p>` : "",
 		marks.some(({ status }) => status === "beyond")
-			? "<p>You typed more of the passage than this part. That’s fine, and only this part is marked.</p>"
+			? "<p>Your answer has more of the passage than this part. That’s fine, and only this part is marked.</p>"
 			: "",
 	].join("");
 }

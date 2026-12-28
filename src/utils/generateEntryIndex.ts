@@ -100,7 +100,8 @@ export function buildGlossRows(
 			entry.labels[0] ?? "",
 			discourseCount(entry),
 			pageByWord.get(entry.norm) ?? "",
-		]);
+			...(entry.forms ? [entry.forms.join(", ")] : []),
+		] as GlossRow);
 	}
 	return rows;
 }

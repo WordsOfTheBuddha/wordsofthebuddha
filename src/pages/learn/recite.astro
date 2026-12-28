@@ -1,5 +1,5 @@
 ---
-// A try-out for the local site only: the course's “Say it aloud”, with any passage.
+// A try-out for the local site only: speaking an answer, as in the course, with any passage.
 export const prerender = false;
 import Layout from "../../layouts/Layout.astro";
 import "../../styles/learn-pali.css";
@@ -7,45 +7,49 @@ import "../../styles/learn-pali.css";
 if (!import.meta.env.DEV) return new Response(null, { status: 404 });
 ---
 
-<Layout title="" description="" seoTitle="Say it aloud (try-out)" robots="noindex, nofollow" showAuth={true}>
+<Layout title="" description="" seoTitle="Speak your answer (try-out)" robots="noindex, nofollow" showAuth={true}>
 	<div class="learn-pali">
 		<div class="lp-session" style="height: auto">
 			<div class="lp-question">
-				<select id="rc-passage" class="lp-cloze-input" aria-label="Passage"></select>
-				<h1 class="lp-question-prompt" id="rc-prompt"></h1>
-				<div id="rc-slot"></div>
-				<p class="lp-notice" id="rc-outcome" role="status"></p>
+				<select id="sa-passage" class="lp-cloze-input" aria-label="Passage"></select>
+				<h1 class="lp-question-prompt" id="sa-prompt"></h1>
+				<textarea id="sa-box" class="lp-cloze-input lp-long-input" rows="3" lang="pi" autocapitalize="none" spellcheck="false" autocomplete="off" aria-label="Your answer"></textarea>
+				<div id="sa-slot"></div>
+				<div id="sa-outcome" aria-live="polite"></div>
 			</div>
 		</div>
 	</div>
 </Layout>
 
 <script>
-	import "../../styles/recite.css";
-	import { SEEDS } from "../../data/learnPali";
-	import { createReciter, type Reciter } from "../../utils/learnPali/reciter";
+	import "../../styles/speak-answer.css";
+	import { SEEDS, recallItems } from "../../data/learnPali";
+	import { answerLine, isAnswerReady } from "../../utils/learnPali/question";
+	import { createSpeakAnswer, type SpeakAnswer } from "../../utils/learnPali/speakAnswer";
 
-	const pick = document.getElementById("rc-passage") as HTMLSelectElement;
-	const outcome = document.getElementById("rc-outcome")!;
-	let reciter: Reciter | null = null;
+	const pick = document.getElementById("sa-passage") as HTMLSelectElement;
+	const box = document.getElementById("sa-box") as HTMLTextAreaElement;
+	const outcome = document.getElementById("sa-outcome")!;
+	const asked = SEEDS.flatMap((seed) => recallItems(seed).map((item) => ({ seed, item })));
+	let speaking: SpeakAnswer | null = null;
 
-	for (const seed of SEEDS) pick.append(new Option(`${seed.title} (${seed.passageLabel})`, seed.id));
+	for (const { seed, item } of asked) pick.append(new Option(`${seed.title} (${item.id})`));
 
 	function start(): void {
-		const seed = SEEDS[pick.selectedIndex];
-		reciter?.stop();
-		reciter = createReciter({
-			seedId: seed.id,
-			line: seed.pali,
-			onSettled: (recalled) => {
-				outcome.textContent = recalled ? "In the course, this counts as a clear recall." : "In the course, this passage comes back sooner.";
-			},
-		});
-		outcome.textContent = "";
-		document.getElementById("rc-prompt")!.textContent = `Say this from memory: “${seed.english}”`;
-		document.getElementById("rc-slot")!.replaceChildren(reciter.element);
+		const { seed, item } = asked[pick.selectedIndex];
+		speaking?.stop();
+		speaking = createSpeakAnswer({ seedId: seed.id, passage: item.passage, box: () => box });
+		box.value = "";
+		outcome.replaceChildren();
+		document.getElementById("sa-prompt")!.textContent = item.prompt;
+		document.getElementById("sa-slot")!.replaceChildren(speaking.element);
 	}
 
+	// Marked as the course would mark it, each time the text changes.
+	box.addEventListener("input", () => {
+		const { item } = asked[pick.selectedIndex];
+		outcome.innerHTML = isAnswerReady(item, box.value) ? answerLine(item, box.value) : "";
+	});
 	pick.addEventListener("change", start);
 	start();
 </script>

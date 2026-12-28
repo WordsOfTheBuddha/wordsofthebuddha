@@ -7,6 +7,7 @@ import matter from "gray-matter";
 import { splitPaliTerms } from "./extractTooltipPaliTerms";
 import { GLOSS_RE, resolveGlossForDisplay } from "./glossDisplay";
 import { automationKeyForText } from "./encyclopediaKey";
+import { findHeadwordNorm } from "./encyclopediaHeadwords";
 import type {
 	EncyclopediaEntry,
 	EncyclopediaIndexFile,
@@ -330,11 +331,24 @@ export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] 
 		...senses.filter((sense) => sense.origin === "human"),
 		...senses.filter((sense) => sense.origin !== "human"),
 	];
+	// A gloss on another written form ("dhamme") joins the row its head already has.
+	const usesHeadword = (gloss: string) =>
+		paliTermsInTooltip(gloss).some((term) => automationKeyForText(term) === entry.norm);
+	const headKey = (sense: EncyclopediaItem) =>
+		automationKeyForText(sense.label || entry.pali);
+	const formByHead = new Map<string, string | undefined>();
+	for (const sense of ordered) {
+		const gloss = sense.gloss ?? "";
+		if (formByHead.has(headKey(sense)) || !usesHeadword(gloss)) continue;
+		formByHead.set(headKey(sense), glossForm(entry, gloss));
+	}
 	for (const sense of ordered) {
 		const head = sense.label || entry.pali;
 		const gloss = sense.gloss ?? "";
-		const form = glossForm(entry, gloss);
-		const key = `${automationKeyForText(head)}|${form ?? ""}`;
+		const form = usesHeadword(gloss)
+			? glossForm(entry, gloss)
+			: formByHead.get(headKey(sense));
+		const key = `${headKey(sense)}|${form ?? ""}`;
 		const text = glossDefinition(gloss);
 		const definition = glossLineDistinctFromLabel(head, text) ? text : "";
 		let group = groups.get(key);
@@ -1048,6 +1062,9 @@ export function sortOccurrences(
 function entryMatchesQuery(entry: EncyclopediaEntry, qNorm: string): boolean {
 	if (entry.norm.includes(qNorm)) return true;
 	if (automationKeyForText(entry.pali).includes(qNorm)) return true;
+	if (entry.forms?.some((form) => automationKeyForText(form).includes(qNorm))) {
+		return true;
+	}
 	if (entry.labels.some((label) => automationKeyForText(label).includes(qNorm))) {
 		return true;
 	}
@@ -1192,10 +1209,8 @@ export function resolveEncyclopediaNorm(
 	}
 	decoded = decoded.trim();
 	if (!decoded) return null;
-	if (entries[decoded]) return decoded;
-	const norm = automationKeyForText(decoded);
-	if (entries[norm]) return norm;
-	return null;
+	if (Object.hasOwn(entries, decoded)) return decoded;
+	return findHeadwordNorm(decoded, entries);
 }
 
 /** Significant tokens of a display name, for joining a map onto an existing norm. */
