@@ -60,7 +60,7 @@ const seoDescription = !entry
 		(entry.labels.length > 0
 			? `${entry.pali}: ${entry.labels.slice(0, 6).join(", ")}`
 			: `${entry.pali} in ${countLabel} of the Buddha, with passages in English and Pāli.`);
-const articleHtml = entry ? renderEncyclopediaEntryArticleHtml(entry) : "";
+const articleHtml = entry ? renderEncyclopediaEntryArticleHtml(entry, { paliButton: true }) : "";
 ---
 
 {
@@ -110,3 +110,9 @@ const articleHtml = entry ? renderEncyclopediaEntryArticleHtml(entry) : "";
 		</Layout>
 	)
 }
+
+<script>
+	import { initPaliButtons } from "../../utils/entryPaliClient";
+
+	initPaliButtons();
+</script>

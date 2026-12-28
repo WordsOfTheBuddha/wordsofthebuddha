@@ -153,12 +153,18 @@ function familyListHtml(entry: EncyclopediaEntry): string {
 	`;
 }
 
+export interface EntryArticleOptions {
+	/** Put the Pāli of the passages behind a button; the page runs `initPaliButtons`. */
+	paliButton?: boolean;
+}
+
 /**
  * The entry header and article body (no `<article>` wrapper, report link, or
  * page chrome). Safe to embed on the full page or fetch into the drawer.
  */
 export function renderEncyclopediaEntryArticleHtml(
 	entry: EncyclopediaEntry,
+	{ paliButton = false }: EntryArticleOptions = {},
 ): string {
 	const groups = senseGroups(entry);
 	const lead = groups[0];
@@ -171,6 +177,7 @@ export function renderEncyclopediaEntryArticleHtml(
 	/** A short list is easier to read open than folded. */
 	const foldCollections = totalDiscourses > 10;
 	const passages = entry.passages ?? [];
+	const hidePali = paliButton && passages.some((passage) => passage.pali);
 	const family = entry.family ?? [];
 	const explore = entry.related.filter((item) => item.kind !== "person");
 	const people = entry.related.filter((item) => item.kind === "person");
@@ -195,8 +202,11 @@ export function renderEncyclopediaEntryArticleHtml(
 
 	const passagesSection =
 		passages.length > 0
-			? `<section class="entry-passages" aria-labelledby="passages">
-					<h2 id="passages">In the discourses</h2>
+			? `<section class="entry-passages${hidePali ? " entry-passages--pali-off" : ""}" aria-labelledby="passages">
+					<div class="entry-bar">
+						<h2 id="passages">In the discourses</h2>
+						${hidePali ? `<button type="button" class="entry-text-btn ${ENCYCLOPEDIA_FOCUS}" data-entry-pali aria-pressed="false">Show Pāli</button>` : ""}
+					</div>
 					${passages.map(passageHtml).join("")}
 				</section>`
 			: "";

@@ -59,6 +59,21 @@ describe("renderEncyclopediaEntryArticleHtml", () => {
 		assert.match(html, /href="\/mn1#2"/);
 	});
 
+	it("puts the Pāli behind a button on the page, and shows it in the drawer", () => {
+		const page = renderEncyclopediaEntryArticleHtml(entry, { paliButton: true });
+		assert.match(page, /<section class="entry-passages entry-passages--pali-off"/);
+		assert.match(page, /<button [^>]*data-entry-pali aria-pressed="false">Show Pāli<\/button>/);
+		assert.match(page, /<p class="passage-pali" lang="pi">Pathavī hoti<\/p>/);
+		const drawer = renderEncyclopediaEntryArticleHtml(entry);
+		assert.doesNotMatch(drawer, /data-entry-pali|--pali-off/);
+	});
+
+	it("offers no button when no passage has Pāli", () => {
+		const passages = entry.passages!.map(({ pali: _, ...passage }) => passage);
+		const html = renderEncyclopediaEntryArticleHtml({ ...entry, passages }, { paliButton: true });
+		assert.doesNotMatch(html, /data-entry-pali|--pali-off/);
+	});
+
 	it("marks related encyclopedia links for the inline reader", () => {
 		const html = renderEncyclopediaEntryArticleHtml(entry);
 		assert.match(
