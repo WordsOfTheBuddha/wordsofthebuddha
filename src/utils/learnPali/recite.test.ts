@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEEDS, getSeed, recallItems } from "../../data/learnPali";
+import { SEEDS as WRITTEN_SEEDS } from "../../data/learnPali/seeds";
 import { hear, soundsOf, toRoman } from "./recite";
 import { LEARNERS, VISITORS, VISITOR_PASSAGE, leftOf } from "./reciteLimit";
 
@@ -92,11 +93,17 @@ test("checks stop at a person's limit, and at the limit for everyone", () => {
 	assert.ok(getSeed(VISITOR_PASSAGE));
 });
 
-test("every line the course asks for can be told apart from its passage", () => {
-	for (const seed of SEEDS) {
-		for (const { line } of [{ line: seed.pali }, ...recallItems(seed)]) {
-			assert.equal(hear(line, line).verdict, "whole", seed.id);
-			assert.equal(hear(line, seed.pali).verdict, "whole", `${seed.id}: the whole passage said for a part`);
-		}
+// The homepage asks a visitor for one whole passage, and this check marks it. The lessons turn
+// speech into text instead, so a passage said for one of its parts is in spokenText.test.ts.
+test("the passage a visitor says is heard whole, and a word left out of it is named", () => {
+	const { pali } = getSeed(VISITOR_PASSAGE)!;
+	assert.equal(hear(pali, pali).verdict, "whole");
+	const words = pali.split(/\s+/);
+	words.forEach((word, at) => assert.deepEqual(missing(words.filter((_, index) => index !== at).join(" "), pali), [word]));
+});
+
+test("every line of the course is heard whole when it is said", () => {
+	for (const seed of WRITTEN_SEEDS) {
+		for (const { line } of [{ line: seed.pali }, ...recallItems(seed)]) assert.equal(hear(line, line).verdict, "whole", seed.id);
 	}
 });

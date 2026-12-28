@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEEDS, recallItems } from "../../data/learnPali";
+import { SEEDS as WRITTEN_SEEDS } from "../../data/learnPali/seeds";
 import { compareLine, isItemCorrect } from "./normalize";
 import { spokenText } from "./spokenText";
 
@@ -38,8 +39,9 @@ test("beginning again is written once, and what the passage repeats is kept", ()
 const rough = (text: string) =>
 	text.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC").toLowerCase().replace(/([kgcjtdpb])h/g, "$1").replace(/([^aeiou\W])\1/g, "$1");
 
+// Drafts too, so that a grove's passages are tried before it opens. A learner who is asked for one part may say the whole.
 test("every line of the course, said well, counts as recalled", () => {
-	for (const seed of SEEDS) {
+	for (const seed of WRITTEN_SEEDS) {
 		for (const item of recallItems(seed)) {
 			for (const heard of [item.line, rough(item.line), seed.pali, rough(seed.pali)]) {
 				assert.ok(isItemCorrect(item, spokenText(item.passage, heard)), `${item.id}: ${spokenText(item.passage, heard)}`);
@@ -60,6 +62,23 @@ test("every word left out of a line is still missing in the text", () => {
 				assert.ok(!isItemCorrect(item, text), `${item.id} without ${word}: ${text}`);
 				assert.ok(compareLine(item.line, text, item.passage).some(({ status }) => status === "missed" || status === "wrong"), `${item.id} without ${word}`);
 			});
+		}
+	}
+});
+
+test("a word left out where a part begins or ends is still missing when the whole passage is said", () => {
+	for (const seed of WRITTEN_SEEDS) {
+		for (const item of recallItems(seed)) {
+			// A passage that is asked for whole has no other part beside it.
+			if (item.line === seed.pali) continue;
+			const start = seed.pali.indexOf(item.line);
+			assert.ok(start >= 0, item.id);
+			const words = item.line.split(/\s+/);
+			for (const part of [words.slice(1), words.slice(0, -1)]) {
+				const heard = `${seed.pali.slice(0, start)} ${part.join(" ")} ${seed.pali.slice(start + item.line.length)}`;
+				const text = spokenText(item.passage, heard);
+				assert.ok(!isItemCorrect(item, text), `${item.id}: ${text}`);
+			}
 		}
 	}
 });
