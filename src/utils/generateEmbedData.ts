@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { encyclopediaVariants } from "../data/encyclopediaVariants";
 import type { EncyclopediaIndexFile } from "../types/encyclopedia";
 import type { EntryPagesFile } from "../types/entryPage";
 import {
@@ -49,6 +50,7 @@ export async function generateEmbedData(root = repoRoot): Promise<void> {
 		pages: pages.pages,
 		words: words.entries,
 		movedPersons: personRedirects,
+		wordForms: encyclopediaVariants,
 	});
 
 	const out = path.join(root, "public", EMBED_BASE);
@@ -57,7 +59,7 @@ export async function generateEmbedData(root = repoRoot): Promise<void> {
 		await mkdir(path.join(out, dir), { recursive: true });
 	}
 	const files = [
-		...entries.map((entry) => [entry.id, { ...entry, license: EMBED_LICENSE.text }] as const),
+		...entries.map((entry) => [entry.id, entry] as const),
 		...moved.map((row) => [row.id, row] as const),
 	];
 	const names = new Set(files.map(([id]) => embedFileName(id)));

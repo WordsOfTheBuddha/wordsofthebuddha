@@ -189,7 +189,7 @@ Notes:
 
 ## GET /embed/v1/…: the encyclopedia as open data
 
-Static JSON, written at build time by `src/utils/generateEmbedData.ts`. Public domain (CC0 1.0). For the pop-up card and how to add it to a site, see `/embed`.
+Static JSON, written at build time by `src/utils/generateEmbedData.ts`. Entries written for the encyclopedia are CC BY 4.0. Quotes from the discourses, and the glosses gathered from them, are public domain (CC0 1.0). Each entry says so under `license`. For the pop-up card and how to add it to a site, see `/embed`.
 
 -   `/embed/v1/on/<slug>.json`: a topic, quality, person or simile, at the same slug as its page
 -   `/embed/v1/encyclopedia/<word>.json`: a Pāli word, at the same name as its page. In the file name, a space is `-` and ` + ` is `_`

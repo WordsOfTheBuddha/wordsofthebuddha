@@ -73,6 +73,7 @@ test("a page entry holds what its page shows, and only links that lead somewhere
 	const entry = byId.get("on/craving")!;
 	assert.equal(entry.side, "dark");
 	assert.equal(entry.status, "written");
+	assert.deepEqual(entry.license, { entry: "CC-BY-4.0", quotes: "CC0-1.0" });
 	assert.equal(entry.meaning, "A driving thirst.");
 	assert.deepEqual(entry.pali, [{ text: "taṇhā", id: "encyclopedia/tanha" }, { text: "abhijjhā" }]);
 	assert.deepEqual(entry.connections, {
@@ -87,6 +88,7 @@ test("a page entry holds what its page shows, and only links that lead somewhere
 test("a word entry is marked as gathered, and copies no field by accident", () => {
 	const entry = byId.get("encyclopedia/tanha")!;
 	assert.equal(entry.status, "gathered");
+	assert.deepEqual(entry.license, { entry: "CC0-1.0", quotes: "CC0-1.0" });
 	assert.deepEqual(entry.senses, [
 		{ head: "craving", meaning: "wanting, thirst", discourses: ["sn12.2"] },
 	]);
@@ -101,6 +103,27 @@ test("old and doubled person addresses lead to the person", () => {
 	assert.equal(targets["encyclopedia/mahamoggallana"], "on/mahamoggallana");
 	assert.equal("on/nobody" in targets, false);
 	assert.equal(byId.has("encyclopedia/mahamoggallana"), false);
+});
+
+test("a word entry someone wrote is not public domain, but its quotes are", () => {
+	const chanda = word("chanda", { status: "reviewed" });
+	const [entry] = buildEmbedFiles({
+		items: [], onSlugs: [], find: () => null, pages: {}, words: { chanda }, movedPersons: {},
+	}).entries;
+	assert.equal(entry!.status, "written");
+	assert.deepEqual(entry!.license, { entry: "CC-BY-4.0", quotes: "CC0-1.0" });
+});
+
+test("another form of a word leads to its entry", () => {
+	const { moved } = buildEmbedFiles({
+		items: [], onSlugs: [], find: () => null, pages: {}, movedPersons: {},
+		words: { arahant: word("arahant"), dukkha: word("dukkha") },
+		wordForms: { arahant: ["arahā", "arahat"], absent: ["absentena"] },
+	});
+	assert.deepEqual(moved, [
+		{ id: "encyclopedia/araha", movedTo: "encyclopedia/arahant" },
+		{ id: "encyclopedia/arahat", movedTo: "encyclopedia/arahant" },
+	]);
 });
 
 test("a biography becomes plain paragraphs", () => {

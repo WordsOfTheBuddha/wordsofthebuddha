@@ -13,6 +13,7 @@ const quote = (english: string, pali?: string) => ({
 const FILES: Record<string, unknown> = {
 	"on/craving": {
 		id: "on/craving", kind: ["quality"], side: "dark", title: "Craving", url: `${SITE}/on/craving`,
+		license: { entry: "CC-BY-4.0", quotes: "CC0-1.0" },
 		pali: [{ text: "taṇhā" }], meaning: "A driving <b>thirst</b>.",
 		quotes: [quote(`And what is craving? ${"Long. ".repeat(80)}`), quote("And what is craving?", "Katamā ca taṇhā?")],
 		connections: { supportedBy: [{ id: "on/ignorance", title: "Ignorance", side: "dark" }] },
@@ -215,7 +216,16 @@ test("the site owner can leave out every link and turn off hover", async () => {
 	await wait();
 	click(button("Show more"));
 	assert.equal(card()!.querySelectorAll("a").length, 0);
-	assert.match(card()!.textContent!, /SN 12\.2 Analysis/);
+	assert.match(card()!.textContent!, /SN 12\.2 Analysis.*Words of the Buddha, CC BY 4\.0/s);
+	click($("word"));
+	await wait();
+	assert.doesNotMatch(card()!.textContent!, /CC BY/);
+});
+
+test("the card's font settings each hold a value a browser accepts", () => {
+	// "inherit" is not allowed inside the `font` shorthand, and voids all of it.
+	assert.doesNotMatch(source, /[;{"]font:[^;}]*var\([^)]*inherit/);
+	assert.match(source, /font-family:var\(--wotb-card-font,inherit\);font-size:16px;font-weight:400;line-height:1\.5/);
 });
 
 test("the card follows the page's background unless told otherwise", async () => {

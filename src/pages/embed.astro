@@ -20,7 +20,7 @@ entry.quotes;   // passages, in English and Pāli`;
 	title="Use the encyclopedia on your site"
 	seoTitle="Use the encyclopedia on your site - Words of the Buddha"
 	seoDescription="Add pop-up cards from the encyclopedia of the Buddha's words to any website with one line of code, or download it all as open data."
-	description="Your readers can open an entry without leaving your page. It is free, and public domain (CC0 1.0)."
+	description="Your readers can open an entry without leaving your page. It is free, for any use."
 	showAuth={false}
 >
 	<section class="embed-guide">
@@ -46,7 +46,7 @@ entry.quotes;   // passages, in English and Pāli`;
 		<h3>Settings</h3>
 		<p>Add these to the script tag if you want them:</p>
 		<ul>
-			<li><code>data-link="off"</code> leaves out every link to this site.</li>
+			<li><code>data-link="off"</code> leaves out every link to this site. The card then names its source in plain text.</li>
 			<li>
 				<code>data-theme="light"</code> or <code>data-theme="dark"</code> fixes the colors.
 				Without it, the card follows the background of your page.
@@ -100,9 +100,26 @@ entry.quotes;   // passages, in English and Pāli`;
 
 		<h3>License</h3>
 		<p>
-			The encyclopedia’s text and the card are <a href="/public-domain">public domain (CC0 1.0)</a>.
-			You can use, change and sell what you make with them, and you don’t have to credit us,
-			though it is appreciated. The quoted Pāli is the Mahāsaṅgīti edition as published by{" "}
+			You can use, change and sell what you make with the encyclopedia. The{" "}
+			<code>license</code> of each entry names what covers it:
+		</p>
+		<ul>
+			<li>
+				<strong>Written entries</strong>, with their meanings, biographies, connections and
+				similes, are{" "}
+				<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.
+				Please credit “Words of the Buddha” with a link to the entry, name the license, and say
+				if you changed the text. The pop-up card gives the credit for you.
+			</li>
+			<li>
+				<strong>Quotes from the discourses, and gathered entries</strong>, which hold the glosses
+				in the discourses, are <a href="/public-domain">public domain (CC0 1.0)</a>. Credit is
+				welcome but not required.
+			</li>
+			<li><strong>The card’s own code</strong> is public domain (CC0 1.0) too.</li>
+		</ul>
+		<p>
+			The quoted Pāli is the Mahāsaṅgīti edition as published by{" "}
 			<a href="https://suttacentral.net" rel="noopener" target="_blank">SuttaCentral</a>, which
 			marks it as public domain.
 		</p>

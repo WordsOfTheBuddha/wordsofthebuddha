@@ -1,5 +1,7 @@
 /*!
- * Words of the Buddha: encyclopedia card, version 1. Public domain (CC0 1.0).
+ * Words of the Buddha: encyclopedia card, version 1. This script is public
+ * domain (CC0 1.0). The entries it shows are not all: each file says under
+ * `license` what covers it. See https://www.wordsofthebuddha.org/embed
  *
  * <script src="https://www.wordsofthebuddha.org/embed/v1/card.js" async></script>
  *
@@ -8,7 +10,8 @@
  *
  * Settings, on the script tag:
  *   data-theme="light" or "dark"   default: matches the page behind the link
- *   data-link="off"                no links from the card to Words of the Buddha
+ *   data-link="off"                no links from the card to Words of the Buddha;
+ *                                  it credits CC BY entries in plain text
  *   data-hover="off"               open on click or tap only
  *
  * On any element: data-wotb="craving" opens that entry without a link, and
@@ -54,7 +57,7 @@
 		":host([data-theme=dark]){color-scheme:dark}",
 		"*,*::before,*::after{box-sizing:border-box}",
 		".card{--bg:var(--wotb-card-background,#fdfaf2);--ink:var(--wotb-card-text,#2c2c2c);--soft:var(--wotb-card-muted,#5f5a50);--link:var(--wotb-card-link,#0c47a1);--line:rgba(44,44,44,.16);--mark:rgba(217,119,6,.2);",
-		"position:fixed;z-index:2147483647;display:flex;flex-direction:column;width:min(var(--wotb-card-width,24rem),calc(100vw - 1rem));max-height:min(34rem,calc(100vh - 1rem));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--wotb-card-radius,12px);box-shadow:0 12px 32px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08);font:400 16px/1.5 var(--wotb-card-font,inherit);text-align:left;overflow-wrap:break-word}",
+		"position:fixed;z-index:2147483647;display:flex;flex-direction:column;width:min(var(--wotb-card-width,24rem),calc(100vw - 1rem));max-height:min(34rem,calc(100vh - 1rem));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--wotb-card-radius,12px);box-shadow:0 12px 32px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08);font-family:var(--wotb-card-font,inherit);font-size:16px;font-weight:400;line-height:1.5;text-align:left;overflow-wrap:break-word}",
 		":host([data-theme=dark]) .card{--bg:var(--wotb-card-background,#262018);--ink:var(--wotb-card-text,#e7dcc4);--soft:var(--wotb-card-muted,#b3a88f);--link:var(--wotb-card-link,#87cefa);--line:rgba(231,220,196,.22);--mark:rgba(245,158,11,.28)}",
 		".card[hidden]{display:none}",
 		".card:focus{outline:none}",
@@ -90,6 +93,7 @@
 		"a:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:4px}",
 		".foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:8px 18px 12px;font-size:.9375rem}",
 		".foot>*{padding:6px 0}",
+		".credit{color:var(--soft);font-size:.875rem}",
 		".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}",
 		"@media " + SHEET + "{.card{left:0!important;right:0;top:auto!important;bottom:0;width:100%;max-height:75vh;border-width:1px 0 0;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}.icon{width:44px;height:44px;margin:-10px -12px 0 0}.icon.back{margin:-10px 0 0 -12px}.chips button{padding:7px 14px}.foot>*{padding:10px 0}}",
 		"@media (prefers-reduced-motion:no-preference){.card{animation:in .14s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}",
@@ -424,6 +428,9 @@
 			}));
 		}
 		if (linksOn) foot.append(el("a", { href: entry.url, target: "_blank", rel: "noopener", text: "Read on Words of the Buddha" }));
+		else if (entry.license && entry.license.entry === "CC-BY-4.0") {
+			foot.append(el("span", { class: "credit", text: "Words of the Buddha, CC BY 4.0" }));
+		}
 		foot.hidden = !foot.childNodes.length;
 		card.classList.toggle("short", !full);
 	}

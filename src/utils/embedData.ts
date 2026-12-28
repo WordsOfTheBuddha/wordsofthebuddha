@@ -1,7 +1,7 @@
 /**
  * The encyclopedia as open data: one small JSON file per entry, which the
  * pop-up card (`public/embed/v1/card.js`) reads, and one file with everything.
- * Only named fields are copied, so nothing reaches the CC0 files by accident.
+ * Only named fields are copied, so nothing reaches the open files by accident.
  */
 
 import type {
@@ -14,6 +14,8 @@ import type { EntryLink, EntryPage } from "../types/entryPage";
 import { qualitySideOf } from "./ContentTagUtils";
 import { canonicalOnSlug } from "./discover-data";
 import { personPageOfGloss, senseGroups } from "./encyclopedia";
+import { findHeadwordNorm } from "./encyclopediaHeadwords";
+import { automationKeyForText } from "./encyclopediaKey";
 import { encyclopediaPath } from "./encyclopediaPath";
 import { passageAnchor } from "./entryPassageView";
 import { plainSummary } from "./entryStart";
@@ -25,13 +27,33 @@ export const EMBED_VERSION = 1;
 export const EMBED_BASE = "/embed/v1";
 export const SITE = "https://www.wordsofthebuddha.org";
 
+/** SPDX names. The discourses, with the glosses in them, were public domain first and stay so. */
+const CC_BY = "CC-BY-4.0";
+const CC0 = "CC0-1.0";
+
+/** Which license covers which part, for `index.json` and `encyclopedia.json`. */
 export const EMBED_LICENSE = {
-	text: "CC0-1.0",
-	url: "https://creativecommons.org/publicdomain/zero/1.0/",
-	credit:
-		"Credit is welcome but not required: Words of the Buddha, https://www.wordsofthebuddha.org",
+	written: {
+		text: CC_BY,
+		url: "https://creativecommons.org/licenses/by/4.0/",
+		covers:
+			"Entries with the status `written`: meanings, biographies, connections, similes and reading notes.",
+		credit: "Words of the Buddha, https://www.wordsofthebuddha.org",
+	},
+	discourses: {
+		text: CC0,
+		url: "https://creativecommons.org/publicdomain/zero/1.0/",
+		covers:
+			"Everything that comes from the discourses: the quotes and titles in every entry, and entries with the status `gathered`, which hold the glosses.",
+	},
 	pali: "Quoted Pāli is the Mahāsaṅgīti edition as published by SuttaCentral, which marks it as public domain.",
 };
+
+/** SPDX names for one entry: its own text, and the discourses it quotes. */
+export interface EmbedEntryLicense {
+	entry: typeof CC_BY | typeof CC0;
+	quotes: typeof CC0;
+}
 
 export type EmbedKind = "topic" | "quality" | "person" | "simile" | "word";
 
@@ -75,6 +97,7 @@ export interface EmbedEntry {
 	url: string;
 	/** `written`: composed for the page. `gathered`: collected from the glosses in the discourses, not reviewed. */
 	status: "written" | "gathered";
+	license: EmbedEntryLicense;
 	side?: QualitySide;
 	pali?: Array<{ text: string; id?: string }>;
 	/** Plain text. A blank line separates paragraphs. */
@@ -206,6 +229,7 @@ export function embedPageEntry(
 		title: item.title,
 		url: `${SITE}/on/${slug}`,
 		status: "written",
+		license: { entry: CC_BY, quotes: CC0 },
 		side,
 		pali,
 		meaning: plainMeaning(item.description),
@@ -234,6 +258,7 @@ export function embedWordEntry(
 	hasEntry: (id: string) => boolean,
 ): EmbedEntry {
 	const groups = senseGroups(entry);
+	const written = entry.status === "reviewed";
 	const discourses = new Map<string, string>();
 	for (const group of groups) {
 		for (const { id, title } of group.occurrences) discourses.set(id, title);
@@ -252,7 +277,8 @@ export function embedWordEntry(
 		kind: ["word"],
 		title: entry.pali,
 		url: `${SITE}${encyclopediaPath(entry.norm)}`,
-		status: entry.status === "reviewed" ? "written" : "gathered",
+		status: written ? "written" : "gathered",
+		license: { entry: written ? CC_BY : CC0, quotes: CC0 },
 		senses: groups.map((group) =>
 			compact<EmbedSense>({
 				head: group.head,
@@ -277,6 +303,8 @@ export interface EmbedSources {
 	words: Record<string, EncyclopediaEntry>;
 	/** Old person slug to the slug that has the person, or "" for nobody. */
 	movedPersons: Record<string, string>;
+	/** Written forms that share an entry, by headword. */
+	wordForms?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface EmbedFiles {
@@ -285,7 +313,7 @@ export interface EmbedFiles {
 }
 
 export function buildEmbedFiles(sources: EmbedSources): EmbedFiles {
-	const { items, onSlugs, find, pages, words, movedPersons } = sources;
+	const { items, onSlugs, find, pages, words, movedPersons, wordForms = {} } = sources;
 	const pageItems = new Map<string, UnifiedContentItem>();
 	const moved = new Map<string, string>();
 	const addresses = new Set([
@@ -314,6 +342,12 @@ export function buildEmbedFiles(sources: EmbedSources): EmbedFiles {
 			moved.set(`on/${old}`, `on/${target}`);
 			if (!words[old]) moved.set(`encyclopedia/${old}`, `on/${target}`);
 		}
+	}
+
+	for (const form of Object.values(wordForms).flat()) {
+		const norm = automationKeyForText(form);
+		const target = findHeadwordNorm(form, words);
+		if (target && target !== norm) moved.set(`encyclopedia/${norm}`, `encyclopedia/${target}`);
 	}
 
 	const wordEntries: EncyclopediaEntry[] = [];
