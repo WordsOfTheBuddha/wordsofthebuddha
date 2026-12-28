@@ -41,9 +41,12 @@ import {
 	depth,
 	gateAt,
 	gateSize,
+	isLowSeat,
 	streamX,
 	thingBlockedAt,
+	treeSize,
 	type Blocked,
+	type Coming,
 	type DeerVisit,
 	type Land,
 	type TreeState,
@@ -165,7 +168,7 @@ export type FieldEvents = {
 };
 
 type Placing = {
-	what: { seedId: string; kind: TreeKind } | { thing: ThingId };
+	what: Coming;
 	x: number;
 	y: number;
 	/** Shown under the pointer, or waiting to be confirmed. */
@@ -578,7 +581,7 @@ export class GroveField {
 
 	/** How many pixels of the screen one unit of a tree's picture takes up. */
 	private sharpness({ y, state }: FieldTree): number {
-		return 0.62 * depth(y) * state.scale * this.scale * Math.min(2, window.devicePixelRatio || 1);
+		return treeSize(y) * state.scale * this.scale * Math.min(2, window.devicePixelRatio || 1);
 	}
 
 	/** What to show of a tree: how it stood when the learner saw it last, until it grows on from there. */
@@ -1261,7 +1264,8 @@ export class GroveField {
 					y: 0,
 					draw: () => (view.place.cattle ? drawHoofprints : drawPrints)(g, tree.x, tree.y, dark),
 				});
-			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, dark, now) });
+			items.push({ y: 0, draw: () => this.drawShade(g, shown, grow, dark, now) });
+			items.push({ y: tree.y, draw: () => this.drawTree(g, shown, grow, now) });
 		}
 		const placing = this.placing;
 		if (placing && !view.stream && view.place.water !== "well") {
@@ -1512,23 +1516,42 @@ export class GroveField {
 		g.globalAlpha = 1;
 	}
 
-	private drawTree(g: Ctx, tree: FieldTree, grow: number, dark: boolean, now: number): void {
-		const { id, x, y, state, kind } = tree;
+	/** How big a tree is drawn now, while it grows as well. */
+	private sizeNow(tree: FieldTree, grow: number, now: number): number {
+		const { id, y, state } = tree;
 		const growing = this.growing?.tree.id === id ? this.growing : null;
-		const life = this.lifeShown(tree);
 		// A longer passage's tree reaches its larger size as it becomes a full tree.
-		const wider = growing && growing.tree.from.stage < 3 ? growing.part(now) : life.stage < 3 ? 0 : 1;
-		const s = 0.62 * depth(y) * grow * (1 + (state.scale - 1) * wider);
+		const wider =
+			growing && growing.tree.from.stage < 3
+				? growing.part(now)
+				: this.lifeShown(tree).stage < 3
+					? 0
+					: 1;
+		return treeSize(y) * grow * (1 + (state.scale - 1) * wider);
+	}
+
+	/** The ground under a tree, with its shade. It lies under a seat that stands there, too. */
+	private drawShade(g: Ctx, tree: FieldTree, grow: number, dark: boolean, now: number): void {
+		const { id, x, y, state } = tree;
+		const growing = this.growing?.tree.id === id ? this.growing : null;
+		const s = this.sizeNow(tree, grow, now);
 		if (state.wild) drawClearing(g, x, y, grow, dark);
 		if (state.evergreen) oval(g, x, y + 3, 122 * s * 1.6, 40 * s * 1.6, "rgba(255,226,140,.5)");
 		if (state.size) {
 			const size = growing
 				? growing.tree.from.stage +
 					(growing.tree.to.stage - growing.tree.from.stage) * growing.part(now)
-				: life.stage;
+				: this.lifeShown(tree).stage;
 			const wide = Math.min(3, size);
 			oval(g, x + 6, y + 4, (24 + wide * 22) * grow, (8 + wide * 6) * grow, "rgba(20,50,30,.28)");
 		}
+	}
+
+	private drawTree(g: Ctx, tree: FieldTree, grow: number, now: number): void {
+		const { id, x, y, state, kind } = tree;
+		const growing = this.growing?.tree.id === id ? this.growing : null;
+		const life = this.lifeShown(tree);
+		const s = this.sizeNow(tree, grow, now);
 		const box = [
 			x - SPRITE.footX * s,
 			y - SPRITE.footY * s,
@@ -1571,7 +1594,7 @@ export class GroveField {
 		const full = kind === "sal" ? 500 : 440;
 		const { a } = momentOf(lifeOf(state).stage);
 		const tall = state.size ? 90 + (full - 90) * Math.max(0, (a - 0.1) / 0.9) ** 0.7 : 50;
-		return 0.62 * depth(y) * state.scale * tall;
+		return treeSize(y) * state.scale * tall;
 	}
 
 	/** Where the water will be one day, shown only while the learner looks for a spot. */
@@ -1631,13 +1654,10 @@ export class GroveField {
 				atRisk: false,
 				wild: !isCleared((this.view as FieldView).land, x, y),
 			};
-			this.drawTree(
-				g,
-				{ id: "", title: "", status: "", ready: false, kind: what.kind, x, y, state },
-				1,
-				dark,
-				performance.now(),
-			);
+			const now = performance.now();
+			const tree = { id: "", title: "", status: "", ready: false, kind: what.kind, x, y, state };
+			this.drawShade(g, tree, 1, dark, now);
+			this.drawTree(g, tree, 1, now);
 		}
 		g.globalAlpha = 1;
 	}
@@ -2231,7 +2251,7 @@ export class GroveField {
 		const what = this.placing?.what;
 		return what && "thing" in what
 			? thingBlockedAt(place, grove, land, what.thing, x, y)
-			: blockedAt(place, grove, x, y);
+			: blockedAt(place, grove, x, y, what);
 	}
 
 	private begin(what: Placing["what"]): void {
@@ -2409,17 +2429,24 @@ export class GroveField {
 					const { wide, tall } = THING_ART[thingOf(key) as ThingId];
 					return Math.abs(x - at.x) < wide + slack && y < at.y + 16 + slack && y > at.y - tall;
 				});
+			// A seat in the shade of a tree is meant when the tap is on it, and nearer to it than to the trunk.
+			const onSeat =
+				hit &&
+				thing &&
+				isLowSeat(thingOf(thing[0])) &&
+				(y > hit.y || Math.abs(x - thing[1].x) < Math.abs(x - hit.x));
 			const gate = gateAt(view.land);
 			const atGate =
 				view.way &&
 				Math.abs(x - gate.x) < GATE.wide + slack &&
 				y < gate.y + 16 &&
 				y > gate.y - (view.gate ? GATE.tall : 40) - 40;
-			this.open = hit
-				? { tree: hit.id }
-				: thing || atGate
-					? { thing: thing ? thing[0] : "gate" }
-					: null;
+			this.open =
+				hit && !onSeat
+					? { tree: hit.id }
+					: thing || atGate
+						? { thing: thing ? thing[0] : "gate" }
+						: null;
 			if (!this.open) this.tapRing(view, x, y, slack);
 		}
 		this.showLayer();

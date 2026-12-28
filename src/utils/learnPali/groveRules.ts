@@ -113,6 +113,9 @@ export function gateAt([x, y, rx, ry]: Land): { x: number; y: number } {
 /** Things farther up the field are farther away. */
 export const depth = (y: number) => 0.62 + 0.36 * Math.min(1.3, (y - 250) / 600);
 
+/** How big a tree is drawn there, for each unit of its picture. */
+export const treeSize = (y: number) => 0.62 * depth(y);
+
 /** How big the gate is drawn there. */
 export const gateSize = (gate: { y: number }) => 0.78 * depth(gate.y);
 
@@ -157,14 +160,63 @@ const THING_ROOM: Record<ThingId, number> = {
 	"flower-champa": 70,
 };
 
+const TREE_ROOM = 120;
+
+/** What the learner is choosing a spot for. */
+export type Coming = { seedId: string; kind: TreeKind } | { thing: ThingId };
+
+/**
+ * Low seats may stand in the shade of a tree, as long as they don't cut through its trunk: half their width,
+ * and how far their drawing reaches up from its spot. The wayside seat keeps its distance, because its roof
+ * would stand in the branches.
+ */
+const SHADED: Partial<Record<ThingId, { wide: number; tall: number }>> = {
+	seat: { wide: 52, tall: 28 },
+	bench: { wide: 58, tall: 40 },
+	"seat-bodhi": { wide: 72, tall: 44 },
+};
+
+export const isLowSeat = (id: string): boolean => Object.hasOwn(SHADED, id);
+
+/**
+ * Half the width of a full-grown tree where it meets the ground, in units of its picture. The banyan's
+ * hanging roots become trunks as well, and bamboo is a clump of canes.
+ */
+const TRUNK: Record<TreeKind, number> = {
+	mango: 30,
+	jambu: 23,
+	flame: 25,
+	bodhi: 38,
+	sal: 25,
+	bamboo: 80,
+	karira: 23,
+	banyan: 162,
+	simsapa: 21,
+	palm: 30,
+};
+
+/** Whether this seat stands beside the tree, in front of its foot, or well behind it, also once the tree is full-grown. */
+function isClearOf(
+	{ wide, tall }: { wide: number; tall: number },
+	seat: { x: number; y: number },
+	{ seedId, kind, x, y }: { seedId: string; kind: TreeKind; x: number; y: number },
+): boolean {
+	const trunk = TRUNK[kind] * treeSize(y) * fullScale(getSeed(seedId));
+	const down = seat.y - y;
+	return Math.abs(seat.x - x) > wide + trunk + 6 || down > tall + 8 || down < -TREE_ROOM / 1.6;
+}
+
 /** Why nothing can be placed here, or null when the ground is open. Wide things need more room. */
 export function blockedAt(
 	place: LearnPaliPlace,
 	grove: GroveState,
 	x: number,
 	y: number,
-	room = 0,
+	coming?: Coming,
 ): Blocked | null {
+	const thing = coming && "thing" in coming ? coming.thing : undefined;
+	const room = thing === "buddha" || thing === "stupa" ? 80 : 0;
+	const seat = thing && SHADED[thing];
 	if (x < FIELD.left + 60 || x > FIELD.right - 60 || y < 225 || y > FIELD.height - 50) {
 		return "edge";
 	}
@@ -172,10 +224,19 @@ export function blockedAt(
 	const near = (other: { x: number; y: number }, gap: number) =>
 		Math.hypot(other.x - x, (other.y - y) * 1.6) < gap + room;
 	const taken =
-		place.seedIds.some((id) => grove.trees[id] && near(grove.trees[id], 120)) ||
-		Object.entries(grove.things[place.id] ?? {}).some(([key, thing]) =>
-			near(thing, THING_ROOM[thingOf(key) as ThingId]),
-		) ||
+		place.seedIds.some((seedId) => {
+			const tree = grove.trees[seedId];
+			if (!tree) return false;
+			return seat ? !isClearOf(seat, { x, y }, { ...tree, seedId }) : near(tree, TREE_ROOM);
+		}) ||
+		Object.entries(grove.things[place.id] ?? {}).some(([key, at]) => {
+			const id = thingOf(key) as ThingId;
+			const shaded = SHADED[id];
+			// A new tree may give its shade to a seat that is already there.
+			return shaded && coming && "kind" in coming
+				? !isClearOf(shaded, at, { ...coming, x, y })
+				: near(at, THING_ROOM[id]);
+		}) ||
 		CLEARINGS.some((_, step) => near(gateAt(landAt(place, step)), 90));
 	return taken ? "taken" : null;
 }
@@ -189,7 +250,7 @@ export function thingBlockedAt(
 	x: number,
 	y: number,
 ): Blocked | null {
-	const found = blockedAt(place, grove, x, y, thing === "buddha" || thing === "stupa" ? 80 : 0);
+	const found = blockedAt(place, grove, x, y, { thing });
 	return found ?? (isCleared(land, x, y) ? null : "wild");
 }
 
@@ -279,6 +340,10 @@ const isHurt = (tree: PlantedTree, saved: SeedProgress) => (tree.hurt?.at ?? 0) 
 /** Elephants want branches, and leave an evergreen tree inside the grove alone. */
 const isTempting = (growth: number, wild: boolean) => growth >= 2 && (wild || growth < EVERGREEN);
 
+/** How much bigger the full tree of a longer passage is. */
+const fullScale = (seed: LearnPaliSeed | undefined): number =>
+	1 + GROVE_SETTINGS.partScale * ((seed?.parts?.length ?? 1) - 1);
+
 /** A setback changes only how the tree looks. What was learned stays as it is. */
 export function treeState(
 	land: Land,
@@ -308,7 +373,7 @@ export function treeState(
 	const due = isSeedDue(saved, now);
 	return {
 		size,
-		scale: size === 3 ? 1 + GROVE_SETTINGS.partScale * ((seed.parts?.length ?? 1) - 1) : 1,
+		scale: size === 3 ? fullScale(seed) : 1,
 		fruit: hurt ? "none" : growth >= 5 ? "fruit" : growth === 4 ? "bloom" : "none",
 		// Elephants take the flowers and fruit.
 		full: growth === 4 ? fullnessOf(seed, saved) / 2 : hurt && size === 3 ? 0 : fullnessOf(seed, saved),
