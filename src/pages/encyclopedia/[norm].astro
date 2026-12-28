@@ -11,6 +11,7 @@ import {
 } from "../../utils/encyclopedia";
 import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
 import { renderEncyclopediaEntryArticleHtml } from "../../utils/encyclopediaEntryHtml";
+import { capitalizeFirstLetter } from "../../utils/listenDisplayWords";
 import { movedPersonPath } from "../../utils/personRedirects";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import "../../styles/entry-page.css";
@@ -46,6 +47,13 @@ const groups = entry ? senseGroups(entry) : [];
 const lead = groups[0];
 const totalDiscourses = entry ? discourseCount(entry) : 0;
 const countLabel = discourseCountLabel(totalDiscourses);
+// People search for "dukkha meaning". A page that only links to people or
+// topics has no gloss to show, so its title doesn't promise a meaning.
+const seoTitle = !entry
+	? null
+	: lead
+		? `${capitalizeFirstLetter(entry.pali)}: meaning in the Buddha's words`
+		: `${entry.pali} - Pāli encyclopedia of the Buddha's words`;
 const seoDescription = !entry
 	? null
 	: lead?.definition ||
@@ -87,7 +95,7 @@ const articleHtml = entry ? renderEncyclopediaEntryArticleHtml(entry) : "";
 {
 	entry && (
 		<Layout
-			seoTitle={`${entry.pali} - Pāli encyclopedia of the Buddha's words`}
+			seoTitle={seoTitle}
 			seoDescription={seoDescription}
 			showAuth={true}
 			fp={encyclopediaPath(entry.norm)}
