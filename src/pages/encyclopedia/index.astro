@@ -19,7 +19,8 @@ const filtered = Astro.url.search !== "";
 		<div class="max-w-4xl">
 			<h1 class="text-2xl font-bold mb-2">Pāli encyclopedia of the Buddha's words</h1>
 			<p class="mb-6" style="color:var(--text-muted);">
-				Qualities, topics, persons, and similes, with glosses of Pāli words, all drawn from the discourses.
+				Qualities, topics, persons, and similes, with glosses of Pāli words, all drawn from the discourses. Reading in Pāli? With{" "}
+				<a href="/padadipa" style="color:var(--link-color);">Padadīpa</a>, a tap on a word shows what it means in that passage.
 			</p>
 			<EntryIndex query={query} syncUrl />
 		</div>

@@ -184,7 +184,7 @@ export function createViews(entries: Entries) {
 						<section><h3>More on this word</h3><div data-pd-encyclopedia></div><button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
 					</div>
 				</div>
-				<p class="pd-credit"><b>Padadīpa</b>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.</p>
+				<p class="pd-credit"><a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.</p>
 			</article>
 		</div>`;
 	}

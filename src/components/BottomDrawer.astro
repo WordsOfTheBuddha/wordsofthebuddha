@@ -2066,7 +2066,12 @@ import "../styles/padadipa.css";
 
 			// Handle Pali word clicks
 			const paliWord = (e.target as HTMLElement).closest(".pali-word");
-			if (paliWord && localStorage.getItem("paliLookup") === "true") {
+			// /padadipa shows the lookup itself, so it works there either way
+			if (
+				paliWord &&
+				(localStorage.getItem("paliLookup") === "true" ||
+					paliWord.closest("[data-pali-lookup]"))
+			) {
 				e.preventDefault();
 				const word = cleanPaliWordForLookup(
 					paliWord.textContent || "",

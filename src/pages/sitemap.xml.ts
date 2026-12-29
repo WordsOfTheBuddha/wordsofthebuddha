@@ -51,6 +51,7 @@ const STATIC_PAGES = [
 	"/privacy",
 	"/public-domain",
 	"/embed",
+	"/padadipa",
 	"/support",
 ];
 
