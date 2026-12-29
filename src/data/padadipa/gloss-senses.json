@@ -2,39 +2,50 @@
 	"about": "Which sense of a written entry a gloss in the translations means, where that is plain. Each rule is [sense name, the gloss's English word, a pattern the gloss has to hold]. The first rule that fits counts. A gloss that fits none is left alone.",
 	"words": {
 		"dhamma": [
+			["What is right", "dhamma", "^what is right"],
 			["Quality of mind", "mental quality|mental qualities|quality"],
-			["Quality of mind", "dhammas", "^mental (?:qualities|states)"],
 			["What the mind knows", "mental object|mental objects"],
 			["The truth itself", "dhamma", "^the (?:ultimate truth|nature of reality)"],
 			["The Buddha’s teaching", "dhamma", "^teachings of the buddha"],
 			["The Buddha’s teaching", "teachings of the perfectly awakened one"],
-			["Thing", "phenomena", "^all things"],
+			["Thing", "phenomena", "^(?:all things|characteristics)"],
 			["Thing", "things"]
 		],
 		"rūpa": [
-			["A sight", "form|forms", "^(?:a )?visible object"],
+			["A sight", "form|forms", "^(?:a )?visible object|seen with the eye"],
 			["Form", "form|material existence", "material|first of the five aggregates|physical"]
 		],
 		"saṅkhāra": [
+			["Conditioned things", "intentional construct|intentional constructs|conditioned things", "^things put together"],
 			["Intentional constructs", "intentional construct|intentional constructs"],
-			["Conditioned things", "conditioned phenomenon|conditioned phenomena"]
+			["Conditioned things", "conditioned phenomenon|conditioned phenomena|conditioned things"]
 		],
 		"sati": [["Mindfulness", "mindfulness"]],
 		"upādāna": [
 			["Clinging", "clinging"],
 			["Fuel", "fuel"]
 		],
-		"nibbāna": [["The end of craving", "nibbāna"]],
+		"nibbāna": [
+			["The end of craving", "nibbāna"],
+			["The going out of a flame", "quenching"]
+		],
 		"ādīnava": [["Drawback", "drawback"]],
 		"attha": [
 			["Good, benefit", "beneficial|benefit|welfare"],
 			["Purpose, use", "for the sake of"],
 			["The goal", "goal"]
 		],
-		"vedanā": [["Feeling, felt experience", "felt experience|felt experiences|feeling|feelings"]],
-		"saññā": [["Perception", "perception", "recogniz|third of the five"]],
+		"vedanā": [
+			["Bodily pain", "feeling|feelings", "felt in the body"],
+			["Feeling, felt experience", "felt experience|felt experiences|feeling|feelings"]
+		],
+		"saññā": [
+			["A perception to develop", "perception|perceptions", "^chosen ways"],
+			["Perception", "perception", "recogni|third of the five"],
+			["Perception", "perceptions", "^moments of recognizing"]
+		],
 		"arahant": [
-			["The Arahant", "arahant", "epithet of the buddha"],
+			["Arahant", "arahant", "^a worthy one, a fully awakened being$"],
 			["Arahant", "arahants"]
 		],
 		"atta": [["Self", "self", "^soul"]],
@@ -97,6 +108,9 @@
 			["Praise", "praise"]
 		],
 		"viharati": [["Abides", "abiding|abides"]],
-		"viññāṇa": [["Consciousness", "consciousness", "^quality of awareness"]]
+		"viññāṇa": [
+			["Consciousness that takes hold", "consciousness", "rooted in ignorance"],
+			["Consciousness", "consciousness", "^quality of awareness|^distinctive knowing|six senses"]
+		]
 	}
 }

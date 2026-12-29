@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { EncyclopediaEntry } from "../../types/encyclopedia";
 import type { Entry } from "./entries";
@@ -179,5 +180,25 @@ describe("picks from the glosses", () => {
 		assert.equal(senseOfGloss(own, plain.words.dhamma, "Dhamma", "x"), 0);
 		assert.equal(senseOfGloss(own, plain.words.dhamma, "phenomena", "x"), -1);
 		assert.equal(senseOfGloss(own, undefined, "Dhamma", "x"), -1);
+	});
+	it("names only senses the written entries have", () => {
+		const dir = new URL("../../data/padadipa/", import.meta.url);
+		const read = (name: string) => JSON.parse(readFileSync(new URL(name, dir), "utf8"));
+		const words: Record<string, Entry> = Object.assign(
+			{},
+			...readdirSync(dir)
+				.filter((name) => /^(?:pilot|batch-.+)\.json$/.test(name))
+				.map((name) => read(name).words),
+		);
+		const named = [
+			...Object.entries(read("gloss-senses.json").words as typeof plain.words).flatMap(
+				([word, rules]) => rules.map(([sense]) => [word, sense]),
+			),
+			...(read("picks.json").words as [string, string[]][]).flatMap(([word, senses]) =>
+				senses.map((sense) => [word, sense]),
+			),
+		];
+		for (const [word, sense] of named)
+			assert.ok(words[word]?.s?.some(([name]) => name === sense), `${word}: ${sense}`);
 	});
 });
