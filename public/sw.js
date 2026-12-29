@@ -432,11 +432,11 @@ self.addEventListener("fetch", (event) => {
 		return;
 	}
 
-	// Padadīpa's plain forms go straight to the network. A sent note must never
+	// Padadīpa's plain forms, and their short address, go straight to the network. A sent note must never
 	// be answered with a saved copy of the empty form.
 	if (
 		url.origin === self.location.origin &&
-		/^\/padadipa\/(report|ask)\/?$/.test(url.pathname)
+		/^\/(pd|padadipa\/(report|ask))\/?$/.test(url.pathname)
 	) {
 		return;
 	}

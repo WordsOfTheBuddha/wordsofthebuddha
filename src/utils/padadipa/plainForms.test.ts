@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { PadadipaData } from "./entries";
-import { plainForm, type FileNote, type PlainKind } from "./plainForms";
+import {
+	plainForm,
+	shortAddress,
+	type FileNote,
+	type PlainKind,
+} from "./plainForms";
 
 const data = JSON.parse(
 	readFileSync(
@@ -88,6 +93,26 @@ describe("the plain pages", () => {
 		const none = await get("report", "?word=zzz");
 		assert.match(none.html, /no entry for this word/);
 		assert.match(none.html, /href="\/padadipa\/ask\?word=zzz"/);
+	});
+
+	it("have one short address that leads to both", async () => {
+		const pd = (query = "") =>
+			shortAddress(new Request(`${SITE}/pd${query}`));
+		const html = await pd().text();
+		assert.match(html, /name="to" value="report"/);
+		assert.match(html, /name="to" value="ask"/);
+		assert.doesNotMatch(html, /<script/);
+		const to = (query: string) => pd(query).headers.get("location");
+		assert.equal(
+			to("?word=jh%C4%81na&to=ask"),
+			"/padadipa/ask?word=jh%C4%81na",
+		);
+		assert.equal(
+			to("?word=dhamma&from=test+1&to=report"),
+			"/padadipa/report?word=dhamma&from=test%201",
+		);
+		assert.equal(to("?word=&to=report"), "/padadipa/report");
+		assert.equal(to("?word=x&to=https://example.com"), null);
 	});
 
 	it("write out what an address carries as text", async () => {

@@ -2,7 +2,8 @@
  * The drawer's two forms as pages of their own: /padadipa/report, for an error
  * in an entry, and /padadipa/ask, for a word that is missing. The GoldenDict
  * and Kobo copies send readers here, so each page is one small document that
- * needs no scripts, no fonts and no color, and works in an old browser.
+ * needs no scripts, no fonts and no color, and works in an old browser. /pd is
+ * a short way in to both.
  *
  * A sent form is filed by /api/report-issue, with every check that has.
  */
@@ -106,11 +107,13 @@ ${body}
 	);
 }
 
-const query = (kind: PlainKind, word: string, copy: string) => {
+const address = (kind: PlainKind, word: string, copy: string) => {
 	const pairs = [word && `word=${encodeURIComponent(word)}`, copy && `from=${encodeURIComponent(copy)}`];
 	const said = pairs.filter(Boolean).join("&");
-	return esc(PATH[kind] + (said ? `?${said}` : ""));
+	return PATH[kind] + (said ? `?${said}` : "");
 };
+const query = (kind: PlainKind, word: string, copy: string) =>
+	esc(address(kind, word, copy));
 
 const complaint = (html: string) =>
 	html ? `<p class="said" role="alert">${html}</p>` : "";
@@ -150,6 +153,35 @@ ${typed.copy ? `<input type="hidden" name="from" value="${esc(typed.copy)}">` : 
 <p><button type="submit">Continue</button></p>
 </form>
 <p>Is a word missing? <a href="${query("ask", "", typed.copy)}">Ask for it</a>.</p>`,
+	);
+}
+
+/**
+ * /pd, the one address a Kobo copy prints, for readers who type it by hand.
+ * The word is typed once, and the button says which form it goes to.
+ */
+export function shortAddress(request: Request): Response {
+	const { searchParams } = new URL(request.url);
+	const { word, copy } = read(searchParams);
+	const to = searchParams.get("to");
+	if (to === "report" || to === "ask") {
+		return new Response(null, {
+			status: 303,
+			headers: { Location: address(to, word, copy), "Cache-Control": "no-store" },
+		});
+	}
+	const typed = { word, copy, fields: {}, ticked: [], agreed: false };
+	return page(
+		"Spot an error, or ask for a word",
+		`<h1>Spot an error, or ask for a word</h1>
+<form method="get" action="/pd">
+${field(typed, "word", "The word", { max: 80, hint: "Accents aren’t needed." })}
+${copy ? `<input type="hidden" name="from" value="${esc(copy)}">` : ""}
+<p><button type="submit" name="to" value="report">Spot an error</button></p>
+<p>For a word whose entry has something wrong or missing.</p>
+<p><button type="submit" name="to" value="ask">Ask for this word</button></p>
+<p>For a word that has no entry yet.</p>
+</form>`,
 	);
 }
 
