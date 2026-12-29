@@ -20,7 +20,11 @@ export type PicksFile = {
 	picks: Picks;
 };
 /** src/data/padadipa/gloss-senses.json: sense name, gloss's English, pattern. */
-export type GlossSenses = { words: Record<string, [string, string, string?][]> };
+export type GlossSenses = {
+	words: Record<string, [string, string, string?][]>;
+	/** Set phrases: the first word's entry, its sense there, and the words. */
+	phrases?: [string, string, string][];
+};
 
 /** `fit` is how much of the form the word's spelling accounts for. */
 type Use = Pick & { fit: number; where: string };
@@ -29,6 +33,8 @@ type Paragraph = {
 	uses: (Use | null)[];
 	/** Places where two glosses don't agree. */
 	split: Set<number>;
+	/** Places in a set phrase, where neither a gloss nor a rule is asked. */
+	fixed: Set<number>;
 };
 
 /** The sense a gloss plainly means in a written entry, or -1. */
@@ -73,13 +79,14 @@ export function createPicks(
 		if (!key) keys.set(block.pali, (key = paragraphKey(block.pali)));
 		if (!paragraphs.has(key)) {
 			const forms = pageWords(block.pali).map(pickForm);
-			paragraphs.set(key, { forms, uses: forms.map(() => null), split: new Set() });
+			paragraphs.set(key, { forms, uses: forms.map(() => null), split: new Set(), fixed: new Set() });
 		}
 		return { block, key };
 	}
 
 	function put(key: string, at: number, use: Use) {
-		const { uses, split } = paragraphs.get(key)!;
+		const { uses, split, fixed } = paragraphs.get(key)!;
+		if (fixed.has(at)) return;
 		const before = uses[at];
 		// The same paragraph can stand in several discourses, and two words can
 		// be alike.
@@ -240,6 +247,38 @@ export function createPicks(
 		}
 	}
 
+	/**
+	 * Words that always mean one thing in a set phrase, like `sati` in `sati vā
+	 * upādisese`, in every paragraph of the site. To be called before the rest.
+	 */
+	function addPhrases(
+		phrases: GlossSenses["phrases"],
+		own: ReadonlyMap<string, Entry>,
+		texts: Iterable<string>,
+	) {
+		const found = (phrases ?? []).map(([word, name, phrase]) => ({
+			word,
+			sense: own.get(word)?.s?.findIndex(([x]) => x === name) ?? -1,
+			parts: phrase.split(" ").map(pickForm),
+		}));
+		const lost = found.findIndex(({ sense }) => sense < 0);
+		if (lost >= 0) throw new Error(`no such sense: ${phrases![lost].join(", ")}`);
+		for (const pali of texts) {
+			if (!found.some(({ parts }) => parts.every((part) => pali.toLowerCase().includes(part)))) continue;
+			const forms = pageWords(pali).map(pickForm);
+			const key = paragraphKey(pali);
+			for (const { word, sense, parts } of found)
+				forms.forEach((_, start) => {
+					if (!parts.every((part, i) => forms[start + i] === part)) return;
+					const at = start + parts.indexOf(pickForm(word));
+					if (!paragraphs.has(key))
+						paragraphs.set(key, { forms, uses: forms.map(() => null), split: new Set(), fixed: new Set() });
+					put(key, at, { word, sense, fit: 100, where: "phrase" });
+					paragraphs.get(key)!.fixed.add(at);
+				});
+		}
+	}
+
 	const rules = new Map<string, string>();
 	let ruleSenses: { words: string[]; senses: number[][] } = { words: [], senses: [] };
 
@@ -304,7 +343,11 @@ export function createPicks(
 					if (theirs && theirs !== mine) {
 						const [word, sense] = theirs.split(".").map(Number);
 						// A gloss for another word that only looks like this one
-						if (words[word] !== use.word) return;
+						if (words[word] !== use.word && use.where !== "phrase") return;
+						if (use.where === "phrase") {
+							list[nth] = mine;
+							return;
+						}
 						disagreements.push({
 							where: use.where,
 							word: use.word,
@@ -322,5 +365,5 @@ export function createPicks(
 		return { words, picks };
 	}
 
-	return { addRules, addWritten, addGathered, lines, disagreements };
+	return { addRules, addPhrases, addWritten, addGathered, lines, disagreements };
 }

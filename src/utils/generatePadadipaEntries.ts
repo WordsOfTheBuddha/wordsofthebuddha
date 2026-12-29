@@ -81,10 +81,14 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 	};
 
 	const copies = new Map<string, Set<string>>();
+	const paragraphs = new Set<string>();
 	for (const [id, text] of pali)
 		for (const paragraph of text.split(/\n\n+/)) {
 			const key = paragraphKey(paragraph);
-			if (!copies.has(key)) copies.set(key, new Set());
+			if (!copies.has(key)) {
+				copies.set(key, new Set());
+				paragraphs.add(paragraph);
+			}
 			copies.get(key)!.add(id);
 		}
 	const picks = createPicks(blocks, (key) => copies.get(key) ?? new Set());
@@ -149,6 +153,7 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 	const byRules = read<PicksFile>("picks.json");
 	const lost = byRules ? picks.addRules(byRules, own) : [];
 	const plain = read<GlossSenses>("gloss-senses.json")!;
+	picks.addPhrases(plain.phrases, own, paragraphs);
 	const ownBy = new Map([...own.keys()].map((id) => [spelledAs(id), id]));
 	for (const entry of apart) {
 		const id = ownBy.get(spelledAs(entry.pali));
