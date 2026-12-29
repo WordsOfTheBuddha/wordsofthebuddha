@@ -41,6 +41,20 @@ const flag = (what: "report" | "ask", text: string) =>
 
 const EARLY = `<span class="pd-tag" title="Written for Padadīpa’s first 100 words, and still being reviewed">Early entry</span>`;
 
+/** What a stretch of our own markup says, without the markup. */
+const plain = (html: string) =>
+	html
+		.replace(/<[^>]+>/g, "")
+		.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+		.replace(/\s+/g, " ")
+		.trim();
+
+/** What a reader can point at in a report: the parts of the full entry. */
+export type EntryPart = {
+	title: string;
+	items: { name: string; tag: string; quote?: string }[];
+};
+
 const count = (n: number, one: string) =>
 	`${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
 const senseLine = ([name, gloss]: [string, string, Place?]) =>
@@ -189,7 +203,49 @@ export function createViews(entries: Entries) {
 		</div>`;
 	}
 
-	return { short, full, pair };
+	/** The entry's parts, in the order the full view has them. */
+	function parts(look: Look): EntryPart[] {
+		const { entry, note } = look;
+		if (entry.one) return [];
+		const shown = (title: string, gloss: string, at?: Place) => ({
+			name: `${title}${gloss ? ` ${gloss}` : ""}`,
+			tag: `${title}${at ? `, ${passages[at[0]].ref}` : ""}`,
+			quote: at
+				? plain(pair(at[0], at[1], true).replace(/^<p class="pd-pali".*?<\/p>/s, ""))
+				: undefined,
+		});
+		const all: EntryPart[] = [
+			{
+				title: "The short meaning",
+				items: [{ name: note || entry.sum || "", tag: "The short meaning" }],
+			},
+			{
+				title: "Senses and examples",
+				items: [
+					...(entry.s ?? []).map(([title, gloss, at]) => shown(title, gloss, at)),
+					...(entry.m ?? []).map(([title, at]) => shown(title, "", at)),
+				],
+			},
+			{
+				title: "Related words",
+				items: (entry.r ?? []).map(([word, en]) => ({
+					name: `${word} ${en}`,
+					tag: `Related word: ${word}`,
+				})),
+			},
+			{
+				title: "Key discourses",
+				items: (entry.k ?? []).map(([ref, title, why]) => ({
+					name: `${ref} ${title}`,
+					tag: `Key discourse: ${ref}`,
+					quote: why,
+				})),
+			},
+		];
+		return all.filter((part) => part.items.length);
+	}
+
+	return { short, full, pair, parts };
 }
 
 /** A word that no dictionary here knows. */

@@ -6,7 +6,7 @@
  */
 import pilot from "../../data/padadipa/pilot.json";
 import { createEntries, formKey, type Look, type PadadipaData } from "./entries";
-import { askForm, reportForm, type AskOn, type EntryPart } from "./forms";
+import { askForm, reportForm, type AskOn } from "./forms";
 import { createSearch } from "./search";
 import { ASK_REPORT, askLine, createViews, esc, nothingFound, titleRow } from "./views";
 
@@ -306,54 +306,6 @@ export function createPadadipa(host: DrawerHost) {
 		);
 	}
 
-	/** The entry's parts, read off the full view, so the two never differ. */
-	function partsOf(look: Look): EntryPart[] {
-		if (look.entry.one) return [];
-		const page = document.createElement("template");
-		page.innerHTML = views.full(look, null);
-		const root = page.content;
-		root.querySelectorAll(".pd-here").forEach((x) => x.remove());
-		const parts: EntryPart[] = [
-			{
-				title: "The short meaning",
-				items: [
-					{
-						name: text(root.querySelector(".pd-now")) || look.entry.sum || "",
-						tag: "The short meaning",
-					},
-				],
-			},
-			{
-				title: "Senses and examples",
-				items: [...root.querySelectorAll(".pd-sense")].map((el) => {
-					const ref = text(el.querySelector(".pd-english a"));
-					const name = text(el.querySelector("p"));
-					return {
-						name,
-						tag: text(el.querySelector("strong")) + (ref ? `, ${ref}` : ""),
-						quote: text(el.querySelector(".pd-english")),
-					};
-				}),
-			},
-			{
-				title: "Related words",
-				items: (look.entry.r ?? []).map(([word, en]) => ({
-					name: `${word} ${en}`,
-					tag: `Related word: ${word}`,
-				})),
-			},
-			{
-				title: "Key discourses",
-				items: (look.entry.k ?? []).map(([ref, title, why]) => ({
-					name: `${ref} ${title}`,
-					tag: `Key discourse: ${ref}`,
-					quote: why,
-				})),
-			},
-		];
-		return parts.filter((part) => part.items.length);
-	}
-
 	function report() {
 		if (!current) return;
 		const { look } = current;
@@ -371,7 +323,7 @@ export function createPadadipa(host: DrawerHost) {
 					? senses[look.sense].slice(0, 2).filter(Boolean).join(": ")
 					: look.entry.sum) ||
 				"",
-			parts: partsOf(look),
+			parts: views.parts(look),
 		};
 		openForm(`Improve <b lang="pi">${esc(look.head)}</b>`, (leave) =>
 			reportForm(on, leave),

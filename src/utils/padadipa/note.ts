@@ -38,6 +38,8 @@ export type PadadipaNote = {
 	name: string;
 	/** The reader agreed to publish their own wording under NOTE_LICENSE. */
 	agreed: boolean;
+	/** Which offline copy sent the reader here, from its link. */
+	copy: string;
 	// A report on an entry
 	about: string;
 	passage: string;
@@ -89,6 +91,7 @@ export function parsePadadipaNote(raw: unknown): ParsedNote {
 		word: clean(r.word, 80).replace(/\s+/g, " "),
 		name: clean(r.name, 80).replace(/\s+/g, " "),
 		agreed: r.agreed === true,
+		copy: clean(r.copy, 60).replace(/\s+/g, " "),
 		about: report ? about[1] : "",
 		passage: report ? line("passage") : "",
 		line: report ? line("line") : "",
@@ -122,6 +125,7 @@ export function parsePadadipaNote(raw: unknown): ParsedNote {
 		value.meaning,
 		value.example,
 		value.related,
+		value.copy,
 	].join("\n");
 	if (/https?:\/\/|\bwww\./i.test(typed)) {
 		return {
@@ -160,6 +164,7 @@ export function padadipaNoteBody(note: PadadipaNote, pageUrl: string): string {
 		["Passage", note.passage],
 		["Line", note.line],
 		["Shown to the reader", note.shown],
+		["Read in the offline copy", note.copy],
 		["Ticked", note.ticked.join("\n")],
 		["Their note", note.text],
 		["Met in", note.where],

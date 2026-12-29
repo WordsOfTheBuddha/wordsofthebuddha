@@ -11,15 +11,9 @@ import {
 	parsePadadipaNote,
 	type PadadipaNote,
 } from "./note";
-import { esc } from "./views";
+import { esc, type EntryPart } from "./views";
 
 type Draft = Partial<PadadipaNote> & { open?: boolean };
-
-/** What the reader can point at: the parts of the entry they were reading. */
-export type EntryPart = {
-	title: string;
-	items: { name: string; tag: string; quote?: string }[];
-};
 
 export type ReportOn = {
 	word: string;
