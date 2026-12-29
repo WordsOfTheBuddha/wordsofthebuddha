@@ -126,7 +126,11 @@
 	outline-offset: -1px;
 	border-radius: 8px;
 }
+/* Stays put while the rest scrolls, so nothing slides under the buttons */
 .pd-title {
+	position: sticky;
+	top: 0;
+	z-index: 1;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -135,6 +139,7 @@
 	margin-bottom: 0.5rem;
 	padding: 0 4.7rem 0.35rem 0;
 	border-bottom: 1px solid var(--pd-rule);
+	background: var(--background-color);
 	color: var(--primary-color);
 	font: 500 1.2rem/1.4 "Gentium Plus", "Gentium Plus Fallback", serif;
 }
