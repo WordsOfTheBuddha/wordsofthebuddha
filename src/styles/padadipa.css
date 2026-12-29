@@ -19,7 +19,8 @@
 	padding-top: 0.55rem;
 	min-height: 0;
 }
-.bottom-popover:has(.pd) .popover-body {
+/* Hidden while the site's own entry is open over it */
+.bottom-popover:has(.pd) .popover-body:not([hidden]) {
 	display: block;
 	padding: 0;
 }
