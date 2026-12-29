@@ -32,6 +32,26 @@
 	text-underline-offset: 0.15em;
 }
 
+/* Same size and colour as the date it shares a line with. */
+.report-issue-cta--at-foot {
+	margin: 0 0 0 auto;
+}
+
+.report-issue-cta--at-foot .report-issue-cta__button {
+	color: var(--gray-500);
+	font-size: 0.875rem;
+}
+
+/* On a phone, both shrink a little so that they still fit on one line. */
+@media (max-width: 480px) {
+	.last-updated > p,
+	.report-issue-cta--at-foot .report-issue-cta__button {
+		font-size: 0.75rem;
+	}
+}
+
+.report-issue-cta .report-issue-cta__button:hover,
+.report-issue-cta .report-issue-cta__button:focus-visible,
 .report-issue-cta__button:hover,
 .report-issue-cta__button:focus-visible {
 	color: var(--text-color);
