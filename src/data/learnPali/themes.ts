@@ -62,7 +62,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"Each aggregate is not-self; all things are not-self. Three passages turn that seeing into the path to purification.",
-		seedIds: ["aggregates-not-self", "three-characteristics", "not-mine", "only-the-seen", "the-empty-world"],
+		seedIds: ["aggregates-not-self", "three-characteristics", "not-mine", "only-the-seen", "the-empty-world", "neither-here-nor-there"],
 	},
 	{
 		id: "three-characteristics",
@@ -107,7 +107,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"The end of craving, called the deathless: what the Buddha looked for, found, and said can be seen in this life.",
-		seedIds: ["the-deathless", "noble-search", "nibbana-you-can-see", "maras-snare", "turning-away", "what-he-reveres"],
+		seedIds: ["the-deathless", "noble-search", "nibbana-you-can-see", "maras-snare", "turning-away", "what-he-reveres", "what-had-to-be-done", "crossing-the-flood", "neither-here-nor-there", "without-respect"],
 	},
 	{
 		id: "mind",
@@ -116,6 +116,6 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "quality",
 		description:
 			"How the mind meets pain, and how it leans toward what one often thinks about.",
-		seedIds: ["second-dart", "what-you-often-think", "all-ablaze", "turning-away", "not-clean-by-water", "where-they-spring-from", "when-things-become-clear", "only-the-seen"],
+		seedIds: ["second-dart", "what-you-often-think", "all-ablaze", "turning-away", "not-clean-by-water", "where-they-spring-from", "when-things-become-clear", "only-the-seen", "ablaze-with-birth", "seeing-it-thus", "boys-with-a-crow", "crossing-the-flood", "each-its-own-way", "not-drawn-not-repelled"],
 	},
 ];

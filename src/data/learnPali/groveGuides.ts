@@ -89,6 +89,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 		seedIds: [
 			"know-for-yourselves",
 			"preserving-truth",
+			"when-to-let-go",
 		],
 		checks: [
 			{
@@ -313,6 +314,10 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 			"second-assurance",
 			"what-he-reveres",
 			"greed-seen-within",
+			"each-its-own-way",
+			"when-to-let-go",
+			"third-assurance",
+			"fourth-assurance",
 		],
 		checks: [
 			{
@@ -454,6 +459,8 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 			"not-clean-by-water",
 			"only-the-seen",
 			"six-animals",
+			"seeing-it-thus",
+			"not-drawn-not-repelled",
 		],
 		checks: [
 			{
@@ -617,6 +624,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 		seedIds: [
 			"all-ablaze",
 			"when-things-become-clear",
+			"not-drawn-not-repelled",
 		],
 		checks: [
 			{

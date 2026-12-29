@@ -990,11 +990,11 @@ export const KESAMUTTA_QUEST: Quest = {
 export const KESAMUTTA_READING: LongReading = {
 	id: "kesamutta-reading",
 	place: "kesamutta",
-	title: "Read the last two assurances",
+	title: "Read the Kālāmas’ answers, and the third assurance",
 	suttaId: "an3.65",
 	passageLabel: "AN 3.65",
 	intro:
-		"You know the first two assurances. The other two come right after them, about whether evil comes back to the one who does it. You have not met these lines. Read each one with the same questions as before, and begin with the Kālāmas’ own answers.",
+		"The Buddha asks, and the Kālāmas answer in words you know from his test. After that come the assurances about evil deeds: does evil come back to the one who does it? Read each line for yourself first, also one that you know from a passage.",
 	needs: ["case-endings", "verbs-moods", "i-we-future", "speaking-to"],
 	method: [
 		{ step: "Where is the verb?", how: "Look for -ti, -nti, -mi or -tha. If there is none, try “is” or “are”." },

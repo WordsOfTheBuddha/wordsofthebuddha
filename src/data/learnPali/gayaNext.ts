@@ -1364,7 +1364,7 @@ export const GAYA_READING: LongReading = {
 	suttaId: "sn35.28",
 	passageLabel: "SN 35.28",
 	intro:
-		"You know what he says about the eye. Now he goes through the other senses, and then comes the turn. The frame is the same each time, so you can read these lines although you have not met them.",
+		"You know what he says about the eye. Now he goes through the other senses, and then comes the turn. The frame is the same each time. Read each line for yourself first, also one that you know from a passage.",
 	needs: ["case-endings", "done-to", "in-on-when", "bhikkhu-aggi"],
 	method: [
 		{

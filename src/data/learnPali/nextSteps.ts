@@ -1,4 +1,6 @@
 import { FULL_TRUTH_NEXT } from "./fullTruths";
+import { GAYA_FULLER_NEXT } from "./gayaFuller";
+import { KESAMUTTA_FULLER_NEXT } from "./kesamuttaFuller";
 import { GAYA_NEXT } from "./gayaNext";
 import { KESAMUTTA_ELSEWHERE_NEXT } from "./kesamuttaElsewhere";
 import { KESAMUTTA_NEXT } from "./kesamuttaNext";
@@ -13,6 +15,8 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 	...KESAMUTTA_NEXT,
 	...KESAMUTTA_ELSEWHERE_NEXT,
 	...GAYA_NEXT,
+	...GAYA_FULLER_NEXT,
+	...KESAMUTTA_FULLER_NEXT,
 	"dukkha-in-brief": {
 		newLine: {
 			pali: "yampicchaṁ na labhati tampi dukkhaṁ",

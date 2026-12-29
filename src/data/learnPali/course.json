@@ -1,6 +1,6 @@
 {
- "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. Five from other discourses joined them on 27 December. The openings of the first and fourth truths joined the Deer Park on 29 December. The count may still change",
- "version": 7,
+ "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. Five from other discourses joined them on 27 December. The openings of the first and fourth truths joined the Deer Park on 29 December. On the same day Gayā grew from nine passages to eighteen and Kesamutta from thirteen to twenty, with parts of the same discourses that had been skipped. The count may still change",
+ "version": 8,
  "kinds": {
   "trust": "saddhā: confidence, stories of the Buddha, why to go on",
   "conduct": "sīla: what I do and say",
@@ -40,16 +40,16 @@
     "deer-park"
    ],
    "quest": "Test one belief you hold by the Buddha's questions to the Kālāmas.",
-   "passages": 13,
+   "passages": 20,
    "kinds": {
-    "trust": 3,
-    "wisdom": 5,
-    "conduct": 2,
-    "kindness": 2,
+    "trust": 5,
+    "wisdom": 7,
+    "conduct": 4,
+    "kindness": 3,
     "mind": 1
    },
    "depths": {
-    "1": 12,
+    "1": 19,
     "2": 1
    }
   },
@@ -61,17 +61,17 @@
     "deer-park"
    ],
    "quest": "Follow one sight or sound from today: contact, feeling, burning, turning away.",
-   "passages": 9,
+   "passages": 18,
    "kinds": {
-    "wisdom": 5,
-    "conduct": 1,
-    "trust": 1,
-    "mind": 2
+    "wisdom": 10,
+    "conduct": 2,
+    "trust": 2,
+    "mind": 4
    },
    "depths": {
-    "1": 3,
-    "2": 3,
-    "3": 3
+    "1": 6,
+    "2": 7,
+    "3": 5
    }
   },
   {
@@ -761,6 +761,49 @@
    "wordsFrom": []
   },
   {
+   "id": "overcome-by-greed",
+   "title": "What greed makes one do",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Luddho panāyaṁ, kālāmā, purisapuggalo lobhena abhibhūto pariyādinnacitto pāṇampi hanati, adinnampi ādiyati, paradārampi gacchati, musāpi bhaṇati, parampi tathattāya samādapeti, yaṁ sa hoti dīgharattaṁ ahitāya dukkhāyā",
+   "words": 24,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "done-to",
+    "small-words",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "for-good-or-harm"
+   ]
+  },
+  {
+   "id": "when-to-let-go",
+   "title": "When you should let go",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Yadā tumhe, kālāmā, attanāva jāneyyātha: ‘ime dhammā akusalā, ime dhammā sāvajjā, ime dhammā viññugarahitā, ime dhammā samattā samādinnā ahitāya dukkhāya saṁvattantī’ti, atha tumhe, kālāmā, pajaheyyātha",
+   "words": 25,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "this-all-other",
+    "if-it-is-so"
+   ],
+   "wordsFrom": [
+    "know-for-yourselves"
+   ]
+  },
+  {
    "id": "know-for-yourselves",
    "title": "When you know for yourselves",
    "source": "AN 3.65",
@@ -799,6 +842,27 @@
     "having-done"
    ],
    "wordsFrom": []
+  },
+  {
+   "id": "above-below-across",
+   "title": "Above, below, across",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "iti uddhamadho tiriyaṁ sabbadhi sabbattatāya sabbāvantaṁ lokaṁ mettāsahagatena cetasā vipulena mahaggatena appamāṇena averena abyāpajjhena pharitvā viharati",
+   "words": 16,
+   "kind": "kindness",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "having-done"
+   ],
+   "wordsFrom": [
+    "heart-without-borders"
+   ]
   },
   {
    "id": "compassion-joy-equanimity",
@@ -862,6 +926,48 @@
    ]
   },
   {
+   "id": "third-assurance",
+   "title": "If evil comes to one who does it",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Sace kho pana karoto karīyati pāpaṁ, na kho panāhaṁ kassaci pāpaṁ cetemi. Akarontaṁ kho pana maṁ pāpakammaṁ kuto dukkhaṁ phusissatī’ti, ayamassa tatiyo assāso adhigato hoti",
+   "words": 25,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "if-it-is-so",
+    "i-we-future"
+   ],
+   "wordsFrom": [
+    "second-assurance"
+   ]
+  },
+  {
+   "id": "fourth-assurance",
+   "title": "And if it doesn’t",
+   "source": "AN 3.65",
+   "place": "kesamutta",
+   "taughtAt": "Kesamutta",
+   "commentaryPlace": false,
+   "line": "Sace kho pana karoto na karīyati pāpaṁ, athāhaṁ ubhayeneva visuddhaṁ attānaṁ samanupassāmī’ti, ayamassa catuttho assāso adhigato hoti",
+   "words": 17,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "if-it-is-so",
+    "i-we-future"
+   ],
+   "wordsFrom": [
+    "third-assurance"
+   ]
+  },
+  {
    "id": "preserving-truth",
    "title": "Preserving the truth",
    "source": "MN 95",
@@ -899,6 +1005,27 @@
    ],
    "wordsFrom": [
     "for-good-or-harm"
+   ]
+  },
+  {
+   "id": "greed-falls-away",
+   "title": "Like water from a lotus leaf",
+   "source": "Iti 88",
+   "place": "kesamutta",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Yo ca lobhaṁ pahantvāna, lobhaneyye na lubbhati; Lobho pahīyate tamhā, udabindūva pokkharā",
+   "words": 12,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-that",
+    "having-done"
+   ],
+   "wordsFrom": [
+    "greed-cannot-see"
    ]
   },
   {
@@ -942,6 +1069,27 @@
    "wordsFrom": []
   },
   {
+   "id": "talk-trouble-discussion",
+   "title": "In dealings, in trouble, in talk",
+   "source": "AN 4.192",
+   "place": "kesamutta",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "Saṁvohārena, bhikkhave, soceyyaṁ veditabbaṁ Āpadāsu, bhikkhave, thāmo veditabbo Sākacchāya, bhikkhave, paññā veditabbā",
+   "words": 12,
+   "kind": "conduct",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "having-done",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "known-by-living-together"
+   ]
+  },
+  {
    "id": "two-causes-of-right-view",
    "title": "Two causes of right view",
    "source": "AN 2.126",
@@ -979,6 +1127,48 @@
    "wordsFrom": []
   },
   {
+   "id": "ablaze-with-birth",
+   "title": "What else it burns with",
+   "source": "SN 35.28",
+   "place": "gaya",
+   "taughtAt": "Gayā's Head",
+   "commentaryPlace": false,
+   "line": "jātiyā jarāya maraṇena sokehi paridevehi dukkhehi domanassehi upāyāsehi ādittan’ti vadāmi",
+   "words": 10,
+   "kind": "wisdom",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "case-endings",
+    "i-we-future"
+   ],
+   "wordsFrom": [
+    "all-ablaze"
+   ]
+  },
+  {
+   "id": "seeing-it-thus",
+   "title": "Seeing it thus",
+   "source": "SN 35.28",
+   "place": "gaya",
+   "taughtAt": "Gayā's Head",
+   "commentaryPlace": false,
+   "line": "Evaṁ passaṁ, bhikkhave, sutavā ariyasāvako cakkhusmimpi nibbindati, rūpesupi nibbindati, cakkhuviññāṇepi nibbindati, cakkhusamphassepi nibbindati",
+   "words": 13,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "in-on-when",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "all-ablaze"
+   ]
+  },
+  {
    "id": "turning-away",
    "title": "Turning away, set free",
    "source": "SN 35.28",
@@ -997,6 +1187,27 @@
    "wordsFrom": [
     "all-ablaze"
    ]
+  },
+  {
+   "id": "what-had-to-be-done",
+   "title": "What had to be done is done",
+   "source": "SN 35.28",
+   "place": "gaya",
+   "taughtAt": "Gayā's Head",
+   "commentaryPlace": false,
+   "line": "‘Khīṇā jāti, vusitaṁ brahmacariyaṁ, kataṁ karaṇīyaṁ, nāparaṁ itthattāyā’ti pajānātī",
+   "words": 9,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "turning-away"
+   ],
+   "guides": [
+    "done-to",
+    "having-done"
+   ],
+   "wordsFrom": []
   },
   {
    "id": "not-clean-by-water",
@@ -1034,6 +1245,49 @@
     "from-because"
    ],
    "wordsFrom": []
+  },
+  {
+   "id": "boys-with-a-crow",
+   "title": "As boys toss up a crow",
+   "source": "Snp 2.5",
+   "place": "gaya",
+   "taughtAt": "Gayā",
+   "commentaryPlace": false,
+   "line": "Ito samuṭṭhāya manovitakkā, Kumārakā dhaṅkamivossajanti. Snehajā attasambhūtā, Nigrodhasseva khandhajā; Puthū visattā kāmesu, Māluvāva vitatāvane",
+   "words": 14,
+   "kind": "mind",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "from-because",
+    "having-done",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "where-they-spring-from"
+   ]
+  },
+  {
+   "id": "crossing-the-flood",
+   "title": "They cross the flood",
+   "source": "Snp 2.5",
+   "place": "gaya",
+   "taughtAt": "Gayā",
+   "commentaryPlace": false,
+   "line": "Ye naṁ pajānanti yatonidānaṁ, Te naṁ vinodenti suṇohi yakkha; Te duttaraṁ oghamimaṁ taranti, Atiṇṇapubbaṁ apunabbhavāyā",
+   "words": 15,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "who-that",
+    "verbs-moods"
+   ],
+   "wordsFrom": [
+    "where-they-spring-from"
+   ]
   },
   {
    "id": "when-things-become-clear",
@@ -1098,6 +1352,27 @@
    "wordsFrom": []
   },
   {
+   "id": "neither-here-nor-there",
+   "title": "Neither here nor there",
+   "source": "Ud 1.10",
+   "place": "gaya",
+   "taughtAt": "Jeta's Grove",
+   "commentaryPlace": false,
+   "line": "Yato tvaṁ, bāhiya, na tena; tato tvaṁ, bāhiya, na tattha. Yato tvaṁ, bāhiya, na tattha, tato tvaṁ, bāhiya, nevidha na huraṁ na ubhayamantarena. Esevanto dukkhassā",
+   "words": 25,
+   "kind": "wisdom",
+   "depth": 3,
+   "core": false,
+   "buildsOn": [
+    "only-the-seen"
+   ],
+   "guides": [
+    "from-because",
+    "case-endings"
+   ],
+   "wordsFrom": []
+  },
+  {
    "id": "the-empty-world",
    "title": "The empty world",
    "source": "SN 35.85",
@@ -1133,6 +1408,66 @@
    "buildsOn": [],
    "guides": [
     "small-words"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "each-its-own-way",
+   "title": "Each pulls its own way",
+   "source": "SN 35.247",
+   "place": "gaya",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "ahi āviñcheyya ‘vammikaṁ pavekkhāmī’ti, susumāro āviñcheyya ‘udakaṁ pavekkhāmī’ti, pakkhī āviñcheyya ‘ākāsaṁ ḍessāmī’ti, kukkuro āviñcheyya ‘gāmaṁ pavekkhāmī’ti, siṅgālo āviñcheyya ‘sīvathikaṁ pavekkhāmī’ti, makkaṭo āviñcheyya ‘vanaṁ pavekkhāmī’ti",
+   "words": 24,
+   "kind": "mind",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "if-it-is-so",
+    "case-endings"
+   ],
+   "wordsFrom": [
+    "six-animals"
+   ]
+  },
+  {
+   "id": "not-drawn-not-repelled",
+   "title": "Not drawn, not repelled",
+   "source": "SN 35.247",
+   "place": "gaya",
+   "taughtAt": null,
+   "commentaryPlace": false,
+   "line": "cakkhunā rūpaṁ disvā piyarūpe rūpe nādhimuccati, appiyarūpe rūpe na byāpajjati, upaṭṭhitakāyassati ca viharati appamāṇacetaso",
+   "words": 14,
+   "kind": "conduct",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "bhikkhu-aggi",
+    "having-done",
+    "in-on-when"
+   ],
+   "wordsFrom": []
+  },
+  {
+   "id": "without-respect",
+   "title": "With nobody to look up to",
+   "source": "SN 6.2",
+   "place": "gaya",
+   "taughtAt": "Uruvelā",
+   "commentaryPlace": false,
+   "line": "dukkhaṁ kho agāravo viharati appatisso",
+   "words": 5,
+   "kind": "trust",
+   "depth": 1,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "indeclinables-frames",
+    "verbs-moods"
    ],
    "wordsFrom": []
   },

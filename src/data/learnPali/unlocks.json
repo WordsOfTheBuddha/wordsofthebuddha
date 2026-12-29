@@ -1661,6 +1661,60 @@
 			}
 		},
 		{
+			"id": "deeper-what-had-to-be-done",
+			"title": "What had to be done is done",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"turning-away"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Turning away, set free” from memory.",
+			"passages": [
+				"what-had-to-be-done"
+			],
+			"source": {
+				"label": "SN 35.28"
+			}
+		},
+		{
+			"id": "deeper-neither-here-nor-there",
+			"title": "Neither here nor there",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"only-the-seen"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “In the seen, only the seen” from memory.",
+			"passages": [
+				"neither-here-nor-there"
+			],
+			"source": {
+				"label": "Ud 1.10"
+			}
+		},
+		{
 			"id": "deeper-the-empty-world",
 			"title": "The empty world",
 			"kind": "teaching",

@@ -1,4 +1,6 @@
 import { FULL_TRUTH_OPENINGS } from "./fullTruths";
+import { GAYA_FULLER_OPENINGS } from "./gayaFuller";
+import { KESAMUTTA_FULLER_OPENINGS } from "./kesamuttaFuller";
 import { GAYA_OPENINGS } from "./gayaNext";
 import { KESAMUTTA_ELSEWHERE_OPENINGS } from "./kesamuttaElsewhere";
 import { KESAMUTTA_OPENINGS } from "./kesamuttaNext";
@@ -14,6 +16,8 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 	...KESAMUTTA_OPENINGS,
 	...KESAMUTTA_ELSEWHERE_OPENINGS,
 	...GAYA_OPENINGS,
+	...GAYA_FULLER_OPENINGS,
+	...KESAMUTTA_FULLER_OPENINGS,
 	"dukkha-in-brief": [
 		{
 			guide: "gender-nominative",
