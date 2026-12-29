@@ -182,9 +182,9 @@
 	flex: none;
 	display: grid;
 	place-items: center;
-	width: 1.75rem;
-	height: 1.75rem;
-	margin: 0 -0.1rem 0 -0.45rem;
+	width: 1.6rem;
+	height: 1.6rem;
+	margin: 0 -0.1rem 0 0;
 	padding: 0;
 	border: 0;
 	border-radius: 0.25rem;
@@ -200,7 +200,7 @@
 .pd-back:hover {
 	background: var(--background-row-hover);
 }
-/* Inside the button: the drawer cuts off whatever is above the title's line. */
+/* Inside the button: the drawer cuts off whatever is outside its text. */
 .pd .pd-back:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: -2px;
