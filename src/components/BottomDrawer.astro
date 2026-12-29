@@ -67,12 +67,13 @@ import "../styles/padadipa.css";
 
 	async function buildEncyclopediaLinkHtml(
 		terms: string[],
+		opts: { entriesOnly?: boolean } = {},
 	): Promise<string | null> {
 		if (terms.length === 0) return null;
 		try {
 			const client =
 				encyclopediaLinkClient ?? (await loadEncyclopediaLinkClient());
-			return client.buildEncyclopediaDrawerLinkHtml(terms);
+			return client.buildEncyclopediaDrawerLinkHtml(terms, opts);
 		} catch (error) {
 			console.warn("Encyclopedia drawer link skipped:", error);
 			return null;
@@ -124,10 +125,12 @@ import "../styles/padadipa.css";
 		private popoverBody: HTMLElement | null = null;
 		/** Strip level with the close button; holds the encyclopedia link. */
 		private topBar: HTMLElement | null = null;
+		private topBarHtml = "";
 		private reader: HTMLElement | null = null;
 		private readerBody: HTMLElement | null = null;
 		private readerBackBtn: HTMLButtonElement | null = null;
-		private readerFullLink: HTMLAnchorElement | null = null;
+		/** The headword, on the title row beside Back. */
+		private readerWord: HTMLElement | null = null;
 		/** Element focused before the inline reader opened; restored on Back. */
 		private readerReturnFocus: HTMLElement | null = null;
 		/** Whether the reader was opened from a gloss tooltip or the dictionary. */
@@ -163,20 +166,12 @@ import "../styles/padadipa.css";
 					<div class="drawer-top-bar" hidden></div>
 					<div class="popover-body"></div>
 					<div class="drawer-encyclopedia-reader" hidden role="region" aria-label="Pāli encyclopedia entry">
-						<div class="drawer-reader-bar">
-							<button type="button" class="drawer-reader-back" aria-label="Back to gloss">
-								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-									<path d="M19 12H5M11 18l-6-6 6-6"/>
-								</svg>
-								<span class="reader-back-label-full">Back to gloss</span>
-								<span class="reader-back-label-short" aria-hidden="true">Back</span>
+						<div class="pd-title drawer-reader-bar">
+							<button type="button" class="pd-back drawer-reader-back" aria-label="Back to gloss">
+								<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3L5 8l5 5"/></svg>
 							</button>
-							<a class="drawer-reader-full" href="#" aria-label="Open full encyclopedia page">
-								<span>Full page</span>
-								<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-									<path d="M4.75 2.5a.75.75 0 0 1 0-1.5h9a.75.75 0 0 1 .75.75v9a.75.75 0 0 1-1.5 0V3.56L3.28 13.28a.75.75 0 0 1-1.06-1.06L11.94 2.5H4.75z"/>
-								</svg>
-							</a>
+							<div class="pd-head drawer-reader-word" lang="pi" aria-hidden="true"></div>
+							<span class="pd-tag">Encyclopedia</span>
 						</div>
 						<div class="drawer-reader-body" tabindex="-1"></div>
 					</div>
@@ -218,9 +213,7 @@ import "../styles/padadipa.css";
 			this.readerBackBtn = this.popover.querySelector(
 				".drawer-reader-back",
 			);
-			this.readerFullLink = this.popover.querySelector(
-				".drawer-reader-full",
-			);
+			this.readerWord = this.popover.querySelector(".drawer-reader-word");
 
 			document.body.appendChild(this.popover);
 		}
@@ -230,23 +223,6 @@ import "../styles/padadipa.css";
 				e.preventDefault();
 				e.stopPropagation();
 				this.readerBack();
-			});
-
-			this.readerFullLink?.addEventListener("click", (e) => {
-				// Let cmd/ctrl/shift/middle-click open the full page in a new tab.
-				if (
-					e.metaKey ||
-					e.ctrlKey ||
-					e.shiftKey ||
-					e.altKey ||
-					e.button !== 0
-				) {
-					return;
-				}
-				e.preventDefault();
-				const href = this.readerFullLink?.getAttribute("href");
-				this.hide();
-				if (href) window.location.href = href;
 			});
 
 			this.readerBody?.addEventListener("click", (e) => {
@@ -298,18 +274,13 @@ import "../styles/padadipa.css";
 			return `/api/encyclopedia/reader/${normSegment}`;
 		}
 
-		private updateReaderFullLink(href: string) {
-			this.readerFullLink?.setAttribute("href", href);
-		}
-
 		openEncyclopediaReader(href: string, trigger: HTMLElement) {
 			if (
 				!this.popover ||
 				!this.popoverBody ||
 				!this.reader ||
 				!this.readerBody ||
-				!this.readerBackBtn ||
-				!this.readerFullLink
+				!this.readerBackBtn
 			) {
 				return;
 			}
@@ -343,13 +314,7 @@ import "../styles/padadipa.css";
 						? "Back to dictionary"
 						: "Back to gloss";
 			this.readerBackBtn.setAttribute("aria-label", label);
-			const fullLabel = this.readerBackBtn.querySelector(
-				".reader-back-label-full",
-			);
-			if (fullLabel) {
-				fullLabel.textContent =
-					this.readerHistory.length > 0 ? "Previous entry" : label;
-			}
+			this.readerBackBtn.title = label;
 		}
 
 		private activateEncyclopediaReaderHref(
@@ -360,7 +325,6 @@ import "../styles/padadipa.css";
 				this.readerHistory.push(this.readerCurrentHref);
 			}
 			this.readerCurrentHref = href;
-			this.updateReaderFullLink(href);
 			if (opts.pushCurrent) this.updateReaderBackLabel();
 			void this.loadEncyclopediaReaderHtml(href);
 		}
@@ -370,7 +334,6 @@ import "../styles/padadipa.css";
 			const previous = this.readerHistory.pop();
 			if (previous) {
 				this.readerCurrentHref = previous;
-				this.updateReaderFullLink(previous);
 				this.updateReaderBackLabel();
 				void this.loadEncyclopediaReaderHtml(previous);
 				return;
@@ -387,10 +350,11 @@ import "../styles/padadipa.css";
 
 			const cached = this.readerCache.get(href);
 			if (cached) {
-				this.renderEncyclopediaReaderHtml(cached);
+				this.renderEncyclopediaReaderHtml(cached, href);
 				return;
 			}
 
+			if (this.readerWord) this.readerWord.textContent = "";
 			this.readerBody.setAttribute("aria-busy", "true");
 			this.readerBody.innerHTML = `
 				<div class="drawer-reader-status" role="status">
@@ -430,7 +394,7 @@ import "../styles/padadipa.css";
 					const oldest = this.readerCache.keys().next().value;
 					if (oldest) this.readerCache.delete(oldest);
 				}
-				this.renderEncyclopediaReaderHtml(html);
+				this.renderEncyclopediaReaderHtml(html, href);
 			} catch (error) {
 				if ((error as DOMException | undefined)?.name === "AbortError") {
 					return;
@@ -455,15 +419,17 @@ import "../styles/padadipa.css";
 			}
 		}
 
-		private renderEncyclopediaReaderHtml(html: string) {
+		private renderEncyclopediaReaderHtml(html: string, href: string) {
 			if (!this.readerBody) return;
 			// The fragment carries the entry header/body; the article wrapper
 			// supplies the shared .entry typography shared with the full page.
-			this.readerBody.innerHTML = `<article class="entry container mx-auto">${html}</article>`;
+			this.readerBody.innerHTML = `<article class="entry container mx-auto">${html}<p class="drawer-reader-foot"><a href="${escapeHtml(href)}">Open this entry on its own page</a></p></article>`;
 			this.readerBody.setAttribute("aria-busy", "false");
 			this.readerBody.scrollTop = 0;
 			const heading = this.readerBody.querySelector("h1");
 			if (!(heading instanceof HTMLElement)) return;
+			// The title row shows the headword; the heading stays for screen readers.
+			if (this.readerWord) this.readerWord.textContent = heading.textContent;
 			heading.tabIndex = -1;
 			const active = document.activeElement;
 			if (
@@ -586,6 +552,10 @@ import "../styles/padadipa.css";
 
 		private setTopBar(linkHtml: string, keepOpen = false) {
 			if (!this.topBar) return;
+			// PED's meanings arrive a moment after DPD's. Drawing the same link
+			// again then would take it away from under a tap.
+			if (linkHtml && this.topBarHtml === linkHtml && !this.topBar.hidden) return;
+			this.topBarHtml = linkHtml;
 			this.topBar.innerHTML = linkHtml;
 			this.topBar.hidden = !linkHtml && !keepOpen;
 			const link = this.topBar.querySelector("a");
@@ -1410,6 +1380,7 @@ import "../styles/padadipa.css";
 		headerHtml: string,
 		dpdBodyHtml: string,
 		pedPanel: PedPanelHtml | null,
+		lastRowHtml = "",
 	): string {
 		const showBack = dictionaryLookupStack.length > 0;
 		const backLabel = escapeHtml(
@@ -1454,6 +1425,7 @@ import "../styles/padadipa.css";
 					<div class="dict-panel-body${activePanel === "dpd" ? "" : " hidden"}" data-dict-panel-body="dpd" role="tabpanel">${dpdBodyHtml}</div>
 					${pedBody}
 				</div>
+				${lastRowHtml}
 			</div>
 		`;
 	}
@@ -1659,11 +1631,13 @@ import "../styles/padadipa.css";
 			if (data && data.definitions && data.definitions.length > 0) {
 				const view = buildDictView(word, data);
 				// A word Padadīpa hasn't written yet can be asked for from here
-				if (padadipa && !padadipa.has(word, data.definitions)) {
-					view.dpdBodyHtml += padadipa.lacking(word, nearby(opts.el));
-				}
+				const lastRowHtml =
+					padadipa && !padadipa.has(word, data.definitions)
+						? padadipa.lacking(word, nearby(opts.el))
+						: "";
 				const encyclopediaLinkHtml = await buildEncyclopediaLinkHtml(
 					view.lemmas,
+					{ entriesOnly: true },
 				);
 				if (lookupGeneration !== dictionaryLookupGeneration) return;
 				bottomPopover.show(
@@ -1671,6 +1645,7 @@ import "../styles/padadipa.css";
 						view.headerHtml,
 						view.dpdBodyHtml,
 						null,
+						lastRowHtml,
 					),
 					"dictionary",
 					undefined,
@@ -1726,6 +1701,7 @@ import "../styles/padadipa.css";
 								headerHtml,
 								view.dpdBodyHtml,
 								pedPanel,
+								lastRowHtml,
 							),
 							"dictionary",
 							undefined,

@@ -3,7 +3,13 @@
  * opens, and the full entry behind View more. Strings only; drawer.ts puts
  * them on the page and answers the taps.
  */
-import { formKey, type Entries, type Look, type Place } from "./entries";
+import {
+	formKey,
+	type Entries,
+	type Entry,
+	type Look,
+	type Place,
+} from "./entries";
 
 export const DPD_CREDIT = "Digital Pāḷi Dictionary, CC BY-NC-SA 4.0";
 export const ASK_REPORT = "Spot an error?";
@@ -33,7 +39,7 @@ export function titleRow(
 	head: string,
 	after = "",
 ): string {
-	return `<div class="pd-title">${backButton(back)}<span class="pd-head">${head}</span>${after}</div>`;
+	return `<div class="pd-title">${backButton(back)}<div class="pd-head">${head}</div>${after}</div>`;
 }
 
 const flag = (what: "report" | "ask", text: string) =>
@@ -59,6 +65,13 @@ const count = (n: number, one: string) =>
 	`${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
 const senseLine = ([name, gloss]: [string, string, Place?]) =>
 	gloss ? `${name}: ${gloss}` : name;
+
+/**
+ * The last row of a word's view. "Spot an error?", or "Add this word?" where
+ * we have no entry, always ends it, so the link never moves.
+ */
+const lastRow = (start: string, link: string) =>
+	`<div class="pd-more">${start}${link}</div>`;
 
 export function createViews(entries: Entries) {
 	const { passages } = entries.data;
@@ -123,6 +136,12 @@ export function createViews(entries: Entries) {
 	const relatedRow = ([word, en]: [string, string]) =>
 		`<button type="button" class="pd-related" data-pd-word="${esc(word)}"><b lang="pi">${esc(word)}</b> <span>${esc(en)}</span></button>`;
 
+	const entryRow = (entry: Entry, isFull: boolean) =>
+		lastRow(
+			`<button type="button" class="pd-pill" data-pd="${isFull ? "less" : "more"}" aria-expanded="${isFull}">${isFull ? `View less${UP}` : `View more${DOWN}`}</button><span class="pd-count">${count(entry.n, "use")}<span class="pd-in">, ${count(entry.d, "discourse")}</span></span>`,
+			flag("report", ASK_REPORT),
+		);
+
 	/** The tapped word where it stands: its meaning, the phrase, what's near it. */
 	function short(look: Look, back: string | null): string {
 		const { entry, p, i, sense, note } = look;
@@ -135,12 +154,12 @@ export function createViews(entries: Entries) {
 
 		if (entry.one) {
 			return `<div class="pd pd-short is-alone${nested}"><div>
-				${titleRow(back, head, EARLY + flag("report", ASK_REPORT))}
+				${titleRow(back, head, EARLY)}
 				<p class="pd-meaning">${esc(note || entry.one)}</p>
 				${note ? `<p class="pd-form">In general: ${esc(entry.one)}</p>` : ""}
 				${use}${look.form === formKey(look.id) ? "" : formLine(look)}
-				<p class="pd-form">${count(entry.n, "use")} in the discourses</p>
-			</div></div>`;
+			</div>
+			${lastRow(`<span class="pd-count">${count(entry.n, "use")} in the discourses</span>`, flag("report", ASK_REPORT))}</div>`;
 		}
 
 		const senses = entry.s ?? [];
@@ -160,7 +179,7 @@ export function createViews(entries: Entries) {
 			${senses.length > 1 ? `<section><h4>${p < 0 || unsure ? "Senses" : "Other senses"}</h4><ul>${others.map(([name, gloss]) => `<li><strong>${esc(name)}</strong> ${esc(gloss)}</li>`).join("")}</ul></section>` : ""}
 			${entry.r?.length ? `<section><h4>Related words</h4>${entry.r.slice(0, 3).map(relatedRow).join("")}</section>` : ""}
 		</div>
-		<div class="pd-more"><button type="button" class="pd-pill" data-pd="more" aria-expanded="false">View more${DOWN}</button><span class="pd-count">${count(entry.n, "use")}, ${count(entry.d, "discourse")}</span>${flag("report", ASK_REPORT)}</div></div>`;
+		${entryRow(entry, false)}</div>`;
 	}
 
 	/** The whole entry. */
@@ -178,10 +197,9 @@ export function createViews(entries: Entries) {
 		) =>
 			`<div class="pd-sense"><p><strong>${esc(title)}</strong>${gloss ? ` ${esc(gloss)}` : ""}${isHere ? ` ${here}` : ""}</p>${at ? pair(at[0], at[1], true) : ""}</div>`;
 		return `<div class="pd pd-full">
-			<div class="pd-strip">${backButton(back)}<button type="button" class="pd-pill" data-pd="less" aria-expanded="true">View less${UP}</button>${flag("report", ASK_REPORT)}</div>
+			${titleRow(back, `<h2 class="pd-headword" tabindex="-1" lang="pi">${esc(id)}</h2>`, EARLY)}
 			<article class="pd-entry">
-				<h2 class="pd-headword" tabindex="-1"><span lang="pi">${esc(id)}</span> ${EARLY}</h2>
-				<p class="pd-kind">${esc(entry.kind)}, ${count(entry.n, "use")} in ${count(entry.d, "discourse")}</p>
+				<p class="pd-kind">${esc(entry.kind)}<span class="pd-uses">, ${count(entry.n, "use")} in ${count(entry.d, "discourse")}</span></p>
 				<p class="pd-sum">${esc(entry.sum ?? "")}</p>
 				${note ? `<p class="pd-now">${here} ${esc(note)}</p>` : ""}
 				${entry.parts ? `<p class="pd-form">Parts: ${esc(entry.parts)}</p>` : ""}
@@ -200,6 +218,7 @@ export function createViews(entries: Entries) {
 				</div>
 				<p class="pd-credit"><a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.</p>
 			</article>
+			${entryRow(entry, true)}
 		</div>`;
 	}
 
@@ -258,7 +277,10 @@ export function nothingFound(word: string, back: string | null): string {
 	</div></div>`;
 }
 
-/** The line under DPD's and PED's meanings, for a word we haven't written. */
+/** The last row under DPD's and PED's meanings, for a word we haven't written. */
 export function askLine(): string {
-	return `<p class="pd-askline">Padadīpa doesn’t have its own entry for this word yet. ${flag("ask", ASK_WORD)}</p>`;
+	return lastRow(
+		`<span class="pd-count">Not in Padadīpa yet</span>`,
+		flag("ask", ASK_WORD),
+	);
 }

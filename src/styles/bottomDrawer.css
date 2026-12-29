@@ -154,7 +154,8 @@ html.dark .bottom-popover {
 	display: none;
 }
 
-/* Inline encyclopedia reader: fixed Back/Full page bar, scrolling entry body */
+/* Inline encyclopedia reader: the same title row as our own Pāli entries
+   (.pd-title in padadipa.css), then the scrolling entry */
 .drawer-encyclopedia-reader {
 	display: flex;
 	flex-direction: column;
@@ -167,65 +168,10 @@ html.dark .bottom-popover {
 }
 
 .drawer-reader-bar {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem;
 	flex-shrink: 0;
-	min-height: 1.75rem;
-	padding-right: 2.75rem;
-	margin-bottom: 0.75rem;
-}
-
-.drawer-reader-back,
-.popover-content a.drawer-reader-full {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-	border: 1px solid transparent;
-	border-radius: 999px;
-	background: transparent;
-	color: var(--link-color);
-	font-family: "Spectral", "Spectral Fallback", serif;
-	font-size: 0.8rem;
-	font-weight: 500;
-	line-height: 1.2;
-	padding: 0.34rem 0.55rem;
-	text-decoration: none;
-	white-space: nowrap;
-	cursor: pointer;
-	transition:
-		background-color 0.15s ease,
-		border-color 0.15s ease;
-}
-
-.drawer-reader-back {
-	margin-left: -0.55rem;
-	font-weight: 600;
-}
-
-.popover-content a.drawer-reader-full {
-	padding-inline: 0.6rem;
-	border-color: color-mix(in srgb, var(--link-color) 32%, transparent);
-	background: color-mix(in srgb, var(--link-color) 7%, transparent);
-}
-
-.drawer-reader-back:hover,
-.popover-content a.drawer-reader-full:hover {
-	background: color-mix(in srgb, var(--link-color) 15%, transparent);
-	border-color: var(--link-color);
-	text-decoration: none;
-}
-
-.drawer-reader-back:focus-visible,
-.popover-content a.drawer-reader-full:focus-visible {
-	outline: 2px solid var(--link-color);
-	outline-offset: 2px;
-	text-decoration: none;
-}
-
-.reader-back-label-short {
-	display: none;
+	width: 100%;
+	max-width: 65rem;
+	margin-inline: auto;
 }
 
 .drawer-reader-body {
@@ -253,8 +199,24 @@ html.dark .bottom-popover {
 	margin-bottom: 1.35rem;
 }
 
+/* The title row already says these */
 .drawer-reader-body .entry h1 {
-	font-size: clamp(1.65rem, 2.8vw, 2rem);
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.drawer-reader-body .entry .entry-kind {
+	display: none;
+}
+
+.drawer-reader-foot {
+	margin: 1.5rem 0 0;
+	padding-top: 0.6rem;
+	border-top: 1px solid var(--pd-rule);
+	font-size: 0.86rem;
 }
 
 .drawer-reader-body .entry h2 {
@@ -267,7 +229,7 @@ html.dark .bottom-popover {
 	font-size: 1.05rem;
 }
 
-.drawer-reader-body .entry :is(.entry-kind, .entry-meta) {
+.drawer-reader-body .entry .entry-meta {
 	font-size: 0.86rem;
 }
 
@@ -470,14 +432,6 @@ html.dark .bottom-popover {
 		line-height: 1.4;
 		margin-bottom: 0.375rem;
 		padding-bottom: 0.375rem;
-	}
-
-	.reader-back-label-full {
-		display: none;
-	}
-
-	.reader-back-label-short {
-		display: inline;
 	}
 }
 
