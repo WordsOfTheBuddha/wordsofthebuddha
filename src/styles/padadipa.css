@@ -46,6 +46,12 @@
 	display: none;
 }
 
+/* The page scrolls a tapped word to its middle, and this drawer can reach that
+   far up. The margin counts in that middle, so the word lands above it. */
+.pali-word-highlighted {
+	scroll-margin-bottom: 40vh;
+}
+
 .seek-btn {
 	position: absolute;
 	top: 0.625rem;
