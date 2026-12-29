@@ -140,6 +140,19 @@ export function isAllowedReportPageUrl(
 	return Boolean(requestHostname) && host === requestHostname;
 }
 
+/** The page a note came from, without its query or hash, or "" when it isn't ours. */
+export function reportPageUrl(
+	pageUrl: unknown,
+	requestHost?: string | null,
+): string {
+	if (typeof pageUrl !== "string" || pageUrl.length > REPORT_ISSUE_MAX_URL * 4) {
+		return "";
+	}
+	if (!isAllowedReportPageUrl(pageUrl, requestHost)) return "";
+	const { origin, pathname } = new URL(pageUrl);
+	return `${origin}${pathname}`.slice(0, REPORT_ISSUE_MAX_URL);
+}
+
 export function clipReportText(text: string, max: number): string {
 	const collapsed = text.replace(/\s+/g, " ").trim();
 	if (collapsed.length <= max) return collapsed;

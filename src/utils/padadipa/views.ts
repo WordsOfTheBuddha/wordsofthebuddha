@@ -1,0 +1,208 @@
+/**
+ * What the drawer draws for one of Padadīpa's words: the short view a tap
+ * opens, and the full entry behind View more. Strings only; drawer.ts puts
+ * them on the page and answers the taps.
+ */
+import { formKey, type Entries, type Look, type Place } from "./entries";
+
+export const DPD_CREDIT = "Digital Pāḷi Dictionary, CC BY-NC-SA 4.0";
+export const ASK_REPORT = "Spot an error?";
+export const ASK_WORD = "Add this word?";
+
+export function esc(value: unknown): string {
+	return String(value).replace(
+		/[&<>"']/g,
+		(c) => `&#${c.charCodeAt(0)};`,
+	);
+}
+
+const icon = (d: string) =>
+	`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const DOWN = icon("M3 6l5 5 5-5");
+const UP = icon("M3 10l5-5 5 5");
+const PREVIOUS = icon("M10 3L5 8l5 5");
+
+export function backButton(label: string | null): string {
+	return label == null
+		? ""
+		: `<button type="button" class="pd-back" data-pd="back" aria-label="Back to ${esc(label)}" title="Back to ${esc(label)}">${PREVIOUS}</button>`;
+}
+
+export function titleRow(
+	back: string | null,
+	head: string,
+	after = "",
+): string {
+	return `<div class="pd-title">${backButton(back)}<span class="pd-head">${head}</span>${after}</div>`;
+}
+
+const flag = (what: "report" | "ask", text: string) =>
+	`<button type="button" class="pd-flag" data-pd="${what}">${text}</button>`;
+
+const EARLY = `<span class="pd-tag" title="Written for Padadīpa’s first 100 words, and still being reviewed">Early entry</span>`;
+
+const count = (n: number, one: string) =>
+	`${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
+const senseLine = ([name, gloss]: [string, string, Place?]) =>
+	gloss ? `${name}: ${gloss}` : name;
+
+export function createViews(entries: Entries) {
+	const { passages } = entries.data;
+
+	/** A stretch of a passage with every Pāli word tappable. */
+	function pali(p: number, from: number, to: number, current: number): string {
+		const P = passages[p];
+		let out = "";
+		let at = from;
+		P.k.forEach((w, i) => {
+			if (w[0] < from || w[1] > to) return;
+			const cls = `pd-w${w[3] ? " is-ours" : ""}${i === current ? " is-current" : ""}`;
+			out += `${esc(P.pa.slice(at, w[0]))}<span class="${cls}" role="button" tabindex="0" data-pd-at="${p}.${i}">${esc(P.pa.slice(w[0], w[1]))}</span>`;
+			at = w[1];
+		});
+		return out + esc(P.pa.slice(at, to));
+	}
+
+	/** The phrase around one word, with the site's English for it. */
+	function pair(p: number, i: number, withRef: boolean): string {
+		const P = passages[p];
+		const w = P.k[i];
+		const clause = P.c[w[2]];
+		const over = w[7]?.e;
+		let en: string;
+		if (over) {
+			const [phrase, part] = over;
+			const x = phrase.indexOf(part);
+			en = `${esc(phrase.slice(0, x))}<mark>${esc(part)}</mark>${esc(phrase.slice(x + part.length))}`;
+		} else if (!P.en) {
+			en = `<em>This discourse has no English here yet, so only the Pāli is shown.</em>`;
+		} else {
+			const [start, end] = [clause[2], clause[3]];
+			const [a, b] = w[6] > w[5] ? [w[5], w[6]] : [end, end];
+			// The site's own list numbers, like "3.)", mean nothing in a short quote.
+			const say = (x: number, y: number) =>
+				esc(
+					P.en.slice(x, y).replace(/(^|\s)\(?\d{1,2}\.\)\s+/g, "$1"),
+				);
+			en = `${say(start, a)}${b > a ? `<mark>${say(a, b)}</mark>` : ""}${say(b, end)}`;
+		}
+		const ref = withRef
+			? ` <a href="/${esc(P.id.split("~")[0])}">${esc(P.ref)}</a>`
+			: "";
+		return `<p class="pd-pali" lang="pi">${pali(p, clause[0], clause[1], i).trim()}</p><p class="pd-english">${en.trim()}${ref}</p>`;
+	}
+
+	/** What the tapped form is, and what it does in the sentence. */
+	function formLine(look: Look): string {
+		const { entry, id } = look;
+		const does = entries.grammarOf(look);
+		if (does[0] === "=") return `<p class="pd-form">${esc(does.slice(1))}</p>`;
+		const same = look.form === formKey(id);
+		if (same && !does) return "";
+		const kind = entry.one ? "" : entry.kind.replace(", compound", "");
+		const what = same
+			? kind.charAt(0).toUpperCase() + kind.slice(1)
+			: `From <b lang="pi">${esc(id)}</b>${kind ? `, ${esc(kind)}` : ""}`;
+		return `<p class="pd-form">${what}${does ? `: ${esc(does)}` : ""}</p>`;
+	}
+
+	const relatedRow = ([word, en]: [string, string]) =>
+		`<button type="button" class="pd-related" data-pd-word="${esc(word)}"><b lang="pi">${esc(word)}</b> <span>${esc(en)}</span></button>`;
+
+	/** The tapped word where it stands: its meaning, the phrase, what's near it. */
+	function short(look: Look, back: string | null): string {
+		const { entry, p, i, sense, note } = look;
+		const use =
+			p >= 0
+				? `<div class="pd-use">${look.elsewhere ? `<p class="pd-same">Much the same in <a href="/${esc(passages[p].id.split("~")[0])}">${esc(passages[p].ref)}</a>:</p>` : ""}${pair(p, i, false)}</div>`
+				: "";
+		const head = `<b lang="pi">${esc(look.head)}</b>`;
+		const nested = back == null ? "" : " is-nested";
+
+		if (entry.one) {
+			return `<div class="pd pd-short is-alone${nested}"><div>
+				${titleRow(back, head, EARLY + flag("report", ASK_REPORT))}
+				<p class="pd-meaning">${esc(note || entry.one)}</p>
+				${note ? `<p class="pd-form">In general: ${esc(entry.one)}</p>` : ""}
+				${use}${look.form === formKey(look.id) ? "" : formLine(look)}
+				<p class="pd-form">${count(entry.n, "use")} in the discourses</p>
+			</div></div>`;
+		}
+
+		const senses = entry.s ?? [];
+		const unsure = p >= 0 && sense < 0;
+		const meaning =
+			note || (p < 0 || unsure ? entry.sum : senseLine(senses[sense]));
+		const others = senses
+			.filter((_, k) => p < 0 || k !== sense)
+			.slice(0, 3);
+		return `<div class="pd pd-short${nested}"><div>
+			${titleRow(back, head, EARLY)}
+			<p class="pd-meaning">${esc(meaning ?? "")}</p>
+			${unsure && !note ? `<p class="pd-form">The words around it don’t settle which meaning fits here, so this is the overall sense.</p>` : ""}
+			${use}${formLine(look)}
+		</div>
+		<div class="pd-extra">
+			${senses.length > 1 ? `<section><h4>${p < 0 || unsure ? "Senses" : "Other senses"}</h4><ul>${others.map(([name, gloss]) => `<li><strong>${esc(name)}</strong> ${esc(gloss)}</li>`).join("")}</ul></section>` : ""}
+			${entry.r?.length ? `<section><h4>Related words</h4>${entry.r.slice(0, 3).map(relatedRow).join("")}</section>` : ""}
+		</div>
+		<div class="pd-more"><button type="button" class="pd-pill" data-pd="more" aria-expanded="false">View more${DOWN}</button><span class="pd-count">${count(entry.n, "use")}, ${count(entry.d, "discourse")}</span>${flag("report", ASK_REPORT)}</div></div>`;
+	}
+
+	/** The whole entry. */
+	function full(look: Look, back: string | null): string {
+		const { entry, p, sense, note, id } = look;
+		const senses = entry.s ?? [];
+		const does = entries.grammarOf(look);
+		const name = entries.nameOf(look);
+		const here = `<span class="pd-here">In this passage</span>`;
+		const row = (
+			title: string,
+			gloss: string,
+			at: Place | undefined,
+			isHere: boolean,
+		) =>
+			`<div class="pd-sense"><p><strong>${esc(title)}</strong>${gloss ? ` ${esc(gloss)}` : ""}${isHere ? ` ${here}` : ""}</p>${at ? pair(at[0], at[1], true) : ""}</div>`;
+		return `<div class="pd pd-full">
+			<div class="pd-strip">${backButton(back)}<button type="button" class="pd-pill" data-pd="less" aria-expanded="true">View less${UP}</button>${flag("report", ASK_REPORT)}</div>
+			<article class="pd-entry">
+				<h2 class="pd-headword" tabindex="-1"><span lang="pi">${esc(id)}</span> ${EARLY}</h2>
+				<p class="pd-kind">${esc(entry.kind)}, ${count(entry.n, "use")} in ${count(entry.d, "discourse")}</p>
+				<p class="pd-sum">${esc(entry.sum ?? "")}</p>
+				${note ? `<p class="pd-now">${here} ${esc(note)}</p>` : ""}
+				${entry.parts ? `<p class="pd-form">Parts: ${esc(entry.parts)}</p>` : ""}
+				${does ? `<p class="pd-form">This form: <b lang="pi">${esc(look.head.toLowerCase())}</b>, ${does[0] === "=" ? esc(does[1].toLowerCase() + does.slice(2)) : esc(does)}.${name ? ` In grammar books: ${esc(name)}.` : ""}</p>` : ""}
+				<div class="pd-columns">
+					<section>
+						<h3>${senses.length > 1 ? "Senses" : "In the discourses"}</h3>
+						${senses.map(([title, gloss, at], k) => row(title, gloss, at, p >= 0 && k === sense && senses.length > 1)).join("")}
+						${(entry.m ?? []).map(([title, at]) => row(title, "", at, false)).join("")}
+					</section>
+					<div class="pd-side">
+						${entry.r?.length ? `<section><h3>Related words</h3>${entry.r.map(relatedRow).join("")}</section>` : ""}
+						${entry.k?.length ? `<section class="pd-key"><h3>Key discourses</h3>${entry.k.map(([ref, title, why]) => `<a href="/${esc(ref.toLowerCase().replace(/\s/g, ""))}">${esc(ref)} ${esc(title)}<span>${esc(why)}</span></a>`).join("")}</section>` : ""}
+						<section><h3>More on this word</h3><div data-pd-encyclopedia></div><button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
+					</div>
+				</div>
+				<p class="pd-credit"><b>Padadīpa</b>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.</p>
+			</article>
+		</div>`;
+	}
+
+	return { short, full, pair };
+}
+
+/** A word that no dictionary here knows. */
+export function nothingFound(word: string, back: string | null): string {
+	return `<div class="pd pd-short is-alone${back == null ? "" : " is-nested"}"><div>
+		${titleRow(back, `<b lang="pi">${esc(word)}</b>`)}
+		<p class="pd-meaning">No meaning found for this form.</p>
+		<p class="pd-form">It may be two or more words run together.</p>
+		<p class="pd-actions"><button type="button" class="pd-big" data-pd="ask">Ask for this word</button></p>
+	</div></div>`;
+}
+
+/** The line under DPD's and PED's meanings, for a word we haven't written. */
+export function askLine(): string {
+	return `<p class="pd-askline">Padadīpa doesn’t have its own entry for this word yet. ${flag("ask", ASK_WORD)}</p>`;
+}
