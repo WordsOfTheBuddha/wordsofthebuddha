@@ -122,6 +122,10 @@
 	outline-offset: 2px;
 	border-radius: 3px;
 }
+.pd :is(input[type="text"], textarea):focus-visible {
+	outline-offset: -1px;
+	border-radius: 8px;
+}
 .pd-title {
 	display: flex;
 	flex-wrap: wrap;
