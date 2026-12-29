@@ -118,6 +118,20 @@ describe("picks from the glosses", () => {
 		assert.deepEqual(pickIn(picks, 2, "atthañca", 0), ["attha", 0]);
 		assert.deepEqual(pickIn(picks, 2, "atthañca", 1), ["attha", 1]);
 	});
+	it("lets a set phrase settle a look-alike before a gloss or a rule does", () => {
+		const picks = createPicks(blocks);
+		const sati = { s: [["Mindfulness", ""], ["When there is", ""]] } as unknown as Entry;
+		const pali = "aññā, sati vā upādisese anāgāmitā. Sati paccupaṭṭhitā.";
+		const phrase: [string, string, string][] = [["sati", "When there is", "sati vā upādisese"]];
+		picks.addPhrases(phrase, new Map([["sati", sati]]), [pali]);
+		picks.addRules(
+			{ version: 1, words: [["sati", ["Mindfulness"]]], picks: { [paragraphKey(pali)]: "sati 0.0" } },
+			new Map([["sati", sati]]),
+		);
+		const line = picks.lines().picks.get(paragraphKey(pali)) ?? "";
+		assert.deepEqual([readPick(line, "sati", 0)?.[1], readPick(line, "sati", 1)?.[1]], [1, 0]);
+		assert.throws(() => picks.addPhrases(phrase, new Map(), []), /no such sense/);
+	});
 	it("carries a meaning glossed once through its discourse", () => {
 		const sutta = {
 			mn2: [

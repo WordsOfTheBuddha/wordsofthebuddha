@@ -1,5 +1,9 @@
 {
-	"about": "Which sense of a written entry a gloss in the translations means, where that is plain. Each rule is [sense name, the gloss's English word, a pattern the gloss has to hold]. The first rule that fits counts. A gloss that fits none is left alone.",
+	"about": "Which sense of a written entry a gloss in the translations means, where that is plain. Each rule is [sense name, the gloss's English word, a pattern the gloss has to hold]. The first rule that fits counts. A gloss that fits none is left alone. Phrases name a word's sense in a set phrase, wherever it stands.",
+	"phrases": [
+		["sati", "When there is", "sati vā upādisese"],
+		["sati", "When there is", "imasmiṁ sati idaṁ hoti"]
+	],
 	"words": {
 		"dhamma": [
 			["What is right", "dhamma", "^what is right"],

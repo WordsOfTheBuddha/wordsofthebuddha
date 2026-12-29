@@ -102,7 +102,9 @@ export function createPadadipa(host: DrawerHost) {
 		const pick = await pickAt(el);
 		if (!pick || pick.word !== look.id || !senses[pick.sense]) {
 			await words.load();
-			return look.p < 0 && words.isUsual(look.id) ? { ...look, sense: 0, usual: true } : look;
+			return look.p < 0 && words.isUsual(look.id)
+				? { ...look, sense: 0, usual: true }
+				: { ...look, open: !!el && look.p < 0 };
 		}
 		if (pick.sense === look.sense) return look;
 		return look.elsewhere
@@ -353,7 +355,8 @@ export function createPadadipa(host: DrawerHost) {
 						pick: (from) => host.openEncyclopedia(x.href, from),
 					})),
 			);
-			if (inDpd) {
+			// Our own entry leads on to DPD, so it needs no row of its own then.
+			if (inDpd && !ours.some((r) => formKey(r[1]) === formKey(typed))) {
 				more.unshift({
 					html: `<span class="pd-hit-word"><b lang="pi">${esc(typed.toLowerCase())}</b></span><span class="pd-tag">From DPD</span>`,
 					pick: () => host.lookup(typed.toLowerCase()),
@@ -439,7 +442,7 @@ export function createPadadipa(host: DrawerHost) {
 		const senses = look.entry.s ?? [];
 		const on = {
 			word: look.head,
-			passage: P ? (look.elsewhere ? `like ${P.ref}` : P.ref) : "",
+			passage: P ? (look.elsewhere ? `For example, in ${P.ref}` : P.ref) : "",
 			line: P && line ? P.pa.slice(line[0], line[1]).trim() : "",
 			shown:
 				look.note ||
@@ -500,7 +503,8 @@ export function createPadadipa(host: DrawerHost) {
 	return {
 		find,
 		settle,
-		findByLemma: entries.findByLemma,
+		findByLemma: (word: string, definitions: { lemma?: string }[]) =>
+			entries.findByLemma(word, words.settled(word, definitions) ?? []),
 		findWritten,
 		findMore,
 		open,
@@ -516,7 +520,7 @@ export function createPadadipa(host: DrawerHost) {
 		has: (word: string, definitions: { lemma?: string }[]) =>
 			!!(
 				entries.find(word) ??
-				entries.findByLemma(word, definitions) ??
+				entries.findByLemma(word, words.settled(word, definitions) ?? []) ??
 				words.match(word, definitions)
 			),
 		/**

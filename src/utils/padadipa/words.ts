@@ -4,14 +4,18 @@
  */
 import { createEntries, formKey, type Entries, type Look, type Entry, type PadadipaData } from "./entries";
 import { createViews } from "./views";
-import { RARELY_GLOSSED, WORDS_BASE, WRITTEN, type WordIndex, type WordRow } from "./wordFiles";
+import { DPD_FIRST, WORDS_BASE, WRITTEN, type WordIndex, type WordRow } from "./wordFiles";
 
 /** Entries with what draws them. A look that carries none is the pilot's. */
 export type Source = { entries: Entries; views: ReturnType<typeof createViews> };
 
+/** The page the reader is on, such as `mn22`. */
+const discourse = () =>
+	typeof window === "undefined" ? "" : window.location.pathname.replace(/^\/|\/$/g, "");
+
 export const sourceOf = (data: PadadipaData): Source => {
 	const entries = createEntries(data);
-	return { entries, views: createViews(entries) };
+	return { entries, views: createViews(entries, discourse) };
 };
 
 export const baseForm = (lemma: string) => lemma.replace(/ \d+(\.\d+)*$/, "");
@@ -43,9 +47,8 @@ const basesOf = (definitions: Definition[] = []) => {
 };
 
 /**
- * Whether a gathered entry covers a word's everyday meaning. Translators gloss
- * the unusual uses: `dutiya`, "second", has a gloss only as "companion". DPD
- * puts the everyday meaning first.
+ * Whether a gathered entry covers the meaning DPD puts first. For a form that
+ * could also be a word spelled almost the same, that says which one it is.
  */
 export function coversFirstMeaning(entry: Entry, definitions: { meaning?: string }[]): boolean {
 	const first = telling(definitions[0]?.meaning ?? "");
@@ -58,17 +61,20 @@ export function coversFirstMeaning(entry: Entry, definitions: { meaning?: string
 export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	let rows: WordRow[] = [];
 	let usual = new Set<string>();
+	let forms: Record<string, string> = {};
 	const exact = new Map<string, WordRow>();
 	/** Null where two words would share the key. */
 	const near = new Map<string, WordRow | null>();
 	const files = new Map<string, Promise<Source>>();
-	/** Rarely glossed words whose entry misses the everyday meaning. */
-	const partial = new Set<string>();
+	/** Forms that turned out to be a word spelled almost like the entry's. */
+	const another = new Set<string>();
+	const tapped = (found: WordRow, word: string) => `${found[0]} ${formKey(word)}`;
 	let ready: Promise<boolean> | null = null;
 
 	function add(index: WordIndex) {
 		rows = index.words;
 		usual = new Set(index.usual);
+		forms = index.forms ?? {};
 		for (const row of rows) {
 			const [, word, , , ...forms] = row;
 			for (const form of [word, ...forms]) {
@@ -104,8 +110,18 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	 * sentence says which. Without DPD, the form itself has to be the word.
 	 */
 	function match(word: string, definitions?: Definition[]): WordRow | null {
-		const found = trace(word, definitions);
-		return found && partial.has(found[0]) ? null : found;
+		const found = trace(word, settled(word, definitions));
+		return found && found[3] !== DPD_FIRST && !another.has(tapped(found, word)) ? found : null;
+	}
+	/**
+	 * DPD's answer without the words a form isn't: `hitāya` is `hita`, "for the
+	 * benefit of", and not a word of its own. Read by hand in lookups.json.
+	 */
+	function settled<T extends Definition>(word: string, definitions?: T[]): T[] | undefined {
+		const meant = forms[formKey(word)];
+		if (!meant || !definitions?.length) return definitions;
+		const kept = definitions.filter((d) => formKey(baseForm(d.lemma ?? "")) === formKey(meant));
+		return kept.length ? kept : [{ ...definitions[0], lemma: meant }];
 	}
 	function trace(word: string, definitions?: Definition[]): WordRow | null {
 		const bases = [...basesOf(definitions).keys()];
@@ -147,18 +163,16 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	): Promise<(Look & { source: Source }) | null> {
 		const source = await open(found);
 		const entry = source.entries.data.words[found[1]];
-		const bases = basesOf(definitions);
+		const bases = basesOf(settled(head, definitions));
 		// `añña`, "another", is spelled almost like `aññā`, "final knowledge".
 		const sure =
 			found[3] === WRITTEN ||
-			(found[3] !== RARELY_GLOSSED &&
-				bases.size === 1 &&
-				exact.get([...bases.keys()][0]) === found);
+			(bases.size === 1 && exact.get([...bases.keys()][0]) === found);
 		if (
 			!sure &&
 			![...bases.values()].every((base) => coversFirstMeaning(entry, base))
 		) {
-			partial.add(found[0]);
+			another.add(tapped(found, head));
 			return null;
 		}
 		const seen = inPassage?.(source.entries);
@@ -207,7 +221,7 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	/** Whether an encyclopedia address, which has no accents, has a file here. */
 	const filed = (norm: string) => rows.some((r) => unaccented(r[1]) === unaccented(norm));
 
-	return { load, match, among, row, named, writtenForm, isUsual, written, filed, look, starting };
+	return { load, match, settled, among, row, named, writtenForm, isUsual, written, filed, look, starting };
 }
 
 export type Words = ReturnType<typeof createWords>;
