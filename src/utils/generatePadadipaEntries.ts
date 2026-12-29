@@ -18,9 +18,10 @@ import type { EncyclopediaIndexFile } from "../types/encyclopedia";
 import { paliSurfaceTokens } from "./encyclopedia";
 import { automationKeyForText } from "./encyclopediaKey";
 import { discourseBlocks, type DiscourseBlock } from "./encyclopediaPassages";
-import type { PadadipaData } from "./padadipa/entries";
+import { createEntries, type PadadipaData } from "./padadipa/entries";
 import { gatheredEntry, isSlip, spelling, wordName, wordsOf, writtenForms } from "./padadipa/gathered";
 import { HERE_BASE, paragraphKey, shardOf, type HereFile } from "./padadipa/here";
+import { countForms, coverage } from "./padadipa/coverage";
 import { createPicks, type GlossSenses, type PicksFile } from "./padadipa/picks";
 import {
 	DPD_FIRST,
@@ -222,6 +223,24 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		words: rows,
 	};
 	await writeFile(path.join(out, "index.json"), JSON.stringify(words), "utf8");
+	const seen = new Map([
+		...createEntries(pilot).forms(),
+		...rows.map((row): [string, string[]] => [row[1], row.slice(4) as string[]]),
+	]);
+	const share = coverage(
+		countForms(pali.values()),
+		[...own].map(([word, entry]) => ({ word, uses: entry.n ?? 0, forms: seen.get(word) ?? [] })),
+		rows,
+		lookups.forms,
+	);
+	await writeFile(
+		path.join(root, "generated", "padadipa-coverage.json"),
+		JSON.stringify(share),
+		"utf8",
+	);
+	console.log(
+		`padadipa: of 100 running words, ${share.written} open a written entry and ${share.gathered} a gathered one`,
+	);
 	// The same, where /padadipa/report and /padadipa/ask can import it.
 	await writeFile(
 		path.join(root, "generated", "padadipa-index.json"),

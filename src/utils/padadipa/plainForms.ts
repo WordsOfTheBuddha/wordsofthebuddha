@@ -119,7 +119,7 @@ function page(title: string, body: string, status = 200): Response {
 </head>
 <body>
 ${body}
-<p class="foot">Padadīpa, a lamp on the Buddha’s words</p>
+<p class="foot"><a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words</p>
 </body>
 </html>`,
 		{

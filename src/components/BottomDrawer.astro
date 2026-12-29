@@ -14,6 +14,7 @@ import "../styles/padadipa.css";
 	import { initSenseFilters } from "../utils/encyclopediaSenseClient";
 	import { wordSlugOfHref } from "../utils/wordAddress";
 	import { restoreScroll } from "../utils/restoreScroll";
+	import { PALI_WORD_EVENT, type PaliWordEvent } from "../utils/padadipa/paliWordEvent";
 	import type {
 		DrawerHost,
 		DrawerStep,
@@ -2068,6 +2069,14 @@ import "../styles/padadipa.css";
 				void showPaliWord(word, true, { el: paliWord });
 				return;
 			}
+		});
+
+		// /padadipa has a drawer of its own, which hands over what DPD and PED have
+		document.addEventListener(PALI_WORD_EVENT, (e) => {
+			const { word, dictionaries } = (e as PaliWordEvent).detail;
+			const clean = cleanPaliWordForLookup(word);
+			if (dictionaries) void showDictionaryPopover(clean, false);
+			else void showPaliWord(clean, false);
 		});
 
 		// Handle Pali word lookup if enabled
