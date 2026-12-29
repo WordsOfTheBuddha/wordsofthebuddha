@@ -1,17 +1,15 @@
 /**
  * Client entry for the bottom-drawer encyclopedia link. Importing this module
- * pulls the small generated norms manifest; BottomDrawer loads it lazily.
+ * pulls the small generated word addresses; BottomDrawer loads it lazily.
  */
 
-import norms from "../../generated/encyclopedia-norms.json";
+import data from "../../generated/word-addresses.json";
 import { automationKeyForText } from "./encyclopediaKey";
-import { encyclopediaPath } from "./encyclopediaPath";
 import {
 	renderDrawerEncyclopediaLink,
 	resolveEncyclopediaDrawerLink,
 } from "./encyclopediaPopoverLink";
-
-const knownNorms = new Set<string>(norms as string[]);
+import { wordAddresses } from "./wordAddresses";
 
 /**
  * A gloss without a headword of its own links to a search. A dictionary word
@@ -21,14 +19,14 @@ export function buildEncyclopediaDrawerLinkHtml(
 	terms: string[],
 	{ entriesOnly = false } = {},
 ): string | null {
-	const link = resolveEncyclopediaDrawerLink(terms, knownNorms);
+	const link = resolveEncyclopediaDrawerLink(terms, wordAddresses);
 	if (!link || (entriesOnly && !link.direct)) return null;
 	return renderDrawerEncyclopediaLink(link);
 }
 
 /**
- * Encyclopedia headwords that begin with what was typed, the exact one first,
- * then the shortest. Headwords in the manifest carry no accents.
+ * Words on this site that begin with what was typed, the exact one first, then
+ * the shortest. The addresses carry no accents.
  */
 export function encyclopediaNamesStartingWith(
 	typed: string,
@@ -36,9 +34,9 @@ export function encyclopediaNamesStartingWith(
 ): { name: string; href: string }[] {
 	const key = automationKeyForText(typed);
 	if (!key || key.length < 2) return [];
-	return (norms as string[])
+	return [...data.own, ...Object.keys(data.pages)]
 		.filter((norm) => norm.startsWith(key))
 		.sort((a, b) => a.length - b.length || a.localeCompare(b))
 		.slice(0, limit)
-		.map((norm) => ({ name: norm, href: encyclopediaPath(norm) }));
+		.map((norm) => ({ name: norm, href: wordAddresses.href(norm) }));
 }

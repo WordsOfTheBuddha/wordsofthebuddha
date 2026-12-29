@@ -3,6 +3,7 @@
  * existing labels, and English near-duplicate review groups.
  */
 
+import { personSlugs } from "../data/personSlugs";
 import { readFileSync } from "node:fs";
 import { globSync } from "glob";
 import matter from "gray-matter";
@@ -712,6 +713,11 @@ export function canonicalSlugForPerson(
 	raw: string,
 	catalog?: PersonAliasCatalog,
 ): string {
+	const slug = slugOfPersonName(raw, catalog);
+	return Object.hasOwn(personSlugs, slug) ? personSlugs[slug]! : slug;
+}
+
+function slugOfPersonName(raw: string, catalog?: PersonAliasCatalog): string {
 	const resolved = catalog ? resolvePersonLabel(raw, catalog).label : raw;
 	const cleaned = sanitizePersonLabel(resolved);
 	const family = personRoleFamily(cleaned);

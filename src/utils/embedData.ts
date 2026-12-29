@@ -16,12 +16,12 @@ import { canonicalOnSlug } from "./discover-data";
 import { personPageOfGloss, senseGroups } from "./encyclopedia";
 import { findHeadwordNorm } from "./encyclopediaHeadwords";
 import { automationKeyForText } from "./encyclopediaKey";
-import { encyclopediaPath } from "./encyclopediaPath";
 import { passageAnchor } from "./entryPassageView";
 import { plainSummary } from "./entryStart";
 import { splitDescriptionParagraphs } from "./renderInlineDescription";
 import type { QualitySide } from "./qualitySide";
 import { transformId } from "./transformId";
+import { wordHref, wordSlug } from "./wordAddress";
 
 export const EMBED_VERSION = 1;
 export const EMBED_BASE = "/embed/v1";
@@ -252,10 +252,15 @@ export function embedPageEntry(
 	});
 }
 
-/** A Pāli word: what `/encyclopedia/<word>` shows. */
+/**
+ * A Pāli word: what `/on/<word>` shows, or its part of another page. Its id
+ * stays `encyclopedia/<word>`, the address words had when version 1 came out,
+ * because sites that use these files hold that id.
+ */
 export function embedWordEntry(
 	entry: EncyclopediaEntry,
 	hasEntry: (id: string) => boolean,
+	heldBy?: string,
 ): EmbedEntry {
 	const groups = senseGroups(entry);
 	const written = entry.status === "reviewed";
@@ -276,7 +281,7 @@ export function embedWordEntry(
 		id: `encyclopedia/${entry.norm}`,
 		kind: ["word"],
 		title: entry.pali,
-		url: `${SITE}${encyclopediaPath(entry.norm)}`,
+		url: `${SITE}${wordHref(entry.norm, heldBy)}`,
 		status: written ? "written" : "gathered",
 		license: { entry: written ? CC_BY : CC0, quotes: CC0 },
 		senses: groups.map((group) =>
@@ -305,6 +310,8 @@ export interface EmbedSources {
 	movedPersons: Record<string, string>;
 	/** Written forms that share an entry, by headword. */
 	wordForms?: Readonly<Record<string, readonly string[]>>;
+	/** The page that holds a word, when it has none of its own. */
+	pageOfWord?: (norm: string) => string | undefined;
 }
 
 export interface EmbedFiles {
@@ -314,6 +321,7 @@ export interface EmbedFiles {
 
 export function buildEmbedFiles(sources: EmbedSources): EmbedFiles {
 	const { items, onSlugs, find, pages, words, movedPersons, wordForms = {} } = sources;
+	const pageOfWord = sources.pageOfWord ?? (() => undefined);
 	const pageItems = new Map<string, UnifiedContentItem>();
 	const moved = new Map<string, string>();
 	const addresses = new Set([
@@ -358,6 +366,11 @@ export function buildEmbedFiles(sources: EmbedSources): EmbedFiles {
 			continue;
 		}
 		wordEntries.push(entry);
+		// The word's page is at `/on/<word>`, so a link to it finds the card too.
+		const slug = wordSlug(entry.norm);
+		if (!pageOfWord(entry.norm) && !pageItems.has(slug)) {
+			moved.set(`on/${slug}`, `encyclopedia/${entry.norm}`);
+		}
 	}
 
 	const ids = new Set([
@@ -369,7 +382,7 @@ export function buildEmbedFiles(sources: EmbedSources): EmbedFiles {
 		...[...pageItems].map(([slug, item]) =>
 			embedPageEntry(slug, item, pages[slug], find, hasEntry),
 		),
-		...wordEntries.map((entry) => embedWordEntry(entry, hasEntry)),
+		...wordEntries.map((entry) => embedWordEntry(entry, hasEntry, pageOfWord(entry.norm))),
 	];
 	return {
 		entries,

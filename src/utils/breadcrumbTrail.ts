@@ -53,13 +53,7 @@ export function buildBreadcrumbTrail(
 	const lastSlug = slugFromPath(
 		breadcrumbs[breadcrumbs.length - 1].path,
 	);
-	// Encyclopedia crumbs already name the headword. Appending `/${norm}`
-	// would point at a discourse slug instead of `/encyclopedia/${norm}`.
-	if (
-		urlSlug &&
-		lastSlug !== urlSlug &&
-		!path.startsWith("/encyclopedia")
-	) {
+	if (urlSlug && lastSlug !== urlSlug) {
 		breadcrumbs.push({
 			label: transformId(urlSlug).replace(/-/g, " "),
 			path: !path.startsWith("/qualities") ? `/${urlSlug}` : ``,

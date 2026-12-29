@@ -192,7 +192,7 @@ Notes:
 Static JSON, written at build time by `src/utils/generateEmbedData.ts`. Entries written for the encyclopedia are CC BY 4.0. Quotes from the discourses, and the glosses gathered from them, are public domain (CC0 1.0). Each entry says so under `license`. For the pop-up card and how to add it to a site, see `/embed`.
 
 -   `/embed/v1/on/<slug>.json`: a topic, quality, person or simile, at the same slug as its page
--   `/embed/v1/encyclopedia/<word>.json`: a Pāli word, at the same name as its page. In the file name, a space is `-` and ` + ` is `_`
+-   `/embed/v1/encyclopedia/<word>.json`: a Pāli word. Its page is at `/on/<word>`, and `/embed/v1/on/<word>.json` leads here. In the file name, a space is `-` and ` + ` is `_`
 -   `/embed/v1/index.json`: every entry's id, title, kind, status and Pāli
 -   `/embed/v1/encyclopedia.json`: every entry in full
 

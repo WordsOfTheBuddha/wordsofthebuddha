@@ -89,7 +89,6 @@ describe("reportIssueHiddenForPath", () => {
 		assert.equal(reportIssueHiddenForPath("/learn/"), true);
 		assert.equal(reportIssueHiddenForPath("search"), true);
 		assert.equal(reportIssueHiddenForPath("/signin"), true);
-		assert.equal(reportIssueHiddenForPath("/encyclopedia"), true);
 		assert.equal(reportIssueHiddenForPath("/chanting"), true);
 		assert.equal(reportIssueHiddenForPath("/design-system"), true);
 	});
@@ -102,7 +101,7 @@ describe("reportIssueHiddenForPath", () => {
 			false,
 		);
 		assert.equal(reportIssueHiddenForPath("/fire"), false);
-		assert.equal(reportIssueHiddenForPath("/encyclopedia/chanda"), false);
+		assert.equal(reportIssueHiddenForPath("/on/chanda"), false);
 	});
 });
 

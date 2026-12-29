@@ -27,6 +27,7 @@ import {
 	embedFileName,
 } from "./embedData";
 import { personRedirects } from "./personRedirects";
+import { wordAddresses } from "./wordAddresses";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -51,6 +52,7 @@ export async function generateEmbedData(root = repoRoot): Promise<void> {
 		words: words.entries,
 		movedPersons: personRedirects,
 		wordForms: encyclopediaVariants,
+		pageOfWord: wordAddresses.pageOf,
 	});
 
 	const out = path.join(root, "public", EMBED_BASE);

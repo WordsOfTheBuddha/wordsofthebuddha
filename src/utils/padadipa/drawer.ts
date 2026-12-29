@@ -91,7 +91,7 @@ export function createPadadipa(host: DrawerHost) {
 			const slot = body.querySelector("[data-pd-encyclopedia]");
 			const hit = list.find((x) => formKey(x.name) === plain(view.look.id));
 			if (!slot || !hit || current !== view) return;
-			slot.innerHTML = `<button type="button" class="pd-related" data-pd-entry="${esc(hit.href)}">Its encyclopedia page</button>`;
+			slot.innerHTML = `<button type="button" class="pd-related" data-pd-entry="${esc(hit.href)}">Its own page</button>`;
 		});
 	}
 	/** Encyclopedia names carry no accents. */
@@ -152,7 +152,7 @@ export function createPadadipa(host: DrawerHost) {
 			<p class="pd-say" role="status"></p>
 			<div class="pd-hits" role="listbox" id="${list}" aria-label="Suggestions"></div>
 			<div class="pd-actions"></div>
-			<p class="pd-credit">Padadīpa has entries for its first 100 words so far. Other words come from the encyclopedia and from DPD.</p>
+			<p class="pd-credit">Padadīpa has entries for its first 100 words so far. Other words come from this site’s glosses and from DPD.</p>
 		</div>`);
 		const body = host.body();
 		const input = body.querySelector<HTMLInputElement>(".pd-input")!;
@@ -230,7 +230,7 @@ export function createPadadipa(host: DrawerHost) {
 				.filter((x) => !found.hits.some((h) => plain(h.id) === plain(x.name)))
 				.slice(0, 4)
 				.map((x) => ({
-					html: `<span class="pd-hit-word"><b>${esc(x.name)}</b></span><span class="pd-tag">Encyclopedia</span>`,
+					html: `<span class="pd-hit-word"><b>${esc(x.name)}</b></span><span class="pd-tag">On this site</span>`,
 					pick: (from) => host.openEncyclopedia(x.href, from),
 				}));
 			if (inDpd) {

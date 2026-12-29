@@ -15,7 +15,6 @@ Katamo ca, bhikkhave, paṭisotagāmī puggalo? Idha, bhikkhave, ekacco puggalo 
 Katamo ca, bhikkhave, ṭhitatto puggalo? Idha, bhikkhave, ekacco puggalo pañcannaṁ orambhāgiyānaṁ saṁyojanānaṁ parikkhayā opapātiko hoti, tattha parinibbāyī, anāvattidhammo tasmā lokā. Ayaṁ vuccati, bhikkhave, ṭhitatto puggalo.
 
 Katamo ca, bhikkhave, puggalo tiṇṇo pāraṅgato thale tiṭṭhati brāhmaṇo? Idha, bhikkhave, ekacco puggalo āsavānaṁ khayā anāsavaṁ cetovimuttiṁ paññāvimuttiṁ diṭṭheva dhamme sayaṁ abhiññā sacchikatvā upasampajja viharati. Ayaṁ vuccati, bhikkhave, puggalo tiṇṇo pāraṅgato thale tiṭṭhati brāhmaṇo.
-
 Ime kho, bhikkhave, cattāro puggalā santo saṁvijjamānā lokasminti.
 
 ### Verse

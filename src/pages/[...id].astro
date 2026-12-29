@@ -7,8 +7,12 @@ import Layout from "../layouts/Layout.astro";
 import MDContent from "../components/MDContent.astro";
 import { isAppApiCatchAllId } from "../utils/appApiPath";
 import { resolveCatchAllDiscoursePage } from "../utils/catchAllDiscoursePage";
-import { canonicalOnSlug, resolveOnSlugFallback } from "../utils/discover-data";
-import { normalizeEncyclopediaPathname } from "../utils/encyclopediaPath";
+import {
+	canonicalOnSlug,
+	findContentBySlug,
+	resolveOnSlugFallback,
+} from "../utils/discover-data";
+import { wordAddresses } from "../utils/wordAddresses";
 import { WOTB_LEGACY_SLUG, WOTB_SLUG } from "../utils/anthologySlugs";
 import { organicSearchRedirects } from "../utils/organicSearch";
 import {
@@ -107,20 +111,6 @@ if (originalId?.startsWith("listen-dynamic/")) {
 		return Astro.rewrite(`/listen-dynamic/${raw}`);
 	}
 	return new Response(null, { status: 404 });
-}
-
-// Real encyclopedia routes. A directory index (`/encyclopedia/chanda/index.html`)
-// or a catch-all that wins the match must not soft-404 to
-// `/search?q=encyclopedia/chanda`.
-if (originalId && /^(?:encyclopedia|encylopedia)(\/|$)/i.test(originalId)) {
-	const target = normalizeEncyclopediaPathname(`/${originalId}`);
-	if (target) {
-		const here = `/${originalId}`.replace(/\/+$/, "") || "/";
-		if (target !== here) {
-			return Astro.redirect(target, 301);
-		}
-		return Astro.rewrite(target);
-	}
 }
 
 // Non-prerendered /on/:slug variants miss the static /on/ page (unknown slugs,
@@ -285,14 +275,18 @@ if (id && !id.includes("/")) {
 	) {
 		return Astro.rewrite(new URL(`/editorial/${id}`, Astro.url));
 	}
+	// `/nibbana` opens the word, unless a page answers to the name.
+	const word = findContentBySlug(id).item ? undefined : wordAddresses.norm(id);
 	const fallback = resolveOnSlugFallback(id);
-	if (fallback.kind === "on") {
+	if (word || fallback.kind === "on") {
 		// 302 + no-store: a 301 here is cached by browsers forever and
 		// cannot later yield the URL to an editorial post (e.g. /mindfulness).
 		return new Response(null, {
 			status: 302,
 			headers: {
-				Location: `/on/${fallback.slug}`,
+				Location: word
+					? wordAddresses.href(word)
+					: `/on/${(fallback as { slug: string }).slug}`,
 				"Cache-Control": "no-store",
 			},
 		});

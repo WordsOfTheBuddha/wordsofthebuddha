@@ -8,6 +8,7 @@
  * occurs in the Pāli text. Human YAML wins on key collision.
  */
 
+import { curationOfPerson } from "../data/personSlugs";
 import { readFileSync, existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -22,6 +23,7 @@ import {
 	resolvePersonLabel,
 	stripPersonPrefixes,
 } from "./personIdentity";
+import { relatedWords } from "../data/encyclopediaVariants";
 import { getAllTopics } from "./loadTopics";
 import { toChicagoTitleCase } from "./toChicagoTitleCase";
 import { replaceGlossMarkup } from "./glossDisplay";
@@ -118,7 +120,7 @@ interface CuratedLink {
 interface SenseDraft {
 	glossCounts: Map<string, number>;
 	labelCounts: Map<string, number>;
-	occurrences: Map<string, string>;
+	occurrences: Map<string, EncyclopediaOccurrence>;
 	hits: GlossHit[];
 }
 
@@ -490,7 +492,7 @@ function personLinksFromFiles(root: string, files: ParsedFile[]): CuratedLink[] 
 			seenInFile.add(slug);
 			let link = bySlug.get(slug);
 			if (!link) {
-				const curated = curation[slug]?.title?.trim();
+				const curated = curationOfPerson(curation, slug)?.title?.trim();
 				const created = personLink(slug, curated || resolved);
 				if (!created) continue;
 				link = created;
@@ -1411,7 +1413,7 @@ function buildSenseCandidates(
 		const question =
 			(definitionalLongParagraph
 				? termPassage(block, ctx.target, source)
-				: null) ?? glossPassage(block, hit.gloss, source);
+				: null) ?? glossPassage(block, hit.gloss, source, ctx.target.paliHasTerm);
 		if (!question) continue;
 		const resolved = attachAnswer(question, blocks, target, source, block);
 		const passage = resolved.passage;
@@ -1566,6 +1568,18 @@ function attachFamilies(entries: Record<string, EncyclopediaEntry>) {
 			add(long.entry.norm, short);
 		}
 	}
+	const uses = new Map(list.map((member) => [member.entry.norm, member]));
+	for (const [word, others] of Object.entries(relatedWords)) {
+		for (const other of others) {
+			const [a, b] = [word, other].map((name) => {
+				const entry = entries[automationKeyForText(name)];
+				return entry && (uses.get(entry.norm) ?? { entry, uses: discourseCount(entry) });
+			});
+			if (!a || !b || members.get(a.entry.norm)?.includes(b)) continue;
+			add(a.entry.norm, b);
+			add(b.entry.norm, a);
+		}
+	}
 	for (const [norm, group] of members) {
 		entries[norm]!.family = group
 			.sort((a, b) => b.uses - a.uses || a.entry.norm.localeCompare(b.entry.norm))
@@ -1585,9 +1599,7 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 	for (const [key, sense] of draft.senses) {
 		const gloss = mostCommonForm(sense.glossCounts, key);
 		const label = mostCommonForm(sense.labelCounts, "");
-		const occurrences = sortOccurrences(
-			[...sense.occurrences.entries()].map(([id, title]) => ({ id, title })),
-		);
+		const occurrences = sortOccurrences([...sense.occurrences.values()]);
 		senses.push({
 			id: `tooltip:${key}`,
 			origin: "automation",
@@ -1740,8 +1752,16 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 		}
 		bump(sense.glossCounts, hit.gloss);
 		bump(sense.labelCounts, hit.label);
-		if (hit.discourseId && !sense.occurrences.has(hit.discourseId)) {
-			sense.occurrences.set(hit.discourseId, hit.discourseTitle || hit.discourseId);
+		if (hit.discourseId) {
+			const id = hit.discourseId;
+			const occurrence: EncyclopediaOccurrence = sense.occurrences.get(id) ?? {
+				id, title: hit.discourseTitle || id,
+			};
+			const paragraph = blocksById.get(id)?.get(hit.blockIndex)?.paragraph;
+			if (paragraph && !occurrence.paragraphs?.includes(paragraph)) {
+				(occurrence.paragraphs ??= []).push(paragraph);
+			}
+			sense.occurrences.set(id, occurrence);
 		}
 		sense.hits.push(hit);
 	}

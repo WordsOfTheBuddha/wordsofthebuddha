@@ -1,5 +1,6 @@
 ---
 export const prerender = true;
+import { personSlugs } from "../../data/personSlugs";
 import Layout from "../../layouts/Layout.astro";
 import EntryDiscourseList from "../../components/entry/EntryDiscourseList.astro";
 import EntryPassages from "../../components/entry/EntryPassages.astro";
@@ -23,9 +24,13 @@ import { buildOnPageLists, onPageDataUrls } from "../../utils/onPageLists";
 import { discourseHasSvgAssetForExport } from "../../utils/contentImage";
 import {
 	ENCYCLOPEDIA_FOCUS,
+	discourseCount,
 	discourseCountLabel,
-	encyclopediaPath,
+	senseGroups,
 } from "../../utils/encyclopedia";
+import { renderWordSectionHtml } from "../../utils/encyclopediaEntryHtml";
+import { loadEncyclopediaIndex } from "../../utils/encyclopediaIndex";
+import { wordAddresses } from "../../utils/wordAddresses";
 import { OPEN_LIST_MAX } from "../../utils/entryListLimits";
 import { getEntryPage } from "../../utils/entryPages";
 import { plainSummary, splitStart, type EntryListRow } from "../../utils/entryStart";
@@ -236,6 +241,35 @@ const paliWords = (content.pali ?? [])
 const meaning = splitDescriptionParagraphs(content.description ?? "");
 const similes = entry.similes ?? [];
 const SIMILES_SHOWN = 6;
+/**
+ * The Pāli words behind this page. Words that have no page of their own are told
+ * here in full; of the others the page lists, each shows its first meaning.
+ */
+const WORDS_SHOWN = 4;
+const wordEntries = loadEncyclopediaIndex().entries;
+const isPerson = contentType === "person";
+const toldHere = Object.values(wordEntries)
+	.filter(
+		(word) =>
+			wordAddresses.pageOf(word.norm) === canonicalSlug &&
+			word.related.some((link) => link.slug === canonicalSlug) &&
+			senseGroups(word).length > 0,
+	)
+	.sort((a, b) => discourseCount(b) - discourseCount(a));
+const listedHere = isPerson
+	? []
+	: [...new Set(Object.values(entry.words ?? {}))]
+			.filter((norm) => !wordAddresses.pageOf(norm))
+			.map((norm) => wordEntries[norm])
+			.filter((word) => word && senseGroups(word).length > 0);
+const words = [...toldHere, ...listedHere].slice(0, Math.max(toldHere.length, WORDS_SHOWN));
+/** The word that has this person's short address, such as citta. */
+const shortName = isPerson
+	? Object.keys(personSlugs).find((name) => personSlugs[name] === canonicalSlug)
+	: undefined;
+const sharedWord = shortName
+	? wordEntries[wordAddresses.ownWord(shortName) ?? ""]
+	: undefined;
 const hasAside =
 	(contentType === "topic" || contentType === "quality") &&
 	(connections.length > 0 || similes.length > 0);
@@ -261,6 +295,17 @@ const narrowRows = simileRows.length > OPEN_LIST_MAX ? (entry.narrow ?? []) : []
 	}
 >
 	<main class="entry container mx-auto">
+		{
+			sharedWord && (
+				<p class="entry-banner">
+					Looking for the Pāli word?{" "}
+					<a href={wordAddresses.href(sharedWord.norm)}>
+						<span lang="pi">{sharedWord.pali}</span>
+						{senseGroups(sharedWord)[0] && `, “${senseGroups(sharedWord)[0].head}”`}
+					</a>
+				</p>
+			)
+		}
 		<header class="entry-head">
 			<h1>{displayTitle}</h1>
 			<p class="entry-kind">
@@ -287,7 +332,7 @@ const narrowRows = simileRows.length > OPEN_LIST_MAX ? (entry.narrow ?? []) : []
 							<>
 								{index > 0 && ", "}
 								{entry.words?.[word] ? (
-									<a href={encyclopediaPath(entry.words[word]!)} class={ENCYCLOPEDIA_FOCUS} lang="pi">
+									<a href={wordAddresses.href(entry.words[word]!)} class={ENCYCLOPEDIA_FOCUS} lang="pi">
 										{word}
 									</a>
 								) : (
@@ -333,6 +378,24 @@ const narrowRows = simileRows.length > OPEN_LIST_MAX ? (entry.narrow ?? []) : []
 							paliButton
 							about={entry.simile.about}
 						/>
+					)
+				}
+				{
+					words.length > 0 && (
+						<section class="entry-words" aria-labelledby="pali-words">
+							<h2 id="pali-words">
+								{isPerson ? "The name" : words.length === 1 ? "The Pāli word" : "The Pāli words"}
+							</h2>
+							{words.map((word) => (
+								<Fragment
+									set:html={renderWordSectionHtml(word!, {
+										pageSlug: canonicalSlug,
+										quoted: quotedIds,
+										brief: isPerson,
+									})}
+								/>
+							))}
+						</section>
 					)
 				}
 				{

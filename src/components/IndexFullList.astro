@@ -1,7 +1,7 @@
 ---
 /**
- * A whole list of the encyclopedia on one page: /qualities, /person, /simile.
- * It looks like the encyclopedia index, which shows short rows a few at a time.
+ * One kind of entry in full on one page: /qualities, /person, /simile.
+ * It looks like the index on Discover, which shows short rows a few at a time.
  */
 import {
 	INDEX_KINDS,
@@ -40,7 +40,7 @@ const counts: Record<IndexKind, number> = {
 	theme: data.pages.filter((page) => page.kind === "topic" || page.kind === "quality").length,
 	person: data.pages.filter((page) => page.kind === "person").length,
 	simile: data.pages.filter((page) => page.kind === "simile").length,
-	gloss: data.glosses.length,
+	word: data.glosses.length,
 };
 ---
 
@@ -48,7 +48,7 @@ const counts: Record<IndexKind, number> = {
 	<div class="entry-index index-full not-prose max-w-4xl" data-index-full>
 		<h1 class="text-2xl font-bold mb-2">{heading}</h1>
 		<p class="mb-6" style="color:var(--text-muted);">
-			{lead} Part of the <a href="/encyclopedia" style="color:var(--link-color);">encyclopedia</a>.
+			{lead} <a href={entryIndexHref({})} style="color:var(--link-color);">Browse all subjects and words</a>.
 		</p>
 		<input
 			class="index-find"
@@ -93,8 +93,8 @@ const counts: Record<IndexKind, number> = {
 		</nav>
 		<p class="sr-only" role="status" data-full-status></p>
 		<p class="index-empty" data-full-empty hidden>
-			Nothing here matches. Try another spelling, or <a href="/encyclopedia" data-full-elsewhere
-				>look in the whole encyclopedia</a
+			Nothing here matches. Try another spelling, or <a href={entryIndexHref({ kind: "word" })} data-full-elsewhere
+				>look in the Pāli words</a
 			>.
 		</p>
 		<slot />

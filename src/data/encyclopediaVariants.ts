@@ -174,12 +174,21 @@ export const encyclopediaVariants: Record<string, readonly string[]> = {
 	anapekkha: ["anapekkhī"],
 	dummedha: ["dummedhī"],
 	macchariya: ["macchera", "macchara"],
+	bodhi: ["bodhāya"],
 	sambodhi: ["sambodha"],
 	santuṭṭhi: ["santuṭṭhitā"],
 	asantuṭṭhi: ["asantuṭṭhitā"],
 	rāgakkhaya: ["khaya rāga"],
 	dosakkhaya: ["khaya dosa"],
 	mohakkhaya: ["khaya moha"],
+};
+
+/**
+ * Related words the build misses, because the headword is short or its ending
+ * changes inside a compound. Each pair links both ways.
+ */
+export const relatedWords: Record<string, readonly string[]> = {
+	bodhi: ["sambodhi", "paccekabodhi", "bodhipakkhiyā dhammā", "bodhisatta", "bodhirukkha"],
 };
 
 /** Look-alikes that are different words, so the build doesn't name them again. */
@@ -198,7 +207,6 @@ export const separateWords: ReadonlyArray<readonly string[]> = [
 	["aññā", "aññāya"],
 	["bhava", "bhāvanaṁ"],
 	["bhāgī", "bhaginī"],
-	["bodhāya", "bodhi"],
 	["brahmacārī", "brahmacariya"],
 	["brāhmaṇa", "brahmañña"],
 	["cetī", "cetiya"],

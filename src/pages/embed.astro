@@ -4,7 +4,7 @@ import Layout from "../layouts/Layout.astro";
 
 const snippet = `<script src="https://www.wordsofthebuddha.org/embed/v1/card.js" async></script>`;
 const linkExample = `<a href="https://www.wordsofthebuddha.org/on/craving">craving</a>`;
-const wordExample = `<a href="https://www.wordsofthebuddha.org/encyclopedia/tanha">taṇhā</a>`;
+const wordExample = `<a href="https://www.wordsofthebuddha.org/on/tanha">taṇhā</a>`;
 const spanExample = `<span data-wotb="craving">craving</span>`;
 const dataExample = `const entry = await fetch(
   "https://www.wordsofthebuddha.org/embed/v1/on/craving.json",
@@ -26,7 +26,7 @@ entry.quotes;   // passages, in English and Pāli`;
 	<section class="embed-guide">
 		<p>
 			Try it here: the Buddha says that <a href="/on/craving">craving</a>
-			(<a href="/encyclopedia/tanha" lang="pi">taṇhā</a>) leads to suffering, and he gives the{" "}
+			(<a href="/on/tanha" lang="pi">taṇhā</a>) leads to suffering, and he gives the{" "}
 			<a href="/on/raft">simile of the raft</a> for how to use his teaching. Or see it{" "}
 			<a href="/embed/sample.html">on a sample page</a> that looks nothing like this one.
 		</p>
@@ -38,10 +38,10 @@ entry.quotes;   // passages, in English and Pāli`;
 		<pre><code>{linkExample}</code></pre>
 		<p>
 			The card opens when a reader points at the link, taps it or presses Enter on it. Without
-			the script, it is an ordinary link. Topics, qualities, persons and similes are under{" "}
-			<code>/on/</code>, and Pāli words under <code>/encyclopedia/</code>:
+			the script, it is an ordinary link. Pāli words work the same way:
 		</p>
 		<pre><code>{wordExample}</code></pre>
+		<p>Older links to words under <code>/encyclopedia/</code> keep working.</p>
 
 		<h3>Settings</h3>
 		<p>Add these to the script tag if you want them:</p>
@@ -84,9 +84,11 @@ entry.quotes;   // passages, in English and Pāli`;
 				Pāli.
 			</li>
 			<li>
-				One small file for each entry, at the entry’s address, such as{" "}
-				<a href="/embed/v1/on/craving.json"><code>/embed/v1/on/craving.json</code></a>. In the
-				file name of a Pāli word, a space is a hyphen and “ + ” is an underscore.
+				One small file for each entry, such as{" "}
+				<a href="/embed/v1/on/craving.json"><code>/embed/v1/on/craving.json</code></a>. The
+				files of Pāli words are under <code>/embed/v1/encyclopedia/</code>, and{" "}
+				<code>/embed/v1/on/</code> leads to them. There a space is a hyphen and “ + ” is an
+				underscore.
 			</li>
 		</ul>
 		<pre><code>{dataExample}</code></pre>
