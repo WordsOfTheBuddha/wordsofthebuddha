@@ -68,7 +68,7 @@ const SLIPS = new Set(
 	"attention contact devas hearing intending sensation sight smell sound suttas than touch".split(" "),
 );
 export const isSlip = (pali: string) =>
-	SLIPS.has(pali.toLowerCase()) || /\b(?:of|the|a)\b/.test(pali);
+	SLIPS.has(pali.toLowerCase()) || /(?:^|\s)(?:of|the|a)\s/.test(pali);
 
 /** Every way the glosses spell this word in brackets. */
 export function writtenForms(entry: EncyclopediaEntry): string[] {

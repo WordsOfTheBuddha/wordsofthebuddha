@@ -185,7 +185,7 @@ export function createViews(entries: Entries) {
 			${titleRow(back, head, tagOf(entry))}
 			<p class="pd-meaning">${esc(meaning ?? "")}</p>
 			${unsure && !note ? `<p class="pd-form">The words around it don’t settle which meaning fits here, so this is the overall sense.</p>` : ""}
-			${entry.from && senses.length > 1 ? `<p class="pd-form">The most glossed of ${senses.length} meanings. Another may fit here better.</p>` : ""}
+			${entry.from && senses.length > 1 ? `<p class="pd-form">The meaning glossed most often, of ${senses.length}. Another may fit better here.</p>` : ""}
 			${use}${formLine(look)}
 		</div>
 		<div class="pd-extra">
@@ -211,7 +211,7 @@ export function createViews(entries: Entries) {
 			also: string[] = [],
 		) =>
 			`<div class="pd-sense"><p>${senseHtml(title, gloss)}${isHere ? ` ${here}` : ""}</p>${also.length ? `<p class="pd-also">Also glossed as ${also.map((x) => `“${esc(x)}”`).join(" and ")}</p>` : ""}${at ? pair(at[0], at[1], true) : ""}</div>`;
-		return `<div class="pd pd-full">
+		return `<div class="pd pd-full${entry.from ? " is-gathered" : ""}">
 			${titleRow(back, `<h2 class="pd-headword" tabindex="-1" lang="pi">${esc(id)}</h2>`, tagOf(entry))}
 			<article class="pd-entry">
 				${entry.from ? "" : `<p class="pd-kind">${esc(entry.kind)}<span class="pd-uses">, ${count(entry.n, "use")} in ${count(entry.d, "discourse")}</span></p>

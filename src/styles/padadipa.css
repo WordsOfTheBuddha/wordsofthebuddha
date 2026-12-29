@@ -42,6 +42,11 @@
 	height: min(82dvh, 44rem);
 	max-height: none;
 }
+/* Often a line or two, so the drawer is only as tall as the entry */
+.bottom-popover:has(.pd-full.is-gathered) {
+	height: auto;
+	max-height: min(82dvh, 44rem);
+}
 .bottom-popover:has(.pd-formview) {
 	max-height: min(86dvh, 44rem);
 }
@@ -790,6 +795,10 @@ html.dark .pd p.pd-error {
 	.bottom-popover.is-encyclopedia-reader:has(.pd) {
 		height: min(80dvh, 45rem);
 		max-height: none;
+	}
+	.bottom-popover:has(.pd-full.is-gathered) {
+		height: auto;
+		max-height: min(80dvh, 45rem);
 	}
 	.bottom-popover:has(.pd-formview) {
 		max-height: min(86dvh, 44rem);
