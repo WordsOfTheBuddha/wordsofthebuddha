@@ -403,7 +403,7 @@ export function unlocked(progress: LearnPaliProgress, place: LearnPaliPlace, ite
 		kinds: TREE_KINDS.filter(({ id }) => open.has(`tree-${id}`)),
 		land: landAt(place, clearings),
 		clearings,
-		canClear: count("ground-2", "ground-3", "ground-4") > clearings,
+		canClear: count("ground-2", "ground-3", "ground-4", "ground-5") > clearings,
 		stream: count("stream-path", "stream-trickle", "stream-water"),
 		well: progress.grove.things[place.id]?.well ? 1 + count("well-wall", "well-water") : 0,
 		has: (id) => open.has(id),

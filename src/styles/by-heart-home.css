@@ -214,6 +214,11 @@ html.dark .bh .bh-demo { --card: #2f281d; --paper: #252017; --ink: #eee4cf; --so
 @media (min-width: 701px) and (max-width: 900px) {
 	.bh .bh-demo .bh-why { font-size: 0.94em; }
 	.bh .bh-voice { gap: 0.4em; padding: 0.6em 0.8em; font-size: 0.92em; }
+	.bh [data-bh-mine] .lp-question-sub { font-size: 0.8em; line-height: 1.35; }
+	.bh .bh-line-said [lang] { font-size: 1.2em; }
+	.bh .bh-line-said { gap: 0.2em; }
+	.bh .rc[data-step=kept] { gap: 0.4em; padding-block: 0.5em; }
+	.bh .rc[data-step=kept] .lp-btn { padding-inline: 0.55rem; font-size: 0.8rem; }
 }
 /* said twice by now, and the message needs the room */
 .bh .rc-note:not(:empty) ~ .lp-question-sub { display: none; }
@@ -391,15 +396,42 @@ html.dark .bh .bh-dawn svg { fill: #eda24c; }
 .bh .bh-again:not(.is-on) { opacity: 0; }
 
 /* the course in three numbers */
-.bh .bh-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.9rem; }
+.bh .bh-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 1.9rem; }
+.bh .bh-facts div { padding: 0 0.9rem; }
 .bh .bh-facts div + div { border-left: 1px solid var(--bh-line); }
 .bh .bh-facts dt { color: var(--bh-head); font-size: clamp(1.45rem, 3.4vw, 2.3rem); font-weight: 700; line-height: 1.15; white-space: nowrap; }
-.bh .bh-facts dd { max-width: 11rem; margin: 0.25rem auto 0; padding: 0 0.3rem; font-size: 1.05rem; line-height: 1.35; text-wrap: balance; }
-@media (max-width: 480px) {
-	.bh .bh-facts { gap: 0.3rem; }
-	.bh .bh-facts dd { font-size: 0.95rem; }
+.bh .bh-facts dd { max-width: 11rem; margin: 0.25rem auto 0; font-size: 1.05rem; line-height: 1.35; text-wrap: balance; }
+@media (max-width: 699px) {
+	.bh .bh-facts { grid-template-columns: repeat(3, auto); justify-content: center; }
+	.bh .bh-facts div { padding: 0 clamp(0.45rem, 2.9vw, 1rem); }
+	.bh .bh-facts dt { font-size: clamp(1.3rem, 6.2vw, 1.7rem); }
+	.bh .bh-facts dd { max-width: none; font-size: clamp(0.84rem, 3.9vw, 1.02rem); line-height: 1.3; white-space: nowrap; }
+	.bh .bh-facts dd span { display: block; }
 }
 .bh .bh-credit { margin: 0.9rem auto 0; font-size: 0.88rem; line-height: 1.5; text-align: center; text-wrap: balance; }
 @media (max-width: 699px) {
 	.bh .bh-credit { margin-inline: -0.5rem; font-size: 0.74rem; }
+}
+@media (max-width: 699px) {
+	/* reciting: the other panels set the height. The line takes the free room, and the recorder sits at the foot of the card */
+	.bh [data-bh-recite][data-way=try] { container-type: size; overflow-y: auto; }
+	.bh [data-way=try] .bh-line-said { flex: 1 0 auto; grid-template-rows: auto 1fr; }
+	.bh [data-way=try] .bh-line-said [lang] { grid-row: 2; align-self: center; padding: 0.25em 0; font-size: clamp(1.1rem, min(7.4cqi, 6.6cqh), 2rem); line-height: 1.35; text-align: center; text-wrap: balance; }
+	.bh [data-way=try] .bh-mine { flex: none; }
+	.bh [data-way=try] [data-bh-mine] { position: static; overflow: visible; }
+	.bh [data-bh-mine] .rc-row:not(.rc-playback) .lp-btn { flex: 1 0 auto; min-height: 46px; }
+	.bh [data-step=ready] .lp-btn { font-size: 0.95rem; }
+	.bh .rc-row>.lp-question-sub:empty { display: none; }
+	/* before a check there is the most to read, so the line is smaller */
+	.bh [data-way=try]:has([data-step=kept]) .bh-line-said [lang] { padding: 0; font-size: clamp(1.05rem, 5.6cqi, 1.5rem); line-height: 1.3; }
+	.bh .rc[data-step=kept] .rc-row:not(.rc-playback) .lp-btn { min-height: 44px; }
+	/* the result, or a note about the recording, has the card to itself */
+	.bh [data-way=try] .bh-mine:has([data-step=compared], [data-step=kept] .rc-note:not(:empty)) { flex: 1 0 auto; display: grid; }
+	.bh [data-way=try] .bh-mine:has([data-step=compared], [data-step=kept] .rc-note:not(:empty)) [data-bh-mine] { align-content: stretch; }
+	.bh .bh-mine .rc:is([data-step=compared], [data-step=kept]) { justify-content: space-between; }
+	.bh .bh-mine .rc[data-step=compared] .rc-line { font-size: clamp(1.05rem, 6cqi, 1.7rem); font-weight: 600; text-align: center; text-wrap: balance; }
+	/* the example fills the card in the same way */
+	.bh [data-way=example] .bh-voice { flex: 1; grid-template-rows: auto 1fr; }
+	.bh [data-way=example] .bh-turn { align-content: space-between; }
+	.bh [data-way=example] .bh-said { font-size: 1.3em; font-weight: 600; text-align: center; text-wrap: balance; }
 }

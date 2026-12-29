@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { answerLine } from "./question";
 import type { LearnPaliItem } from "../../data/learnPali/types";
 import { getSeed } from "../../data/learnPali";
 import {
@@ -764,4 +765,22 @@ test("answer choices are shuffled without losing any", () => {
 	assert.equal(order.length, 4);
 	assert.notEqual(order[0], "a");
 	assert.deepEqual([...order].sort(), ["a", "b", "c", "d"]);
+});
+
+test("commas, hyphens and spaces between words never make an answer wrong", () => {
+	const line = "seyyathidaṁ kāmataṇhā, bhavataṇhā, vibhavataṇhā";
+	const recall: LearnPaliItem = { ...cloze, id: "test-line", kind: "recall", line, passage: line } as unknown as LearnPaliItem;
+	for (const typed of [
+		"seyyathidaṁ, kāmataṇhā bhavataṇhā vibhavataṇhā",
+		"seyyathidam - kama-tanha – bhava-tanha; vibhavatanha.",
+		"seyyathidaṁ,kāmataṇhā,bhavataṇhā…vibhavataṇhā",
+	]) assert.equal(isItemCorrect(recall, typed), true, typed);
+	const words = { ...cloze, answers: ["ariyo aṭṭhaṅgiko maggo"], wordBank: undefined } as LearnPaliItem;
+	for (const typed of ["ariyo, aṭṭhaṅgiko maggo", "ariyo-atthangiko-maggo", "ariyo aṭṭhaṅgiko, maggo."])
+		assert.equal(isItemCorrect(words, typed), true, typed);
+	assert.equal(isItemCorrect(words, "-, ."), false);
+	assert.equal(isItemCorrect(recall, "seyatthidaṁ, kāmataṇhā, bhavataṇhā, vibhavataṇhā"), false);
+	const shown = answerLine(recall, "seyatthidaṁ, kāmataṇhā, bhavataṇhā, vibhavataṇhā");
+	assert.match(shown, /“at” should be “ya”/);
+	assert.doesNotMatch(shown, /,\s*<\/span>|,\./, "the comma isn’t shown as part of the mistake");
 });

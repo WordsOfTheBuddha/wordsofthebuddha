@@ -1,5 +1,7 @@
 ---
 title: Kasibhāradvāja sutta
+qualities: faith, wisdom, conscience, mindfulness, truth, flexible, vigour, self-control, liberation
+theme: inspiration, wisdom, principle
 slug: snp1.4
 character: Brahmin Kasibhāradvāja
 ---

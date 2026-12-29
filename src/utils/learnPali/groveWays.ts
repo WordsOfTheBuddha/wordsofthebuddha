@@ -20,7 +20,7 @@ export type Solid = Spot & { room: number };
 export type Terrain = {
 	land: Land;
 	/** The stones that lie there, in their order round the clearing. */
-	stones: (Spot & { high: number })[];
+	stones: (Spot & { high: number; gap?: number })[];
 	/** Nothing gets through the gate. */
 	closed: boolean;
 	/** Posts stand in the stream where it passes the wall. Only a deer slips between them. */
@@ -42,14 +42,14 @@ export const STEEP = 2.2;
 export const gap = (a: Spot, b: Spot): number => Math.hypot(b.x - a.x, (b.y - a.y) * STEEP);
 
 /**
- * Cattle are drawn from the side. Straight up or down the field they would seem to be pushed along, so they
+ * Animals are drawn from the side. Straight up or down the field they would seem to be pushed along, so they
  * take a gentle slope, and turn back on another where the way is too short for one.
  */
-const SLOPES: readonly Walker[] = ["cattle"];
+const SLOPES: readonly Walker[] = ["cattle", "elephant", "deer"];
 /** How much more it costs to go that way, for one that keeps to gentle slopes. */
 const steepness = (dx: number, dy: number): number => {
 	const slope = Math.abs(dy) / Math.max(0.001, Math.abs(dx));
-	return slope <= 0.62 ? 1 : slope <= 1.05 ? 3 : 14;
+	return slope <= 0.34 ? 1 : slope <= 0.62 ? 2 : slope <= 1.05 ? 5 : 16;
 };
 /** Turning round is worth going this much farther for. */
 const TURNS_ROUND = 150;
@@ -61,7 +61,7 @@ const LEFT = FIELD.left - EDGE;
 const TOP = RIVER.low - 28;
 const WIDE = Math.ceil((FIELD.right + EDGE - LEFT) / CELL);
 const TALL = Math.ceil((FIELD.height - TOP) / CELL);
-/** Stones that lie closer than this have no room between them. */
+/** Stones that lie closer than this have no room between them, nor have neighbours in a row of few words. */
 const JOINED = 44;
 
 const cellOf = ({ x, y }: Spot): number => {
@@ -79,7 +79,9 @@ export function wallOf(stones: Terrain["stones"]): Stretch[] {
 	const laid = stones.filter(({ high }) => high > 0);
 	return laid.flatMap((stone) => {
 		const near = laid.filter(
-			(other) => other !== stone && Math.hypot(other.x - stone.x, other.y - stone.y) < JOINED,
+			(other) =>
+				other !== stone &&
+				Math.hypot(other.x - stone.x, other.y - stone.y) < Math.max(JOINED, 1.2 * (stone.gap ?? 0)),
 		);
 		const alone = { from: stone, to: stone, high: stone.high };
 		// Between two stones the lower one counts.
@@ -252,7 +254,7 @@ export class Ways {
 }
 
 const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy])).filter(([dx, dy]) => dx || dy);
-const SLOPING = [-1, 1].flatMap((dy) => [-2, 2].map((dx) => [dx, dy]));
+const SLOPING = [-1, 1].flatMap((dy) => [-3, -2, 2, 3].map((dx) => [dx, dy]));
 
 /** The cheapest way over the cells, or null. */
 function search(cost: Float32Array, start: number, goal: number, gentle: boolean): number[] | null {
@@ -261,7 +263,8 @@ function search(cost: Float32Array, start: number, goal: number, gentle: boolean
 	const spent = new Float32Array(gentle ? count * 2 : count).fill(Infinity);
 	const before = new Int32Array(spent.length).fill(-1);
 	const moves = gentle ? [...AROUND, ...SLOPING] : AROUND;
-	const dearer = moves.map(([dx, dy]) => (gentle ? steepness(dx, dy) : 1));
+	const lengths = moves.map(([dx, dy]) => Math.hypot(dx, dy * STEEP) * (gentle ? steepness(dx, dy) : 1));
+	const round = TURNS_ROUND / CELL;
 	// The nearest cells come first. Kept in two plain lists, so that a phone finds a way in a few milliseconds.
 	const guesses: number[] = [];
 	const cells: number[] = [];
@@ -317,28 +320,34 @@ function search(cost: Float32Array, start: number, goal: number, gentle: boolean
 		}
 		if (total > spent[at] + guess(at) + 1e-3) continue;
 		const [x, y] = [cell % WIDE, Math.floor(cell / WIDE)];
-		moves.forEach(([dx, dy], i) => {
-			const [nx, ny] = [x + dx, y + dy];
-			if (nx < 0 || ny < 0 || nx >= WIDE || ny >= TALL) return;
+		const wasRight = at >= count;
+		const spentHere = spent[at];
+		for (let i = 0; i < moves.length; i++) {
+			const dx = moves[i][0];
+			const nx = x + dx;
+			const ny = y + moves[i][1];
+			if (nx < 0 || ny < 0 || nx >= WIDE || ny >= TALL) continue;
 			const next = ny * WIDE + nx;
 			// Whoever stands at the end of the way may stand close to something.
 			let price = next === goal ? Math.min(cost[next], 3) : cost[next];
-			// A longer step passes over two more cells.
-			if (Math.abs(dx) > 1) price = Math.max(price, cost[cell + dx / 2], cost[next - dx / 2]);
-			if (price === Infinity) return;
-			let now = spent[at] + Math.hypot(dx, dy * STEEP) * price * dearer[i];
+			// A longer step passes over the cells between.
+			const ahead = dx > 0 ? 1 : -1;
+			for (let k = dx * ahead - 1; k > 0; k--)
+				price = Math.max(price, cost[cell + k * ahead], cost[next - k * ahead]);
+			if (price === Infinity) continue;
+			let now = spentHere + lengths[i] * price;
 			let to = next;
 			if (gentle) {
-				const right = dx ? dx > 0 : at >= count;
-				if (right !== at >= count) now += TURNS_ROUND / CELL;
+				const right = dx ? dx > 0 : wasRight;
+				if (right !== wasRight) now += round;
 				if (right) to += count;
 			}
 			// Rounding alone must not make a cell look cheaper, or the search would go over it again.
-			if (now >= spent[to] - 1e-3) return;
+			if (now >= spent[to] - 1e-3) continue;
 			spent[to] = now;
 			before[to] = at;
 			push(now + guess(to), to);
-		});
+		}
 	}
 	return null;
 }

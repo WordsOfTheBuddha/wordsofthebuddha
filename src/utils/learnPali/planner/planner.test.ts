@@ -5,7 +5,7 @@ import data from "../../../data/learnPali/unlocks.json";
 import type { UnlockRules } from "../unlocks";
 import { describeNeed, type Passage } from "./describe";
 import { MOMENTS, NEW_LEARNER, grovesBefore, tryLearner, type Learner } from "./learner";
-import { buildsOn, findStuckPassages, learnOrder, passagesAfter } from "./passages";
+import { buildsOn, findStuckPassages, findTooFew, learnOrder, passagesAfter } from "./passages";
 
 const rules = data as unknown as UnlockRules;
 const passages: Passage[] = course.passages;
@@ -101,6 +101,18 @@ test("the flame tree comes with daily life, not with the image", () => {
 	const quest = opened({ learned: 4, recalled: 4, own: 4, quest: true });
 	assert.ok(quest.has("buddha") && !quest.has("tree-flame"));
 	assert.ok(opened({ learned: 4, life: 4 }).has("tree-flame"));
+});
+
+test("a rule that asks for more passages than a grove has is found", () => {
+	const made = (atLeast: number, places?: string[]): UnlockRules => ({
+		...rules,
+		items: [{ id: "a", title: "A", kind: "ground", status: "live", scope: "grove", gives: "itself", how: "Learn.", places, needs: [{ count: "learned", of: "here", atLeast }] }],
+	});
+	const size = passages.filter(({ place }) => place === "kusinara").length;
+	const found = (given: UnlockRules) => findTooFew(given, passages).map(({ placeId }) => placeId);
+	assert.deepEqual(found(made(size)), []);
+	assert.ok(found(made(size + 1)).includes("kusinara"));
+	assert.ok(!found(made(size + 1, ["deer-park"])).includes("kusinara"));
 });
 
 test("every core passage can be learned in its own grove", () => {

@@ -17,6 +17,8 @@ export const GROUNDWORK: Record<string, Groundwork> = {
 	...GAYA_GROUNDWORK,
 	"dukkha-in-brief": { guides: ["gender-nominative"] },
 	"eightfold-path": { guides: ["gender-nominative", "agreement-plurals"] },
+	"dukkha-truth": { wordsFrom: ["dukkha-in-brief"], guides: ["gender-nominative"] },
+	"path-truth": { wordsFrom: ["cessation-truth", "eightfold-path"], guides: ["gender-nominative", "compounds"] },
 	"craving-arising": { wordsFrom: ["dukkha-in-brief"], guides: ["gender-nominative", "compounds"] },
 	"cessation-truth": { wordsFrom: ["craving-arising"], guides: ["gender-nominative", "compounds"] },
 	"aggregates-not-self": { guides: ["gender-nominative", "verbs-moods", "indeclinables-frames"] },

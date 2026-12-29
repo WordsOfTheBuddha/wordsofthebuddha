@@ -612,6 +612,24 @@
 				{
 					"count": "learned",
 					"of": "here",
+					"atLeast": 4
+				}
+			],
+			"how": "Learn four passages of this grove.",
+			"note": "The learner chooses when: once earned, “Clear more ground” is ready under Add. From Siddharth on 23 December."
+		},
+		{
+			"id": "ground-4",
+			"title": "A wide clearing",
+			"kind": "ground",
+			"status": "live",
+			"scope": "grove",
+			"gives": "itself",
+			"group": "ground",
+			"needs": [
+				{
+					"count": "learned",
+					"of": "here",
 					"atLeast": 6
 				}
 			],
@@ -619,7 +637,7 @@
 			"note": "The learner chooses when: once earned, “Clear more ground” is ready under Add. From Siddharth on 23 December."
 		},
 		{
-			"id": "ground-4",
+			"id": "ground-5",
 			"title": "The whole clearing",
 			"kind": "ground",
 			"status": "live",
@@ -630,11 +648,11 @@
 				{
 					"count": "learned",
 					"of": "here",
-					"atLeast": 9
+					"atLeast": 8
 				}
 			],
-			"how": "Learn nine passages of this grove.",
-			"note": "The learner chooses when: once earned, “Clear more ground” is ready under Add. From Siddharth on 23 December."
+			"how": "Learn eight passages of this grove.",
+			"note": "The largest clearing, wider and deeper than the one before. From Siddharth on 29 December: more ground by about the ninth passage. Eight is within reach of every grove that is written."
 		},
 		{
 			"id": "ground-great",
@@ -1523,7 +1541,7 @@
 					"atLeast": 1
 				}
 			],
-			"how": "Recall “The first truth, in full” from memory.",
+			"how": "Recall “The first truth in brief” from memory.",
 			"passages": [
 				"aggregates-not-self"
 			],
@@ -1637,6 +1655,60 @@
 			"how": "Recall “All is ablaze” and “Not self” from memory.",
 			"passages": [
 				"only-the-seen"
+			],
+			"source": {
+				"label": "Ud 1.10"
+			}
+		},
+		{
+			"id": "deeper-what-had-to-be-done",
+			"title": "What had to be done is done",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"turning-away"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “Turning away, set free” from memory.",
+			"passages": [
+				"what-had-to-be-done"
+			],
+			"source": {
+				"label": "SN 35.28"
+			}
+		},
+		{
+			"id": "deeper-neither-here-nor-there",
+			"title": "Neither here nor there",
+			"kind": "teaching",
+			"status": "next",
+			"scope": "all",
+			"places": [
+				"gaya"
+			],
+			"gives": "itself",
+			"needs": [
+				{
+					"count": "recalled",
+					"of": [
+						"only-the-seen"
+					],
+					"atLeast": 1
+				}
+			],
+			"how": "Recall “In the seen, only the seen” from memory.",
+			"passages": [
+				"neither-here-nor-there"
 			],
 			"source": {
 				"label": "Ud 1.10"
