@@ -222,6 +222,7 @@ const ground = (step: number) => (g: Ctx) => {
 OTHERS["ground-2"] = ground(1);
 OTHERS["ground-3"] = ground(2);
 OTHERS["ground-4"] = ground(3);
+OTHERS["ground-5"] = ground(4);
 
 const kindOf = (id: string) => TREE_KINDS.find((kind) => `tree-${kind.id}` === id)?.id;
 

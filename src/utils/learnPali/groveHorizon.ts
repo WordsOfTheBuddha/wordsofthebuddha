@@ -39,7 +39,10 @@ function paintRidge(g: Ctx, dark: boolean): void {
 	hill(
 		g,
 		[
-			[-400, 190],
+			[-800, 222],
+			[-690, 176],
+			[-540, 160],
+			[-400, 194],
 			[-250, 150],
 			[-90, 168],
 			[80, 120],
@@ -59,7 +62,9 @@ function paintRidge(g: Ctx, dark: boolean): void {
 			[1400, 178],
 			[1560, 120],
 			[1720, 150],
-			[1800, 140],
+			[1860, 128],
+			[2020, 176],
+			[2200, 158],
 		],
 		behind,
 	);
@@ -123,7 +128,7 @@ function paintRiver(g: Ctx, dark: boolean): void {
 	band(top, low, 1, water);
 	band(top + 13, low - 9, 2.2, deep);
 	const random = rng(31);
-	for (let i = 0; i < 9; i++) {
+	for (let i = 0; i < 12; i++) {
 		const x = FIELD.left + 90 + i * 245 + random() * 90;
 		const y = top + 11 + random() * 20;
 		oval(g, x, y + 1.6, 62 + random() * 34, 4.6, wet);
@@ -131,7 +136,7 @@ function paintRiver(g: Ctx, dark: boolean): void {
 	}
 	g.strokeStyle = shine;
 	g.lineCap = "round";
-	for (let i = 0; i < 74; i++) {
+	for (let i = 0; i < 101; i++) {
 		const x = FIELD.left + random() * (FIELD.right - FIELD.left);
 		const y = top + 6 + random() * (low - top - 12);
 		g.lineWidth = 1.2 + ((y - top) / (low - top)) * 1.6;
@@ -224,7 +229,7 @@ function paintFields(g: Ctx, { dark, ripe }: Look): void {
 			x += wide;
 		}
 	}
-	for (const x of [-310, -240, 1300, 1390, 1640]) palm(g, x, 224, 74, palms);
+	for (const x of [-650, -590, -310, -240, 1300, 1390, 1640, 1910, 2090]) palm(g, x, 224, 74, palms);
 }
 
 export function paintHorizon(g: Ctx, scene: Scene, look: Look): void {

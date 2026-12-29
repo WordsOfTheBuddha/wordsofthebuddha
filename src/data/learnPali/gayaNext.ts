@@ -14,7 +14,7 @@ export const GAYA_NEXT: Record<string, NextSteps> = {
 					id: "all-ablaze-read-mind",
 					kind: "tap",
 					skill: "meaning",
-					prompt: "He has reached the sixth sense. Tap the word for “the mind”.",
+					prompt: "The Buddha goes through the six senses, from the eye to the mind. This line is about the last one. Tap the word for “the mind”.",
 					words: ["Mano", "āditto,", "dhammā", "ādittā"],
 					correct: [0],
 					hints: ["It stands where cakkhu stood."],
@@ -25,7 +25,7 @@ export const GAYA_NEXT: Record<string, NextSteps> = {
 					id: "all-ablaze-read-end",
 					kind: "single",
 					skill: "form",
-					prompt: "Why āditto here, and ādittaṁ for the eye?",
+					prompt: "Of the eye he said cakkhu ādittaṁ, “the eye is ablaze”. Of the mind he says mano āditto. Why does the ending change?",
 					options: [
 						{
 							id: "a",
@@ -324,7 +324,7 @@ export const GAYA_NEXT: Record<string, NextSteps> = {
 					id: "where-they-spring-from-read-change",
 					kind: "single",
 					skill: "form",
-					prompt: "What did the Buddha change in this line to answer it?",
+					prompt: "The spirit asks kutonidānā, “from what source?”. The Buddha answers with nearly the same line. Which change turns the question into the answer?",
 					options: [
 						{
 							id: "a",
@@ -789,7 +789,7 @@ export const GAYA_NEXT: Record<string, NextSteps> = {
 					id: "six-animals-read-no",
 					kind: "single",
 					skill: "form",
-					prompt: "What is no here?",
+					prompt: "This line has the small word no. What does it mean here?",
 					options: [
 						{
 							id: "a",
@@ -1246,7 +1246,7 @@ export const GAYA_OPENINGS: Record<string, GuideOpening[]> = {
 				id: "six-animals:opening:small-words",
 				kind: "single",
 				skill: "form",
-				prompt: "Where does vā stand?",
+				prompt: "Look at khīle vā thambhe vā, “a strong post or pillar”. Where does vā, “or”, stand?",
 				options: [
 					{
 						id: "a",
@@ -1285,7 +1285,7 @@ export const GAYA_QUEST: Quest = {
 				id: "gaya-quest-doing",
 				kind: "match",
 				skill: "context",
-				prompt: "Someone sees a dress in a window. Match what happens to the words you know.",
+				prompt: "Someone sees a dress in a window. Match each thing that happens to the words from the discourse on fire.",
 				pairs: [
 					["the dress is seen", "cakkhu, rūpā"],
 					["it feels pleasant", "vedayitaṁ sukhaṁ"],
@@ -1364,7 +1364,7 @@ export const GAYA_READING: LongReading = {
 	suttaId: "sn35.28",
 	passageLabel: "SN 35.28",
 	intro:
-		"You know what he says about the eye. Now he goes through the other senses, and then comes the turn. The frame is the same each time, so you can read these lines although you have not met them.",
+		"You know what he says about the eye. Now he goes through the other senses, and then comes the turn. The frame is the same each time. Read each line for yourself first, also one that you know from a passage.",
 	needs: ["case-endings", "done-to", "in-on-when", "bhikkhu-aggi"],
 	method: [
 		{
@@ -1421,7 +1421,7 @@ export const GAYA_READING: LongReading = {
 					id: "gaya-reading-with",
 					kind: "sort",
 					skill: "form",
-					prompt: "One, or more than one?",
+					prompt: "Does the ending say one thing, or more than one? Sort the words.",
 					groups: ["with one: -ena", "with several: -ehi"],
 					cards: [
 						["maraṇena, death", 0],
@@ -1458,7 +1458,7 @@ export const GAYA_READING: LongReading = {
 					id: "gaya-reading-verb",
 					kind: "single",
 					skill: "meaning",
-					prompt: "Nibbindati is the plain “he does” of a word you know. Which?",
+					prompt: "Nibbindati is “becomes disenchanted”. Which of these words comes from the same verb?",
 					options: [
 						{
 							id: "a",

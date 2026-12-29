@@ -242,6 +242,9 @@ const hasDescription = String(description ?? "").trim().length > 0;
 const autoReportIssue =
 	reportIssue === "auto" &&
 	!reportIssueHiddenForPath(fp || Astro.url.pathname);
+/** Discourses carry the report link at the foot, beside the last-updated date. */
+const reportIssueAtFoot = autoReportIssue && Boolean(lastUpdated);
+const reportIssueAtTop = autoReportIssue && !reportIssueAtFoot;
 const breadcrumbsHidden = hideBreadcrumbsForPath(fp || Astro.url.pathname);
 /** Same PTS label as collection PostCards — helps verify PED citation landings. */
 const ptsDisplay = id ? getPtsDisplay(id) : "";
@@ -714,7 +717,7 @@ const structuredData = buildStructuredData({
 						)
 					}
 					{
-						autoReportIssue && hasDescriptionBox && (
+						reportIssueAtTop && hasDescriptionBox && (
 							<ReportIssueLink underDescription />
 						)
 					}
@@ -795,7 +798,7 @@ const structuredData = buildStructuredData({
 						)
 					}
 					{
-						autoReportIssue &&
+						reportIssueAtTop &&
 							!hasDescriptionBox &&
 							showPageTitle && <ReportIssueLink />
 					}
@@ -848,8 +851,7 @@ const structuredData = buildStructuredData({
 						lastUpdated && (
 							<LastUpdated
 								lastUpdated={lastUpdated}
-								path={fp}
-								viewSource={viewSource}
+								showReportIssue={reportIssueAtFoot}
 							/>
 						)
 					}

@@ -92,6 +92,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"desire-the-root",
 			"nibbana-you-can-see",
 			"foremost-path",
+			"dukkha-truth",
+			"path-truth",
 		],
 		checks: [
 			{
@@ -376,6 +378,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"putting-down-the-burden",
 			"good-friends",
 			"compassion-joy-equanimity",
+			"path-truth",
 		],
 		checks: [
 			{
@@ -546,6 +549,14 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"the-empty-world",
 			"greed-cannot-see",
 			"known-by-living-together",
+			"ablaze-with-birth",
+			"seeing-it-thus",
+			"boys-with-a-crow",
+			"each-its-own-way",
+			"neither-here-nor-there",
+			"overcome-by-greed",
+			"above-below-across",
+			"talk-trouble-discussion",
 		],
 		checks: [
 			{
@@ -693,6 +704,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"turning-away",
 			"when-things-become-clear",
 			"greed-cannot-see",
+			"crossing-the-flood",
+			"without-respect",
 		],
 		checks: [
 			{
@@ -850,6 +863,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"what-you-often-think",
 			"when-things-become-clear",
 			"greed-seen-within",
+			"without-respect",
 		],
 		checks: [
 			{
@@ -1000,6 +1014,9 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"second-assurance",
 			"only-the-seen",
 			"preserving-truth",
+			"ablaze-with-birth",
+			"third-assurance",
+			"fourth-assurance",
 		],
 		checks: [
 			{
@@ -1139,6 +1156,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 		seedIds: [
 			"what-kondanna-saw",
 			"not-clean-by-water",
+			"crossing-the-flood",
+			"greed-falls-away",
 		],
 		checks: [
 			{
@@ -1302,6 +1321,12 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"heart-without-borders",
 			"what-he-reveres",
 			"known-by-living-together",
+			"what-had-to-be-done",
+			"boys-with-a-crow",
+			"not-drawn-not-repelled",
+			"above-below-across",
+			"greed-falls-away",
+			"talk-trouble-discussion",
 		],
 		checks: [
 			{
@@ -1622,6 +1647,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"what-he-reveres",
 			"only-the-seen",
 			"the-empty-world",
+			"what-had-to-be-done",
+			"overcome-by-greed",
 		],
 		checks: [
 			{
@@ -1771,6 +1798,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"where-they-spring-from",
 			"the-empty-world",
 			"two-causes-of-right-view",
+			"boys-with-a-crow",
+			"neither-here-nor-there",
 		],
 		checks: [
 			{
@@ -1918,6 +1947,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 		],
 		seedIds: [
 			"six-animals",
+			"overcome-by-greed",
 		],
 		checks: [
 			{

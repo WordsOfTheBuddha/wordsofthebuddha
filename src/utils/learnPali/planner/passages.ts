@@ -3,8 +3,8 @@
  * guides come from course.json. The place, and the passages to recall first,
  * come from the unlock rules.
  */
-import { countsPlaces, isAny, isCount, isItem, type UnlockItem, type UnlockRules, type UnlockState } from "../unlocks";
-import type { Passage } from "./describe";
+import { belongsTo, countsPlaces, isAny, isCount, isItem, type CountNeed, type Need, type UnlockItem, type UnlockRules, type UnlockState } from "../unlocks";
+import { countsPassages, type Passage } from "./describe";
 
 export type Guide = { id: string; title: string; onSite: boolean };
 
@@ -118,6 +118,41 @@ export function passageStates(
 						: "open";
 			return [passage.id, { state, closed, learn, recall, things, guides }];
 		}),
+	);
+}
+
+/** How many passages a rule counts in one grove, or null when it counts something else. */
+function countedIn({ count, of = "here", at, dhamma, depth }: CountNeed, passages: readonly Passage[], placeId: string): number | null {
+	if (!countsPassages(count) || Array.isArray(of)) return null;
+	return passages.filter(
+		(passage) =>
+			(of === "any" || passage.place === (at ?? placeId)) &&
+			(of !== "core" || passage.core) &&
+			(!dhamma || passage.kind === dhamma) &&
+			(!depth || passage.depth === depth),
+	).length;
+}
+
+export type TooFew = { item: UnlockItem; placeId: string; wanted: number; found: number };
+
+/** Items that ask for more passages than a grove has, so nobody could earn them there. */
+export function findTooFew(rules: UnlockRules, passages: readonly Passage[]): TooFew[] {
+	const short = (need: Need, placeId: string): Pick<TooFew, "wanted" | "found"> | null => {
+		if (isAny(need)) {
+			const all = need.any.map((one) => short(one, placeId));
+			return all.every(Boolean) ? (all[0] ?? null) : null;
+		}
+		if (!isCount(need) || need.atLeast === "all") return null;
+		const found = countedIn(need, passages, placeId);
+		return found !== null && found < need.atLeast ? { wanted: need.atLeast, found } : null;
+	};
+	return rules.items.flatMap((item) =>
+		rules.places
+			.filter(({ id }) => belongsTo(item, id))
+			.flatMap(({ id }) => {
+				const missing = item.needs.map((need) => short(need, id)).find(Boolean);
+				return missing ? [{ item, placeId: id, ...missing }] : [];
+			}),
 	);
 }
 

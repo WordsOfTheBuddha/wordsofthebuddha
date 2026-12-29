@@ -35,6 +35,18 @@ export const WORDS: CourseWord[] = [
 	w("a", "saṅkhitta", "in brief"),
 	w("n", "pañcupādānakkhandhā", "the five aggregates subject to clinging", ["pañca", "five"], ["upādāna", "clinging"], ["khandha", "aggregate"]),
 	w("n", "dukkha", "suffering"),
+	// The first truth, in full, and the fourth truth’s opening
+	w("n", "jāti", "birth"),
+	w("n", "jarā", "aging"),
+	w("n", "byādhi", "sickness"),
+	w("a", "appiya", "not dear, disliked"),
+	w("n", "sampayoga", "association, being together"),
+	w("a", "piya", "dear, loved"),
+	w("n", "vippayoga", "separation, being parted"),
+	w("v", "icchati", "to wish for"),
+	w("v", "labhati", "to get, to obtain"),
+	w("n", "paṭipadā", "a way of practice"),
+	w("a", "dukkhanirodhagāmī", "leading to the cessation of suffering", SUFFERING, CESSATION, ["gāmī", "leading to"]),
 	// Craving and the arising of suffering
 	w("s", "ima", "this, right here"),
 	w("s", "kho", "indeed"),
@@ -421,6 +433,117 @@ export const WORDS: CourseWord[] = [
 	w("a", "kāyagatā", "directed to the body", ["kāya", "body"], ["gata", "gone"]),
 	w("n", "sati", "mindfulness"),
 	w("n", "adhivacana", "a name for something"),
+	// Gayā, a second time
+	w("n", "domanassa", "displeasure, pain of the mind"),
+	w("n", "upāyāsa", "despair"),
+	w("n", "parideva", "lamentation"),
+	w("a", "sutavā", "learned, having heard much"),
+	w("n", "ariyasāvaka", "a disciple of the Noble Ones", ["ariya", "noble"], ["sāvaka", "disciple"]),
+	w("a", "khīṇa", "exhausted, used up"),
+	w("a", "vusita", "lived, fulfilled"),
+	w("a", "kata", "done"),
+	w("a", "karaṇīya", "to be done"),
+	w("a", "apara", "further"),
+	w("n", "itthatta", "being in this state again"),
+	w("s", "ito", "from here"),
+	w("v", "samuṭṭhāti", "to arise, to originate"),
+	w("n", "manovitakka", "a thought of the mind", ["mano", "mind"], ["vitakka", "thought"]),
+	w("n", "kumāraka", "a boy"),
+	w("n", "dhaṅka", "a crow"),
+	w("s", "iva", "like, as"),
+	w("v", "ossajati", "to let go, to throw"),
+	w("a", "snehaja", "born of fondness", ["sneha", "fondness"], ["ja", "born"]),
+	w("a", "attasambhūta", "arisen from oneself", ["atta", "oneself"], ["sambhūta", "arisen"]),
+	w("n", "nigrodha", "a banyan tree"),
+	w("a", "khandhaja", "born from the trunk", ["khandha", "trunk"], ["ja", "born"]),
+	w("a", "puthu", "widespread, many"),
+	w("a", "visatta", "entangled"),
+	w("n", "kāma", "sensual pleasure"),
+	w("n", "māluvā", "a creeper that strangles trees"),
+	w("a", "vitata", "spread out"),
+	w("n", "vana", "a forest"),
+	w("s", "yatonidānaṁ", "from what source"),
+	w("v", "vinodeti", "to dispel"),
+	w("v", "suṇāti", "to listen, to hear"),
+	w("n", "yakkha", "a spirit"),
+	w("a", "duttara", "hard to cross"),
+	w("n", "ogha", "a flood"),
+	w("v", "tarati", "to cross"),
+	w("a", "atiṇṇapubba", "never crossed before"),
+	w("n", "apunabbhava", "no more renewed existence", ["a", "not"], ["puna", "again"], ["bhava", "existence"]),
+	w("s", "tato", "then, from that"),
+	w("s", "tattha", "there, in that"),
+	w("s", "idha", "here"),
+	w("s", "huraṁ", "there, beyond"),
+	w("s", "ubhayamantarena", "between the two"),
+	w("n", "anta", "an end"),
+	w("n", "ahi", "a snake"),
+	w("v", "āviñchati", "to pull"),
+	w("n", "vammika", "an anthill"),
+	w("v", "pavisati", "to enter"),
+	w("n", "susumāra", "a crocodile"),
+	w("n", "pakkhī", "a bird"),
+	w("n", "ākāsa", "the sky"),
+	w("v", "ḍeti", "to fly"),
+	w("n", "kukkura", "a dog"),
+	w("n", "gāma", "a village"),
+	w("n", "siṅgāla", "a jackal"),
+	w("n", "sīvathikā", "a charnel ground"),
+	w("n", "makkaṭa", "a monkey"),
+	w("a", "piyarūpa", "agreeable", ["piya", "dear"], ["rūpa", "nature"]),
+	w("v", "adhimuccati", "to be drawn to"),
+	w("a", "appiyarūpa", "disagreeable", ["a", "not"], ["piya", "dear"], ["rūpa", "nature"]),
+	w("v", "byāpajjati", "to be repelled, to feel ill will"),
+	w("a", "upaṭṭhitakāyassati", "with mindfulness of the body set up", ["upaṭṭhita", "set up"], ["kāya", "body"], ["sati", "mindfulness"]),
+	w("a", "appamāṇacetasa", "with a boundless mind", ["appamāṇa", "boundless"], ["ceto", "mind"]),
+	w("a", "agārava", "without respect", ["a", "not"], ["gārava", "respect"]),
+	w("a", "appatissa", "without reverence"),
+	// Kesamutta, a second time
+	w("a", "akusala", "unwholesome", ["a", "not"], ["kusala", "wholesome"]),
+	w("a", "sāvajja", "objectionable, with fault", ["sa", "with"], ["avajja", "fault"]),
+	w("a", "viññugarahita", "criticized by the wise", ["viññū", "the wise"], ["garahita", "criticized"]),
+	w("v", "pajahati", "to abandon"),
+	w("n", "purisapuggala", "an individual person", ["purisa", "person"], ["puggala", "individual"]),
+	w("a", "abhibhūta", "overcome"),
+	w("a", "pariyādinnacitta", "with the mind consumed", ["pariyādinna", "consumed"], ["citta", "mind"]),
+	w("n", "pāṇa", "a living being"),
+	w("v", "hanati", "to kill"),
+	w("a", "adinna", "not given", ["a", "not"], ["dinna", "given"]),
+	w("v", "ādiyati", "to take"),
+	w("n", "paradāra", "another’s wife", ["para", "another"], ["dāra", "wife"]),
+	w("s", "musā", "falsely"),
+	w("v", "bhaṇati", "to speak"),
+	w("n", "tathatta", "the same state, likewise"),
+	w("v", "samādapeti", "to encourage, to get someone to do"),
+	w("s", "dīgharattaṁ", "for a long time", ["dīgha", "long"], ["ratta", "night, time"]),
+	w("s", "uddhaṁ", "above"),
+	w("s", "adho", "below"),
+	w("s", "tiriyaṁ", "across"),
+	w("s", "sabbadhi", "everywhere"),
+	w("n", "sabbattatā", "encompassing all, as oneself", ["sabba", "all"], ["attatā", "selfhood"]),
+	w("a", "sabbāvanta", "entire"),
+	w("a", "vipula", "expansive"),
+	w("a", "mahaggata", "exalted, grown great", ["maha", "great"], ["gata", "gone"]),
+	w("v", "karoti", "to do"),
+	w("n", "pāpa", "evil"),
+	w("s", "koci", "anyone"),
+	w("v", "ceteti", "to intend"),
+	w("n", "pāpakamma", "an evil deed", ["pāpa", "evil"], ["kamma", "deed"]),
+	w("a", "tatiya", "third"),
+	w("a", "ubhaya", "both"),
+	w("a", "visuddha", "purified"),
+	w("v", "samanupassati", "to see, to regard"),
+	w("a", "catuttha", "fourth"),
+	w("a", "lobhaneyya", "alluring, calling up greed"),
+	w("v", "lubbhati", "to be greedy"),
+	w("v", "pahīyati", "to be abandoned, to fall away"),
+	w("n", "udabindu", "a drop of water", ["uda", "water"], ["bindu", "drop"]),
+	w("n", "pokkhara", "a lotus leaf"),
+	w("n", "saṁvohāra", "dealings, interacting"),
+	w("n", "soceyya", "integrity, purity"),
+	w("n", "āpadā", "adversity"),
+	w("n", "thāma", "strength, resilience"),
+	w("n", "sākacchā", "conversation, discussion"),
 ];
 
 /**
@@ -429,6 +552,8 @@ export const WORDS: CourseWord[] = [
  * name, which is not asked.
  */
 const FORM_LIST = `
+jātipi=jāti+pi jarāpi=jarā+pi byādhipi=byādhi+pi maraṇampi=maraṇa+pi appiyehi=appiya sampayogo=sampayoga dukkho=dukkha
+piyehi=piya vippayogo=vippayoga yampicchaṁ=ya+pi+icchati dukkhanirodhagāminī=dukkhanirodhagāmī
 saṅkhittena=saṅkhitta dukkhā=dukkha dukkhaṁ=dukkha dukkhe=dukkha dukkhassa=dukkha dukhaṁ=dukkha dukkhāti=dukkha+iti
 idaṁ=ima bhikkhave=bhikkhu dukkhasamudayaṁ=dukkhasamudaya ariyasaccaṁ=ariyasacca ariyasaccāni=ariyasacca
 yāyaṁ=ya+ima yo=ya yaṁ=ya ye=ya ponobbhavikā=ponobbhavika nandirāgasahagatā=nandirāgasahagata tatratatrābhinandinī=tatratatrābhinandī
@@ -487,6 +612,21 @@ yannūnāhaṁ=yannūna+ahaṁ yvāyaṁ=ya+ima mayā=ahaṁ abhisambuddho=abhis
 diṭṭhe=diṭṭha diṭṭhamattaṁ=diṭṭhamatta bhavissati=hoti sute=suta sutamattaṁ=sutamatta mute=muta mutamattaṁ=mutamatta viññāte=viññāta viññātamattaṁ=viññātamatta
 suññaṁ=suñña suñño=suñña attena=attā attaniyena=attaniya lokoti=loka+iti
 daḷhe=daḷha khīle=khīla thambhe=thambha vāti=vā+iti kāyagatāya=kāyagatā satiyā=sati etaṁ=eta adhivacanaṁ=adhivacana
+jātiyā=jāti jarāya=jarā maraṇena=maraṇa sokehi=soka paridevehi=parideva dukkhehi=dukkha domanassehi=domanassa upāyāsehi=upāyāsa ādittanti=āditta+iti vadāmi=vadati
+passaṁ=passati sutavā=sutavā ariyasāvako=ariyasāvaka cakkhusmimpi=cakkhu+pi rūpesupi=rūpa+pi cakkhuviññāṇepi=cakkhuviññāṇa+pi cakkhusamphassepi=cakkhusamphassa+pi
+khīṇā=khīṇa vusitaṁ=vusita kataṁ=kata karaṇīyaṁ=karaṇīya nāparaṁ=na+apara itthattāyāti=itthatta+iti pajānātī=pajānāti
+samuṭṭhāya=samuṭṭhāti manovitakkā=manovitakka kumārakā=kumāraka dhaṅkamivossajanti=dhaṅka+iva+ossajati snehajā=snehaja attasambhūtā=attasambhūta nigrodhasseva=nigrodha+iva khandhajā=khandhaja
+puthū=puthu visattā=visatta kāmesu=kāma māluvāva=māluvā+iva vitatāvane=vitata+vana naṁ=ta pajānanti=pajānāti vinodenti=vinodeti suṇohi=suṇāti duttaraṁ=duttara oghamimaṁ=ogha+ima taranti=tarati
+atiṇṇapubbaṁ=atiṇṇapubba apunabbhavāyā=apunabbhava bāhiya tena=ta nevidha=na+eva+idha esevanto=eta+eva+anta dukkhassā=dukkha
+āviñcheyya=āviñchati vammikaṁ=vammika pavekkhāmīti=pavisati+iti susumāro=susumāra udakaṁ=udaka ākāsaṁ=ākāsa ḍessāmīti=ḍeti+iti kukkuro=kukkura gāmaṁ=gāma siṅgālo=siṅgāla sīvathikaṁ=sīvathikā makkaṭo=makkaṭa vanaṁ=vana
+cakkhunā=cakkhu disvā=passati piyarūpe=piyarūpa rūpe=rūpa nādhimuccati=na+adhimuccati appiyarūpe=appiyarūpa upaṭṭhitakāyassati=upaṭṭhitakāyassati appamāṇacetaso=appamāṇacetasa agāravo=agārava appatisso=appatissa
+akusalā=akusala sāvajjā=sāvajja viññugarahitā=viññugarahita dukkhāya=dukkha pajaheyyātha=pajahati
+panāyaṁ=pana+ima purisapuggalo=purisapuggala lobhena=lobha abhibhūto=abhibhūta pariyādinnacitto=pariyādinnacitta pāṇampi=pāṇa+pi adinnampi=adinna+pi paradārampi=paradāra+pi musāpi=musā+pi parampi=para+pi tathattāya=tathatta sa=ta dukkhāyā=dukkha
+uddhamadho=uddhaṁ+adho sabbattatāya=sabbattatā sabbāvantaṁ=sabbāvanta vipulena=vipula mahaggatena=mahaggata appamāṇena=appamāṇa averena=avera abyāpajjhena=abyāpajjha
+karoto=karoti karīyati=karoti pāpaṁ=pāpa panāhaṁ=pana+ahaṁ kassaci=koci cetemi=ceteti akarontaṁ=karoti maṁ=ahaṁ pāpakammaṁ=pāpakamma phusissatīti=phusati+iti tatiyo=tatiya
+ubhayeneva=ubhaya+eva visuddhaṁ=visuddha samanupassāmīti=samanupassati+iti catuttho=catuttha
+pahantvāna=pajahati lobhaneyye=lobhaneyya pahīyate=pahīyati tamhā=ta udabindūva=udabindu+iva pokkharā=pokkhara
+saṁvohārena=saṁvohāra soceyyaṁ=soceyya āpadāsu=āpadā thāmo=thāma veditabbo=veditabba sākacchāya=sākacchā veditabbā=veditabba
 `;
 
 export const FORMS = new Map(

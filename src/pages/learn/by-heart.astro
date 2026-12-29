@@ -245,8 +245,29 @@ import "../../styles/learn-pali.css";
 		independent: boolean;
 	};
 
+	/** A question that was answered, kept as it stood, to look back at. */
+	type Answered = {
+		item: LearnPaliItem;
+		ask: Ask;
+		/** Where it was asked, such as “SN 56.11 · Craving”. */
+		source: string;
+		/** The passage it belongs to, or empty. */
+		seedId: string;
+		/** The line that was shown with it, and the line of the answer. */
+		shown?: string;
+		about?: AskedLine;
+		hinted?: boolean;
+		gaveUp?: boolean;
+	};
+
 	type SessionState = {
 		mode: SessionMode;
+		/** Every question answered so far, to look back at. */
+		past?: Answered[];
+		/** The whole passage is open beside a question. */
+		showsPassage?: boolean;
+		/** The passage, or an earlier answer from it, was looked at while the line had to come from memory. */
+		peeked?: boolean;
 		/** What is being learned: a part, a further step, or null for a whole passage. */
 		step: string | null;
 		title: string;
@@ -296,6 +317,7 @@ import "../../styles/learn-pali.css";
 		lost: string[];
 		/** The stones that have not been seen coming down yet. */
 		unseen: string[];
+		past?: Answered[];
 	};
 
 	const root = document.getElementById("learn-pali-app");
@@ -958,7 +980,7 @@ import "../../styles/learn-pali.css";
 
 	/** Steps of one thing: only the next one is shown. */
 	const STEPS = [
-		["ground-2", "ground-3", "ground-4"],
+		["ground-2", "ground-3", "ground-4", "ground-5"],
 		["stream-path", "stream-trickle", "stream-water"],
 		["well", "well-wall", "well-water"],
 		["deer", "deer-stay"],
@@ -1451,13 +1473,23 @@ import "../../styles/learn-pali.css";
 		const good = question && isItemCorrect(question.item, ask.selection);
 		const more = question ? 0 : wordsLeft(Date.now());
 		const over = more ? "this round is done" : "done for today";
+		const past = lookedAt();
 		const panel = document.createElement("section");
 		panel.className = "lp-story lp-menu lp-sheet lp-practice";
+		if (past) {
+			panel.setAttribute("aria-label", `Words: looking back, answer ${past.at + 1} of ${past.of}`);
+			panel.innerHTML = `
+				<header><h2 class="lp-step-kicker" tabindex="-1">Looking back · Answer ${past.at + 1} of ${past.of}</h2></header>
+				<div class="lp-story-body">${pastQuestion(past.answer)}</div>
+				<footer>${pastButtons(past)}</footer>`;
+			return panel;
+		}
 		panel.setAttribute("aria-label", question ? `Words: ${cursor + 1} of ${total}` : `Words: ${over}`);
 		panel.innerHTML = `
 			<header>
 				<h2 class="lp-sr-only" tabindex="-1">${question ? `Word ${cursor + 1} of ${total}` : capital(over)}</h2>
 				<div class="lp-word-dots" aria-hidden="true">${dots}</div>
+				${lookBackButton()}
 			</header>
 			<div class="lp-story-body">
 				${question ? `
@@ -1508,6 +1540,8 @@ import "../../styles/learn-pali.css";
 		const { wordId, item } = round.questions[round.cursor];
 		if (round.ask.checked || !isAnswerReady(item, round.ask.selection)) return;
 		round.ask.checked = true;
+		const { show, kind } = round.questions[round.cursor];
+		keepAnswer({ item, ask: round.ask, source: "", seedId: "", shown: show?.pali ?? (kind === "line" ? undefined : lineOfWord(wordId, learnedPassages())?.pali), hinted: round.hinted });
 		const right = isItemCorrect(item, round.ask.selection);
 		round.right.push(right);
 		const vocabulary = answerWord(progress.vocabulary, learnedPassages(), wordId, right, Date.now(), round.hinted);
@@ -1807,6 +1841,7 @@ import "../../styles/learn-pali.css";
 		missed: string[];
 		/** What finishing it brought to the grove. */
 		earned: Earned[];
+		past?: Answered[];
 	};
 
 	type Earned = Pick<GroveItem["item"], "id" | "title" | "how">;
@@ -1840,6 +1875,7 @@ import "../../styles/learn-pali.css";
 		const item = items[cursor];
 		if (!item || ask.checked || !isAnswerReady(item, ask.selection)) return;
 		ask.checked = true;
+		keepAnswer({ item, ask, source: `Grammar guide · ${guide.title}`, seedId: "" });
 		if (!isItemCorrect(item, ask.selection)) {
 			missed.push(item.id);
 			persistProgress(recordGrammarGuideMiss(progress, guide.id));
@@ -1990,6 +2026,7 @@ import "../../styles/learn-pali.css";
 			`<button type="button" class="lp-btn ${primary ? "lp-btn-primary" : ""}" data-action="open-grammar" data-grammar-id="${esc(to.id)}" title="${esc(to.title)}">${label}</button>`;
 		const stage = guideStage(guide);
 		const onCheck = guideStep === "check" && stage !== "rest";
+		const past = lookedAt();
 		const onward = `
 			${guideFrom === "grove" ? "" : next ? guideButton(next, "Next guide →", true) : ""}
 			${guideFrom === "grove" || !next ? `<button type="button" class="lp-btn lp-btn-primary" data-action="close-guide">${guideFrom === "grove" ? "Back to the grove" : "Done"}</button>` : ""}`;
@@ -2009,18 +2046,18 @@ import "../../styles/learn-pali.css";
 				<div class="lp-session-top">
 					${sessionTools("close-guide")}
 					<div class="lp-session-heading">
-						<p class="lp-session-kicker">Guide ${guide.order} of ${GRAMMAR_GUIDES.length}${guide.paliTerm ? ` · ${esc(guide.paliTerm)}` : ""}${isGuideDone(progress, guide.id) ? " · Finished" : ""}</p>
+						<div class="lp-kicker-row"><p class="lp-session-kicker">Guide ${guide.order} of ${GRAMMAR_GUIDES.length}${guide.paliTerm ? ` · ${esc(guide.paliTerm)}` : ""}${isGuideDone(progress, guide.id) ? " · Finished" : ""}</p>${onCheck ? lookBackButton() : ""}</div>
 						<h1 class="lp-session-title">${esc(guide.title)}</h1>
 					</div>
 				</div>
 				${onCheck ? progressBar([guideShare(guide)], `Questions of “${guide.title}”`) : ""}
-				<div class="lp-intro">
+				${onCheck && past ? renderPast(past) : `<div class="lp-intro">
 					<div class="lp-session-body">
 						${onCheck ? renderGuideCheck(guide) : renderGuidePatterns(guide)}
 						<p class="lp-notice" role="status" aria-live="polite" data-lp-notice>${esc(notice)}</p>
 					</div>
 					<div class="lp-session-footer">${footer}</div>
-				</div>
+				</div>`}
 			</section>
 		`;
 	}
@@ -2225,6 +2262,7 @@ import "../../styles/learn-pali.css";
 					<blockquote class="lp-intro-passage pali-paragraph" lang="pi">${line.join("")}</blockquote>
 					<p class="lp-opening-text">${esc(opening.text)}</p>
 					${asks ? `
+						${wholePassage(state)}
 						<p class="lp-grammar-check-prompt">${esc(opening.ask.prompt)}</p>
 						${questionBody(opening.ask, ask)}
 						${ask.checked ? `
@@ -2251,6 +2289,13 @@ import "../../styles/learn-pali.css";
 		if (!grammar || grammar.ask.checked || !isAnswerReady(grammar.opening.ask, grammar.ask.selection)) return;
 		const item = grammar.opening.ask;
 		grammar.ask.checked = true;
+		keepAnswer({
+			item,
+			ask: grammar.ask,
+			source: `${grammar.guide.title} · ${state.title}`,
+			seedId: state.seedIds[0] ?? "",
+			shown: litWords(grammar.opening).map(({ text }) => text).join(""),
+		});
 		const record = isItemCorrect(item, grammar.ask.selection) ? recordGrammarRuleIndependentCorrect : recordGrammarRuleMiss;
 		persistProgress(item.grammarRuleIds.reduce((next, ruleId) => record(next, ruleId), progress));
 		render();
@@ -2330,6 +2375,111 @@ import "../../styles/learn-pali.css";
 		if (!seed) return undefined;
 		const part = item.kind === "own" ? undefined : seed.parts?.find((entry) => entry.items.includes(item));
 		return { pali: (part ?? seed).pali };
+	}
+
+	/* ---------- looking back at earlier answers ---------- */
+
+	/** The answers of what is open now: a session, a guide by itself, or the words of today. */
+	function answersNow(): Answered[] {
+		if (session) return (session.past ??= []);
+		if (activeGuideId) return guideRound ? (guideRound.past ??= []) : [];
+		return wordRound ? (wordRound.past ??= []) : [];
+	}
+
+	function keepAnswer(answer: Answered): void {
+		// A copy, since the question itself moves on.
+		answersNow().push(JSON.parse(JSON.stringify(answer)));
+	}
+
+	/** Which earlier answer is on screen. It belongs to one list, so it ends when something else opens. */
+	let lookingAt: { list: Answered[]; at: number } | null = null;
+
+	/** The answers before the question on screen. One that was just answered is still on screen itself. */
+	function earlierAnswers(): Answered[] {
+		const list = answersNow();
+		return asked()?.ask.checked ? list.slice(0, -1) : list;
+	}
+
+	function lookedAt(): { answer: Answered; at: number; of: number } | null {
+		const list = answersNow();
+		if (!lookingAt || lookingAt.list !== list) return null;
+		const answer = list[lookingAt.at];
+		return answer ? { answer, at: lookingAt.at, of: earlierAnswers().length } : null;
+	}
+
+	/** Whether seeing this passage gives away the question on screen, which then counts as answered with a hint. */
+	function givesAway(seedIds: string[]): boolean {
+		if (!session || session.phase !== "question" || session.checked) return false;
+		const entry = session.queue[session.cursor];
+		const item = entry && itemOf(entry);
+		if (!item || !entry.seedId || !seedIds.includes(entry.seedId) || item.kind === "own") return false;
+		return session.mode !== "lesson" || item.kind === "recall" || item.kind === "cloze" || item.kind === "order";
+	}
+
+	/** Opens the answers before this question. Nothing here can be changed. */
+	function lookBackButton(): string {
+		const earlier = lookedAt() ? [] : earlierAnswers();
+		if (!earlier.length) return "";
+		const asHint = givesAway([earlier[earlier.length - 1].seedId]);
+		return `<button type="button" class="lp-look-back" data-action="look-back" data-value="${earlier.length - 1}">← Earlier answers${asHint ? " <small>(counts as a hint)</small>" : ""}</button>`;
+	}
+
+	function lookBack(at: number): void {
+		const list = answersNow();
+		if (!list[at]) return;
+		if (session && givesAway([list[at].seedId])) session.peeked = true;
+		lookingAt = { list, at };
+	}
+
+	/** An earlier question as it was answered, with its answer. */
+	function pastQuestion({ item, ask, source, shown, about, hinted, gaveUp }: Answered): string {
+		const correct = !gaveUp && isItemCorrect(item, ask.selection);
+		const isOwn = item.kind === "own";
+		const title = isOwn ? "What you wrote" : gaveUp ? "You asked to see it" : correct ? (hinted ? "Right, with a hint" : "Right") : "Not quite";
+		return `
+			<div class="lp-question is-past">
+				${source ? `<div class="lp-source-row"><span class="lp-source-name">${esc(source)}</span></div>` : ""}
+				${shown ? `<p class="lp-answer-line" lang="pi">${renderClickablePali(shown)}</p>` : ""}
+				<h2 class="lp-question-prompt" tabindex="-1">${esc(item.prompt)}</h2>
+				${questionBody(item, { ...ask, checked: true })}
+				<div class="lp-feedback ${correct || isOwn ? "is-correct" : "is-wrong"}">
+					<p class="lp-feedback-title">${title}</p>
+					${isOwn ? ownWordsAnswer(item) : `${answerLine(item, ask.selection, about)}<p>${esc(item.explanation)}</p>`}
+				</div>
+			</div>`;
+	}
+
+	function pastButtons({ at, of }: { at: number; of: number }): string {
+		const list = answersNow();
+		const step = (to: number, label: string) =>
+			`<button type="button" class="lp-btn" data-action="look-back" data-value="${to}" ${to < 0 || to >= of ? "disabled" : ""}>${label}${list[to] && to < of && givesAway([list[to].seedId]) && !session?.peeked ? " <small>(a hint)</small>" : ""}</button>`;
+		return `${of > 1 ? step(at - 1, "← Earlier") + step(at + 1, "Later →") : ""}
+			<button type="button" class="lp-btn lp-btn-primary" data-action="look-now">Back to where you were</button>`;
+	}
+
+	function renderPast(past: { answer: Answered; at: number; of: number }): string {
+		return `
+			<div class="lp-question-shell">
+				<div class="lp-session-body">
+					<p class="lp-step-kicker" role="status">Looking back · Answer ${past.at + 1} of ${past.of}</p>
+					${pastQuestion(past.answer)}
+				</div>
+				<div class="lp-session-footer">${pastButtons(past)}</div>
+			</div>`;
+	}
+
+	/** The passage of a lesson, to look at again during its questions. English would give too much away. */
+	function wholePassage(state: SessionState): string {
+		const entry = state.queue[state.cursor];
+		const seed = state.mode === "lesson" ? getSeed(state.phase === "question" ? (entry?.seedId ?? "") : (state.seedIds[0] ?? "")) : undefined;
+		if (!seed) return "";
+		const isOpen = Boolean(state.showsPassage);
+		const asHint = !isOpen && !state.peeked && givesAway([seed.id]);
+		return `
+			<div class="lp-whole">
+				<button type="button" class="lp-look-back" data-action="show-passage" aria-expanded="${isOpen}">${isOpen ? "Hide the passage" : "See the whole passage"}${asHint ? " <small>(counts as a hint)</small>" : ""}</button>
+				${isOpen ? `<blockquote class="lp-intro-passage pali-paragraph" lang="pi">${renderClickablePali(seed.pali)}</blockquote>` : ""}
+			</div>`;
 	}
 
 	const isRecalling = ({ mode }: SessionState) => mode === "lesson" || mode === "review" || mode === "practise";
@@ -2458,6 +2608,7 @@ import "../../styles/learn-pali.css";
 						<h2 class="lp-question-prompt">${esc(item.prompt)}</h2>
 						${questionBody(item, askOf(state))}
 						<div data-speak hidden></div>
+						${state.checked ? "" : wholePassage(state)}
 
 						<div class="lp-hint-area">
 							${shownHints.map((hint, idx) => `<p class="lp-hint-box"><strong>Hint ${idx + 1}:</strong> ${esc(hint)}</p>`).join("")}
@@ -2610,6 +2761,7 @@ import "../../styles/learn-pali.css";
 		const counts = state.checked && !state.queue[state.cursor]?.retry;
 		const answered = Math.min(state.completedInitial + (counts ? 1 : 0), state.totalInitial);
 		const stepSeed = state.mode === "lesson" ? getSeed(state.seedIds[0]) : undefined;
+		const past = lookedAt();
 		const kicker = !stepSeed
 			? { recite: "Recite", tasks: "Quest", quest: "Quest", reading: "A longer reading", review: "Recall", practise: "Practice", lesson: "" }[state.mode]
 			: state.queue.length ? stepLabel(stepSeed, state.step) : "Passage";
@@ -2628,9 +2780,9 @@ import "../../styles/learn-pali.css";
 				<div class="lp-session-top">
 					${sessionTools("exit-session")}
 					<div class="lp-session-heading">
-						<p class="lp-session-kicker">${openGuideNow ? "Grammar guide" : esc(kicker)}</p>
+						<div class="lp-kicker-row"><p class="lp-session-kicker">${openGuideNow ? "Grammar guide" : esc(kicker)}</p>${lookBackButton()}</div>
 						<h1 class="lp-session-title">${esc(openGuideNow?.title ?? state.title)}</h1>
-						${showProgress && state.queue[state.cursor]?.bonus ? `<p class="lp-bonus">Bonus question</p>` : ""}
+						${showProgress && !past && state.queue[state.cursor]?.bonus ? `<p class="lp-bonus">Bonus question</p>` : ""}
 					</div>
 				</div>
 
@@ -2639,7 +2791,9 @@ import "../../styles/learn-pali.css";
 					: showProgress ? progressBar([share], "Questions", `${answered} / ${state.totalInitial}`) : ""}
 
 				${
-					state.phase === "intro"
+					past
+						? renderPast(past)
+						: state.phase === "intro"
 						? state.mode === "tasks" ? renderTasksIntro(state) : state.mode === "quest" ? renderQuestIntro(state) : state.reading ? renderReadingIntro(state, state.reading) : renderSessionIntro(state)
 						: state.phase === "opening" || state.phase === "opening-ask"
 							? renderOpening(state)
@@ -2660,7 +2814,7 @@ import "../../styles/learn-pali.css";
 
 	/** Puts it under the box of a recall question, and turns it off once the question is over. */
 	function mountSpeaking(): void {
-		const entry = session?.phase === "question" ? session.queue[session.cursor] : undefined;
+		const entry = session?.phase === "question" && !lookedAt() ? session.queue[session.cursor] : undefined;
 		const item = entry && itemOf(entry);
 		if (speaking && (speaking.entry !== entry || session?.checked)) {
 			speaking.stop();
@@ -2680,7 +2834,7 @@ import "../../styles/learn-pali.css";
 		if (!root) return;
 		applyFontScale();
 		const guide = !session && activeGuideId ? getGrammarGuide(activeGuideId) : undefined;
-		const page = [session?.title, session?.mode, session?.phase, session?.cursor, guide?.id, guideStep, guideRound?.guideId, guideRound?.cursor].join();
+		const page = [session?.title, session?.mode, session?.phase, session?.cursor, guide?.id, guideStep, guideRound?.guideId, guideRound?.cursor, lookedAt()?.at].join();
 		const scrolled = page === shownPage ? (root.querySelector(".lp-session-body")?.scrollTop ?? 0) : 0;
 		shownPage = page;
 		document.documentElement.classList.toggle("lp-focus-mode", Boolean(session || guide));
@@ -3293,8 +3447,11 @@ import "../../styles/learn-pali.css";
 		render();
 	}
 
-	/** The question on screen, in a session or a guide, and what can be done with it. */
-	function askingNow() {
+	/** The question on screen that waits for an answer. While looking back, nothing can be answered. */
+	const askingNow = () => (lookedAt() ? null : asked());
+
+	/** The question that is open, in a session or a guide, and what can be done with it. */
+	function asked() {
 		if (session) {
 			const state = session;
 			const entry = state.phase === "question" ? state.queue[state.cursor] : undefined;
@@ -3370,6 +3527,8 @@ import "../../styles/learn-pali.css";
 		session.matchRow = null;
 		session.hintsUsed = 0;
 		session.checked = null;
+		session.showsPassage = false;
+		session.peeked = false;
 	}
 
 	function checkCurrentAnswer(gaveUp = false): void {
@@ -3381,10 +3540,11 @@ import "../../styles/learn-pali.css";
 
 		const correct = !gaveUp && isItemCorrect(item, session.selection);
 		const firstAttempt = !entry.retry;
+		const hintsUsed = session.hintsUsed + (session.peeked ? 1 : 0);
 		const independent = isIndependent({
 			correct,
 			firstAttempt,
-			hintsUsed: session.hintsUsed,
+			hintsUsed,
 		});
 
 		let retryQueued = false;
@@ -3404,7 +3564,7 @@ import "../../styles/learn-pali.css";
 			const list = session.attemptsBySeed[entry.seedId] ?? [];
 			list.push({
 				independent,
-				hinted: session.hintsUsed > 0,
+				hinted: hintsUsed > 0,
 				wrong: !correct,
 			});
 			session.attemptsBySeed[entry.seedId] = list;
@@ -3441,12 +3601,24 @@ import "../../styles/learn-pali.css";
 			correct,
 			independent,
 			firstAttempt,
-			hintsUsed: session.hintsUsed,
+			hintsUsed,
 			bonus,
 			explanation: item.explanation,
 			retryQueued,
 			gaveUp,
 		};
+		const seed = getSeed(entry.seedId);
+		const newLine = [seed?.newLine, quest?.newLine].find((line) => line?.items.includes(item)) ?? readingLine(item);
+		keepAnswer({
+			item,
+			ask: askOf(session),
+			source: [seed?.passageLabel ?? session.reading?.passageLabel, seed?.title ?? session.title].filter(Boolean).join(" · "),
+			seedId: entry.seedId,
+			shown: newLine?.pali,
+			about: askedLine(seed, item),
+			hinted: hintsUsed > 0,
+			gaveUp,
+		});
 		if (session.mode === "recite" && !independent) noteSlip(session);
 		render();
 		// On a phone the feedback would otherwise open below the fold.
@@ -3597,6 +3769,26 @@ import "../../styles/learn-pali.css";
 			requestAnimationFrame(() => {
 				window.scrollTo({ top: guideReturnScroll, behavior: "auto" });
 			});
+			return;
+		}
+
+		if (action === "look-back" || action === "look-now") {
+			if (action === "look-now") lookingAt = null;
+			else lookBack(Number(target.dataset.value));
+			const inWords = !session && !activeGuideId;
+			if (inWords) drawPractice(lookingAt ? ".lp-practice .lp-question-prompt" : '[data-action="look-back"]');
+			else {
+				render();
+				root.querySelector<HTMLElement>(lookingAt ? ".lp-question.is-past .lp-question-prompt" : '[data-action="look-back"]')?.focus({ preventScroll: true });
+			}
+			return;
+		}
+
+		if (action === "show-passage" && session) {
+			session.showsPassage = !session.showsPassage;
+			if (session.showsPassage && givesAway(session.seedIds)) session.peeked = true;
+			render();
+			root.querySelector<HTMLElement>('[data-action="show-passage"]')?.focus({ preventScroll: true });
 			return;
 		}
 

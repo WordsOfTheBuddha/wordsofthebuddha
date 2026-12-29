@@ -1,3 +1,6 @@
+import { FULL_TRUTH_NEXT } from "./fullTruths";
+import { GAYA_FULLER_NEXT } from "./gayaFuller";
+import { KESAMUTTA_FULLER_NEXT } from "./kesamuttaFuller";
 import { GAYA_NEXT } from "./gayaNext";
 import { KESAMUTTA_ELSEWHERE_NEXT } from "./kesamuttaElsewhere";
 import { KESAMUTTA_NEXT } from "./kesamuttaNext";
@@ -8,9 +11,12 @@ import type { NextSteps } from "./types";
  * to read, the passage in the learner's own words, and a daily-life question.
  */
 export const NEXT_STEPS: Record<string, NextSteps> = {
+	...FULL_TRUTH_NEXT,
 	...KESAMUTTA_NEXT,
 	...KESAMUTTA_ELSEWHERE_NEXT,
 	...GAYA_NEXT,
+	...GAYA_FULLER_NEXT,
+	...KESAMUTTA_FULLER_NEXT,
 	"dukkha-in-brief": {
 		newLine: {
 			pali: "yampicchaṁ na labhati tampi dukkhaṁ",
@@ -41,9 +47,9 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "dukkha-in-brief-read-ending",
 					kind: "single",
 					skill: "form",
-					prompt: "Your passage ends in dukkhā, and this line ends in dukkhaṁ. Why?",
+					prompt: "Pañcupādānakkhandhā dukkhā, “the five aggregates are suffering”, ends in dukkhā. This line ends in dukkhaṁ. Why?",
 					options: [
-						{ id: "a", text: "Here it goes with one thing, taṁ, “that”. In your passage it goes with five" },
+						{ id: "a", text: "Here it describes one thing, taṁ, “that”. Dukkhā describes five" },
 						{ id: "b", text: "Dukkhaṁ is a stronger kind of suffering" },
 						{ id: "c", text: "Dukkhaṁ is in the past" },
 						{ id: "d", text: "There is no reason. The two can be swapped" },
@@ -123,7 +129,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "craving-arising-read-what",
 					kind: "single",
 					skill: "context",
-					prompt: "From the passage you know, what is it that should be abandoned?",
+					prompt: "This line says that the arising of suffering should be abandoned. In the second truth, what is the arising of suffering?",
 					options: [
 						{ id: "a", text: "taṇhā, craving" },
 						{ id: "b", text: "dukkha, suffering" },
@@ -131,7 +137,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 						{ id: "d", text: "ariyasacca, the truth itself" },
 					],
 					correct: "a",
-					hints: ["Your passage says what the arising of suffering is: yāyaṁ …"],
+					hints: ["The second truth goes on: yāyaṁ …"],
 					explanation:
 						"The second truth is “this craving”, yāyaṁ taṇhā. Suffering is to be understood, and craving is to be abandoned.",
 					grammarRuleIds: [],
@@ -202,7 +208,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "cessation-truth-read-same",
 					kind: "single",
 					skill: "meaning",
-					prompt: "Which word in your passage does the same work as khaya, “ending”?",
+					prompt: "Khaya is “ending”. The third truth, yo tassāyeva taṇhāya asesavirāganirodho, says the same with another word. Which one?",
 					options: [
 						{ id: "a", text: "nirodho" },
 						{ id: "b", text: "taṇhāya" },
@@ -274,7 +280,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					],
 					correct: "a",
 					hints: ["Maggānaṭṭhaṅgiko is two words run together: maggānaṁ + aṭṭhaṅgiko."],
-					explanation: "Maggānaṁ + aṭṭhaṅgiko: “of paths, the eightfold one” is foremost. Aṭṭhaṅgiko is in your passage too.",
+					explanation: "Maggānaṁ + aṭṭhaṅgiko: “of paths, the eightfold one” is foremost. You learned aṭṭhaṅgiko in ariyo aṭṭhaṅgiko maggo.",
 					grammarRuleIds: [],
 				},
 				{
@@ -351,7 +357,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					words: ["rūpaṁ", "ābādhāya", "saṁvattati"],
 					correct: [2],
 					hints: ["One thing does something here. Look for -ti."],
-					explanation: "Saṁvattati, “leads to”, has the ending -ti. Your passage has no verb at all, and this line has one.",
+					explanation: "Saṁvattati, “leads to”, has the ending -ti. Rūpaṁ, bhikkhave, anattā has no verb at all, and this line has one.",
 					grammarRuleIds: ["verb-present-singular"],
 				},
 				{
@@ -416,10 +422,10 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "noble-search-read-changed",
 					kind: "tap",
 					skill: "form",
-					prompt: "Three words have changed from the line you know. Tap them.",
+					prompt: "You know the same sentence about birth: attanā jātidhammo samāno jātidhamme ādīnavaṁ viditvā ajātaṁ … nibbānaṁ pariyesati. Tap the three words that are different here.",
 					words: ["attanā", "maraṇadhammo", "samāno", "maraṇadhamme", "ādīnavaṁ", "viditvā", "amataṁ", "anuttaraṁ", "yogakkhemaṁ", "nibbānaṁ", "pariyesati"],
 					correct: [1, 3, 6],
-					hints: ["Yours has jātidhammo, jātidhamme and ajātaṁ."],
+					hints: ["Two of them begin with maraṇa, “death”, where jāti, “birth”, was. The third says what is sought."],
 					explanation: "Jāti, “birth”, has become maraṇa, “death”. Ajātaṁ, “the unborn”, has become amataṁ, “the deathless”.",
 					grammarRuleIds: ["compound-dependent"],
 				},
@@ -556,7 +562,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "not-mine-read-missing",
 					kind: "single",
 					skill: "form",
-					prompt: "What small word is missing from this line, compared with yours?",
+					prompt: "You know netaṁ mama, nesohamasmi, na meso attā. This line says the opposite: etaṁ mama, esohamasmi, eso me attā. Which small word is missing?",
 					options: [
 						{ id: "a", text: "na, “not”" },
 						{ id: "b", text: "me, “my”" },
@@ -627,10 +633,10 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "second-dart-read-count",
 					kind: "tap",
 					skill: "meaning",
-					prompt: "Your line has ekaṁ, “one”. Tap the word for “two”.",
+					prompt: "Of the learned disciple the Buddha said ekaṁ vedanaṁ, “one feeling”. Here someone else feels two. Tap the word for “two”.",
 					words: ["So", "dve", "vedanā", "vedayati", "kāyikañca", "cetasikañca"],
 					correct: [1],
-					hints: ["It stands where ekaṁ stood."],
+					hints: ["Vedanā, “feelings”, comes right after it."],
 					explanation: "Dve is “two”, and vedanā here is plural: two feelings.",
 					grammarRuleIds: [],
 				},
@@ -641,7 +647,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					prompt: "Who is this line about?",
 					options: [
 						{ id: "a", text: "Someone who has not been taught, struck by a second dart" },
-						{ id: "b", text: "The learned disciple in your line" },
+						{ id: "b", text: "The learned disciple, who feels only one" },
 						{ id: "c", text: "Someone who feels nothing" },
 					],
 					correct: "a",
@@ -697,8 +703,8 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					prompt: "Tap the word that holds both chanda and mūla.",
 					words: ["sabbaṁ", "taṁ", "chandamūlakaṁ", "chandanidānaṁ"],
 					correct: [2],
-					hints: ["Your line has them as two words: chando, mūlaṁ."],
-					explanation: "Chandamūlakaṁ is “having desire as its root”. The two words of your line have become one.",
+					hints: ["In chando hi mūlaṁ dukkhassa they are two words: chando, mūlaṁ."],
+					explanation: "Chandamūlakaṁ is “having desire as its root”. Chando and mūlaṁ have become one word.",
 					grammarRuleIds: [],
 				},
 				{
@@ -712,7 +718,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 						{ id: "c", text: "Everything in the world" },
 					],
 					correct: "a",
-					hints: ["Your line says what desire is the root of."],
+					hints: ["Chando hi mūlaṁ dukkhassa: what is desire the root of?"],
 					explanation: "The sentence begins yaṁ kiñci dukkhaṁ uppajjamānaṁ uppajjati, “whatever suffering arises”.",
 					grammarRuleIds: ["gender-am-neuter"],
 				},
@@ -761,10 +767,10 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "feeding-the-fire-read-changed",
 					kind: "tap",
 					skill: "meaning",
-					prompt: "Two words have changed from your line. Tap them.",
+					prompt: "You know the line that ends ādīnavānupassino viharato taṇhā nirujjhati, “for one who keeps seeing the drawback, craving ceases”. Tap the two words that are different here.",
 					words: ["Upādāniyesu", "bhikkhave", "dhammesu", "assādānupassino", "viharato", "taṇhā", "pavaḍḍhati"],
 					correct: [3, 6],
-					hints: ["Yours has ādīnavānupassino and nirujjhati."],
+					hints: ["Look where ādīnavānupassino and nirujjhati stood."],
 					explanation:
 						"Ādīnava, “drawback”, has become assāda, “gratification”. Nirujjhati, “ceases”, has become pavaḍḍhati, “increases”.",
 					grammarRuleIds: ["verb-present-singular"],
@@ -893,7 +899,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "nibbana-you-can-see-read-three",
 					kind: "match",
 					skill: "meaning",
-					prompt: "Three things wear away. Match them.",
+					prompt: "Rāgakkhayo, dosakkhayo and mohakkhayo name three things that wear away. Match each one to its meaning.",
 					pairs: [
 						["rāga", "passion"],
 						["dosa", "aversion"],
@@ -916,7 +922,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					correct: "a",
 					hints: ["Are passion and aversion something you can notice in yourself?"],
 					explanation:
-						"What wears away is in one’s own mind, so it can be seen there. In your discourse the Buddha says the same: when passion is abandoned, one no longer means harm.",
+						"What wears away is in one’s own mind, so it can be seen there. In “Nibbāna you can see” the Buddha says the same: when passion is abandoned, one no longer means harm.",
 					grammarRuleIds: [],
 				},
 			],
@@ -962,7 +968,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "putting-down-the-burden-read-join",
 					kind: "single",
 					skill: "meaning",
-					prompt: "Nikkhipitvā shares its root with a word you know. Which one?",
+					prompt: "Nikkhipitvā is “having put down”. Which word from the verse on the burden comes from the same root?",
 					options: [
 						{ id: "a", text: "bhāranikkhepanaṁ, putting down the burden" },
 						{ id: "b", text: "bhārādānaṁ, taking up the burden" },
@@ -1032,8 +1038,8 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					prompt: "Tap the word that holds “half”.",
 					words: ["upaḍḍhamidaṁ", "bhante", "brahmacariyaṁ"],
 					correct: [0],
-					hints: ["Your line has sakalam- there, “the whole”."],
-					explanation: "Upaḍḍhaṁ + idaṁ, “this is half”. In your line it is sakalaṁ + eva + idaṁ, “this is the whole”.",
+					hints: ["Sakalamevidaṁ, “this is the whole”, has sakala. What stands in its place?"],
+					explanation: "Upaḍḍhaṁ + idaṁ, “this is half”. The Buddha’s answer is sakalamevidaṁ: sakalaṁ + eva + idaṁ, “this is the whole”.",
 					grammarRuleIds: [],
 				},
 				{
@@ -1048,7 +1054,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					],
 					correct: "a",
 					hints: ["Bhante is “venerable sir”. Who would say that, and to whom?"],
-					explanation: "Ānanda calls the Buddha bhante. In your line the Buddha answers, and calls him by name: ānanda.",
+					explanation: "Ānanda calls the Buddha bhante. In sakalamevidaṁ, ānanda, the Buddha answers and calls him by name.",
 					grammarRuleIds: [],
 				},
 			],
@@ -1095,7 +1101,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "what-you-often-think-read-verb",
 					kind: "single",
 					skill: "meaning",
-					prompt: "Your line has nati, “inclination”. Which word here is the verb “inclines”?",
+					prompt: "Nati is “inclination”, as in tathā tathā nati hoti cetaso. Which word in this line is the verb, “inclines”?",
 					options: [
 						{ id: "a", text: "namati" },
 						{ id: "b", text: "cittaṁ" },
@@ -1111,7 +1117,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "what-you-often-think-read-other",
 					kind: "single",
 					skill: "context",
-					prompt: "Later in the discourse the same line is said of nekkhammavitakka, thoughts of relinquishment. What does that tell you?",
+					prompt: "Later in the discourse the Buddha says the same of nekkhammavitakka, thoughts of relinquishment. What does that tell you?",
 					options: [
 						{ id: "a", text: "The mind bends towards good thoughts in just the same way" },
 						{ id: "b", text: "All thoughts lead to the same place" },
@@ -1235,7 +1241,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "craving-and-sorrow-read-changed",
 					kind: "tap",
 					skill: "form",
-					prompt: "Only one word is new, and it comes twice. Tap it both times.",
+					prompt: "You know taṇhāya jāyatī soko, taṇhāya jāyatī bhayaṁ, “from craving sorrow is born, from craving fear is born”. One word is different here, and it comes twice. Tap it both times.",
 					words: ["Ratiyā", "jāyatī", "soko", "ratiyā", "jāyatī", "bhayaṁ"],
 					correct: [0, 3],
 					hints: ["It stands where taṇhāya stood."],
@@ -1320,7 +1326,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					],
 					correct: "a",
 					hints: ["Akkhātāro are “those who tell, who point out”."],
-					explanation: "Your verse calls the Buddha cakkhumā, “the clear-eyed one”. He can see the way and show it, and the steps are ours.",
+					explanation: "The verse on the foremost path calls the Buddha cakkhumā, “the clear-eyed one”. He can see the way and show it, and the steps are ours.",
 					grammarRuleIds: [],
 				},
 			],
