@@ -539,7 +539,7 @@ export function attachSearchAutocomplete(
 		if (navItem.type === "gloss") {
 			const { title, label } = navItem.hit;
 			return renderPageNavHit(
-				{ kind: "gloss", kindLabel: "Gloss", title, english: label },
+				{ kind: "gloss", kindLabel: "Word", title, english: label },
 				index,
 			);
 		}

@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { wordAddressBook } from "./wordAddress";
 import {
 	renderDrawerEncyclopediaLink,
 	resolveEncyclopediaDrawerLink,
 	tooltipEncyclopediaTerms,
 } from "./encyclopediaPopoverLink";
 
-const norms = new Set([
-	"pathavi",
-	"dhamma",
-	"kayagata + sati",
-	"sanna",
-	"adassavi",
-]);
+const norms = wordAddressBook({
+	own: ["pathavi", "dhamma", "kayagata + sati", "adassavi"],
+	pages: { sanna: "perception" },
+	forms: {},
+});
 
 describe("tooltipEncyclopediaTerms", () => {
 	it("uses the bracketed Pāli annotation, splitting comma variants", () => {
@@ -39,11 +38,15 @@ describe("resolveEncyclopediaDrawerLink", () => {
 	it("links directly to a matching headword, folding case and diacritics", () => {
 		assert.deepEqual(
 			resolveEncyclopediaDrawerLink(["Pathavī"], norms),
-			{ href: "/encyclopedia/pathavi", direct: true, term: "Pathavī" },
+			{ href: "/on/pathavi", direct: true, term: "Pathavī" },
 		);
 		assert.equal(
 			resolveEncyclopediaDrawerLink(["kāyagata + sati"], norms)?.href,
-			"/encyclopedia/kayagata%20%2B%20sati",
+			"/on/kayagata-sati",
+		);
+		assert.equal(
+			resolveEncyclopediaDrawerLink(["saññā"], norms)?.href,
+			"/on/perception#pali-sanna",
 		);
 	});
 
@@ -51,11 +54,11 @@ describe("resolveEncyclopediaDrawerLink", () => {
 		assert.equal(
 			resolveEncyclopediaDrawerLink(["samaya", "dhamma", "samayaṁ"], norms)
 				?.href,
-			"/encyclopedia/dhamma",
+			"/on/dhamma",
 		);
 		assert.equal(
 			resolveEncyclopediaDrawerLink(["samaya", "samayaṁ"], norms)?.href,
-			"/encyclopedia?q=samaya",
+			"/discover?kind=word&q=samaya#browse",
 		);
 	});
 
@@ -68,30 +71,30 @@ describe("resolveEncyclopediaDrawerLink", () => {
 describe("renderDrawerEncyclopediaLink", () => {
 	it("renders the icon pill with a desktop label and accessible direct-link name", () => {
 		const html = renderDrawerEncyclopediaLink({
-			href: "/encyclopedia/pathavi",
+			href: "/on/pathavi",
 			direct: true,
 			term: "Pathavī",
 		});
 		assert.match(html, /class="drawer-encyclopedia-link"/);
-		assert.match(html, /href="\/encyclopedia\/pathavi"/);
+		assert.match(html, /href="\/on\/pathavi"/);
 		assert.match(html, /data-encyclopedia-direct="true"/);
 		assert.match(html, /class="enc-icon"/);
 		assert.match(html, /aria-hidden="true"/);
-		assert.match(html, /aria-label="Open Pāli encyclopedia entry for Pathavī"/);
-		assert.match(html, /enc-label-full">Pāli encyclopedia</);
+		assert.match(html, /aria-label="Open the entry on Pathavī"/);
+		assert.match(html, /enc-label-full">More on this word</);
 		assert.doesNotMatch(html, /enc-label-short/);
 	});
 
 	it("names search fallbacks as search links and escapes the term", () => {
 		const html = renderDrawerEncyclopediaLink({
-			href: "/encyclopedia?q=samaya",
+			href: "/discover?kind=word&q=samaya#browse",
 			direct: false,
 			term: 'sa"maya',
 		});
 		assert.match(html, /data-encyclopedia-direct="false"/);
 		assert.match(
 			html,
-			/aria-label="Search Pāli encyclopedia for sa&quot;maya"/,
+			/aria-label="Search the Pāli words for sa&quot;maya"/,
 		);
 	});
 });

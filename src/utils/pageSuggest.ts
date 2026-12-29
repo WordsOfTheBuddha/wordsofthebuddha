@@ -140,9 +140,9 @@ export const SITE_PAGE_SUGGESTIONS: PageSuggestEntry[] = [
 	},
 	{
 		kind: "page",
-		title: "Encyclopedia",
-		href: "/encyclopedia",
-		aliases: ["encyclopedia", "nikaya encyclopedia", "pali glossary"],
+		title: "Pāli Words",
+		href: "/discover?kind=word#browse",
+		aliases: ["words", "encyclopedia", "nikaya encyclopedia", "glosses", "pali glossary", "pali dictionary"],
 	},
 	{
 		kind: "page",

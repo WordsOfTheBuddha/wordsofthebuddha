@@ -79,8 +79,8 @@ function plainMarkdown(text: string): string {
 
 /**
  * Numbered English paragraphs keyed by raw block index. Pāli is attached only
- * when both texts have the same number of numbered paragraphs; otherwise a
- * drifted pairing would show the wrong line.
+ * when every numbered paragraph in the aligned portion pairs up. Some Pāli
+ * headings are plain numbered text; a final ordinal may be untranslated.
  */
 export function discourseBlocks(
 	english: string,
@@ -91,11 +91,19 @@ export function discourseBlocks(
 	const paliByNumber = new Map<number, string>();
 	if (pali) {
 		const pliRaw = pali.split(/\n\n+/);
-		const own = englishParagraphNumbers(pali).filter((n) => n !== null).length;
+		const aligned = paliAlignedParagraphNumbers(english, pali);
 		const wanted = enNumbers.filter((n) => n !== null).length;
-		if (own === wanted) {
-			paliAlignedParagraphNumbers(english, pali).forEach((n, index) => {
-				if (n !== null) paliByNumber.set(n, plainMarkdown(pliRaw[index] ?? ""));
+		const last = pliRaw.findLastIndex((block) => block.trim() !== "");
+		const closingOrdinal = /^(?:paṭhama|dutiya|tatiya|catuttha|pañcama|chaṭṭha|sattama|aṭṭhama|navama|dasama)[ṁṃ]\.$/iu;
+		const extraProse = englishParagraphNumbers(pali).some((n, index) => {
+			if (n === null || aligned[index] !== null) return false;
+			const text = pliRaw[index]!.trim();
+			return !/^\d+(?:\.\d+)*\.\s/u.test(text) && !(index === last && closingOrdinal.test(text));
+		});
+		if (!extraProse && aligned.filter((n) => n !== null).length === wanted) {
+			aligned.forEach((n, index) => {
+				if (n === null) return;
+				paliByNumber.set(n, plainMarkdown(pliRaw[index] ?? ""));
 			});
 		}
 	}
@@ -140,9 +148,20 @@ export function definitionSignalText(english: string): string {
 	return plainMarkdown(replaceGlossMarkup(english, (term) => term));
 }
 
-/** Sentences around the marked word, up to the clip length. */
-function clipAroundMark(text: string): string {
-	const sentences = text.split(/(?<=[.?!…;][”’"')\]]*)\s+/u);
+const CLAUSE_BREAK = /(?<=[.?!…;][”’"')\]]*)\s+/u;
+
+function clauseEnding(text: string): string {
+	return text.match(/(\.{3}|[.?!…;])[”’"')\]]*$/u)?.[1]?.replace("...", "…") ?? "";
+}
+
+/** Only pair complete clauses with matching boundaries and a lexical anchor
+ * in the marked clause itself. Never estimate offsets from character ratios. */
+function clipAroundMark(
+	text: string,
+	pali?: string | null,
+	hasTerm?: (text: string) => boolean,
+): { text: string; pali?: string } {
+	const sentences = text.split(CLAUSE_BREAK);
 	const firstMarked = sentences.findIndex((sentence) =>
 		sentence.includes(MARK_START),
 	);
@@ -183,6 +202,7 @@ function clipAroundMark(text: string): string {
 	clipped = sentences.slice(start, end).join(" ");
 	let before = start > 0;
 	let after = end < sentences.length;
+	let source: string | undefined;
 	if (clipped.length > PASSAGE_MAX_CHARS) {
 		const mark = Math.max(0, clipped.indexOf(MARK_START));
 		const markEnd = Math.max(mark, clipped.indexOf(MARK_END));
@@ -198,8 +218,21 @@ function clipAroundMark(text: string): string {
 		before ||= from > 0;
 		after ||= to < clipped.length;
 		clipped = clipped.slice(from, to).trim();
+	} else if (pali && hasTerm && firstMarked >= 0) {
+		const parts = pali.split(CLAUSE_BREAK);
+		if (
+			parts.length === sentences.length &&
+			parts.every((part, i) => clauseEnding(part) === clauseEnding(sentences[i]!)) &&
+			hasTerm(parts[at]!)
+		) {
+			const excerpt = parts.slice(start, end).join(" ");
+			if (excerpt.length <= PASSAGE_MAX_CHARS && excerpt.length <= clipped.length * 1.5) {
+				source = excerpt;
+			}
+		}
 	}
-	return `${before ? "… " : ""}${clipped}${after ? " …" : ""}`;
+	const surround = (value: string) => `${before ? "… " : ""}${value}${after ? " …" : ""}`;
+	return { text: surround(clipped), pali: source && surround(source) };
 }
 
 function extractMarks(marked: string): {
@@ -245,10 +278,11 @@ function toPassage(
 	marked: string,
 	block: DiscourseBlock,
 	source: { id: string; title: string },
+	hasTerm: (text: string) => boolean,
 ): EncyclopediaPassage {
 	const whole = marked.length <= PASSAGE_MAX_CHARS;
-	const shown = whole ? marked : clipAroundMark(marked);
-	const { text: english, marks } = extractMarks(shown);
+	const shown = whole ? { text: marked, pali: block.pali } : clipAroundMark(marked, block.pali, hasTerm);
+	const { text: english, marks } = extractMarks(shown.text);
 	const first = marks[0];
 	return {
 		id: source.id,
@@ -261,8 +295,8 @@ function toPassage(
 					...(marks.length > 1 ? { marks } : {}),
 				}
 			: {}),
-		// A clipped paragraph has no matching Pāli sentence to show.
-		...(whole && block.pali ? { pali: block.pali } : {}),
+		...(shown.pali ? { pali: shown.pali } : {}),
+		...(!whole ? { clipped: true } : {}),
 	};
 }
 
@@ -391,6 +425,7 @@ function passageFromBlock(
 	mark: BlockMark,
 	block: DiscourseBlock,
 	source: { id: string; title: string },
+	hasTerm: PassageTermTarget["paliHasTerm"],
 	options: TermPassageOptions = {},
 ): PassageBuild | null {
 	const matched = mark.marks.length > 0 || mark.paliMatched;
@@ -412,8 +447,11 @@ function passageFromBlock(
 	const whole = !clip || mark.text.length <= PASSAGE_MAX_CHARS;
 	let text = mark.text;
 	let marks = mark.marks;
+	let pali: string | null | undefined = block.pali;
 	if (!whole && hasEnglishMark) {
-		const parsed = extractMarks(clipAroundMark(insertMarks(text, marks)));
+		const shown = clipAroundMark(insertMarks(text, marks), pali, hasTerm);
+		pali = shown.pali;
+		const parsed = extractMarks(shown.text);
 		text = parsed.text;
 		marks = parsed.marks;
 	}
@@ -431,7 +469,8 @@ function passageFromBlock(
 						...(marks.length > 1 ? { marks } : {}),
 					}
 				: {}),
-			...(whole && block.pali ? { pali: block.pali } : {}),
+			...(pali ? { pali } : {}),
+			...(!whole && hasEnglishMark ? { clipped: true } : {}),
 		},
 	};
 }
@@ -457,7 +496,7 @@ export function termPassage(
 	const mark = markBlock(block, target, {
 		markAll: termMarkAll(block, options),
 	});
-	return passageFromBlock(mark, block, source, options)?.passage ?? null;
+	return passageFromBlock(mark, block, source, target.paliHasTerm, options)?.passage ?? null;
 }
 
 /** Like termPassage, but also reports whether the term was actually found. */
@@ -470,7 +509,7 @@ export function buildTermPassage(
 	const mark = markBlock(block, target, {
 		markAll: termMarkAll(block, options),
 	});
-	return passageFromBlock(mark, block, source, options);
+	return passageFromBlock(mark, block, source, target.paliHasTerm, options);
 }
 
 /** The paragraph a gloss sits in, with that glossed word marked. */
@@ -478,10 +517,11 @@ export function glossPassage(
 	block: DiscourseBlock,
 	gloss: string,
 	source: { id: string; title: string },
+	hasTerm?: (text: string) => boolean,
 ): EncyclopediaPassage | null {
 	const mark = markBlock(block, { gloss }, { markAll: false });
 	if (mark.marks.length === 0) return null;
-	return passageFromBlock(mark, block, source, { allowPaliOnly: false })?.passage ?? null;
+	return passageFromBlock(mark, block, source, hasTerm, { allowPaliOnly: false })?.passage ?? null;
 }
 
 /** A paragraph for a word no gloss names: the name in English, or the Pāli form. */
@@ -503,11 +543,12 @@ export function surfacePassage(
 			`${text.slice(0, at)}${MARK_START}${text.slice(at, end)}${MARK_END}${text.slice(end)}`,
 			block,
 			source,
+			paliHasSurface,
 		);
 	}
 	// Without a word to mark, only a whole paragraph beside its Pāli is clear.
 	if (text.length > PASSAGE_MAX_CHARS || !block.pali) return null;
-	return paliHasSurface(block.pali) ? toPassage(text, block, source) : null;
+	return paliHasSurface(block.pali) ? toPassage(text, block, source, paliHasSurface) : null;
 }
 
 /** Join a question and its answer into one passage. */
@@ -533,6 +574,7 @@ export function combinePassages(
 		paragraph: first.paragraph,
 		...(last > first.paragraph ? { endParagraph: last } : {}),
 		english: `${first.english}\n\n${second.english}`,
+		...(first.clipped || second.clipped ? { clipped: true } : {}),
 		...(firstMark
 			? {
 					mark: firstMark,
@@ -584,8 +626,12 @@ export function rangePassage(
 	let english = pieces.join("\n\n");
 	let finalMarks = marks;
 	const clip = options.clip !== false;
-	if (clip && english.length > PASSAGE_MAX_CHARS && marks.length > 0) {
-		const parsed = extractMarks(clipAroundMark(insertMarks(english, marks)));
+	const clipped = clip && english.length > PASSAGE_MAX_CHARS && marks.length > 0;
+	let pali = allPali && paliParts.length === selected.length ? paliParts.join("\n\n") : undefined;
+	if (clipped) {
+		const shown = clipAroundMark(insertMarks(english, marks), pali, target.paliHasTerm);
+		pali = shown.pali;
+		const parsed = extractMarks(shown.text);
 		english = parsed.text;
 		finalMarks = parsed.marks;
 	}
@@ -606,9 +652,8 @@ export function rangePassage(
 					...(finalMarks.length > 1 ? { marks: finalMarks } : {}),
 				}
 			: {}),
-		...(allPali && paliParts.length === selected.length
-			? { pali: paliParts.join("\n\n") }
-			: {}),
+		...(clipped ? { clipped: true } : {}),
+		...(pali ? { pali } : {}),
 	};
 }
 
@@ -974,7 +1019,7 @@ export function passageRelevanceScore(signals: PassageRelevance): number {
 /** Lower is better: whole, beside its Pāli, and long enough to stand alone. */
 export function passageScore(passage: EncyclopediaPassage): number {
 	const length = passage.english.length;
-	let score = passage.pali ? 0 : 400;
+	let score = passage.pali && !passage.clipped ? 0 : 400;
 	if (length < IDEAL_MIN_CHARS) score += (IDEAL_MIN_CHARS - length) * 6;
 	if (length > IDEAL_MAX_CHARS) score += length - IDEAL_MAX_CHARS;
 	// "What four?" introduces a list that the passage does not show.
