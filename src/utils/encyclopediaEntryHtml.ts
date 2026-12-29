@@ -78,23 +78,33 @@ function passageHtml(passage: EncyclopediaPassage): string {
 	`;
 }
 
+type SenseTargets = Map<string, Map<number, number[]>>;
+
 function discourseListHtml(
 	occurrences: Array<{ id: string; title: string }>,
+	senses: SenseTargets,
 ): string {
 	return `
 		<ul class="discourse-list">
 			${occurrences
-				.map(
-					(occurrence) =>
-						`<li><a href="${escapeAttribute(`/${occurrence.id}`)}" class="${ENCYCLOPEDIA_FOCUS}"><span class="discourse-id">${escapeHtml(transformId(occurrence.id))}</span> ${escapeHtml(occurrence.title)}</a></li>`,
-				)
+				.map(({ id, title }) => {
+					const targets = [...(senses.get(id) ?? [])];
+					const paragraphs = [...new Set(targets.flatMap(([, numbers]) => numbers))]
+						.sort((a, b) => a - b);
+					const hash = paragraphs.length ? `#${paragraphs.join(",")}` : "";
+					// A single sense already has the right hash. Only encode alternate
+					// destinations when the same discourse appears under multiple senses.
+					const keys = targets.map(([index, numbers]) =>
+						targets.length > 1 ? `${index}:${numbers.join(",")}` : String(index),
+					).join(" ");
+					return `<li data-senses="${escapeAttribute(keys)}"><a href="${escapeAttribute(`/${id}${hash}`)}" class="${ENCYCLOPEDIA_FOCUS}"><span class="discourse-id">${escapeHtml(transformId(id))}</span> ${escapeHtml(title)}</a></li>`;
+				})
 				.join("")}
 		</ul>
 	`;
 }
 
-function senseListHtml(entry: EncyclopediaEntry): string {
-	const groups = senseGroups(entry);
+function senseListHtml(groups: ReturnType<typeof senseGroups>): string {
 	const rows = groups
 		.map((group, index) => {
 			const head =
@@ -211,13 +221,34 @@ export function renderEncyclopediaEntryArticleHtml(
 				</section>`
 			: "";
 
+	const senses: SenseTargets = new Map();
+	const filters = groups.filter((group) => group.occurrences.length > 0);
+	const chips = filters.map((group, index) => {
+		for (const { id, paragraphs } of group.occurrences) {
+			const targets = senses.get(id) ?? new Map<number, number[]>();
+			targets.set(index, paragraphs ?? []);
+			senses.set(id, targets);
+		}
+		const form = group.form ? ` <span lang="pi">${escapeHtml(group.form)}</span>` : "";
+		return `<button type="button" class="${ENCYCLOPEDIA_FOCUS}" data-sense="${index}" aria-pressed="false">${escapeHtml(group.head)}${form} (${group.occurrences.length})</button>`;
+	});
+	const finder = filters.length > 1 && totalDiscourses > 1
+		? `<div class="entry-finder print:hidden" hidden data-sense-finder>
+				<span class="entry-label">Filter by sense${senses.size < totalDiscourses ? ` · Glossed in ${senses.size} of ${totalDiscourses} discourses` : ""}</span>
+				<div class="entry-chips" role="group" aria-label="Filter by sense">
+					<button type="button" class="${ENCYCLOPEDIA_FOCUS}" data-sense="" aria-pressed="true">All (${totalDiscourses})</button>
+					${chips.join("")}
+				</div>
+			</div>`
+		: "";
 	const discoursesSection =
 		totalDiscourses > 0
 			? `<section class="entry-list" aria-labelledby="discourses">
 					<h2 id="discourses">${totalDiscourses === 1 ? "Discourse" : `All ${escapeHtml(countLabel)}`}</h2>
+					${finder}
 					${collections
 						.map((group) => {
-							const list = discourseListHtml(group.occurrences);
+							const list = discourseListHtml(group.occurrences, senses);
 							return foldCollections
 								? `<details class="collection">
 										<summary class="${ENCYCLOPEDIA_FOCUS}">
@@ -234,7 +265,7 @@ export function renderEncyclopediaEntryArticleHtml(
 
 	const asideBlock = hasAside
 		? `<aside class="entry-aside">
-				${groups.length > 1 || groups.some((group) => group.variants.length > 0) ? senseListHtml(entry) : ""}
+				${groups.length > 1 || groups.some((group) => group.variants.length > 0) ? senseListHtml(groups) : ""}
 				${family.length > 0 ? familyListHtml(entry) : ""}
 			</aside>`
 		: "";

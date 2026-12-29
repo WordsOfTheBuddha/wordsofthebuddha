@@ -113,6 +113,8 @@ const articleHtml = entry ? renderEncyclopediaEntryArticleHtml(entry, { paliButt
 
 <script>
 	import { initPaliButtons } from "../../utils/entryPaliClient";
+	import { initSenseFilters } from "../../utils/encyclopediaSenseClient";
 
 	initPaliButtons();
+	initSenseFilters(document);
 </script>

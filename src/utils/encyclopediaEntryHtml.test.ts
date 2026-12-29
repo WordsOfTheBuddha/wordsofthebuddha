@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { JSDOM } from "jsdom";
+import { initSenseFilters } from "./encyclopediaSenseClient";
 import { renderEncyclopediaEntryArticleHtml } from "./encyclopediaEntryHtml";
 import type { EncyclopediaEntry } from "../types/encyclopedia";
 
@@ -72,6 +74,43 @@ describe("renderEncyclopediaEntryArticleHtml", () => {
 		const passages = entry.passages!.map(({ pali: _, ...passage }) => passage);
 		const html = renderEncyclopediaEntryArticleHtml({ ...entry, passages }, { paliButton: true });
 		assert.doesNotMatch(html, /data-entry-pali|--pali-off/);
+	});
+
+	it("filters overlapping senses, recounts collections and restores open folds", () => {
+		const first = entry.items[0]!;
+		const occurrences = Array.from({ length: 11 }, (_, i) => ({
+			id: `mn${i + 1}`, title: "Earth", paragraphs: [2, 9],
+		}));
+		const html = renderEncyclopediaEntryArticleHtml({
+			...entry,
+			items: [
+				{ ...first, occurrences },
+				{ ...first, label: "land", id: "land", automationKey: "land", gloss: "land [pathavī]",
+					occurrences: [{ ...occurrences[0]!, paragraphs: [5] }, { id: "sn1.1", title: "Land" }] },
+			],
+		});
+		const { document } = new JSDOM(html, { url: "https://example.org/encyclopedia/pathavi" }).window;
+		initSenseFilters(document);
+		const [all, earth, land] = document.querySelectorAll<HTMLButtonElement>("[data-sense]");
+		const [mn, sn] = document.querySelectorAll("details.collection");
+		const href = () => {
+			const link = mn!.querySelector("a")!;
+			return link.pathname + link.hash;
+		};
+		assert.equal(href(), "/mn1#2,5,9");
+		sn!.setAttribute("open", "");
+		earth!.click();
+		assert.equal(href(), "/mn1#2,9");
+		assert.ok(sn!.hasAttribute("hidden"));
+		land!.click();
+		assert.equal(href(), "/mn1#5");
+		assert.equal(document.querySelectorAll("[data-senses]:not([hidden])").length, 2);
+		assert.equal(mn!.querySelector(".collection-count")?.textContent, "1");
+		assert.ok(mn!.hasAttribute("open"));
+		all!.click();
+		assert.equal(href(), "/mn1#2,5,9");
+		assert.equal(document.querySelectorAll("[data-senses]:not([hidden])").length, 12);
+		assert.ok(!mn!.hasAttribute("open") && sn!.hasAttribute("open"));
 	});
 
 	it("marks related encyclopedia links for the inline reader", () => {

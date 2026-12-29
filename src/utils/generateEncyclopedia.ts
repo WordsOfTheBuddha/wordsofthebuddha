@@ -118,7 +118,7 @@ interface CuratedLink {
 interface SenseDraft {
 	glossCounts: Map<string, number>;
 	labelCounts: Map<string, number>;
-	occurrences: Map<string, string>;
+	occurrences: Map<string, EncyclopediaOccurrence>;
 	hits: GlossHit[];
 }
 
@@ -1411,7 +1411,7 @@ function buildSenseCandidates(
 		const question =
 			(definitionalLongParagraph
 				? termPassage(block, ctx.target, source)
-				: null) ?? glossPassage(block, hit.gloss, source);
+				: null) ?? glossPassage(block, hit.gloss, source, ctx.target.paliHasTerm);
 		if (!question) continue;
 		const resolved = attachAnswer(question, blocks, target, source, block);
 		const passage = resolved.passage;
@@ -1585,9 +1585,7 @@ function draftToEntry(norm: string, draft: EntryDraft): EncyclopediaEntry {
 	for (const [key, sense] of draft.senses) {
 		const gloss = mostCommonForm(sense.glossCounts, key);
 		const label = mostCommonForm(sense.labelCounts, "");
-		const occurrences = sortOccurrences(
-			[...sense.occurrences.entries()].map(([id, title]) => ({ id, title })),
-		);
+		const occurrences = sortOccurrences([...sense.occurrences.values()]);
 		senses.push({
 			id: `tooltip:${key}`,
 			origin: "automation",
@@ -1740,8 +1738,16 @@ export async function generateEncyclopedia(root = repoRoot): Promise<Encyclopedi
 		}
 		bump(sense.glossCounts, hit.gloss);
 		bump(sense.labelCounts, hit.label);
-		if (hit.discourseId && !sense.occurrences.has(hit.discourseId)) {
-			sense.occurrences.set(hit.discourseId, hit.discourseTitle || hit.discourseId);
+		if (hit.discourseId) {
+			const id = hit.discourseId;
+			const occurrence: EncyclopediaOccurrence = sense.occurrences.get(id) ?? {
+				id, title: hit.discourseTitle || id,
+			};
+			const paragraph = blocksById.get(id)?.get(hit.blockIndex)?.paragraph;
+			if (paragraph && !occurrence.paragraphs?.includes(paragraph)) {
+				(occurrence.paragraphs ??= []).push(paragraph);
+			}
+			sense.occurrences.set(id, occurrence);
 		}
 		sense.hits.push(hit);
 	}

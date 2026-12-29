@@ -10,6 +10,7 @@ import "../styles/entry-page.css";
 	import { replaceGlossMarkup } from "../utils/glossDisplay";
 	import { installCollectionLinkHints } from "../utils/collectionLinkHints";
 	import { tooltipEncyclopediaTerms } from "../utils/encyclopediaPopoverLink";
+	import { initSenseFilters } from "../utils/encyclopediaSenseClient";
 
 	// The ms-dpd dictionary chunk is ~1.5MB; import it on first lookup rather than
 	// as a static dependency of every page load.
@@ -411,6 +412,7 @@ import "../styles/entry-page.css";
 			// The fragment carries the entry header/body; the article wrapper
 			// supplies the shared .entry typography shared with the full page.
 			this.readerBody.innerHTML = `<article class="entry container mx-auto">${html}</article>`;
+			initSenseFilters(this.readerBody);
 			this.readerBody.setAttribute("aria-busy", "false");
 			this.readerBody.scrollTop = 0;
 			const heading = this.readerBody.querySelector("h1");

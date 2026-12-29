@@ -29,6 +29,8 @@ export type EncyclopediaStatus = "raw" | "seeded" | "reviewed";
 export interface EncyclopediaOccurrence {
 	id: string;
 	title: string;
+	/** Numbered paragraphs containing this gloss, absent for map-only links. */
+	paragraphs?: number[];
 }
 
 /**
@@ -77,7 +79,9 @@ export interface EncyclopediaPassage {
 	mark?: [number, number];
 	/** Every highlighted occurrence when the passage spans paragraphs. */
 	marks?: Array<[number, number]>;
-	/** Absent when the texts do not pair up or the English is clipped. */
+	/** True when the English is an excerpt of the full source paragraph(s). */
+	clipped?: boolean;
+	/** Corresponding source paragraph(s) or aligned clauses only. */
 	pali?: string;
 }
 

@@ -334,8 +334,21 @@ export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] 
 	// A gloss on another written form ("dhamme") joins the row its head already has.
 	const usesHeadword = (gloss: string) =>
 		paliTermsInTooltip(gloss).some((term) => automationKeyForText(term) === entry.norm);
-	const headKey = (sense: EncyclopediaItem) =>
-		automationKeyForText(sense.label || entry.pali);
+	// Only drop grammatical prefixes when the shorter label is itself attested
+	// on this entry. Never infer a sense from a prepositional phrase alone.
+	const labels = new Map<string, string>();
+	for (const { label } of ordered) {
+		if (label && !labels.has(label.toLowerCase())) labels.set(label.toLowerCase(), label);
+	}
+	const headOf = (sense: EncyclopediaItem) => {
+		if (!sense.label || sense.origin === "human") return sense.label || entry.pali;
+		const bare = sense.label.replace(
+			/^(?:(?:of|by|with|from|in|to|for|is|are|was|were|be)\s+)?(?:(?:the|an?)\s+)?/iu,
+			"",
+		);
+		return labels.get(bare.toLowerCase()) ?? sense.label;
+	};
+	const headKey = (sense: EncyclopediaItem) => automationKeyForText(headOf(sense));
 	const formByHead = new Map<string, string | undefined>();
 	for (const sense of ordered) {
 		const gloss = sense.gloss ?? "";
@@ -343,7 +356,7 @@ export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] 
 		formByHead.set(headKey(sense), glossForm(entry, gloss));
 	}
 	for (const sense of ordered) {
-		const head = sense.label || entry.pali;
+		const head = headOf(sense);
 		const gloss = sense.gloss ?? "";
 		const form = usesHeadword(gloss)
 			? glossForm(entry, gloss)
@@ -374,9 +387,18 @@ export function senseGroups(entry: EncyclopediaEntry): EncyclopediaSenseGroup[] 
 			group.variants.push(definition);
 		}
 		group.keys.push(sense.automationKey);
-		const seen = new Set(group.occurrences.map((occurrence) => occurrence.id));
+		const seen = new Map(group.occurrences.map((occurrence) => [occurrence.id, occurrence]));
 		for (const occurrence of sense.occurrences ?? []) {
-			if (!seen.has(occurrence.id)) group.occurrences.push(occurrence);
+			const existing = seen.get(occurrence.id);
+			if (!existing) {
+				const copy = { ...occurrence };
+				seen.set(copy.id, copy);
+				group.occurrences.push(copy);
+			} else if (occurrence.paragraphs?.length) {
+				existing.paragraphs = [...new Set([
+					...(existing.paragraphs ?? []), ...occurrence.paragraphs,
+				])].sort((a, b) => a - b);
+			}
 		}
 	}
 	return [...groups.values()]
