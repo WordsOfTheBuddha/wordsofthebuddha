@@ -208,7 +208,7 @@ export function createViews(entries: Entries) {
 		const { entry, note } = look;
 		if (entry.one) return [];
 		const shown = (title: string, gloss: string, at?: Place) => ({
-			name: `${title}${gloss ? ` ${gloss}` : ""}`,
+			name: gloss ? `${title}: ${gloss}` : title,
 			tag: `${title}${at ? `, ${passages[at[0]].ref}` : ""}`,
 			quote: at
 				? plain(pair(at[0], at[1], true).replace(/^<p class="pd-pali".*?<\/p>/s, ""))
@@ -229,14 +229,14 @@ export function createViews(entries: Entries) {
 			{
 				title: "Related words",
 				items: (entry.r ?? []).map(([word, en]) => ({
-					name: `${word} ${en}`,
+					name: `${word}: ${en}`,
 					tag: `Related word: ${word}`,
 				})),
 			},
 			{
 				title: "Key discourses",
 				items: (entry.k ?? []).map(([ref, title, why]) => ({
-					name: `${ref} ${title}`,
+					name: `${ref}: ${title}`,
 					tag: `Key discourse: ${ref}`,
 					quote: why,
 				})),

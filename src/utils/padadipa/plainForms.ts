@@ -68,7 +68,7 @@ a{color:#000}
 fieldset{border:0;margin:1em 0;padding:0}
 label{display:block;margin:1em 0}
 label.pick{margin:0;padding:.35em 0 .35em 1.9em;text-indent:-1.9em}
-label.pick input{width:1.2em;height:1.2em;margin:0 .7em 0 0;vertical-align:middle}
+label.pick input{font-size:1em;width:1.2em;height:1.2em;margin:0 .7em 0 0;vertical-align:middle}
 label.pick small{display:block;text-indent:0}
 input[type=text],textarea{display:block;box-sizing:border-box;width:100%;margin:.3em 0 0;padding:.5em;border:1px solid #000;border-radius:0;background:#fff;color:#000;font:inherit}
 button{padding:.6em 1.2em;border:2px solid #000;border-radius:0;background:#000;color:#fff;font:inherit;font-weight:bold}
