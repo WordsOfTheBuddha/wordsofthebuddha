@@ -68,6 +68,12 @@ describe("the entries", () => {
 		assert.equal(here?.entry.s?.[here.sense][0], "Here and now");
 	});
 
+	it("see through a closing quote inside a word", () => {
+		const here = tap("ānando diṭṭheva dhamme parinibbāyissatī”ti.", "dhamme");
+		assert.equal(here?.entry.s?.[here.sense][0], "Here and now");
+		assert.equal(entries.find("dhammo”ti")?.id, "dhamma");
+	});
+
 	it("say so when the phrase shown is from another discourse", () => {
 		const near = tap("yathāhaṁ bhagavatā dhammaṁ desitaṁ ājānāmi yatheva", "dhammaṁ");
 		assert.equal(near?.entry.s?.[near.sense][0], "The Buddha’s teaching");

@@ -89,6 +89,12 @@ export function formKey(word: string): string {
 		.replace(/[^\p{L}\p{M}]/gu, "");
 }
 
+/** A page keeps `parinibbāyissatī”ti` as one word; our passages have two. */
+function splitAtQuotes(word: string): string[] {
+	const parts = word.split(/[’']?[”"“]+[’']?/).filter((x) => formKey(x));
+	return parts.length ? parts : [word];
+}
+
 export function createEntries(data: PadadipaData) {
 	const { passages, words, grammar, names } = data;
 	const own = (id: string | null | undefined): Entry | null => {
@@ -186,12 +192,17 @@ export function createEntries(data: PadadipaData) {
 	 * alone decides, and only when it belongs to a single entry.
 	 */
 	function find(word: string, around: string[] = [], at = -1): Look | null {
-		const known = at >= 0 ? recognize(around, at) : null;
+		const row = around.map(splitAtQuotes);
+		const known =
+			at >= 0
+				? recognize(row.flat(), row.slice(0, at).flat().length)
+				: null;
 		if (known) {
 			const look = lookAt(...known.place);
 			return look && { ...look, head: word, elsewhere: !known.whole };
 		}
-		const ids = idsOf.get(formKey(word));
+		const ids =
+			idsOf.get(formKey(word)) ?? idsOf.get(formKey(splitAtQuotes(word)[0]));
 		return ids?.size === 1 ? lookId([...ids][0], word) : null;
 	}
 
