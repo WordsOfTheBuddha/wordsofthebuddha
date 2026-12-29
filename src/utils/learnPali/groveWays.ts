@@ -42,10 +42,10 @@ export const STEEP = 2.2;
 export const gap = (a: Spot, b: Spot): number => Math.hypot(b.x - a.x, (b.y - a.y) * STEEP);
 
 /**
- * Cattle are drawn from the side. Straight up or down the field they would seem to be pushed along, so they
+ * Cattle and elephants are drawn from the side. Straight up or down the field they would seem to be pushed along, so they
  * take a gentle slope, and turn back on another where the way is too short for one.
  */
-const SLOPES: readonly Walker[] = ["cattle"];
+const SLOPES: readonly Walker[] = ["cattle", "elephant"];
 /** How much more it costs to go that way, for one that keeps to gentle slopes. */
 const steepness = (dx: number, dy: number): number => {
 	const slope = Math.abs(dy) / Math.max(0.001, Math.abs(dx));

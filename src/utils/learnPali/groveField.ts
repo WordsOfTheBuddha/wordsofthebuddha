@@ -13,6 +13,7 @@ import {
 	grassIn,
 	hourOf,
 	orbAt,
+	paintFoot,
 	paintGround,
 	paintSkyAbove,
 } from "./groveGround";
@@ -302,6 +303,8 @@ const CLOSEST = 1.6;
 const GLIDE_MS = 260;
 /** Room for the buttons under the land, in pixels, when all of it is in view. */
 const FOOT = 56;
+/** So far below the field one can look, in pixels, so that the pool comes clear of the buttons. */
+const BELOW = 150;
 
 function drawGlow(g: Ctx, { x, y }: RingSpot, part: number): void {
 	g.save();
@@ -345,6 +348,7 @@ export class GroveField {
 
 	private view: FieldView | null = null;
 	private ground: { key: string; image: HTMLCanvasElement } | null = null;
+	private foot: ({ key: string; deep: number } & ReturnType<typeof paintFoot>) | null = null;
 	private camera = { x: 0, y: 0 };
 	private width = 0;
 	private height = 0;
@@ -758,12 +762,21 @@ export class GroveField {
 			this.before = null;
 		}
 		this.pan(spot);
+		// Only whoever moves the grove looks down past its edge.
+		this.camera.y = Math.min(this.camera.y, this.footAt(this.zoom));
 		this.zoomChanged();
 	}
 
 	/** How much an open menu covers. A glide that stops halfway must not leave the grove standing aside for nothing. */
 	private get aside(): number {
 		return this.before ? this.covered : 0;
+	}
+
+	/** How far down the middle of the view is when the field ends at the foot of it, above the buttons if all of it fits. */
+	private footAt(zoom: number): number {
+		const scale = this.base * zoom;
+		const isTall = this.height / scale > FIELD.height + 1;
+		return FIELD.height + ((isTall ? FOOT : 0) - this.height / 2) / scale;
 	}
 
 	private pan([x, y]: readonly [number, number]): void {
@@ -818,7 +831,11 @@ export class GroveField {
 		// Seen whole on a tall screen, the middle is sky. Go back in to the clearing instead.
 		const look = {
 			x: to === this.farthest ? land[0] : camera.x,
-			y: by > 1 && this.tall ? land[1] : camera.y,
+			// Someone who looks at the pool goes on looking at it.
+			y:
+				camera.y > this.footAt(zoom) + 1
+					? camera.y
+					: Math.min(by > 1 && this.tall ? land[1] : camera.y, this.footAt(to)),
 			zoom: to,
 			covered: this.aside,
 		};
@@ -865,8 +882,8 @@ export class GroveField {
 			Math.max(FIELD.left + halfW, this.camera.x),
 		);
 		// When more than the field fits, the land stays at the foot and the sky rises above it.
-		const foot = this.tall ? FOOT / this.scale : 0;
-		this.camera.y = Math.min(FIELD.height + foot - halfH, Math.max(halfH, this.camera.y));
+		const highest = Math.min(halfH, this.footAt(this.zoom));
+		this.camera.y = Math.min(FIELD.height + BELOW / this.scale - halfH, Math.max(highest, this.camera.y));
 	}
 
 	private toScreen(x: number, y: number): [number, number] {
@@ -1103,6 +1120,18 @@ export class GroveField {
 		return this.ground.image;
 	}
 
+	/** What grows below the field, as far down as one can look. */
+	private footImage(dark: boolean): ReturnType<typeof paintFoot> {
+		const { begun, ringDone, stream } = this.view as FieldView;
+		const pool = ringDone && stream >= 3;
+		const deep = Math.ceil(BELOW / this.scale / 200) * 200;
+		const now = Date.now();
+		const key = [begun, pool, dark, hourOf(now), Math.round(orbAt(now)[0])].join();
+		if (this.foot?.key !== key || this.foot.deep < deep)
+			this.foot = { key, deep, ...paintFoot(deep, { begun, pool, dark, now }) };
+		return this.foot;
+	}
+
 	/** The land goes on under a menu, past the edge of the field: the same again, without a second sun. */
 	private paintBeyond(paintLand: () => void): void {
 		const { left, right } = FIELD;
@@ -1144,24 +1173,11 @@ export class GroveField {
 		const above = this.height / 2 / this.scale - this.camera.y;
 		const paintLand = () => {
 			g.drawImage(ground, FIELD.left, 0, FIELD.right - FIELD.left, FIELD.height);
-			this.paintSwell(g, now);
-			if (this.tall) {
-				// More of the same undergrowth, behind the buttons.
-				const more = 300;
-				const from = ((FIELD.height - more) / FIELD.height) * ground.height;
-				const { left, right, height } = FIELD;
-				g.drawImage(
-					ground,
-					0,
-					from,
-					ground.width,
-					ground.height - from,
-					left,
-					height - 1,
-					right - left,
-					more,
-				);
+			if (this.camera.y + this.height / 2 / this.scale > FIELD.height - 80) {
+				const { image, from } = this.footImage(dark);
+				g.drawImage(image, FIELD.left, from);
 			}
+			this.paintSwell(g, now);
 			if (above > 0) paintSkyAbove(g, above, dark, Date.now());
 		};
 		paintLand();

@@ -87,7 +87,7 @@ export class Walk {
 		});
 		const rights = sidesOf(spots);
 		const turns =
-			who === "cattle"
+			who !== "deer"
 				? rights.flatMap((right, i) => ((rights[i + 1] ?? right) !== right ? [i] : []))
 				: [];
 		let phase = going.phase ?? 0;
@@ -96,7 +96,7 @@ export class Walk {
 			const { far } = spot;
 			const left = long - far;
 			// It breaks into a trot once it is on its way, and out of it before it gets there.
-			// Cattle stop before they turn back.
+			// Cattle and elephants stop before they turn back.
 			const stops = turns.reduce((near, at) => Math.min(near, Math.abs(far - spots[at].far)), Infinity);
 			const fast = hurries ? smooth((far - 30) / 70) * smooth((left - 40) / 110) : 0;
 			let speed = (kind.walk + (kind.fast - kind.walk) * fast) * pace;

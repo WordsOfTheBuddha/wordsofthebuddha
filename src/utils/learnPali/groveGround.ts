@@ -206,6 +206,48 @@ export function paintSkyAbove(g: Ctx, height: number, dark: boolean, now: number
 	g.restore();
 }
 
+/** The undergrowth goes on below the field, for whoever looks down past its edge. It hides nothing of the pool. */
+export function paintFoot(
+	deep: number,
+	{ begun, pool, dark, now }: Pick<GroundLook, "begun" | "pool" | "dark" | "now">,
+): { image: HTMLCanvasElement; from: number } {
+	// The tallest bushes reach a little up over the edge.
+	const from = FIELD.height - 80;
+	const image = document.createElement("canvas");
+	image.width = WIDTH;
+	image.height = deep + 80;
+	const g = image.getContext("2d");
+	if (!g) return { image, from };
+	g.translate(-FIELD.left, -from);
+	const theme = dark ? "dark" : "light";
+	const hour = hourOf(now);
+	const random = rng(23);
+	const bushes = Array.from({ length: Math.round((WIDTH * deep) / (begun ? 5200 : 3000)) }, () => ({
+		x: FIELD.left + random() * WIDTH,
+		y: FIELD.height - 18 + random() * (deep + 40),
+		kind: Math.floor(random() * 9),
+		size: 0.75 + random() * 0.55,
+	})).filter(({ x, y }) => !(pool && Math.abs(x - 700) < 210 && y < FIELD.height + 50));
+	for (const bush of bushes.sort((a, b) => a.y - b.y)) {
+		// Those at the edge are as big as their neighbours in the field, and no more than that farther down.
+		const size = bushScale({ ...bush, y: Math.min(bush.y, FIELD.height) });
+		drawScrub(g, bush.x, bush.y, bush.kind, size, 0);
+	}
+	if (dark) {
+		g.globalCompositeOperation = "source-atop";
+		g.fillStyle = "rgba(16,40,38,.5)";
+		g.fillRect(FIELD.left, from, WIDTH, deep + 80);
+	}
+	g.globalCompositeOperation = "destination-over";
+	g.fillStyle = LAND[theme].near;
+	g.fillRect(FIELD.left, FIELD.height, WIDTH, deep);
+	// Only on what is painted, so that the field above keeps its own light.
+	g.globalCompositeOperation = "source-atop";
+	tintAll(g, SKIES[theme][hour].tint, from, deep + 80);
+	if (hour === "night") paintMoonlight(g, dark, now, from, deep + 80);
+	return { image, from };
+}
+
 /** The stream leaves the bank of the river and runs down to the clearing. */
 function paintInlet(
 	g: Ctx,

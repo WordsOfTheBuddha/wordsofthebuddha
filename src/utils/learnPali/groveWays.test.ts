@@ -105,6 +105,35 @@ test("cattle at a closed gate go where they look, and never straight up or down 
 	}
 });
 
+test("elephants go where they look, to the clearing, to the water and away", () => {
+	for (const [high, water] of [
+		[0, "none"],
+		[0, "inside"],
+		[3, "outside"],
+	] as const) {
+		const { ways, terrain } = grove(high, { closed: high > 0 });
+		const see = { ways, inSight: () => true, open: () => true };
+		for (const who of ["tusker", "calf", "both"] as ElephantParty[]) {
+			let [aside, all] = [0, 0];
+			for (let i = 0; i < 12; i++) {
+				const elephant = new SneakingElephant();
+				elephant.come(terrain.land, water, [], see, 0, who);
+				let last = elephant.places(0);
+				for (let time = 50; elephant.at(time); time += 50) {
+					const places = elephant.places(time);
+					places.slice(0, last.length).forEach((now, n) => {
+						const far = Math.hypot(now.x - last[n].x, now.y - last[n].y);
+						all += far;
+						if ((now.x - last[n].x) * (now.right ? 1 : -1) < 0.6 * far) aside += far;
+					});
+					last = places;
+				}
+			}
+			assert.ok(all > 0 && aside < all * 0.01, `${who}, ${water}: aside for ${aside} of ${all}`);
+		}
+	}
+});
+
 test("cattle and deer lower their heads only where something grows", () => {
 	const { terrain } = grove(3);
 	const { land } = terrain;
