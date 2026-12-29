@@ -450,6 +450,10 @@
 .pd-sense a {
 	white-space: nowrap;
 }
+.pd p.pd-also {
+	color: var(--text-muted);
+	font-size: 0.95rem;
+}
 .pd a {
 	color: var(--link-color);
 	text-decoration: none;

@@ -21,6 +21,8 @@ export type ReportOn = {
 	line: string;
 	shown: string;
 	parts: EntryPart[];
+	/** Where the entry comes from, when nobody has written it yet. */
+	from?: string;
 };
 
 export type AskOn = { word: string; where: string; suggest?: boolean };
@@ -192,6 +194,7 @@ export function reportForm(on: ReportOn, leave: () => void): HTMLElement {
 			passage: on.passage,
 			line: on.line,
 			shown: on.shown,
+			from: on.from ?? "",
 			about: draft.about,
 			ticked: [...ticked],
 			text: draft.text ?? "",

@@ -5,10 +5,12 @@
  * that every view here shares with it.
  */
 import pilot from "../../data/padadipa/pilot.json";
-import { createEntries, formKey, type Look, type PadadipaData } from "./entries";
+import { formKey, type Entries, type Look, type PadadipaData } from "./entries";
 import { askForm, reportForm, type AskOn } from "./forms";
 import { createSearch } from "./search";
-import { ASK_REPORT, askLine, createViews, esc, nothingFound, titleRow } from "./views";
+import { ASK_REPORT, askLine, esc, nothingFound, titleRow } from "./views";
+import { baseForm, createWords, sourceOf, type Source } from "./words";
+import type { WordRow } from "./wordFiles";
 
 /** One view the drawer can come back to. */
 export type DrawerStep = {
@@ -40,13 +42,23 @@ export type DrawerHost = {
 const text = (el: Element | null | undefined) =>
 	(el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-export function createPadadipa(host: DrawerHost) {
-	const entries = createEntries(pilot as unknown as PadadipaData);
-	const views = createViews(entries);
-	const search = createSearch(entries);
-	const { passages } = entries.data;
+/** A word to open. Without a source of its own it is one of the pilot's. */
+type Opened = Look & { source?: Source };
 
-	type WordView = { look: Look; full: boolean; top: number };
+async function fetchJson(url: string): Promise<unknown> {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`${url}: ${response.status}`);
+	return response.json();
+}
+
+export function createPadadipa(host: DrawerHost) {
+	const own = sourceOf(pilot as unknown as PadadipaData);
+	const { entries } = own;
+	const search = createSearch(entries);
+	const words = createWords(fetchJson);
+	void words.load();
+
+	type WordView = { look: Look; source: Source; full: boolean; top: number };
 	/** The word on show, when the view is one of ours. */
 	let current: WordView | null = null;
 	/** The last DPD, PED or no-meaning view, for its "Add this word?". */
@@ -54,30 +66,56 @@ export function createPadadipa(host: DrawerHost) {
 	let fields = 0;
 
 	/** Each word's neighbours on the page, for recognizing the passage. */
-	function find(word: string, el?: Element | null): Look | null {
+	function findIn(from: Entries, word: string, el?: Element | null): Look | null {
 		const block = el?.closest(
 			"p, li, blockquote, .pali-paragraph, .lp-phrase-pali",
 		);
-		if (!el || !block) return entries.find(word);
-		const row = [...block.querySelectorAll(".pali-word")];
+		if (!el || !block) return from.find(word);
 		// A list item can hold further blocks; keep to the word's own.
-		const own = row.filter(
+		const row = [...block.querySelectorAll(".pali-word")].filter(
 			(w) =>
 				w.closest("p, li, blockquote, .pali-paragraph, .lp-phrase-pali") ===
 				block,
 		);
-		const at = own.indexOf(el);
-		const look = entries.find(
+		const at = row.indexOf(el);
+		return from.find(
 			word,
-			own.map((w) => w.textContent ?? ""),
+			row.map((w) => w.textContent ?? ""),
 			at,
 		);
-		return look;
+	}
+	const find = (word: string, el?: Element | null) => findIn(entries, word, el);
+
+	/** The word a lookup means among those with a file, once DPD has answered. */
+	async function findMore(
+		word: string,
+		definitions: { lemma?: string; meaning?: string }[] | undefined,
+		el?: Element | null,
+	): Promise<Opened | null> {
+		await words.load();
+		const row = words.match(word, definitions);
+		if (!row) return null;
+		return words
+			.look(row, word, (from) => findIn(from, word, el), definitions)
+			.catch(() => null);
+	}
+	const openable = (row: WordRow) => words.look(row, row[1]).catch(() => null);
+
+	/** Open a word we name ourselves: a related word, or a pick from the search. */
+	async function openWord(word: string) {
+		const look = entries.lookId(word);
+		if (look) return open(look, true);
+		await words.load();
+		const row = words.named(word);
+		const more = row && (await openable(row));
+		if (more) open(more, true);
+		else host.lookup(word);
 	}
 
 	function draw(view: WordView) {
 		current = view;
 		const back = host.backLabel();
+		const { views } = view.source;
 		host.show(
 			view.full ? views.full(view.look, back) : views.short(view.look, back),
 		);
@@ -87,6 +125,7 @@ export function createPadadipa(host: DrawerHost) {
 		body
 			.querySelector<HTMLElement>(".pd-headword")
 			?.focus({ preventScroll: true });
+		if (view.look.entry.page) return;
 		void host.encyclopedia(view.look.id).then((list) => {
 			const slot = body.querySelector("[data-pd-encyclopedia]");
 			const hit = list.find((x) => formKey(x.name) === plain(view.look.id));
@@ -98,8 +137,8 @@ export function createPadadipa(host: DrawerHost) {
 	const plain = (s: string) =>
 		formKey(s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
 
-	function open(look: Look, nested: boolean) {
-		const view: WordView = { look, full: false, top: 0 };
+	function open(look: Opened, nested: boolean) {
+		const view: WordView = { look, source: look.source ?? own, full: false, top: 0 };
 		host.enter(
 			{
 				label: look.head,
@@ -152,7 +191,7 @@ export function createPadadipa(host: DrawerHost) {
 			<p class="pd-say" role="status"></p>
 			<div class="pd-hits" role="listbox" id="${list}" aria-label="Suggestions"></div>
 			<div class="pd-actions"></div>
-			<p class="pd-credit">Padadīpa has entries for its first 100 words so far. Other words come from the encyclopedia and from DPD.</p>
+			<p class="pd-credit">Padadīpa has written entries for its first 100 words so far. Other meanings are gathered from this site’s glosses, or come from DPD.</p>
 		</div>`);
 		const body = host.body();
 		const input = body.querySelector<HTMLInputElement>(".pd-input")!;
@@ -224,15 +263,33 @@ export function createPadadipa(host: DrawerHost) {
 				/\s/.test(typed)
 					? false
 					: host.hasDictionaryWord(typed).catch(() => false),
+				words.load(),
 			]);
 			if (mine !== turn || !input.isConnected) return;
-			const more: Row[] = pages
-				.filter((x) => !found.hits.some((h) => plain(h.id) === plain(x.name)))
-				.slice(0, 4)
-				.map((x) => ({
-					html: `<span class="pd-hit-word"><b>${esc(x.name)}</b></span><span class="pd-tag">Encyclopedia</span>`,
-					pick: (from) => host.openEncyclopedia(x.href, from),
-				}));
+			const ours = words
+				.starting(typed, 6)
+				.filter((r) => !entries.lookId(r[1]));
+			const more: Row[] = ours.map((r) => ({
+				html: `<span class="pd-hit-word"><b lang="pi">${esc(r[1])}</b></span><span class="pd-hit-text">${esc(r[2])}</span>`,
+				pick: () =>
+					void openable(r).then((look) => {
+						if (look) open(look, true);
+					}),
+			}));
+			// People and other pages that no gloss explains
+			const listed = new Set([
+				...found.hits.map((h) => plain(h.id)),
+				...ours.map((r) => plain(r[1])),
+			]);
+			more.push(
+				...pages
+					.filter((x) => !listed.has(plain(x.name)) && !words.filed(x.name))
+					.slice(0, 3)
+					.map((x): Row => ({
+						html: `<span class="pd-hit-word"><b>${esc(x.name)}</b></span><span class="pd-tag">Encyclopedia</span>`,
+						pick: (from) => host.openEncyclopedia(x.href, from),
+					})),
+			);
 			if (inDpd) {
 				more.unshift({
 					html: `<span class="pd-hit-word"><b lang="pi">${esc(typed.toLowerCase())}</b></span><span class="pd-tag">From DPD</span>`,
@@ -242,7 +299,9 @@ export function createPadadipa(host: DrawerHost) {
 			const near = found.near && !more.length;
 			rows = found.near && more.length ? more : [...rows, ...more];
 			const exact =
-				inDpd || pages.some((x) => plain(x.name) === plain(typed));
+				inDpd ||
+				ours.some((r) => plain(r[1]) === plain(typed)) ||
+				pages.some((x) => plain(x.name) === plain(typed));
 			paint(typed, exact, near, true);
 		};
 
@@ -308,7 +367,8 @@ export function createPadadipa(host: DrawerHost) {
 
 	function report() {
 		if (!current) return;
-		const { look } = current;
+		const { look, source } = current;
+		const { passages } = source.entries.data;
 		const P = look.p >= 0 ? passages[look.p] : null;
 		const line = P ? P.c[P.k[look.i][2]] : null;
 		const senses = look.entry.s ?? [];
@@ -323,7 +383,8 @@ export function createPadadipa(host: DrawerHost) {
 					? senses[look.sense].slice(0, 2).filter(Boolean).join(": ")
 					: look.entry.sum) ||
 				"",
-			parts: views.parts(look),
+			parts: source.views.parts(look),
+			from: look.entry.from ? "The glosses, gathered" : "",
 		};
 		openForm(`Improve <b lang="pi">${esc(look.head)}</b>`, (leave) =>
 			reportForm(on, leave),
@@ -358,15 +419,15 @@ export function createPadadipa(host: DrawerHost) {
 		}
 		const related = target.closest<HTMLElement>("[data-pd-word]");
 		if (related) {
-			host.lookup(related.dataset.pdWord!);
+			void openWord(related.dataset.pdWord!);
 			return true;
 		}
 		const word = target.closest<HTMLElement>("[data-pd-at]");
 		if (word) {
 			if (word.classList.contains("is-current")) return true;
 			const [p, i] = word.dataset.pdAt!.split(".").map(Number);
-			const look = entries.lookAt(p, i);
-			if (look) open(look, true);
+			const look = (current?.source ?? own).entries.lookAt(p, i);
+			if (look) open({ ...look, source: current?.source }, true);
 			else host.lookup(formKey(text(word)));
 			return true;
 		}
@@ -376,6 +437,7 @@ export function createPadadipa(host: DrawerHost) {
 	return {
 		find,
 		findByLemma: entries.findByLemma,
+		findMore,
 		open,
 		openSearch,
 		click,
@@ -387,7 +449,28 @@ export function createPadadipa(host: DrawerHost) {
 		},
 		/** DPD's view of a word that does have our entry. */
 		has: (word: string, definitions: { lemma?: string }[]) =>
-			!!(entries.find(word) ?? entries.findByLemma(word, definitions)),
+			!!(
+				entries.find(word) ??
+				entries.findByLemma(word, definitions) ??
+				words.match(word, definitions)
+			),
+		/**
+		 * Which entry DPD's view links to. A form that DPD traces to several
+		 * words opens there, and the first of them with a file is one tap away.
+		 * `terms` are left for the encyclopedia's other pages, such as people.
+		 */
+		entryLink(
+			word: string,
+			definitions: { lemma?: string }[],
+			lemmas: string[],
+		): { word: string | null; terms: string[] } {
+			if (words.match(word, definitions)) return { word: null, terms: [] };
+			const row = lemmas.map((lemma) => words.row(baseForm(lemma))).find(Boolean);
+			return row
+				? { word: row[1], terms: [row[1]] }
+				: { word: null, terms: lemmas.filter((lemma) => !words.filed(lemma)) };
+		},
+		openWord,
 		nothing(word: string, where: string) {
 			current = null;
 			missing = { word, where };

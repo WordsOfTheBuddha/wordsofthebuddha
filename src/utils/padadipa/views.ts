@@ -45,7 +45,9 @@ export function titleRow(
 const flag = (what: "report" | "ask", text: string) =>
 	`<button type="button" class="pd-flag" data-pd="${what}">${text}</button>`;
 
-const EARLY = `<span class="pd-tag" title="Written for Padadīpa’s first 100 words, and still being reviewed">Early entry</span>`;
+const EARLY = `<span class="pd-tag" title="Written for Padadīpa, and still being reviewed">Early entry</span>`;
+const GATHERED = `<span class="pd-tag" title="Gathered from the glosses in this site’s translations, and not yet written as an entry">From the glosses</span>`;
+const tagOf = (entry: Entry) => (entry.from ? GATHERED : EARLY);
 
 /** What a stretch of our own markup says, without the markup. */
 const plain = (html: string) =>
@@ -56,6 +58,8 @@ const plain = (html: string) =>
 		.trim();
 
 /** What a reader can point at in a report: the parts of the full entry. */
+type Sense = NonNullable<Entry["s"]>[number];
+
 export type EntryPart = {
 	title: string;
 	items: { name: string; tag: string; quote?: string }[];
@@ -63,8 +67,10 @@ export type EntryPart = {
 
 const count = (n: number, one: string) =>
 	`${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
-const senseLine = ([name, gloss]: [string, string, Place?]) =>
-	gloss ? `${name}: ${gloss}` : name;
+const senseLine = ([name, gloss]: Sense) => [name, gloss].filter(Boolean).join(": ");
+/** A gathered meaning can be a gloss alone, where the text keeps the Pāli word. */
+const senseHtml = (name: string, gloss: string) =>
+	[name && `<strong>${esc(name)}</strong>`, esc(gloss)].filter(Boolean).join(" ");
 
 /**
  * The last row of a word's view. "Spot an error?", or "Add this word?" where
@@ -133,12 +139,15 @@ export function createViews(entries: Entries) {
 		return `<p class="pd-form">${what}${does ? `: ${esc(does)}` : ""}</p>`;
 	}
 
+	/** Short enough to stand in the first view, where space is precious. */
+	const isShort = (p: number) => passages[p].en.length <= 220;
+
 	const relatedRow = ([word, en]: [string, string]) =>
 		`<button type="button" class="pd-related" data-pd-word="${esc(word)}"><b lang="pi">${esc(word)}</b> <span>${esc(en)}</span></button>`;
 
 	const entryRow = (entry: Entry, isFull: boolean) =>
 		lastRow(
-			`<button type="button" class="pd-pill" data-pd="${isFull ? "less" : "more"}" aria-expanded="${isFull}">${isFull ? `View less${UP}` : `View more${DOWN}`}</button><span class="pd-count">${count(entry.n, "use")}<span class="pd-in">, ${count(entry.d, "discourse")}</span></span>`,
+			`<button type="button" class="pd-pill" data-pd="${isFull ? "less" : "more"}" aria-expanded="${isFull}">${isFull ? `View less${UP}` : `View more${DOWN}`}</button><span class="pd-count">${entry.from ? `Glossed in ${count(entry.d, "discourse")}` : `${count(entry.n, "use")}<span class="pd-in">, ${count(entry.d, "discourse")}</span>`}</span>`,
 			flag("report", ASK_REPORT),
 		);
 
@@ -154,7 +163,7 @@ export function createViews(entries: Entries) {
 
 		if (entry.one) {
 			return `<div class="pd pd-short is-alone${nested}"><div>
-				${titleRow(back, head, EARLY)}
+				${titleRow(back, head, tagOf(entry))}
 				<p class="pd-meaning">${esc(note || entry.one)}</p>
 				${note ? `<p class="pd-form">In general: ${esc(entry.one)}</p>` : ""}
 				${use}${look.form === formKey(look.id) ? "" : formLine(look)}
@@ -166,17 +175,22 @@ export function createViews(entries: Entries) {
 		const unsure = p >= 0 && sense < 0;
 		const meaning =
 			note || (p < 0 || unsure ? entry.sum : senseLine(senses[sense]));
+		// A gathered entry leads with its most used meaning, so that isn't listed again.
+		const first = entry.from ? 0 : -1;
 		const others = senses
-			.filter((_, k) => p < 0 || k !== sense)
+			.filter((_, k) => k !== first && (p < 0 || k !== sense))
 			.slice(0, 3);
+		const example = entry.from && senses.length === 1 ? senses[0][2] : undefined;
 		return `<div class="pd pd-short${nested}"><div>
-			${titleRow(back, head, EARLY)}
+			${titleRow(back, head, tagOf(entry))}
 			<p class="pd-meaning">${esc(meaning ?? "")}</p>
 			${unsure && !note ? `<p class="pd-form">The words around it don’t settle which meaning fits here, so this is the overall sense.</p>` : ""}
+			${entry.from && senses.length > 1 ? `<p class="pd-form">The most glossed of ${senses.length} meanings. Another may fit here better.</p>` : ""}
 			${use}${formLine(look)}
 		</div>
 		<div class="pd-extra">
-			${senses.length > 1 ? `<section><h4>${p < 0 || unsure ? "Senses" : "Other senses"}</h4><ul>${others.map(([name, gloss]) => `<li><strong>${esc(name)}</strong> ${esc(gloss)}</li>`).join("")}</ul></section>` : ""}
+			${senses.length > 1 ? `<section><h4>${!entry.from && (p < 0 || unsure) ? "Senses" : "Other senses"}</h4><ul>${others.map(([name, gloss]) => `<li>${senseHtml(name, gloss)}</li>`).join("")}</ul></section>` : ""}
+			${example && isShort(example[0]) ? `<section><h4>For example</h4>${pair(example[0], example[1], true)}</section>` : ""}
 			${entry.r?.length ? `<section><h4>Related words</h4>${entry.r.slice(0, 3).map(relatedRow).join("")}</section>` : ""}
 		</div>
 		${entryRow(entry, false)}</div>`;
@@ -194,29 +208,30 @@ export function createViews(entries: Entries) {
 			gloss: string,
 			at: Place | undefined,
 			isHere: boolean,
+			also: string[] = [],
 		) =>
-			`<div class="pd-sense"><p><strong>${esc(title)}</strong>${gloss ? ` ${esc(gloss)}` : ""}${isHere ? ` ${here}` : ""}</p>${at ? pair(at[0], at[1], true) : ""}</div>`;
+			`<div class="pd-sense"><p>${senseHtml(title, gloss)}${isHere ? ` ${here}` : ""}</p>${also.length ? `<p class="pd-also">Also glossed as ${also.map((x) => `“${esc(x)}”`).join(" and ")}</p>` : ""}${at ? pair(at[0], at[1], true) : ""}</div>`;
 		return `<div class="pd pd-full">
-			${titleRow(back, `<h2 class="pd-headword" tabindex="-1" lang="pi">${esc(id)}</h2>`, EARLY)}
+			${titleRow(back, `<h2 class="pd-headword" tabindex="-1" lang="pi">${esc(id)}</h2>`, tagOf(entry))}
 			<article class="pd-entry">
-				<p class="pd-kind">${esc(entry.kind)}<span class="pd-uses">, ${count(entry.n, "use")} in ${count(entry.d, "discourse")}</span></p>
-				<p class="pd-sum">${esc(entry.sum ?? "")}</p>
+				${entry.from ? "" : `<p class="pd-kind">${esc(entry.kind)}<span class="pd-uses">, ${count(entry.n, "use")} in ${count(entry.d, "discourse")}</span></p>
+				<p class="pd-sum">${esc(entry.sum ?? "")}</p>`}
 				${note ? `<p class="pd-now">${here} ${esc(note)}</p>` : ""}
 				${entry.parts ? `<p class="pd-form">Parts: ${esc(entry.parts)}</p>` : ""}
 				${does ? `<p class="pd-form">This form: <b lang="pi">${esc(look.head.toLowerCase())}</b>, ${does[0] === "=" ? esc(does[1].toLowerCase() + does.slice(2)) : esc(does)}.${name ? ` In grammar books: ${esc(name)}.` : ""}</p>` : ""}
 				<div class="pd-columns">
 					<section>
-						<h3>${senses.length > 1 ? "Senses" : "In the discourses"}</h3>
-						${senses.map(([title, gloss, at], k) => row(title, gloss, at, p >= 0 && k === sense && senses.length > 1)).join("")}
+						<h3>${senses.length > 1 ? "Senses" : entry.from ? "Meaning" : "In the discourses"}</h3>
+						${senses.map(([title, gloss, at, also], k) => row(title, gloss, at, p >= 0 && k === sense && senses.length > 1, also)).join("")}
 						${(entry.m ?? []).map(([title, at]) => row(title, "", at, false)).join("")}
 					</section>
 					<div class="pd-side">
 						${entry.r?.length ? `<section><h3>Related words</h3>${entry.r.map(relatedRow).join("")}</section>` : ""}
-						${entry.k?.length ? `<section class="pd-key"><h3>Key discourses</h3>${entry.k.map(([ref, title, why]) => `<a href="/${esc(ref.toLowerCase().replace(/\s/g, ""))}">${esc(ref)} ${esc(title)}<span>${esc(why)}</span></a>`).join("")}</section>` : ""}
-						<section><h3>More on this word</h3><div data-pd-encyclopedia></div><button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
+						${entry.k?.length ? `<section class="pd-key"><h3>${entry.from ? "Glossed in" : "Key discourses"}</h3>${entry.k.map(([ref, title, why]) => `<a href="/${esc(ref.toLowerCase().replace(/\s/g, "").replace(/–/g, "-"))}">${esc(ref)} ${esc(title)}${why ? `<span>${esc(why)}</span>` : ""}</a>`).join("")}</section>` : ""}
+						<section><h3>More on this word</h3>${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its encyclopedia page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
 					</div>
 				</div>
-				<p class="pd-credit"><a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.</p>
+				<p class="pd-credit">${entry.from ? `Gathered from the glosses in this site’s translations, and free to use (CC0). It hasn’t been written or checked as an entry yet, so please tell us what’s wrong. Word forms are matched with the ${DPD_CREDIT}.` : `<a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.`}</p>
 			</article>
 			${entryRow(entry, true)}
 		</div>`;
@@ -227,8 +242,8 @@ export function createViews(entries: Entries) {
 		const { entry, note } = look;
 		if (entry.one) return [];
 		const shown = (title: string, gloss: string, at?: Place) => ({
-			name: gloss ? `${title}: ${gloss}` : title,
-			tag: `${title}${at ? `, ${passages[at[0]].ref}` : ""}`,
+			name: senseLine([title, gloss]),
+			tag: `${title || gloss.slice(0, 60)}${at ? `, ${passages[at[0]].ref}` : ""}`,
 			quote: at
 				? plain(pair(at[0], at[1], true).replace(/^<p class="pd-pali".*?<\/p>/s, ""))
 				: undefined,
@@ -248,15 +263,15 @@ export function createViews(entries: Entries) {
 			{
 				title: "Related words",
 				items: (entry.r ?? []).map(([word, en]) => ({
-					name: `${word}: ${en}`,
+					name: en ? `${word}: ${en}` : word,
 					tag: `Related word: ${word}`,
 				})),
 			},
 			{
-				title: "Key discourses",
+				title: entry.from ? "Glossed in" : "Key discourses",
 				items: (entry.k ?? []).map(([ref, title, why]) => ({
 					name: `${ref}: ${title}`,
-					tag: `Key discourse: ${ref}`,
+					tag: `${entry.from ? "Glossed in" : "Key discourse:"} ${ref}`,
 					quote: why,
 				})),
 			},

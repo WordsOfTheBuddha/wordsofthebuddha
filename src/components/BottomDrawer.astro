@@ -609,7 +609,8 @@ import "../styles/padadipa.css";
 					}
 					e.preventDefault();
 					e.stopPropagation();
-					this.openEncyclopediaReader(href, link);
+					if (link.dataset.pdOpen) void padadipa?.openWord(link.dataset.pdOpen);
+					else this.openEncyclopediaReader(href, link);
 					return;
 				}
 
@@ -1507,7 +1508,7 @@ import "../styles/padadipa.css";
 		const shown = opts.el
 			? (opts.el.textContent ?? "").replace(/^[^\p{L}]+|[^\p{L}\p{M}]+$/gu, "")
 			: word;
-		const open = (look: NonNullable<ReturnType<Padadipa["find"]>>) => {
+		const open = (look: Parameters<Padadipa["open"]>[0]) => {
 			if (enableNavigation) {
 				dictionaryLookupStack.length = 0;
 				currentStep = null;
@@ -1528,6 +1529,10 @@ import "../styles/padadipa.css";
 			if (stale()) return;
 			const traced = data && pd.findByLemma(shown || word, data.definitions);
 			if (traced) return open(traced);
+			// The site's own gathered entries, before the dictionaries
+			const more = await pd.findMore(shown || word, data?.definitions, opts.el);
+			if (stale()) return;
+			if (more) return open(more);
 		}
 		await showDictionaryPopover(word, enableNavigation, { ...opts, data });
 	}
@@ -1635,9 +1640,18 @@ import "../styles/padadipa.css";
 					padadipa && !padadipa.has(word, data.definitions)
 						? padadipa.lacking(word, nearby(opts.el))
 						: "";
-				const encyclopediaLinkHtml = await buildEncyclopediaLinkHtml(
+				const link = padadipa?.entryLink(
+					word,
+					data.definitions,
 					view.lemmas,
-					{ entriesOnly: true },
+				) ?? { word: null, terms: view.lemmas };
+				const encyclopediaLinkHtml = (
+					await buildEncyclopediaLinkHtml(link.terms, { entriesOnly: true })
+				)?.replace(
+					"<a ",
+					link.word
+						? `<a data-pd-open="${escapeHtml(link.word)}" `
+						: "<a ",
 				);
 				if (lookupGeneration !== dictionaryLookupGeneration) return;
 				bottomPopover.show(

@@ -35,6 +35,7 @@ public/offline-manifest.json
 public/embed/v1/*.json
 public/embed/v1/on/
 public/embed/v1/encyclopedia/
+public/padadipa/v1/
 
 # macOS-specific files
 .DS_Store

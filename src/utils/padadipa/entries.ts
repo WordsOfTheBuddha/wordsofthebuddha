@@ -41,8 +41,12 @@ export type Entry = {
 	sum?: string;
 	/** A little word: this one line is its whole entry. */
 	one?: string;
-	/** Senses: name, gloss, example. */
-	s?: [string, string, Place?][];
+	/** Gathered from the site's glosses, not written as an entry. */
+	from?: "glosses";
+	/** The word's own page on the site, for a gathered entry. */
+	page?: string;
+	/** Senses: name, gloss, example, other wordings. */
+	s?: [string, string, Place?, string[]?][];
 	/** Related words. */
 	r?: [string, string][];
 	/** Key discourses: reference, title, why. */

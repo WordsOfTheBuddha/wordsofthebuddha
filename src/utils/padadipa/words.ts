@@ -1,0 +1,192 @@
+/**
+ * The words that have a file of their own, on the reader's side: which one a
+ * lookup means, and its entry, fetched when it's needed.
+ */
+import { createEntries, formKey, type Entries, type Look, type Entry, type PadadipaData } from "./entries";
+import { createViews } from "./views";
+import { RARELY_GLOSSED, WORDS_BASE, type WordIndex, type WordRow } from "./wordFiles";
+
+/** Entries with what draws them. A look that carries none is the pilot's. */
+export type Source = { entries: Entries; views: ReturnType<typeof createViews> };
+
+export const sourceOf = (data: PadadipaData): Source => {
+	const entries = createEntries(data);
+	return { entries, views: createViews(entries) };
+};
+
+export const baseForm = (lemma: string) => lemma.replace(/ \d+(\.\d+)*$/, "");
+/** `kalyāṇamittā` in a gloss is DPD's `kalyāṇamitta`. */
+const loose = (form: string) =>
+	formKey(form).replace(/(?:[aāo]ṁ?|[iī]ṁ?|[uū]ṁ?|e)$/u, (end) =>
+		/^[iī]/u.test(end) ? "i" : /^[uū]/u.test(end) ? "u" : "a",
+	);
+const unaccented = (s: string) =>
+	formKey(s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+
+type Definition = { lemma?: string; meaning?: string };
+
+/** The first letters of each telling word, so "makes" meets "making". */
+const telling = (text: string) =>
+	new Set(
+		(text.toLowerCase().match(/[a-z]{3,}/g) ?? [])
+			.filter((x) => !/^(?:the|and|for|not|out|its|his|that|this|with|from|what|which|one|ones|lit|name|who|whose)$/.test(x))
+			.map((x) => x.slice(0, 5).replace(/(?:es|ed|s|e)$/, "")),
+	);
+
+const basesOf = (definitions: Definition[] = []) => {
+	const bases = new Map<string, Definition[]>();
+	for (const d of definitions) {
+		const base = formKey(baseForm(d.lemma ?? ""));
+		if (base) bases.set(base, [...(bases.get(base) ?? []), d]);
+	}
+	return bases;
+};
+
+/**
+ * Whether a gathered entry covers a word's everyday meaning. Translators gloss
+ * the unusual uses: `dutiya`, "second", has a gloss only as "companion". DPD
+ * puts the everyday meaning first.
+ */
+export function coversFirstMeaning(entry: Entry, definitions: { meaning?: string }[]): boolean {
+	const first = telling(definitions[0]?.meaning ?? "");
+	if (!first.size) return true;
+	return (entry.s ?? []).some(([name, gloss]) =>
+		[...telling([name, ...gloss.split(/[,;]/).slice(0, 2)].join(" "))].some((x) => first.has(x)),
+	);
+}
+
+export function createWords(fetchJson: (url: string) => Promise<unknown>) {
+	let rows: WordRow[] = [];
+	const exact = new Map<string, WordRow>();
+	/** Null where two words would share the key. */
+	const near = new Map<string, WordRow | null>();
+	const files = new Map<string, Promise<Source>>();
+	/** Rarely glossed words whose entry misses the everyday meaning. */
+	const partial = new Set<string>();
+	let ready: Promise<boolean> | null = null;
+
+	function add(index: WordIndex) {
+		rows = index.words;
+		for (const row of rows) {
+			const [, word, , , ...forms] = row;
+			for (const form of [word, ...forms]) {
+				if (!exact.has(formKey(form))) exact.set(formKey(form), row);
+				if (/\s/.test(form)) continue;
+				const key = loose(form);
+				const other = near.get(key);
+				near.set(key, other === undefined || other === row ? row : null);
+			}
+		}
+	}
+
+	/** The index, once. False when it couldn't be fetched, to try again later. */
+	function load(): Promise<boolean> {
+		ready ??= fetchJson(`${WORDS_BASE}/index.json`).then(
+			(index) => {
+				add(index as WordIndex);
+				return true;
+			},
+			() => {
+				ready = null;
+				return false;
+			},
+		);
+		return ready;
+	}
+
+	const row = (form: string) => exact.get(formKey(form)) ?? near.get(loose(form)) ?? null;
+
+	/**
+	 * The word a tapped form belongs to. DPD has to trace the form to a single
+	 * dictionary word: `santi` is "peace" and also "there are", and only the
+	 * sentence says which. Without DPD, the form itself has to be the word.
+	 */
+	function match(word: string, definitions?: Definition[]): WordRow | null {
+		const found = trace(word, definitions);
+		return found && partial.has(found[0]) ? null : found;
+	}
+	function trace(word: string, definitions?: Definition[]): WordRow | null {
+		const bases = [...basesOf(definitions).keys()];
+		if (!bases.length) return exact.get(formKey(word)) ?? null;
+		// `dukkhaṁ` and `dukkha` are one word to a reader; look() checks that.
+		if (new Set(bases.map(loose)).size > 1) return null;
+		const found = bases.map(row).find(Boolean) ?? exact.get(formKey(word)) ?? null;
+		return bases.length > 1 && found && row(bases[1]) !== found ? null : found;
+	}
+
+	function open(found: WordRow): Promise<Source> {
+		let file = files.get(found[0]);
+		if (!file) {
+			file = fetchJson(`${WORDS_BASE}/${found[0]}.json`).then((data) =>
+				sourceOf(data as PadadipaData),
+			);
+			file.catch(() => files.delete(found[0]));
+			files.set(found[0], file);
+		}
+		return file;
+	}
+
+	/** The entry for a form, in the passage it stands in where we know that. */
+	async function look(
+		found: WordRow,
+		head: string,
+		inPassage?: (entries: Entries) => Look | null,
+		/** DPD's answer, when a tap on the page led here and not our own link. */
+		definitions?: Definition[],
+	): Promise<(Look & { source: Source }) | null> {
+		const source = await open(found);
+		const entry = source.entries.data.words[found[1]];
+		const bases = basesOf(definitions);
+		// `añña`, "another", is spelled almost like `aññā`, "final knowledge".
+		const sure =
+			found[3] !== RARELY_GLOSSED &&
+			bases.size === 1 &&
+			exact.get([...bases.keys()][0]) === found;
+		if (
+			!sure &&
+			![...bases.values()].every((base) => coversFirstMeaning(entry, base))
+		) {
+			partial.add(found[0]);
+			return null;
+		}
+		const seen = inPassage?.(source.entries);
+		const at =
+			seen?.id === found[1] && !seen.entry.from
+				? seen
+				: source.entries.lookId(found[1], head);
+		return at && { ...at, source };
+	}
+
+	/** Words that begin with what was typed, in Pāli or in English. */
+	function starting(typed: string, limit = 6): WordRow[] {
+		const key = unaccented(typed);
+		const english = typed.trim().toLowerCase();
+		if (key.length < 2) return [];
+		const score = (r: WordRow) => {
+			const word = unaccented(r[1]);
+			if (word === key) return 0;
+			if (word.startsWith(key)) return 1 + word.length / 100;
+			const meaning = r[2].toLowerCase();
+			if (english.length < 3) return -1;
+			if (meaning === english) return 2;
+			return meaning.split(/[^\p{L}-]+/u).some((x) => x.startsWith(english))
+				? 3 + meaning.length / 100
+				: -1;
+		};
+		return rows
+			.map((r) => [score(r), r] as const)
+			.filter(([n]) => n >= 0)
+			.sort((a, b) => a[0] - b[0] || a[1][1].localeCompare(b[1][1]))
+			.slice(0, limit)
+			.map(([, r]) => r);
+	}
+
+	/** The word itself, as a list here names it. */
+	const named = (word: string) => exact.get(formKey(word)) ?? null;
+	/** Whether an encyclopedia address, which has no accents, has a file here. */
+	const filed = (norm: string) => rows.some((r) => unaccented(r[1]) === unaccented(norm));
+
+	return { load, match, row, named, filed, look, starting };
+}
+
+export type Words = ReturnType<typeof createWords>;

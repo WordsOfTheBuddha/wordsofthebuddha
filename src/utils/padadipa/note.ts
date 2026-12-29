@@ -45,6 +45,8 @@ export type PadadipaNote = {
 	passage: string;
 	line: string;
 	shown: string;
+	/** Set when the entry was gathered from the glosses, not written. */
+	from: string;
 	ticked: string[];
 	text: string;
 	// A word that is missing
@@ -96,6 +98,7 @@ export function parsePadadipaNote(raw: unknown): ParsedNote {
 		passage: report ? line("passage") : "",
 		line: report ? line("line") : "",
 		shown: report ? line("shown") : "",
+		from: report ? line("from") : "",
 		ticked:
 			report && Array.isArray(r.ticked)
 				? r.ticked
@@ -164,6 +167,7 @@ export function padadipaNoteBody(note: PadadipaNote, pageUrl: string): string {
 		["Passage", note.passage],
 		["Line", note.line],
 		["Shown to the reader", note.shown],
+		["Entry made from", note.from],
 		["Read in the offline copy", note.copy],
 		["Ticked", note.ticked.join("\n")],
 		["Their note", note.text],
