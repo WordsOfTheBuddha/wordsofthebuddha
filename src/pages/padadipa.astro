@@ -1,46 +1,49 @@
 ---
 export const prerender = true;
 import Layout from "../layouts/Layout.astro";
+import "../styles/bottomDrawer.css";
+import "../styles/padadipa.css";
+import coverage from "../../generated/padadipa-coverage.json";
 import pilot from "../data/padadipa/pilot.json";
-import type { PadadipaData } from "../utils/padadipa/entries";
-import { esc } from "../utils/padadipa/views";
+import { createEntries, type PadadipaData } from "../utils/padadipa/entries";
+import { createViews, esc } from "../utils/padadipa/views";
 
-const { passages, words } = pilot as unknown as PadadipaData;
-const batches = Object.values(
-	import.meta.glob("../data/padadipa/batch-*.json", { eager: true, import: "default" }),
-) as PadadipaData[];
-const written = [words, ...batches.map((batch) => batch.words)]
-	.flatMap((set) => Object.values(set))
-	.filter((entry) => !entry.dpd).length;
+const entries = createEntries(pilot as unknown as PadadipaData);
+const { passages, words } = entries.data;
 
-/** One line of a passage, drawn as the discourses are, so every word opens. */
-function example(id: string, sense: string, toTheEnd = false) {
-	const P = passages.find((x) => x.id === id)!;
-	const at = words.dhamma.s!.findIndex(([name]) => name === sense);
-	const word = P.k.find((w) => w[3] === "dhamma" && w[4] === at)!;
-	const [start, , enStart] = P.c[word[2]];
-	const [, end, , enEnd] = toTheEnd ? P.c.at(-1)! : P.c[word[2]];
+/** One word in a passage, drawn as the discourses are, so every word opens. */
+function place(id: string, sense: string, name: string, at: string) {
+	const p = passages.findIndex((x) => x.id === id);
+	const P = passages[p];
+	const senses = words.dhamma.s!.map(([title]) => title);
+	const focus = P.k.findIndex((w) => w[3] === "dhamma" && senses[w[4]] === sense);
+	if (focus < 0) throw new Error(`/padadipa: ${id} has no dhamma as "${sense}"`);
 	let pali = "";
-	let from = start;
-	for (const w of P.k) {
-		if (w[0] < start || w[1] > end) continue;
-		const focus = w[3] === "dhamma" ? " is-focus" : "";
-		pali += `${esc(P.pa.slice(from, w[0]))}<span class="pali-word${focus}">${esc(P.pa.slice(w[0], w[1]))}</span>`;
+	let from = 0;
+	P.k.forEach((w, i) => {
+		const open = i === focus ? " is-focus is-open" : "";
+		pali += `${esc(P.pa.slice(from, w[0]))}<span class="pali-word${open}" role="button" tabindex="0">${esc(P.pa.slice(w[0], w[1]))}</span>`;
 		from = w[1];
-	}
+	});
 	return {
-		sense,
-		ref: P.ref,
+		id: `in-${id.split("~")[0]}`,
+		look: entries.lookAt(p, focus)!,
+		name,
+		at,
 		href: `/${id.split("~")[0]}`,
-		pali: pali + esc(P.pa.slice(from, end)),
-		english: P.en.slice(enStart, enEnd).trim(),
+		pali: pali + esc(P.pa.slice(from)),
+		english: P.en.trim(),
 	};
 }
-const examples = [
-	example("mn22~39", "The Buddha’s teaching"),
-	example("an3.80~18", "Here and now"),
-	example("dhp273-289~13", "Thing", true),
+const places = [
+	place("mn22~39", "The Buddha’s teaching", "The teaching", "MN 22"),
+	place("an3.80~18", "Here and now", "This very life", "AN 3.80"),
+	place("dhp273-289~13", "Thing", "All things", "Dhammapada 279"),
 ];
+/** The first word is open before any script runs. */
+const first = createViews(entries, () => "").short(places[0].look, null);
+
+const opens = coverage.written + coverage.gathered;
 ---
 
 <Layout
@@ -51,259 +54,481 @@ const examples = [
 	fullWidthSlot
 >
 	<article class="padadipa">
-		<header class="hero">
-			<div class="name">
-				<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-					<path
-						d="M3 2.6V9C3 11.8 4.9 13 8 13C11.1 13 13 11.8 13 9V8"
-						fill="none"
-						stroke="#e7dcc4"
-						stroke-width="2"
-						stroke-linecap="round"></path>
-					<path
-						d="M.22 -3.5C.5 -1.8 2.3 -1.1 2.3 .75C2.3 2.2 1.3 3.1 0 3.1C-1.3 3.1 -2.3 2.2 -2.3 .75C-2.3 -.9 -.5 -1.6 .22 -3.5Z"
-						transform="translate(8 7.2) scale(1.18)"
-						fill="#fbbf24"></path>
-				</svg>
-				<div>
-					<h1>Padadīpa</h1>
-					<p class="motto">A lamp on the Buddha’s words</p>
-				</div>
+		<header>
+			<svg class="mark" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+				<path class="lamp" d="M24 22V66C24 88 38 100 60 100C82 100 96 88 96 66V58"></path>
+				<path class="flame" d="M3 -36C5 -20 20 -13 20 5C20 18 11 25 0 25C-11 25 -20 18 -20 5C-20 -10 -4 -17 3 -36Z" transform="translate(60 53) scale(1.04)"></path>
+				<path class="heart" d="M3 -36C5 -20 20 -13 20 5C20 18 11 25 0 25C-11 25 -20 18 -20 5C-20 -10 -4 -17 3 -36Z" transform="translate(60 53) scale(1.04) translate(0 11) scale(.48)"></path>
+			</svg>
+			<div>
+				<h1>Padadīpa</h1>
+				<p class="motto">A lamp on the Buddha’s words</p>
 			</div>
-			<p class="what">
-				Tap a Pāli word and read what it means in the line in front of
-				you. Try <i lang="pi">dhamma</i>, underlined in each of these.
+			<p class="say">
+				Tap a Pāli word while you read, and see what it means in that line.
+				Try any word below.
 			</p>
-			<div class="examples" data-pali-lookup>
-				{
-					examples.map((x) => (
-						<section>
-							<p class="pali-paragraph" lang="pi" set:html={x.pali} />
-							<p class="english">{x.english}</p>
-							<a href={x.href}>{x.ref}</a>
-						</section>
-					))
-				}
-			</div>
 		</header>
 
-		<div class="facts">
-			<section>
-				<h2>The meaning here comes first</h2>
-				<p>
-					The passage decides which sense leads, and the others
-					follow. Where the words around it don’t settle that,
-					Padadīpa gives the overall meaning.
-				</p>
-			</section>
-			<section>
-				<h2>Pāli beside its English</h2>
-				<p>
-					You see the line in both languages. The Pāli words in the
-					drawer open too, and you can look up any other word.
-				</p>
-			</section>
-			<section>
-				<h2>Drawn from the discourses</h2>
-				<p>
-					Each sense has a passage of its own, and “View more” adds
-					the key discourses to read.
-				</p>
-			</section>
-			<section>
-				<h2>Open to correction</h2>
-				<p>
-					Every entry has “Spot an error?”. You can suggest a better
-					example or a missing meaning, or ask for a word that isn’t
-					here yet. You don’t need an account.
-					<a href="/padadipa/report">Reporting an error</a> and
-					<a href="/padadipa/ask">asking for a word</a> also have
-					plain pages, for old browsers and e-readers.
-				</p>
-			</section>
-		</div>
+		<section class="stage" aria-label="Padadīpa in a discourse" data-dock>
+			<div class="in">
+				<div class="bar" role="group" aria-label="One word in three passages">
+					<span><i lang="pi">Dhamma</i> in three places:</span>
+					{
+						places.map((x, i) => (
+							<button type="button" data-place={x.id} aria-pressed={String(i === 0)}>
+								{x.name}
+							</button>
+						))
+					}
+				</div>
+				<div class="read">
+					{
+						places.map((x, i) => (
+							<div class="place" id={x.id} hidden={i > 0}>
+								<p class="at"><a href={x.href}>{x.at}</a></p>
+								<p class="pali-paragraph" lang="pi" set:html={x.pali} />
+								<p class="english">{x.english}</p>
+							</div>
+						))
+					}
+				</div>
+			</div>
+			<div class="dock">
+				<div class="popover-content">
+					<button type="button" class="seek-btn" aria-label="Look up another word" title="Look up another word">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg>
+					</button>
+					<div class="popover-body pd-room" set:html={first} />
+				</div>
+			</div>
+		</section>
 
-		<section class="where">
-			<h2>Where you can use it</h2>
-			<ul>
+		<section class="band">
+			<h2>About {opens} of every 100 Pāli words open here</h2>
+			<p class="lead">
+				Counted over all the Pāli text on this site, with a common word
+				counted every time it’s used.
+			</p>
+			<div class="share" style={`--a:${coverage.written};--b:${coverage.gathered};--c:${coverage.dictionaries};--row:${coverage.written}fr ${coverage.gathered}fr ${coverage.dictionaries}fr`}>
+				<div class="s1">
+					<i></i><b>{coverage.written}%</b>
+					<span>
+						have an entry written for Padadīpa. These {coverage.entries} words
+						are early entries, still being reviewed.
+					</span>
+				</div>
+				<div class="s2">
+					<i></i><b>{coverage.gathered}%</b>
+					<span>gather the glosses in this site’s translations.</span>
+				</div>
+				<div class="s3">
+					<i></i><b>{coverage.dictionaries}%</b>
+					<span>open the dictionaries DPD and PED.</span>
+				</div>
+			</div>
+		</section>
+
+		<section class="band">
+			<h2>Take the lamp with you</h2>
+			<ul class="rows">
 				<li>
-					<b>In the discourses on this site</b>
+					<h3>On this site</h3>
+					<p>Show the Pāli in any discourse, and tap a word.</p>
+					<span class="tag now">Here</span>
+				</li>
+				<li>
+					<h3>A card on your website</h3>
 					<p>
-						Tap any Pāli word. Padadīpa has early entries for its
-						first {written} words, and they are still being reviewed.
-						For many more, the drawer gathers the glosses in this
-						site’s translations. The rest open the Digital Pāḷi
-						Dictionary and the Pali-English Dictionary.
+						Links to a word on this site open as a small card, with one
+						line of code. <a href="/embed">See how to add it</a>
 					</p>
+					<span class="tag now">Works now</span>
 				</li>
 				<li>
-					<b>On your own website, for links</b>
+					<h3>A drawer on your website</h3>
+					<p>For Pāli text on your own pages: the same drawer as above.</p>
+					<span class="tag">Planned</span>
+				</li>
+				<li>
+					<h3>GoldenDict and Kobo</h3>
 					<p>
-						A <a href="/embed">pop-up card</a> shows what a word or
-						subject means, from an ordinary link, with one line of code.
+						For looking up words offline. A dictionary has no passage to go
+						by, so it lists every meaning.
 					</p>
-				</li>
-			</ul>
-			<h2>Planned</h2>
-			<p>None of these can be used yet.</p>
-			<ul>
-				<li>
-					<b>This drawer on your own website</b>
-					<p>For the Pāli text on any page.</p>
+					<span class="tag">Planned</span>
 				</li>
 				<li>
-					<b>A Chrome extension</b>
-					<p>For Pāli you read on other sites.</p>
+					<h3>Chrome</h3>
+					<p>The drawer for Pāli on any site you read.</p>
+					<span class="tag">Planned</span>
 				</li>
 				<li>
-					<b>GoldenDict, Kobo and other dictionary apps</b>
+					<h3>Something wrong, or missing?</h3>
 					<p>
-						For reading offline. A dictionary file has no passage to
-						go by, so it would list every sense.
+						Every word has “Spot an error?”, and no account is needed.
+						<a href="/padadipa/report">Report an error</a> or
+						<a href="/padadipa/ask">ask for a word</a>
 					</p>
 				</li>
 			</ul>
 		</section>
-
-		<p class="onward">
-			To search and browse by quality, topic, person or simile, open the
-			<a href="/discover#browse">subjects and words on Discover</a>.
-		</p>
 	</article>
 </Layout>
 
+<script>
+	import { mountDock } from "../utils/padadipa/mountDock";
+	for (const stage of document.querySelectorAll<HTMLElement>("[data-dock]"))
+		mountDock(stage);
+</script>
+
 <style>
 	.padadipa {
-		padding-block: 1.25rem 3rem;
-		font-size: 1.05rem;
+		--flame: #d97706;
+		--gloss: #f0c98a;
+		--lift: #fdfaf2;
+		--rim: var(--surface-border);
+		width: 100%;
+		max-width: 65rem;
+		margin-inline: auto;
+		padding-block: 0.5rem 3.5rem;
+		font-size: 1.06rem;
 		line-height: 1.6;
 	}
-	.padadipa p {
-		margin: 0;
+	:global(html.dark) .padadipa {
+		--flame: #fbbf24;
+		--gloss: #8a6a2c;
+		--lift: #262018;
 	}
-	.hero {
-		padding: 1.75rem 1.25rem 1.25rem;
-		border-radius: 1rem;
-		background: #9b2c2c;
-		color: #fdf3dc;
-	}
-	:global(html.dark) .hero {
-		background: #6b2020;
-	}
-	.name {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-	}
-	.name svg {
-		flex: none;
-		width: 5rem;
-		height: 5rem;
-		margin-left: -0.5rem;
-	}
-	h1 {
-		font-size: clamp(2.2rem, 7vw, 3rem);
-		font-weight: 600;
-		line-height: 1.05;
-	}
-	.motto {
-		color: #ffd98a;
-		font-size: 1.2rem;
-		line-height: 1.35;
-	}
-	.what {
-		max-width: 38rem;
-		padding-block: 0.9rem 1.1rem;
-		font-size: 1.12rem;
-	}
-	.what i {
-		color: #ffd98a;
-		font-style: normal;
-	}
-	.examples {
-		display: grid;
-		gap: 0.75rem;
-	}
-	/* All three side by side, or none: two and one would look uneven */
-	@media (min-width: 900px) {
-		.examples {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
-	}
-	.examples section {
-		display: flex;
-		flex-direction: column;
-		padding: 1rem;
-		border-radius: 0.6rem;
-		background: var(--surface-paper);
-		color: var(--text-color);
-	}
-	.examples .pali-paragraph {
-		font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
-		font-size: 1.25rem;
-		line-height: 1.5;
-		white-space: pre-line;
-	}
-	.examples :global(.pali-word) {
-		border-radius: 2px;
-		cursor: pointer;
-	}
-	.examples :global(.pali-word.is-focus:not(.pali-word-highlighted)) {
-		border-bottom: 2px solid var(--link-color);
-		color: var(--link-color);
-	}
-	.examples .english {
-		padding-block: 0.4rem 0.7rem;
-		color: var(--text-muted);
-		line-height: 1.5;
-		white-space: pre-line;
-	}
-	.examples a {
-		margin-top: auto;
-		align-self: start;
-	}
-	.padadipa :is(.examples, .where, .onward) a {
-		color: var(--link-color);
-	}
-	.facts {
-		display: grid;
-		gap: 1.5rem 3rem;
-		padding-block: 2.25rem;
-	}
-	@media (min-width: 700px) {
-		.facts {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	h2 {
-		padding-bottom: 0.25rem;
-		font-size: 1.3rem;
-		font-weight: 600;
-		line-height: 1.3;
-	}
-	.where {
-		max-width: 44rem;
-	}
-	.where ul {
+	.padadipa :is(h1, h2, h3, p, ul) {
 		margin: 0;
 		padding: 0;
-		list-style: none;
 	}
-	.where li {
-		padding-block: 0.8rem;
-		border-top: 1px solid var(--surface-border);
+	.padadipa a {
+		color: var(--link-color);
 	}
-	.where ul:first-of-type {
-		padding-block: 0.4rem 1.8rem;
+	[lang="pi"] {
+		font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
 	}
-	.where h2 + p {
-		padding-bottom: 0.6rem;
+	h1 {
+		font-size: clamp(2.35rem, 5.4vw, 3.25rem);
+		font-weight: 700;
+		line-height: 1.05;
+	}
+	h2 {
+		font-size: clamp(1.55rem, 3vw, 2rem);
+		font-weight: 700;
+		line-height: 1.18;
+		text-wrap: balance;
+	}
+	h3 {
+		font-size: 1.15rem;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	header {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: 0.6rem 0.9rem;
+		padding-block: 0.5rem 1.2rem;
+	}
+	.mark {
+		width: 3.75rem;
+		height: 3.75rem;
+	}
+	.lamp {
+		fill: none;
+		stroke: #9b2c2c;
+		stroke-width: 15;
+		stroke-linecap: round;
+	}
+	.flame {
+		fill: #d97706;
+	}
+	.heart {
+		fill: #fbbf24;
+	}
+	:global(html.dark) .lamp {
+		stroke: #e7dcc4;
+	}
+	:global(html.dark) .flame {
+		fill: #fbbf24;
+	}
+	:global(html.dark) .heart {
+		fill: #fff3cf;
+	}
+	.motto {
+		color: var(--text-muted);
+		font-size: 1.2rem;
+		font-style: italic;
+		line-height: 1.35;
+	}
+	.say {
+		grid-column: 1 / -1;
+		max-width: 40rem;
+		font-size: 1.12rem;
+		line-height: 1.5;
+	}
+
+	/* A discourse with the drawer open under it */
+	.stage {
+		overflow: clip;
+		border: 1px solid var(--rim);
+		border-radius: 0.75rem;
+		background: var(--lift);
+	}
+	.in {
+		padding-inline: 1.5rem;
+	}
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 1.6rem;
+		padding-top: 0.6rem;
 		color: var(--text-muted);
 	}
-	.where b {
-		font-weight: 600;
+	.bar i {
+		font-style: normal;
 	}
-	.onward {
-		padding-top: 1.8rem;
+	.bar button {
+		min-height: 2.75rem;
+		border-bottom: 2px solid transparent;
+	}
+	.bar button[aria-pressed="true"] {
+		border-color: var(--flame);
+		color: var(--text-color);
+	}
+	.place:not([hidden]) {
+		display: grid;
+		gap: 0.6rem 3.5rem;
+		align-content: start;
+		padding-block: 1rem 1.5rem;
+	}
+	.at {
+		font-size: 1rem;
+	}
+	.read .pali-paragraph {
+		font-size: 1.24rem;
+		line-height: 2.05rem;
+		white-space: pre-line;
+	}
+	.read .english {
+		display: none;
+		font-size: 1.16rem;
+		line-height: 2.05rem;
+		white-space: pre-line;
+	}
+	.read :global(.pali-word) {
+		border-radius: 3px;
+		cursor: pointer;
+	}
+	.read :global(.pali-word.is-open) {
+		background: var(--primary-color);
+		color: #fff;
+	}
+	:global(html.dark) .read :global(.pali-word.is-open) {
+		color: #1f1c17;
+	}
+	.dock {
+		--pd-soft: color-mix(in srgb, var(--link-color) 38%, transparent);
+		--pd-rule: color-mix(in srgb, var(--text-color) 12%, transparent);
+		position: relative;
+		display: flex;
+		min-height: 20rem;
+		max-height: min(42rem, 85dvh);
+		border-top: 1px solid var(--popover-border);
+		background: var(--background-color);
+		box-shadow: 0 -4px 14px -6px rgba(0, 0, 0, 0.2);
+	}
+	.dock .popover-content {
+		padding-top: 0.55rem;
+	}
+	.dock .popover-body {
+		padding-right: 0;
+		padding-bottom: 0;
+	}
+	.dock .popover-body > :global(.pd) {
+		flex: 1 0 auto;
+		width: 100%;
+		max-width: none;
+	}
+	.dock .seek-btn {
+		display: grid;
+		top: 0.7rem;
+		right: 1.4rem;
+	}
+	.dock :global(.pd-title) {
+		padding-right: 3rem;
+	}
+
+	.band {
+		padding-top: 3.25rem;
+	}
+	.lead {
+		max-width: 44rem;
+		padding-top: 0.6rem !important;
+	}
+	.share {
+		display: grid;
+		gap: 0.9rem;
+		margin-top: 1.5rem;
+	}
+	.share div {
+		display: grid;
+		grid-template-columns: 5.2rem minmax(0, 1fr);
+		gap: 0.3rem 0.9rem;
+		align-items: center;
+	}
+	.share i {
+		grid-column: 1 / -1;
+		height: 1.1rem;
+		border-radius: 3px;
+	}
+	.s1 i {
+		width: calc(var(--a) * 1%);
+		background: var(--flame);
+	}
+	.s2 i {
+		width: calc(var(--b) * 1%);
+		background: var(--gloss);
+	}
+	.s3 i {
+		width: calc(var(--c) * 1%);
+		border: 1.5px solid var(--rim);
+	}
+	.share b {
+		font-size: clamp(1.7rem, 4.4vw, 2.9rem);
+		font-weight: 700;
+		line-height: 1.1;
+	}
+	.share span {
+		line-height: 1.4;
+	}
+
+	.rows {
+		margin-top: 1.4rem !important;
+		border-top: 1px solid var(--rim);
+		list-style: none;
+	}
+	.rows li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.15rem 1.75rem;
+		align-items: baseline;
+		padding-block: 0.9rem;
+		border-bottom: 1px solid var(--rim);
+	}
+	.rows a {
+		white-space: nowrap;
+	}
+	.rows p {
+		grid-row: 2;
+		grid-column: 1 / -1;
+	}
+	.tag {
+		justify-self: end;
+		padding: 0 0.6rem;
+		border: 1px solid var(--rim);
+		border-radius: 1rem;
+		color: var(--text-muted);
+		font-size: 0.84rem;
+		line-height: 1.7;
+		white-space: nowrap;
+	}
+	.tag.now {
+		border-color: transparent;
+		background: #dcebdc;
+		color: #1d5128;
+	}
+	:global(html.dark) .tag.now {
+		background: #29402b;
+		color: #b9e0bd;
+	}
+
+	@media (max-width: 699px) {
+		/* The passage runs to the edges, as the bottom drawer does */
+		.stage {
+			margin-inline: -1rem;
+			border-inline: 0;
+			border-radius: 0;
+		}
+		.in {
+			padding-inline: 1rem;
+		}
+		.dock .popover-content {
+			padding-inline: 1rem;
+		}
+		.dock .seek-btn {
+			right: 0.9rem;
+		}
+		.bar span {
+			flex-basis: 100%;
+		}
+	}
+	@media (min-width: 700px) {
+		.mark {
+			width: 4.75rem;
+			height: 4.75rem;
+		}
+		/* The English beside the Pāli; on a phone the drawer has it */
+		.place:not([hidden]) {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			min-height: 15.5rem;
+		}
+		.at {
+			grid-column: 1 / -1;
+		}
+		.read .english {
+			display: block;
+		}
+		.band {
+			padding-top: 4.5rem;
+		}
+		.share {
+			grid-template-columns: var(--row);
+			gap: 4px;
+		}
+		.share div {
+			display: block;
+		}
+		.share i {
+			display: block;
+			width: auto;
+			height: 3.5rem;
+		}
+		.share b {
+			display: block;
+			padding-top: 0.6rem;
+		}
+		.share span {
+			display: block;
+			padding-right: 0.5rem;
+		}
+	}
+	@media (min-width: 900px) {
+		header {
+			grid-template-columns: auto minmax(0, 1fr) minmax(0, 26rem);
+		}
+		.say {
+			grid-column: auto;
+		}
+		.rows li {
+			grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 6.5rem;
+		}
+		.rows p {
+			grid-row: auto;
+			grid-column: auto;
+		}
 	}
 </style>
