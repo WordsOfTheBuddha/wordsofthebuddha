@@ -348,12 +348,50 @@ function oneRowPerHead(groups: EncyclopediaSenseGroup[]): EncyclopediaSenseGroup
 	);
 }
 
+/** The telling words of a wording, so "harshly" meets "harsh" and "parks" "park". */
+const wordsOfMeaning = (text: string) =>
+	new Set(
+		(automationKeyForText(text).replace(/\[[^\]]*\]/g, " ").match(/[a-z]{3,}/g) ?? [])
+			.filter((x) => !/^(?:the|and|for|its|are|who|one|ones|lit|with|from|into|that|this|which|what|being|having)$/.test(x))
+			.map((x) => x.replace(/(?:ness|ing|ly|es|ed|s|e)$/, "")),
+	);
+
+/**
+ * "monastery: … a garden park" and "park: monastery" are one meaning worded
+ * from either end: each definition names the other. The first stays, and with
+ * it every head, since the other's is among its words.
+ */
+function joinSwapped(groups: EncyclopediaSenseGroup[]): EncyclopediaSenseGroup[] {
+	const out: EncyclopediaSenseGroup[] = [];
+	for (const group of groups) {
+		const names = (a: EncyclopediaSenseGroup, b: EncyclopediaSenseGroup) => {
+			const head = [...wordsOfMeaning(a.head)];
+			const said = wordsOfMeaning(`${b.head} ${b.definition}`);
+			return head.length > 0 && head.every((x) => said.has(x));
+		};
+		const at = out.findIndex((other) => names(group, other) && names(other, group));
+		if (at < 0) {
+			out.push(group);
+			continue;
+		}
+		const other = out[at];
+		const seen = new Set(other.occurrences.map(({ id }) => id));
+		out[at] = {
+			...other,
+			variants: [...other.variants, group.definition, ...group.variants].filter(Boolean),
+			keys: [...other.keys, ...group.keys],
+			occurrences: [...other.occurrences, ...group.occurrences.filter(({ id }) => !seen.has(id))],
+		};
+	}
+	return out.sort((a, b) => b.occurrences.length - a.occurrences.length);
+}
+
 /** A gathered word's meanings, as many and in the order its entry has them. */
 export function meaningsOf(
 	entry: EncyclopediaEntry,
 ): (EncyclopediaSenseGroup & { name: string })[] {
 	const id = formKey(wordName(entry.pali));
-	return oneRowPerHead(senseGroups(entry)).flatMap((group) => {
+	return joinSwapped(oneRowPerHead(senseGroups(entry))).flatMap((group) => {
 		const name = group.head.replace(/^[\s“‘"']+|[\s,.;:”’"']+$/g, "");
 		const bare = formKey(name) === id;
 		return bare && !group.definition ? [] : [{ ...group, name: bare ? "" : name }];

@@ -503,7 +503,8 @@ export function createPadadipa(host: DrawerHost) {
 	return {
 		find,
 		settle,
-		findByLemma: entries.findByLemma,
+		findByLemma: (word: string, definitions: { lemma?: string }[]) =>
+			entries.findByLemma(word, words.settled(word, definitions) ?? []),
 		findWritten,
 		findMore,
 		open,
@@ -519,7 +520,7 @@ export function createPadadipa(host: DrawerHost) {
 		has: (word: string, definitions: { lemma?: string }[]) =>
 			!!(
 				entries.find(word) ??
-				entries.findByLemma(word, definitions) ??
+				entries.findByLemma(word, words.settled(word, definitions) ?? []) ??
 				words.match(word, definitions)
 			),
 		/**

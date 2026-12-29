@@ -131,15 +131,20 @@ describe("which word a lookup means", async () => {
 	});
 	const index: WordIndex = {
 		version: 1,
+		forms: { hitāya: "hita" },
 		words: [
 			["santi", "santi", "peace", 0],
 			["dutiya", "dutiya", "companion", 2],
+			["arama", "ārāma", "monastery", 0],
+			["hita", "hita", "benefit", 0],
 			["anna", "aññā", "final knowledge", 0],
 			["sutta", "kalyāṇamittā", "good friends", 0],
 		],
 	};
 	const files: Record<string, PadadipaData> = {
 		dutiya: file("dutiya", [["companion", "partner"]]),
+		arama: file("ārāma", [["monastery", "a dwelling place"]]),
+		hita: file("hita", [["benefit", "good"]]),
 		anna: file("aññā", [["final knowledge", "awakening"]]),
 		sutta: file("kalyāṇamittā", [["good friends", "noble friends"]]),
 	};
@@ -161,14 +166,36 @@ describe("which word a lookup means", async () => {
 			null,
 		);
 	});
-	it("lets DPD lead where the glosses miss the everyday meaning", async () => {
+	it("opens the glosses first, whatever DPD puts first", async () => {
+		assert.equal(
+			await find("ārāme", [
+				{ lemma: "ārāma 1", meaning: "enjoying; taking pleasure (in)" },
+				{ lemma: "ārāma 4", meaning: "monastery" },
+			]),
+			"ārāma",
+		);
+	});
+	it("knows a form that has been read in its places", async () => {
+		const both = [
+			{ lemma: "hitāya", meaning: "beneficial (for)" },
+			{ lemma: "hita 2", meaning: "put; placed" },
+		];
+		assert.equal(await find("hitāya", both), "hita");
+		assert.equal(await find("hitena", both), null);
+	});
+	it("lets DPD lead for the words named as glossed only in a rare meaning", async () => {
 		const second = [{ lemma: "dutiya 1", meaning: "second (2nd)" }];
-		assert.equal(await find("dutiyaṁ", second), undefined);
-		assert.equal(words.match("dutiyaṁ", second), null);
+		assert.equal(await find("dutiyaṁ", second), null);
 		assert.ok(coversFirstMeaning(files.dutiya.words.dutiya, [{ meaning: "companions" }]));
 	});
 	it("doesn't take one word for another that is spelled almost alike", async () => {
-		assert.equal(await find("aññassa", [{ lemma: "añña 1", meaning: "another; other" }]), undefined);
+		const other = [{ lemma: "añña 1", meaning: "another; other" }];
+		assert.equal(await find("aññassa", other), undefined);
+		assert.equal(words.match("aññassa", other), null);
+		assert.equal(
+			await find("aññāya", [{ lemma: "aññā 1", meaning: "knowledge; understanding" }]),
+			"aññā",
+		);
 		assert.equal(
 			await find("kalyāṇamitto", [{ lemma: "kalyāṇamitta 1", meaning: "good friend" }]),
 			"kalyāṇamittā",

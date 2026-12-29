@@ -12,8 +12,8 @@ export const WORDS_BASE = "/padadipa/v1";
 /** How far a lookup can go by an entry on its own. */
 export const GATHERED = 0;
 export const WRITTEN = 1;
-/** Gathered, and glossed in few of the discourses that use the word. */
-export const RARELY_GLOSSED = 2;
+/** Gathered, with only a rare meaning in the glosses: DPD opens first. */
+export const DPD_FIRST = 2;
 
 /**
  * `[file, word, meaning, kind, other forms…]`: what a lookup and the word
@@ -25,7 +25,16 @@ export type WordIndex = {
 	version: 1;
 	/** Written words that nearly always have their first sense. */
 	usual?: string[];
+	/** Forms DPD traces to several words, with the one they are here. */
+	forms?: Record<string, string>;
 	words: WordRow[];
+};
+
+/** src/data/padadipa/lookups.json: what DPD's answer alone can't settle. */
+export type Lookups = {
+	/** Words whose glosses hold only a rare meaning, with the reason. */
+	dpdFirst: Record<string, string>;
+	forms: NonNullable<WordIndex["forms"]>;
 };
 
 /** A file name every host can serve, unique among `taken`. */

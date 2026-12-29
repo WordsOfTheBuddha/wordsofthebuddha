@@ -200,6 +200,11 @@
 .pd-back:hover {
 	background: var(--background-row-hover);
 }
+/* Inside the button: the drawer cuts off whatever is above the title's line. */
+.pd-back:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+}
 .pd-back svg {
 	width: 1.05rem;
 	height: 1.05rem;

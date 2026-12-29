@@ -15,11 +15,7 @@ import { fileURLToPath } from "node:url";
 import { globSync } from "glob";
 import matter from "gray-matter";
 import type { EncyclopediaIndexFile } from "../types/encyclopedia";
-import {
-	normalizePaliSurface,
-	paliSurfaceTokens,
-	paliTextHasStandaloneLemma,
-} from "./encyclopedia";
+import { paliSurfaceTokens } from "./encyclopedia";
 import { automationKeyForText } from "./encyclopediaKey";
 import { discourseBlocks, type DiscourseBlock } from "./encyclopediaPassages";
 import type { PadadipaData } from "./padadipa/entries";
@@ -27,14 +23,15 @@ import { gatheredEntry, isSlip, spelling, wordName, wordsOf, writtenForms } from
 import { HERE_BASE, paragraphKey, shardOf, type HereFile } from "./padadipa/here";
 import { createPicks, type GlossSenses, type PicksFile } from "./padadipa/picks";
 import {
+	DPD_FIRST,
 	GATHERED,
-	RARELY_GLOSSED,
 	WORDS_BASE,
 	WRITTEN,
 	formsOf,
 	splitEntries,
 	wordFileName,
 	type WordIndex,
+	type Lookups,
 	type WordRow,
 } from "./padadipa/wordFiles";
 import { wordAddressBook, type WordAddresses } from "./wordAddress";
@@ -123,26 +120,9 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 	}
 
 	const stems = new Set<string>();
-	/** Each written form with the discourses it is in, under its first letters. */
-	const uses = new Map<string, Map<string, Set<string>>>();
-	for (const [id, text] of pali) {
-		for (const token of new Set(paliSurfaceTokens(text))) {
+	for (const text of pali.values())
+		for (const token of new Set(paliSurfaceTokens(text)))
 			for (let n = 2; n <= token.length; n++) stems.add(token.slice(0, n));
-			const start = token.slice(0, 2);
-			if (!uses.has(start)) uses.set(start, new Map());
-			const tokens = uses.get(start)!;
-			if (!tokens.has(token)) tokens.set(token, new Set());
-			tokens.get(token)!.add(id);
-		}
-	}
-	/** In how many discourses a word stands on its own, by its endings. */
-	const usedIn = (forms: string[]) => {
-		const ids = new Set<string>();
-		for (const form of forms.map(normalizePaliSurface))
-			for (const [token, where] of uses.get(form.slice(0, 2)) ?? [])
-				if (paliTextHasStandaloneLemma(token, form)) for (const id of where) ids.add(id);
-		return ids.size;
-	};
 	const apart = Object.values(entries).flatMap((entry) =>
 		wordsOf(entry, (stem) => stems.has(stem)),
 	);
@@ -153,6 +133,7 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 	const byRules = read<PicksFile>("picks.json");
 	const lost = byRules ? picks.addRules(byRules, own) : [];
 	const plain = read<GlossSenses>("gloss-senses.json")!;
+	const lookups = read<Lookups>("lookups.json")!;
 	picks.addPhrases(plain.phrases, own, paragraphs);
 	const ownBy = new Map([...own.keys()].map((id) => [spelledAs(id), id]));
 	for (const entry of apart) {
@@ -181,12 +162,11 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		picks.addGathered(entry, id);
 		const [name, gloss] = word.s![0];
 		const forms = writtenForms(entry).map(wordName);
-		const used = /\s/.test(id) ? 0 : usedIn(forms);
 		rows.push([
 			file,
 			id,
 			name || gloss.split(/[,;]/)[0].slice(0, 60),
-			used >= 20 && word.d / used < 0.1 ? RARELY_GLOSSED : GATHERED,
+			lookups.dpdFirst[id] ? DPD_FIRST : GATHERED,
 			...forms.filter((form) => form !== id),
 		]);
 	}
@@ -230,7 +210,17 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		`padadipa: meanings in ${here.picks.size} paragraphs, ${picks.disagreements.length} disagreements${lost.length ? `; senses not found any more: ${lost.join(", ")}` : ""}`,
 	);
 
-	const words: WordIndex = { version: 1, usual: byRules?.usual ?? [], words: rows };
+	const have = new Set([...own.keys(), ...rows.map((row) => row[1])]);
+	const unknown = [...Object.keys(lookups.dpdFirst), ...Object.values(lookups.forms)].filter(
+		(word) => !have.has(word),
+	);
+	if (unknown.length) console.warn(`padadipa: lookups.json names words without an entry: ${unknown.join(", ")}`);
+	const words: WordIndex = {
+		version: 1,
+		usual: byRules?.usual ?? [],
+		forms: lookups.forms,
+		words: rows,
+	};
 	await writeFile(path.join(out, "index.json"), JSON.stringify(words), "utf8");
 	// The same, where /padadipa/report and /padadipa/ask can import it.
 	await writeFile(
