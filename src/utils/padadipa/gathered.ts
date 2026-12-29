@@ -443,7 +443,7 @@ export function gatheredEntry(
 			}
 		}
 		const { name: title, definition: gloss } = group;
-		const also = newWordings(gloss, group.variants).map(tidy).slice(0, MAX_ALSO);
+		const also = newWordings(`${title} ${gloss}`, group.variants).map(tidy).slice(0, MAX_ALSO);
 		senses.push([title, tidy(gloss), place, ...(also.length ? [also] : [])] as (typeof senses)[number]);
 	}
 	if (!senses.length) return null;

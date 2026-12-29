@@ -201,7 +201,7 @@
 	background: var(--background-row-hover);
 }
 /* Inside the button: the drawer cuts off whatever is above the title's line. */
-.pd-back:focus-visible {
+.pd .pd-back:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: -2px;
 }
@@ -785,19 +785,27 @@ html.dark .pd p.pd-error {
 	outline: none;
 }
 
+/*
+ * The layout goes by the room the entry has and not by the window's width, so
+ * it holds wherever a drawer is narrower than its window.
+ */
+.bottom-popover .popover-body,
+.pd-room {
+	container: pd-room / inline-size;
+}
 /* The uses are in the last row, or beside the kind of word on a phone */
-@media (max-width: 479px) {
+@container pd-room (max-width: 447px) {
 	.pd-pill + .pd-count {
 		display: none;
 	}
 }
 /* Beside a second column there is no room for all of it */
-@media (min-width: 768px) and (max-width: 959px) {
+@container pd-room (min-width: 720px) and (max-width: 911px) {
 	.pd-pill + .pd-count .pd-in {
 		display: none;
 	}
 }
-@media (min-width: 480px) {
+@container pd-room (min-width: 448px) {
 	.pd-uses {
 		display: none;
 	}
@@ -823,6 +831,8 @@ html.dark .pd p.pd-error {
 		height: min(86dvh, 29rem);
 		max-height: none;
 	}
+}
+@container pd-room (min-width: 720px) {
 	.pd {
 		max-width: 65rem;
 		margin-inline: auto;
@@ -853,7 +863,7 @@ html.dark .pd p.pd-error {
 	}
 	.dict-shell > .pd-more {
 		align-self: start;
-		width: min(50vw + 7rem, 100vw - 27rem);
+		width: min(50cqi + 8.5rem, 100cqi - 24rem);
 		margin-right: 0;
 	}
 	.pd-columns {
