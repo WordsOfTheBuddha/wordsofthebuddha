@@ -8,16 +8,25 @@ export const GAYA_PLACE = {
 	name: "Gayā",
 	about: "Gayā’s Head, a hill near the town, and Uruvelā by the river Nerañjarā.",
 	story: "Here the Buddha told a thousand former fire-worshippers that everything they sense is on fire.",
-	planned: 9,
+	planned: 18,
 	at: [85.0, 24.78] as [number, number],
 	seedIds: [
 		"all-ablaze",
+		"ablaze-with-birth",
+		"seeing-it-thus",
 		"turning-away",
+		"what-had-to-be-done",
 		"not-clean-by-water",
 		"where-they-spring-from",
+		"boys-with-a-crow",
+		"crossing-the-flood",
 		"six-animals",
+		"each-its-own-way",
+		"not-drawn-not-repelled",
+		"without-respect",
 		"what-he-reveres",
 		"only-the-seen",
+		"neither-here-nor-there",
 		"the-empty-world",
 		"when-things-become-clear",
 	],
@@ -34,7 +43,7 @@ export const GAYA_EVENTS: PlaceEvent[] = [
 		part: [1, 8],
 		pali: "Kena ādittaṁ?",
 		english: "With what is it blazing?",
-		seedIds: ["all-ablaze"],
+		seedIds: ["all-ablaze", "ablaze-with-birth"],
 		scene: "arrive",
 	},
 	{
@@ -45,7 +54,7 @@ export const GAYA_EVENTS: PlaceEvent[] = [
 		who: "a thousand bhikkhus",
 		text: "Someone who sees this has had enough, the colour fades, and the hold opens. While he is speaking, the minds of all thousand are freed.",
 		part: [9, 13],
-		seedIds: ["turning-away"],
+		seedIds: ["seeing-it-thus", "turning-away", "what-had-to-be-done"],
 		scene: "all",
 	},
 	{
@@ -66,7 +75,7 @@ export const GAYA_EVENTS: PlaceEvent[] = [
 		who: "the spirits Khara and Sūciloma",
 		text: "“Are you afraid of me?” asks the spirit Sūciloma. “I am not afraid of you, friend,” says the Buddha, “but your touch is foul.” Sūciloma threatens to throw him across the Ganges, and then asks a real question.",
 		part: [1, 11],
-		seedIds: ["where-they-spring-from"],
+		seedIds: ["where-they-spring-from", "boys-with-a-crow", "crossing-the-flood"],
 		scene: "one",
 	},
 	{
@@ -76,7 +85,7 @@ export const GAYA_EVENTS: PlaceEvent[] = [
 		label: "SN 6.2",
 		who: "Brahmā Sahampati",
 		text: "At Uruvelā, soon after his awakening, the Buddha looks for someone to live in respect of. He finds nobody, and chooses the Dhamma. Brahmā Sahampati appears, and tells him that all the Buddhas did the same.",
-		seedIds: ["what-he-reveres"],
+		seedIds: ["without-respect", "what-he-reveres"],
 		scene: "seated",
 	},
 	{
@@ -123,6 +132,15 @@ export const GAYA_GROUNDWORK: Record<string, Groundwork> = {
 	"six-animals": {
 		guides: ["small-words"],
 	},
+	"ablaze-with-birth": { wordsFrom: ["all-ablaze"], guides: ["case-endings", "i-we-future"] },
+	"seeing-it-thus": { wordsFrom: ["all-ablaze"], guides: ["in-on-when", "case-endings"] },
+	"what-had-to-be-done": { guides: ["done-to", "having-done"] },
+	"boys-with-a-crow": { wordsFrom: ["where-they-spring-from"], guides: ["from-because", "having-done", "case-endings"] },
+	"crossing-the-flood": { wordsFrom: ["where-they-spring-from"], guides: ["who-that", "verbs-moods"] },
+	"each-its-own-way": { wordsFrom: ["six-animals"], guides: ["if-it-is-so", "case-endings"] },
+	"not-drawn-not-repelled": { guides: ["bhikkhu-aggi", "having-done", "in-on-when"] },
+	"without-respect": { guides: ["indeclinables-frames", "verbs-moods"] },
+	"neither-here-nor-there": { guides: ["from-because", "case-endings"] },
 };
 
 export const GAYA_THEMES: LearnPaliTheme[] = [];
@@ -133,6 +151,6 @@ export const GAYA_CARD = {
 	themes: ["The senses", "Turning away", "What makes one clean"],
 	pali: "sabbaṁ, bhikkhave, ādittaṁ",
 	english: "All is blazing, bhikkhus",
-	passages: 9,
+	passages: 18,
 	other: "The other road stays open.",
 };

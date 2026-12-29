@@ -38,6 +38,7 @@ import {
 	TREE_KINDS,
 	emptyGrove,
 	isCleared,
+	isWithin,
 	mergeGroves,
 	nextKey,
 	sanitizeGrove,
@@ -656,4 +657,25 @@ test("cattle graze only at Kesamutta, more of them as more is learned", () => {
 	);
 	assert.match(intrudersOf(kesamutta).many, /cattle/);
 	assert.match(intrudersOf(at("gaya")).many, /elephants/);
+});
+
+test("the last clearing keeps its back edge and holds all of the ground before it", () => {
+	for (const each of PLACES) {
+		const [before, last] = [landAt(each, 3), landAt(each, 4)];
+		assert.ok(Math.abs(before[1] - before[3] - (last[1] - last[3])) < 0.01);
+		for (let turn = 0; turn < 6.28; turn += 0.05) {
+			const spot = [before[0] + Math.cos(turn) * before[2] * 0.995, before[1] + Math.sin(turn) * before[3] * 0.995];
+			assert.ok(isWithin(last, spot[0], spot[1]));
+		}
+	}
+});
+
+test("a tree the wall has reached stands in the grove, right up to the wall", () => {
+	const land = landAt(place, 3);
+	const seed = getSeed(place.seedIds[0]);
+	assert.ok(seed);
+	const at = (part: number) => treeState(land, seed, { kind: "mango", x: land[0] - land[2] * part, y: land[1], at: 0 }, undefined, 0).wild;
+	assert.equal(at(0.95), false);
+	assert.equal(at(0.99), false);
+	assert.equal(at(1.03), true);
 });

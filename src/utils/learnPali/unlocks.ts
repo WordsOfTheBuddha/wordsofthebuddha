@@ -53,7 +53,8 @@ export const COUNTS = {
 } as const;
 export type CountId = keyof typeof COUNTS;
 /** Counted once for each grove. */
-export const countsPlaces = (count: CountId) => ["wall", "tasks", "quest", "recited"].includes(count);
+export const countsPlaces = (count: CountId): count is "wall" | "tasks" | "quest" | "recited" =>
+	["wall", "tasks", "quest", "recited"].includes(count);
 
 export const DHAMMA_KINDS = ["trust", "conduct", "kindness", "mind", "wisdom"] as const;
 export type DhammaKind = (typeof DHAMMA_KINDS)[number];

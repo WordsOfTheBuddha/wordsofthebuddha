@@ -8,22 +8,29 @@ export const KESAMUTTA_PLACE = {
 	name: "Kesamutta",
 	about: "A market town of the Kālāmas, in Kosala.",
 	story: "Here the Kālāmas asked the Buddha which teachers to believe, and he told them how to find out.",
-	planned: 13,
+	planned: 20,
 	at: [84.86, 26.33] as [number, number],
 	seedIds: [
 		"right-to-doubt",
 		"what-not-to-go-by",
 		"for-good-or-harm",
+		"overcome-by-greed",
+		"when-to-let-go",
 		"know-for-yourselves",
 		"heart-without-borders",
+		"above-below-across",
 		"compassion-joy-equanimity",
 		"first-assurance",
 		"second-assurance",
+		"third-assurance",
+		"fourth-assurance",
 		// From other discourses. See kesamuttaElsewhere.ts.
 		"preserving-truth",
 		"greed-cannot-see",
+		"greed-falls-away",
 		"greed-seen-within",
 		"known-by-living-together",
+		"talk-trouble-discussion",
 		"two-causes-of-right-view",
 	],
 	core: ["what-not-to-go-by", "know-for-yourselves", "heart-without-borders", "first-assurance"],
@@ -49,7 +56,7 @@ export const KESAMUTTA_EVENTS: PlaceEvent[] = [
 		part: [5, 6],
 		pali: "Alañhi vo, kālāmā, kaṅkhituṁ",
 		english: "It is fitting for you to be perplexed, Kālāmas",
-		seedIds: ["right-to-doubt", "what-not-to-go-by"],
+		seedIds: ["right-to-doubt", "what-not-to-go-by", "when-to-let-go"],
 		scene: "seated",
 	},
 	{
@@ -62,7 +69,7 @@ export const KESAMUTTA_EVENTS: PlaceEvent[] = [
 		part: [7, 43],
 		pali: "attanāva jāneyyātha",
 		english: "when you know for yourselves",
-		seedIds: ["for-good-or-harm", "know-for-yourselves"],
+		seedIds: ["for-good-or-harm", "overcome-by-greed", "know-for-yourselves"],
 		scene: "seated",
 	},
 	{
@@ -73,7 +80,7 @@ export const KESAMUTTA_EVENTS: PlaceEvent[] = [
 		who: "the Kālāmas",
 		text: "The Buddha describes someone free of ill will, who fills one direction after another with loving-kindness, compassion, appreciative joy and equanimity.",
 		part: [44, 47],
-		seedIds: ["heart-without-borders", "compassion-joy-equanimity"],
+		seedIds: ["heart-without-borders", "above-below-across", "compassion-joy-equanimity"],
 		scene: "seated",
 	},
 	{
@@ -84,7 +91,7 @@ export const KESAMUTTA_EVENTS: PlaceEvent[] = [
 		who: "the Kālāmas",
 		text: "Whatever is true about another life, such a person has four assurances in this one. The Kālāmas repeat them back, and go for refuge to the Buddha, the Dhamma and the Saṅgha.",
 		part: [48, 60],
-		seedIds: ["first-assurance", "second-assurance"],
+		seedIds: ["first-assurance", "second-assurance", "third-assurance", "fourth-assurance"],
 		scene: "all",
 	},
 ];
@@ -103,6 +110,13 @@ export const KESAMUTTA_GROUNDWORK: Record<string, Groundwork> = {
 	"greed-seen-within": { wordsFrom: ["for-good-or-harm"], guides: ["if-it-is-so", "indeclinables-frames"] },
 	"known-by-living-together": { guides: ["case-endings", "having-done"] },
 	"two-causes-of-right-view": { guides: ["who-what", "from-because"] },
+	"overcome-by-greed": { wordsFrom: ["for-good-or-harm"], guides: ["done-to", "small-words", "case-endings"] },
+	"when-to-let-go": { wordsFrom: ["know-for-yourselves"], guides: ["this-all-other", "if-it-is-so"] },
+	"above-below-across": { wordsFrom: ["heart-without-borders"], guides: ["case-endings", "having-done"] },
+	"third-assurance": { wordsFrom: ["second-assurance"], guides: ["if-it-is-so", "i-we-future"] },
+	"fourth-assurance": { wordsFrom: ["third-assurance"], guides: ["if-it-is-so", "i-we-future"] },
+	"greed-falls-away": { wordsFrom: ["greed-cannot-see"], guides: ["who-that", "having-done"] },
+	"talk-trouble-discussion": { wordsFrom: ["known-by-living-together"], guides: ["having-done", "case-endings"] },
 };
 
 /** New themes. "loving-kindness" also takes heart-without-borders. */
@@ -113,7 +127,7 @@ export const KESAMUTTA_THEMES: LearnPaliTheme[] = [
 		paliTitle: "Attanāva jāneyyātha",
 		kind: "quality",
 		description: "How to weigh a teaching: what not to go by, what to ask, and what one can be sure of either way.",
-		seedIds: ["right-to-doubt", "what-not-to-go-by", "for-good-or-harm", "know-for-yourselves", "first-assurance", "second-assurance", "preserving-truth", "greed-cannot-see", "greed-seen-within", "known-by-living-together", "two-causes-of-right-view"],
+		seedIds: ["right-to-doubt", "what-not-to-go-by", "for-good-or-harm", "know-for-yourselves", "first-assurance", "second-assurance", "preserving-truth", "greed-cannot-see", "greed-seen-within", "known-by-living-together", "two-causes-of-right-view", "when-to-let-go", "overcome-by-greed", "third-assurance", "fourth-assurance", "greed-falls-away", "talk-trouble-discussion"],
 	},
 	{
 		id: "four-immeasurables",
@@ -121,7 +135,7 @@ export const KESAMUTTA_THEMES: LearnPaliTheme[] = [
 		paliTitle: "Brahmavihārā",
 		kind: "list",
 		description: "Loving-kindness, compassion, appreciative joy and equanimity, spread in every direction.",
-		seedIds: ["heart-without-borders", "compassion-joy-equanimity"],
+		seedIds: ["heart-without-borders", "above-below-across", "compassion-joy-equanimity"],
 	},
 ];
 
@@ -131,6 +145,6 @@ export const KESAMUTTA_CARD = {
 	themes: ["Doubt", "Testing a teaching", "Loving-kindness"],
 	pali: "attanāva jāneyyātha",
 	english: "when you know for yourselves",
-	passages: 13,
+	passages: 20,
 	other: "The other road stays open.",
 };

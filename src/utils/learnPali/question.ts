@@ -6,10 +6,12 @@ import type { ChoiceOption, LearnPaliItem, SortItem } from "../../data/learnPali
 import {
 	canonicalAnswer,
 	compareLine,
+	differenceOf,
 	endingSlip,
 	isItemCorrect,
 	letterSlip,
 	orderPieces,
+	type Difference,
 } from "./normalize";
 import { MAX_WORDS } from "./progress";
 
@@ -336,6 +338,14 @@ function slipNote(answer: string, typed: string): string {
 	}
 }
 
+/** Names the letters that differ, when they are few enough to help. */
+function differenceNote({ answer, typed }: Difference): string {
+	if ((!answer && !typed) || Math.max(answer.length, typed.length) > 4) return "";
+	if (!typed) return `“${answer}” is missing.`;
+	if (!answer) return `“${typed}” is too much.`;
+	return `“${typed}” should be “${answer}”.`;
+}
+
 const line = (html: string, lang = `lang="pi"`) => `<p class="lp-answer-line" ${lang}>${html}</p>`;
 
 function recallAnswer(item: Extract<LearnPaliItem, { kind: "recall" }>, typed: string): string {
@@ -349,20 +359,24 @@ function recallAnswer(item: Extract<LearnPaliItem, { kind: "recall" }>, typed: s
 		);
 	const notes = marks.flatMap((mark) => {
 		if (mark.status !== "near" && mark.status !== "wrong") return [];
+		const typed = mark.typed ?? "";
+		const differs = differenceOf(mark.word, typed);
 		const why =
 			mark.status === "near"
-				? slipNote(mark.word, mark.typed ?? "")
-				: endingSlip(mark.word, mark.typed ?? "")
+				? slipNote(mark.word, typed)
+				: endingSlip(mark.word, typed)
 					? "Only the ending differs, and it changes the word’s job."
-					: "";
+					: differenceNote(differs);
+		const lit = (start: string, middle: string, end: string) =>
+			`${esc(start)}${middle ? `<span class="lp-differs">${esc(middle)}</span>` : ""}${esc(end)}`;
 		return [
-			`<li><strong lang="pi">${esc(mark.word.replace(/[^\p{L}\p{M} ]/gu, ""))}</strong> <span>Your answer has <span lang="pi">${esc(mark.typed ?? "")}</span>. ${esc(why)}</span></li>`,
+			`<li><strong lang="pi">${lit(differs.start, differs.answer, differs.end)}</strong> <span>Your answer has <span lang="pi">${lit(differs.typedStart, differs.typed, differs.typedEnd)}</span>. ${esc(why)}</span></li>`,
 		];
 	});
 	const missed = marks
 		.filter(({ status }) => status === "missed")
 		.map(({ word }) => word.replace(/[^\p{L}\p{M}]/gu, ""));
-	const extra = marks.filter(({ status }) => status === "extra").map(({ word }) => word);
+	const extra = marks.filter(({ status }) => status === "extra").map(({ word }) => word.replace(/[^\p{L}\p{M}]/gu, ""));
 	return [
 		line(words.join(" ")),
 		notes.length ? `<ul class="lp-answer-pairs">${notes.join("")}</ul>` : "",

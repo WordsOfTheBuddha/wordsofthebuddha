@@ -102,7 +102,9 @@ const KEPT_MOST = 3000;
 export const WILD_MOST = 400;
 
 /** The field is wider than any screen; positions are saved in its own units. */
-export const FIELD = { left: -400, right: 1800, height: 1250 };
+export const FIELD = { left: -800, right: 2200, height: 1250 };
+/** Trees and things stand between these. Beyond them is only wild land, for the animals. */
+export const PLANTING = { left: -400, right: 1800 };
 
 export const emptyGrove = (): GroveState => ({
 	trees: {},
@@ -120,11 +122,18 @@ export const emptyGrove = (): GroveState => ({
 });
 
 /** How much of a place's ground is cleared at first, and after each clearing. */
-export const CLEARINGS = [0.5, 0.66, 0.83, 1];
+export const CLEARINGS = [0.5, 0.66, 0.83, 1, 1.13];
+/** The last clearing there was when ground still came by itself. Older groves get no more than this. */
+const OLD_LAST = 3;
 
-/** Whether a spot is on cleared ground. Trees beyond it stand on wild ground. */
+/** Whether a spot is on cleared ground, with some distance to the wall. */
 export function isCleared([cx, cy, rx, ry]: readonly number[], x: number, y: number): boolean {
-	return ((x - cx) / (rx * 0.93)) ** 2 + ((y - cy) / (ry * 0.93)) ** 2 <= 1;
+	return isWithin([cx, cy, rx * 0.93, ry * 0.93], x, y);
+}
+
+/** Whether a spot is inside the wall, up to its edge. A tree there stands in the grove, however it got there. */
+export function isWithin([cx, cy, rx, ry]: readonly number[], x: number, y: number): boolean {
+	return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
 }
 
 const isTime = (value: unknown): value is number =>
@@ -134,7 +143,7 @@ function sanitizePlaced(value: unknown): Placed | null {
 	if (!value || typeof value !== "object") return null;
 	const { x, y, at } = value as Record<string, unknown>;
 	if (typeof x !== "number" || typeof y !== "number" || !isTime(at)) return null;
-	if (!(x >= FIELD.left && x <= FIELD.right && y >= 0 && y <= FIELD.height)) return null;
+	if (!(x >= PLANTING.left && x <= PLANTING.right && y >= 0 && y <= FIELD.height)) return null;
 	return { x: Math.round(x), y: Math.round(y), at };
 }
 
@@ -160,10 +169,10 @@ export function keepOldGround(grove: GroveState): GroveState {
 		...place.seedIds.flatMap((id) => grove.trees[id] ?? []),
 		...Object.values(grove.things[placeId] ?? {}),
 	].filter(({ x, y }) => isCleared(old, x, y));
-	const found = CLEARINGS.findIndex((part) =>
+	const found = CLEARINGS.slice(0, OLD_LAST + 1).findIndex((part) =>
 		stood.every(({ x, y }) => isCleared([cx, cy, rx * part, ry * part], x, y)),
 	);
-	const step = found < 0 ? CLEARINGS.length - 1 : found;
+	const step = found < 0 ? OLD_LAST : found;
 	return step > (grove.ground[placeId] ?? 0)
 		? { ...grove, ground: { ...grove.ground, [placeId]: step } }
 		: grove;
@@ -175,7 +184,7 @@ const LEARNED_PER_CLEARING = 3;
 /** A grove from then keeps the ground it had. */
 function keepGrownGround(grove: GroveState, learnedIn: (placeId: string) => number): GroveState {
 	const grown = PLACES.flatMap(({ id }) => {
-		const step = Math.min(CLEARINGS.length - 1, Math.floor(learnedIn(id) / LEARNED_PER_CLEARING));
+		const step = Math.min(OLD_LAST, Math.floor(learnedIn(id) / LEARNED_PER_CLEARING));
 		return step ? [[id, step]] : [];
 	});
 	return { ...grove, ground: mergeWith(grove.ground, Object.fromEntries(grown), Math.max) };

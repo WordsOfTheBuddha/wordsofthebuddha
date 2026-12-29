@@ -155,7 +155,7 @@ export const MARAS_SNARE_PARTS: LearnPaliPart[] = [
 				id: "snare-c-who",
 				kind: "sort",
 				skill: "context",
-				prompt: "Who says it?",
+				prompt: "Māra speaks one verse, and the Buddha answers with another. Who says each of these lines?",
 				groups: ["Māra", "the Buddha"],
 				cards: [
 					["Baddhosi mārapāsena", 0],

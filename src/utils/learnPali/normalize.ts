@@ -111,8 +111,12 @@ export function isItemCorrect(
 	if (item.answers.some((answer) => normalizePaliAnswer(answer, options) === typed)) {
 		return true;
 	}
+	// A comma, a hyphen or a space between words is never a mistake.
+	const letters = foldWord(response);
+	if (!letters) return false;
+	if (!options.strict && item.answers.some((answer) => foldWord(answer) === letters)) return true;
 	// Another word from the bank is a different answer, not a slip.
-	const isOtherWord = item.wordBank?.some((word) => normalizePaliAnswer(word) === typed);
+	const isOtherWord = item.wordBank?.some((word) => foldWord(word) === letters);
 	return (
 		!options.strict &&
 		!isOtherWord &&
@@ -161,6 +165,28 @@ export function letterSlip(answer: string, typed: string): LetterSlip | null {
 		return { kind: "swapped", at, letter, typed: other };
 	}
 	return null;
+}
+
+export type Difference = { start: string; answer: string; typed: string; end: string; typedStart: string; typedEnd: string };
+
+/** The stretch where two words differ, with what stands before and after it in each. Punctuation is left out. */
+export function differenceOf(answer: string, typed: string): Difference {
+	const lettersOf = (text: string) => [...text.normalize("NFC").replace(/[^\p{L}\p{M} ]+/gu, "").trim()];
+	const a = lettersOf(answer);
+	const b = lettersOf(typed);
+	const same = (x: string, y: string) => x === y || normalizePaliAnswer(x) === normalizePaliAnswer(y);
+	let from = 0;
+	while (from < a.length && from < b.length && same(a[from], b[from])) from++;
+	let after = 0;
+	while (after < a.length - from && after < b.length - from && same(a[a.length - 1 - after], b[b.length - 1 - after])) after++;
+	const cut = (letters: string[]) => [
+		letters.slice(0, from).join(""),
+		letters.slice(from, letters.length - after).join(""),
+		letters.slice(letters.length - after).join(""),
+	];
+	const [start, right, end] = cut(a);
+	const [typedStart, wrong, typedEnd] = cut(b);
+	return { start, answer: right, typed: wrong, end, typedStart, typedEnd };
 }
 
 /** One wrong letter that leaves the ending alone still counts as recalled. */

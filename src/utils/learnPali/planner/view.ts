@@ -24,7 +24,7 @@ import {
 } from "../unlocks";
 import { ACTIONS, countsPassages, describeNeed, type Names, type Passage } from "./describe";
 import { MOMENTS, grovesBefore, tryLearner, type Learner, type Tried } from "./learner";
-import { buildsOn, findStuckPassages, openersOf, passagesAfter, passagesBefore, thingsBefore, type Guide, type PassageState } from "./passages";
+import { buildsOn, findStuckPassages, findTooFew, openersOf, passagesAfter, passagesBefore, thingsBefore, type Guide, type PassageState } from "./passages";
 
 const API = "/api/admin/unlocks";
 const STATUS_NAMES: Record<Status, string> = { live: "In the grove", next: "To build", idea: "Later idea" };
@@ -94,6 +94,10 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 				text: `It has the same quest as ${items.filter((other) => other !== item).map(({ title }) => `“${title}”`).join(", ")}, so they come together.`,
 			})),
 		),
+		...findTooFew(rules, passages).map(({ item, placeId: place, wanted, found }) => ({
+			itemId: item.id,
+			text: `It asks for ${wanted} passages, but ${placeName(place)} has only ${found} it can count, so nobody can earn it there.`,
+		})),
 		...findStuckPassages(rules, passages, (id) => grovesBefore(rules, id)).map(({ title, place }) => ({
 			itemId: rules.items.find(({ opens }) => opens === place)?.id ?? "",
 			text: `“${title}” is a core passage of ${placeName(place)}, but something it waits for comes later.`,
@@ -504,7 +508,7 @@ export async function startPlanner(root: HTMLElement): Promise<void> {
 
 	function problemsHtml(): string {
 		const found = problems();
-		if (!found.length) return `<div class="up-hint"><h2>No problems</h2><p>Every item can be reached, nothing waits for itself, nothing being built depends on an idea, no two things in a grove share a quest, and every core passage can be learned in its own grove.</p></div>`;
+		if (!found.length) return `<div class="up-hint"><h2>No problems</h2><p>Every item can be reached, nothing waits for itself, nothing being built depends on an idea, no two things in a grove share a quest, every grove has enough passages for its rules, and every core passage can be learned in its own grove.</p></div>`;
 		return `<h2>${plural(found.length, "problem")}</h2><ul class="up-next">${found.map(({ itemId, text }) =>
 			`<li><button type="button" class="up-link" data-do="go" data-id="${esc(itemId)}">${esc(find(itemId)?.title || itemId)}</button> <span class="up-quiet">${esc(text)}</span></li>`).join("")}</ul>`;
 	}

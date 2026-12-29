@@ -8,7 +8,16 @@ import { GATE_SLANT } from "./groveItems";
 import { gateAt, gateSize, streamX, type Land } from "./groveRules";
 import { oval, type Ctx } from "./groveTrees";
 
-export type RingSpot = { x: number; y: number; size: number };
+export type RingSpot = {
+	x: number;
+	y: number;
+	size: number;
+	/** How far it is from one stone of the row to the next. */
+	gap: number;
+	/** How much longer and higher the stones here are, so that few words make a closed wall as well. */
+	long: number;
+	tall: number;
+};
 
 /** One word in the wall. `from` is the passage that brings it. */
 export type RingWord = { id: string; from: string; met: boolean; stones: number; loose: boolean };
@@ -16,6 +25,8 @@ export type RingWord = { id: string; from: string; met: boolean; stones: number;
 /** How far apart stones lie in a row, at the least and when there is room. */
 const CLOSEST = 19;
 const ROOMY = 27;
+/** Stones are at most so many times as long as usual. */
+const LONGEST = 2.9;
 /** From one row to the next one outside it. */
 const ROW = 21;
 
@@ -49,6 +60,19 @@ function edge([cx, cy, rx, ry]: Land, out: number, stream: boolean): { x: number
 	return points;
 }
 
+type EdgePoint = ReturnType<typeof edge>[number];
+
+/** The stretches of the edge between the openings in it. */
+function stretchesOf(points: EdgePoint[]): EdgePoint[][] {
+	const all: EdgePoint[][] = [];
+	for (const [i, point] of points.entries()) {
+		const last = points[i - 1];
+		if (last && Math.hypot(point.x - last.x, point.y - last.y) < 30) all[all.length - 1].push(point);
+		else all.push([point]);
+	}
+	return all;
+}
+
 /** One spot for each of `count` words, in their order. A crowded ring gets more rows, outside the first. */
 export function ringSpots(land: Land, count: number, stream = true): RingSpot[] {
 	const spots: RingSpot[] = [];
@@ -57,13 +81,29 @@ export function ringSpots(land: Land, count: number, stream = true): RingSpot[] 
 	for (let row = 0; row < rows; row++) {
 		const points = row ? edge(land, row * ROW, stream) : first;
 		const here = Math.round((count * (row + 1)) / rows) - spots.length;
-		// The first and the last stone lie at the two posts of the gate.
-		const gap = points[points.length - 1].at / Math.max(1, here - 1);
-		const size = Math.min(1, Math.max(0.72, gap / ROOMY));
-		let next = 0;
-		for (let i = 0; i < here; i++) {
-			while (next < points.length - 1 && points[next].at < i * gap) next++;
-			spots.push({ x: points[next].x, y: points[next].y, size });
+		// Each stretch begins and ends with a stone: at the posts of the gate, and on the banks of the stream.
+		const stretches = stretchesOf(points);
+		const whole = points[points.length - 1].at || 1;
+		let laid = 0;
+		for (const [n, stretch] of stretches.entries()) {
+			const [start, end] = [stretch[0].at, stretch[stretch.length - 1].at];
+			const isLast = n === stretches.length - 1;
+			const some = isLast ? here - laid : Math.min(here - laid, Math.round((here * end) / whole) - laid);
+			laid += some;
+			const gap = (end - start) / Math.max(1, some - 1);
+			const size = Math.min(1, Math.max(0.72, gap / ROOMY));
+			let next = 0;
+			for (let i = 0; i < some; i++) {
+				while (next < stretch.length - 1 && stretch[next].at < start + i * gap) next++;
+				const { x, y } = stretch[next];
+				// Where the wall runs across, long stones close it. Where it runs up the field, higher ones do.
+				const [a, b] = [stretch[Math.max(0, next - 3)], stretch[Math.min(stretch.length - 1, next + 3)]];
+				const across = Math.abs(b.x - a.x) / (Math.hypot(b.x - a.x, b.y - a.y) || 1);
+				const up = Math.sqrt(1 - across * across);
+				const more = Math.min(LONGEST, Math.max(1, gap / ROOMY)) - 1;
+				const [long, tall] = [1 + more * Math.min(1, 0.2 + across), 1 + more * 0.7 * up ** 1.5];
+				spots.push({ x, y, size, gap, long, tall });
+			}
 		}
 	}
 	return spots;
@@ -90,10 +130,13 @@ const vary = (n: number) => {
 
 type Look = { depth: number; dark: boolean };
 
-function drawStoneAt(g: Ctx, x: number, y: number, size: number, n: number, { depth, dark }: Look): void {
-	const wide = (13.5 + vary(n) * 3) * (0.8 + 0.28 * depth) * size;
-	const tall = (10 + vary(n + 50) * 4) * depth * size;
-	const turn = (vary(n + 9) - 0.5) * 0.3;
+type Shape = { size: number; long: number; tall: number };
+
+function drawStoneAt(g: Ctx, x: number, y: number, shape: Shape, n: number, { depth, dark }: Look): void {
+	const { size, long } = shape;
+	const wide = (13.5 + vary(n) * 3) * (0.8 + 0.28 * depth) * size * long;
+	const tall = (10 + vary(n + 50) * 4) * depth * size * shape.tall;
+	const turn = ((vary(n + 9) - 0.5) * 0.3) / long;
 	const [low, middle, top] = STONES[dark ? "dark" : "light"][n % 3];
 	oval(g, x, y, wide, tall, low, turn);
 	oval(g, x, y - tall * 0.22, wide * 0.97, tall * 0.8, middle, turn);
@@ -107,7 +150,7 @@ function drawStoneAt(g: Ctx, x: number, y: number, size: number, n: number, { de
  */
 export function drawRingWord(
 	g: Ctx,
-	{ x, y, size }: RingSpot,
+	{ x, y, size, long, tall }: RingSpot,
 	n: number,
 	{ stones, loose }: RingWord,
 	{ lift, ...look }: Look & { lift: number },
@@ -116,18 +159,19 @@ export function drawRingWord(
 	const shadow = (at: number, wide: number) =>
 		oval(g, at + 2, y + 7 * depth * size, wide, 7 * depth * size, dark ? "#0c201d" : "#5f7044");
 	if (!stones) oval(g, x, y + 4, 6 * size, 3.4 * depth * size, dark ? "#5f6a58" : "#a3977b");
-	else if (stones > 1 || !lift) shadow(x, 17 * size);
+	else if (stones > 1 || !lift) shadow(x, 17 * size * long);
 	for (let layer = 0; layer < stones; layer++) {
 		const isTop = layer === stones - 1;
 		// Each layer sits a little to one side, as stones do.
 		const shift = layer ? (vary(n + layer * 31) - 0.5) * 7 * size : 0;
-		const up = layer * 11 * depth * size;
-		drawStoneAt(g, x + shift, y - up - (isTop ? lift : 0), size * (1 - layer * 0.06), n + layer * 7, look);
+		const up = layer * 11 * depth * size * tall;
+		const shape = { size: size * (1 - layer * 0.06), long, tall };
+		drawStoneAt(g, x + shift, y - up - (isTop ? lift : 0), shape, n + layer * 7, look);
 	}
 	if (loose) {
 		const side = vary(n + 3) < 0.5 ? -1 : 1;
 		const at = { x: x + side * 7 * size, y: y + 17 * depth };
 		oval(g, at.x + 2, at.y + 5 * depth, 13 * size, 5 * depth, dark ? "#0c201d" : "#5f7044");
-		drawStoneAt(g, at.x, at.y, size * 0.8, n + 5, look);
+		drawStoneAt(g, at.x, at.y, { size: size * 0.8, long: Math.min(long, 1.4), tall: 1 }, n + 5, look);
 	}
 }

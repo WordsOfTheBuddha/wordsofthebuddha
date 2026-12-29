@@ -1,8 +1,11 @@
+import { GAYA_FULLER_SEEDS } from "./gayaFuller";
 import { GAYA_SEEDS } from "./gayaSeeds";
 import { KESAMUTTA_ELSEWHERE_SEEDS } from "./kesamuttaElsewhere";
+import { KESAMUTTA_FULLER_SEEDS } from "./kesamuttaFuller";
 import { KESAMUTTA_SEEDS } from "./kesamuttaSeeds";
 import { CRAVING_OWN_WORDS, CRAVING_PARTS } from "./cravingParts";
 import { DEER_PARK_SEEDS } from "./deerParkSeeds";
+import { FULL_TRUTH_SEEDS } from "./fullTruths";
 import type { LearnPaliSeed } from "./types";
 
 /**
@@ -1125,8 +1128,11 @@ export const SEEDS: LearnPaliSeed[] = [
 			},
 		],
 	},
+	...FULL_TRUTH_SEEDS,
 	...DEER_PARK_SEEDS,
 	...KESAMUTTA_SEEDS,
 	...KESAMUTTA_ELSEWHERE_SEEDS,
 	...GAYA_SEEDS,
+	...GAYA_FULLER_SEEDS,
+	...KESAMUTTA_FULLER_SEEDS,
 ];

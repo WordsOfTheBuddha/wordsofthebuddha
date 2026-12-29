@@ -1,11 +1,14 @@
 ---
+title: Codanā sutta - Reproving
+description: Whether offering correction or facing criticism, clarity and goodwill matter. Here Venerable Sāriputta explains the five standards of wholesome reproof, how a community should support fair correction and discourage false blame, and why even unfair criticism should be met with truth and composure.
+qualities: well-spoken-speech, loving-kindness, truth, non-regret, imperturbable, faith
+theme: training guideline, cultivating discernment, wisdom
 slug: an5.167
+priority: 1.1
 character: Venerable Sāriputta
-source: suttacentral/bilara-data
-title: Codanāsutta
-edition: ms
-granularity: paragraph
 ---
+
+#### Five Qualities for Reproving
 
 Tatra kho āyasmā sāriputto bhikkhū āmantesi: “codakena, āvuso, bhikkhunā paraṁ codetukāmena pañca dhamme ajjhattaṁ upaṭṭhāpetvā paro codetabbo.
 
@@ -22,6 +25,8 @@ Idha panāhaṁ, āvuso, ekaccaṁ puggalaṁ passāmi kālena codiyamānaṁ no
 Dhammacuditassa, āvuso, bhikkhuno pañcahākārehi vippaṭisāro upadahātabbo: ‘kālenāyasmā cudito no akālena, alaṁ te vippaṭisārāya; bhūtenāyasmā cudito no abhūtena, alaṁ te vippaṭisārāya; saṇhenāyasmā cudito no pharusena, alaṁ te vippaṭisārāya; atthasaṁhitenāyasmā cudito no anatthasaṁhitena, alaṁ te vippaṭisārāya; mettacittenāyasmā cudito no dosantarena, alaṁ te vippaṭisārāyā’ti. Dhammacuditassa, āvuso, bhikkhuno imehi pañcahākārehi vippaṭisāro upadahātabbo.
 
 Dhammacodakassa, āvuso, bhikkhuno pañcahākārehi avippaṭisāro upadahātabbo: ‘kālena te, āvuso, codito no akālena, alaṁ te avippaṭisārāya; bhūtena te, āvuso, codito no abhūtena, alaṁ te avippaṭisārāya; saṇhena te, āvuso, codito no pharusena, alaṁ te avippaṭisārāya; atthasaṁhitena te, āvuso, codito no anatthasaṁhitena, alaṁ te avippaṭisārāya; mettacittena te, āvuso, codito no dosantarena, alaṁ te avippaṭisārāyā’ti. Dhammacodakassa, āvuso, bhikkhuno imehi pañcahākārehi avippaṭisāro upadahātabbo. Taṁ kissa hetu? Yathā aññopi bhikkhu bhūtena coditabbaṁ maññeyyāti.
+
+#### Truth and Unshakeability
 
 Cuditena, āvuso, puggalena dvīsu dhammesu patiṭṭhātabbaṁ— sacce ca, akuppe ca. Mañcepi, āvuso, pare codeyyuṁ kālena vā akālena vā bhūtena vā abhūtena vā saṇhena vā pharusena vā atthasaṁhitena vā anatthasaṁhitena vā mettacittā vā dosantarā vā, ahampi dvīsuyeva dhammesu patiṭṭhaheyyaṁ— sacce ca, akuppe ca. Sace jāneyyaṁ: ‘attheso mayi dhammo’ti, ‘atthī’ti naṁ vadeyyaṁ: ‘saṁvijjateso mayi dhammo’ti. Sace jāneyyaṁ: ‘nattheso mayi dhammo’ti, ‘natthī’ti naṁ vadeyyaṁ: ‘neso dhammo mayi saṁvijjatī’”ti.
 

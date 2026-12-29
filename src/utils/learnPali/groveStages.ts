@@ -86,7 +86,7 @@ const AT: Record<StageId, Stage> = {
 		learned: 1,
 		recalls: 5,
 		steps: ["read", "own", "life"],
-		clearings: 3,
+		clearings: 4,
 		quest: true,
 		recited: true,
 		gate: true,

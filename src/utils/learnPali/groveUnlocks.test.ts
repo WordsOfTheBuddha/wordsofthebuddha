@@ -123,8 +123,10 @@ test("learning earns more ground, and the learner clears it", () => {
 	assert.deepEqual(at(2, 0), [0, false]);
 	assert.deepEqual(at(3, 0), [0, true]);
 	assert.deepEqual(at(3, 1), [1, false]);
-	assert.deepEqual(at(9, 1), [1, true]);
-	assert.deepEqual(at(9, 3), [3, false]);
+	assert.deepEqual(at(4, 1), [1, true]);
+	assert.deepEqual(at(7, 3), [3, false]);
+	assert.deepEqual(at(8, 3), [3, true], "the largest clearing is there before the ninth passage");
+	assert.deepEqual(at(9, 4), [4, false]);
 	assert.deepEqual(at(0, 2), [2, false], "cleared ground stays");
 });
 

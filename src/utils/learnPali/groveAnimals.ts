@@ -64,6 +64,8 @@ type Guest = {
 	odd: number;
 };
 
+/** Farther up than this lie the hills, the rice or the river. */
+const HILLS_END = 330;
 /** So long before it goes, it lifts its head or gets up. In milliseconds. */
 const GETS_UP = 1900;
 /** It looks for a way out again after so long, if there was none. */
@@ -104,6 +106,7 @@ export class Herd {
 	private land: Land = [0, 0, 1, 1];
 	private open: (spot: Spot) => boolean = () => true;
 	private grass: () => Spot[] = () => [];
+	private isSeen: (spot: Spot) => boolean = () => true;
 	private still = false;
 
 	/** Call it with every new view. It starts a visit only when the visit has changed. */
@@ -115,9 +118,10 @@ export class Herd {
 		now: number,
 		still: boolean,
 		grass: () => Spot[] = () => [],
+		isSeen: (spot: Spot) => boolean = () => true,
 	): void {
 		// The wall and the gate may have changed since they came in.
-		Object.assign(this, { ways, land, open, still, grass, who: whoOf(visit) });
+		Object.assign(this, { ways, land, open, still, grass, isSeen, who: whoOf(visit) });
 		const want = [visit.count, visit.stay, this.who, ...land].join();
 		if (want === this.want) return;
 		this.want = want;
@@ -176,7 +180,8 @@ export class Herd {
 	private setOff(guest: Guest): void {
 		const ways = this.ways?.();
 		if (!ways) return;
-		const { look, home } = guest;
+		const { look } = guest;
+		let { home } = guest;
 		const others = this.guests
 			.filter((other) => other !== guest && other.comesBy)
 			.map(({ spot }) => spot);
@@ -186,20 +191,30 @@ export class Herd {
 				const outside = this.findPlant(guest, ways) ?? this.findSpot(false, true);
 				if (!outside) break;
 				guest.spot = outside;
+				// To a place beside the wall it comes straight over the wild land, not down the road.
+				if (this.who === "cattle") guest.home = home = { x: home.x, y: outside.y + (guest.odd - 0.5) * 60 };
 				// It eats from the side it comes from, and need not turn.
 				guest.right = home.x < outside.x;
 				way = ways.find(this.who, home, outside, others);
 			}
 		}
-		const long = way ? gap(home, guest.spot) : 0;
-		guest.comesBy = new Walk(this.who, way ?? [home, guest.spot], {
+		// With no way to anywhere it stays at home, and never goes through the wall.
+		if (!way) {
+			this.guests = this.guests.filter((other) => other !== guest);
+			return;
+		}
+		const long = gap(home, guest.spot);
+		guest.comesBy = new Walk(this.who, way, {
 			hurries: this.who === "deer" && long > 260,
 			size: sizeOf(look),
-			hurdles: way ? ways.hurdles(way) : [],
+			hurdles: ways.hurdles(way),
 			ends: guest.right,
 		});
+		// It is already on its way, just out of sight.
+		const under = this.still ? 0 : guest.comesBy.firstSeen(this.isSeen);
+		guest.comes -= under;
 		// The time it grazes counts from when it is there.
-		if (guest.leaves < Infinity) guest.leaves += guest.comesBy.lasts;
+		if (guest.leaves < Infinity) guest.leaves += guest.comesBy.lasts - under;
 	}
 
 	/** Finds its way out, or stays longer while there is none. */
@@ -260,6 +275,7 @@ export class Herd {
 		});
 		const free = spots.filter(
 			(spot) =>
+				spot.y > HILLS_END &&
 				spot.y < FIELD.height - 150 &&
 				ways.isOpen(this.who, spot) &&
 				this.open(spot) &&
@@ -280,7 +296,7 @@ export class Herd {
 			const spot = { x: byWater ? streamX(y) + bank : cx + Math.cos(turn) * rx * out, y };
 			const near = this.guests.some((guest) => gap(guest.spot, spot) < 120);
 			if (near || !this.open(spot)) continue;
-			if (!outside || (ways?.isOpen(this.who, spot) && y < FIELD.height - 150)) return spot;
+			if (!outside || (ways?.isOpen(this.who, spot) && y > HILLS_END && y < FIELD.height - 150)) return spot;
 		}
 		return null;
 	}
@@ -331,6 +347,13 @@ export class Herd {
 			];
 		});
 		return { actors, walking };
+	}
+
+	/** Where each of them is, in the same order until one is gone. */
+	places(now: number): Spot[] {
+		return this.guests.flatMap(({ comes, comesBy, leaves, goesBy }) =>
+			comesBy ? [goesBy && now > leaves ? goesBy.at(now - leaves) : comesBy.at(now - comes)] : [],
+		);
 	}
 
 	/** Where the mouths of those that have set off will be while they graze. */
@@ -386,6 +409,9 @@ function legOf(ways: Ways, way: Spot[], at: number, going: Going): Leg {
 	const walk = new Walk("elephant", way, { hurdles: ways.hurdles(way), ...going });
 	return { way, to: way[way.length - 1], at, until: at + walk.lasts, walk, rests: going.rests };
 }
+
+const lengthOf = (way: readonly Spot[]): number =>
+	way.reduce((sum, spot, i) => sum + (i ? gap(way[i - 1], spot) : 0), 0);
 
 /** On a longer way it may stop and listen. */
 function restsOn(way: readonly Spot[]): { part: number; ms: number }[] {
@@ -587,7 +613,8 @@ export class SneakingElephant {
 				return spot.side === to.side && far > 90 && far < 230;
 			});
 			const on = next && ways.find("elephant", here, next);
-			if (!on) break;
+			// Straight along the wall it would have to go to and fro.
+			if (!on || lengthOf(on) > 1.5 * gap(here, on[on.length - 1])) break;
 			goOn(on, { pace: pace() * 0.8, ends: right });
 			leaves += between(sneakLook);
 		}
@@ -688,8 +715,10 @@ export class SneakingElephant {
 			const side = Math.random() < 0.5 ? -1 : 1;
 			// Up to 60 degrees above and below the middle of either side.
 			const turn = (Math.random() * 2 - 1) * (Math.PI / 3);
-			const x = cx + side * Math.cos(turn) * (rx + 60);
-			return { x, y: Math.max(330, cy + Math.sin(turn) * (ry + 45)), side };
+			// Not so far up that the hills begin. There it stands on the same edge, a little farther down.
+			const y = Math.max(HILLS_END, cy + Math.sin(turn) * (ry + 45));
+			const x = cx + side * Math.sqrt(1 - ((y - cy) / (ry + 45)) ** 2) * (rx + 60);
+			return { x, y, side };
 		}).filter(({ x, y }) => Math.hypot(x - gate.x, y - gate.y) > 230);
 	}
 
