@@ -1,3 +1,5 @@
+import { entryIndexHref } from "./entryIndexList";
+import { wordAddresses } from "./wordAddresses";
 import { directoryStructure } from "../data/directoryStructure";
 import { transformId } from "../utils/transformId";
 import { keyMap } from "./transformId";
@@ -116,21 +118,6 @@ export function getBreadcrumbPath(idPath: string[]): BreadcrumbItem[] {
 		return path;
 	}
 
-	if (idPath[0] === "encyclopedia") {
-		path.push({
-			label: "Encyclopedia",
-			path: "/encyclopedia",
-		});
-		const norm = idPath[1];
-		if (norm) {
-			path.push({
-				label: norm,
-				path: `/encyclopedia/${encodeURIComponent(norm)}`,
-			});
-		}
-		return path;
-	}
-
 	// Legacy /topic index now lives on /qualities
 	if (idPath[0] === "topic") {
 		path.push({
@@ -140,7 +127,7 @@ export function getBreadcrumbPath(idPath: string[]): BreadcrumbItem[] {
 		return path;
 	}
 
-	// Don't add a prefix for "on" paths unless this is a person page.
+	// Only persons and words have a list to lead back to.
 	if (idPath[0] === "on") {
 		const onSlug = idPath[1];
 		if (onSlug) {
@@ -152,6 +139,15 @@ export function getBreadcrumbPath(idPath: string[]): BreadcrumbItem[] {
 				});
 				path.push({
 					label: item.title,
+					path: `/on/${onSlug}`,
+				});
+			} else if (!item && wordAddresses.ownWord(onSlug)) {
+				path.push({
+					label: "Words",
+					path: entryIndexHref({ kind: "word" }),
+				});
+				path.push({
+					label: onSlug.replace(/-/g, " "),
 					path: `/on/${onSlug}`,
 				});
 			}

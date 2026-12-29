@@ -14,6 +14,7 @@ import simileMappings from "../data/simileMappings.json";
 import personMappings from "../data/personMappings.json";
 import { canonicalOnSlug } from "../utils/discover-data";
 import { encyclopediaSitemapPaths } from "../utils/encyclopediaIndex";
+import { wordAddresses } from "../utils/wordAddresses";
 import {
 	isRootPostCandidate,
 	parsePostSlugFromGlobPath,
@@ -44,7 +45,6 @@ const STATIC_PAGES = [
 	"/buddha-quotes",
 	"/learn",
 	"/qualities",
-	"/encyclopedia",
 	"/simile",
 	"/person",
 	"/explorer",
@@ -170,10 +170,10 @@ export const GET: APIRoute = async () => {
 		},
 	);
 
-	// Raw gloss clusters stay reachable from /encyclopedia search, but only
+	// Raw gloss clusters stay reachable from the index on Discover, but only
 	// seeded and reviewed headwords are sitemap URLs.
-	for (const encyclopediaPath of encyclopediaSitemapPaths()) {
-		add(encyclopediaPath);
+	for (const wordPath of encyclopediaSitemapPaths(wordAddresses)) {
+		add(wordPath);
 	}
 
 	add("/dhp/stories");

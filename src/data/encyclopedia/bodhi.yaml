@@ -1,0 +1,56 @@
+# Human overlay for the headword bodhi (awakening).
+# The discourses gloss bodhi only once, as the tree. This adds its main meaning,
+# in the words the translations use for sambodha and bodhāya.
+norm: bodhi
+items:
+  - id: human-bodhi-awakening
+    origin: human
+    source: editor
+    automationKey: understanding, enlightenment [bodhi]
+    label: awakening
+    kind: term
+    gloss: "understanding, enlightenment [bodhi]"
+    occurrences:
+      - id: an4.61
+        title: Pattakamma sutta - Suitable Action
+      - id: an5.2
+        title: Vitthata sutta - In Detail
+      - id: an5.53
+        title: Padhāniyaṅga sutta - Factors of Striving
+      - id: an7.4
+        title: Vitthatabala sutta - Powers in Detail
+      - id: an7.6
+        title: Vitthatadhana sutta - Wealth in Detail
+      - id: an7.67
+        title: Nagaropama sutta - Simile of the Fortress
+      - id: an8.49
+        title: Paṭhama idhalokika sutta - The Present Life (First)
+      - id: dn33
+        title: Saṅgīti sutta - Reciting in Concert
+      - id: dn34
+        title: Dasuttara sutta - Up to Ten
+      - id: mn53
+        title: Sekha sutta - Disciple in Training
+      - id: mn85
+        title: Bodhirājakumāra sutta - Prince Bodhi
+      - id: mn90
+        title: Kaṇṇakatthala sutta - At Kaṇṇakatthala
+      - id: sn12.65
+        title: Nagara sutta - The City
+      - id: sn48.9
+        title: Paṭhama vibhaṅga sutta - Analysis of the Five Faculties (First)
+      - id: sn48.10
+        title: Dutiya vibhaṅga sutta - Analysis of Five Faculties (Second)
+      - id: sn48.11
+        title: Paṭilābha sutta - Acquires
+      - id: sn48.51
+        title: Sāla sutta - At Sālā
+passages:
+  - id: sn12.65
+    paragraph: 7
+  - id: sn48.10
+    paragraph: 2
+  - id: sn48.51
+    paragraph: 2
+  - id: mn26
+    paragraph: 79

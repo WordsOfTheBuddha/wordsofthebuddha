@@ -99,6 +99,7 @@ test("a word entry is marked as gathered, and copies no field by accident", () =
 test("old and doubled person addresses lead to the person", () => {
 	const targets = Object.fromEntries(moved.map((row) => [row.id, row.movedTo]));
 	assert.equal(targets["on/moggallana"], "on/mahamoggallana");
+	assert.equal(targets["on/tanha"], "encyclopedia/tanha");
 	assert.equal(targets["encyclopedia/moggallana"], "on/mahamoggallana");
 	assert.equal(targets["encyclopedia/mahamoggallana"], "on/mahamoggallana");
 	assert.equal("on/nobody" in targets, false);
@@ -123,6 +124,8 @@ test("another form of a word leads to its entry", () => {
 	assert.deepEqual(moved, [
 		{ id: "encyclopedia/araha", movedTo: "encyclopedia/arahant" },
 		{ id: "encyclopedia/arahat", movedTo: "encyclopedia/arahant" },
+		{ id: "on/arahant", movedTo: "encyclopedia/arahant" },
+		{ id: "on/dukkha", movedTo: "encyclopedia/dukkha" },
 	]);
 });
 

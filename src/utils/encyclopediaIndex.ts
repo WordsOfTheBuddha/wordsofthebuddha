@@ -12,8 +12,6 @@ import { listedHeadword } from "./encyclopediaHeadwords";
 import { automationKeyForText } from "./encyclopediaKey";
 import { getIndexFilePath } from "./loadSearchIndexData.server";
 import {
-	encyclopediaPath,
-	personPageOfGloss,
 	manualPassagesFromDocument,
 	mergeEncyclopediaItems,
 	mergeOverlayIntoIndex,
@@ -24,6 +22,7 @@ import {
 	type EncyclopediaQuery,
 	type EncyclopediaQueryResult,
 } from "./encyclopedia";
+import type { WordAddressBook } from "./wordAddress";
 import type {
 	EncyclopediaEntry,
 	EncyclopediaIndexFile,
@@ -209,17 +208,20 @@ export function getEncyclopediaEntry(
 	return { entry, canonical };
 }
 
-/** Index plus seeded and reviewed term URLs. Raw clusters stay out of the sitemap. */
-export function encyclopediaSitemapPaths(root = process.cwd()): string[] {
-	const paths = ["/encyclopedia"];
+/** Seeded and reviewed words with a page of their own. Raw clusters stay out of the sitemap. */
+export function encyclopediaSitemapPaths(
+	words: Pick<WordAddressBook, "pageOf" | "href">,
+	root = process.cwd(),
+): string[] {
+	const paths: string[] = [];
 	try {
 		const index = loadEncyclopediaIndex(root);
 		const norms = Object.values(index.entries)
 			.filter((entry) => entry.status === "seeded" || entry.status === "reviewed")
-			.filter((entry) => !personPageOfGloss(entry))
+			.filter((entry) => !words.pageOf(entry.norm))
 			.map((entry) => entry.norm)
 			.sort();
-		for (const norm of norms) paths.push(encyclopediaPath(norm));
+		for (const norm of norms) paths.push(words.href(norm));
 	} catch (err) {
 		console.warn("encyclopedia: sitemap skipped term URLs", err);
 	}

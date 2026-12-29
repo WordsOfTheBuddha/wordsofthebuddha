@@ -1,4 +1,4 @@
-/** The Glosses section that follows the ranked search results. */
+/** The Pāli words section that follows the ranked search results. */
 
 import type { EntryIndexFile } from "../types/entryIndex";
 import { glossIndexRow, renderIndexRow, titleLookup } from "./entryIndexList";
@@ -19,14 +19,14 @@ export function renderGlossSection(
 	function draw(focusAt?: number) {
 		const left = rows.length - shown;
 		const next = Math.min(GLOSS_BATCH, left);
-		section.innerHTML = `<h2 id="search-glosses-heading">Glosses</h2><ul class="index-rows">${rows
+		section.innerHTML = `<h2 id="search-glosses-heading">Pāli words</h2><ul class="index-rows">${rows
 			.slice(0, shown)
 			.map((row) =>
 				renderIndexRow(glossIndexRow(row, { glossTexts: index.glossTexts, titleOf })),
 			)
 			.join("")}</ul>${
 			left > 0
-				? `<button type="button">Show ${next} more ${next === 1 ? "gloss" : "glosses"}${left > next ? ` of ${left.toLocaleString("en")}` : ""}</button>`
+				? `<button type="button">Show ${next} more ${next === 1 ? "word" : "words"}${left > next ? ` of ${left.toLocaleString("en")}` : ""}</button>`
 				: ""
 		}`;
 		section.querySelector("button")?.addEventListener("click", () => {

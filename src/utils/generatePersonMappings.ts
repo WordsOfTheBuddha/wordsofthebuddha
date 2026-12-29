@@ -13,6 +13,7 @@ import {
 	stripPersonPrefixes,
 	type PersonAliasCatalog,
 } from "./personIdentity";
+import { curationOfPerson } from "../data/personSlugs";
 import { isFalseCharacterLabel } from "./referenceCharacterTag";
 import { toChicagoTitleCase } from "./toChicagoTitleCase";
 
@@ -48,7 +49,7 @@ function computeSortLetter(
 	slug: string,
 	curation: Record<string, CurationEntry>,
 ): string {
-	const entry = curation[slug];
+	const entry = curationOfPerson(curation, slug);
 	if (entry?.sortLetter && /^[A-Za-z]$/.test(entry.sortLetter.trim())) {
 		return entry.sortLetter.trim().toUpperCase();
 	}
@@ -66,7 +67,7 @@ function formatDisplayTitle(
 	curation: Record<string, CurationEntry>,
 	slug: string,
 ): string {
-	const cur = curation[slug];
+	const cur = curationOfPerson(curation, slug);
 	if (cur?.title?.trim()) return cur.title.trim();
 	return toChicagoTitleCase(sanitizePersonLabel(raw).replace(/\s+/g, " "));
 }
@@ -126,7 +127,7 @@ function addPersonDiscourse(
 
 	if (!byLetter[bucketLetter]) byLetter[bucketLetter] = {};
 	if (!byLetter[bucketLetter][slug]) {
-		const cur = curation[slug];
+		const cur = curationOfPerson(curation, slug);
 		byLetter[bucketLetter][slug] = {
 			title: formatDisplayTitle(resolved, curation, slug),
 			description: curationDescription(cur),
@@ -134,7 +135,7 @@ function addPersonDiscourse(
 		};
 	} else {
 		const entry = byLetter[bucketLetter][slug];
-		const cur = curation[slug];
+		const cur = curationOfPerson(curation, slug);
 		if (!cur?.title) {
 			const candidate = formatDisplayTitle(resolved, curation, slug);
 			if (candidate.length > entry.title.length) {
@@ -148,7 +149,7 @@ function addPersonDiscourse(
 		entry.discourses.set(discourse.id, discourse);
 	}
 
-	const extraLetters = (curation[slug]?.extraSortLetters || [])
+	const extraLetters = (curationOfPerson(curation, slug)?.extraSortLetters || [])
 		.map((letter) => letter.trim().toUpperCase())
 		.filter((letter) => /^[A-Z]$/.test(letter) && letter !== bucketLetter);
 	for (const extra of extraLetters) {
@@ -319,8 +320,8 @@ export async function generatePersonMappings(root = process.cwd()) {
 			out[letter][slug] = {
 				title: agg.title,
 				...(agg.description ? { description: agg.description } : {}),
-				...(curation[slug]?.otherNames?.length
-					? { otherNames: curation[slug].otherNames }
+				...(curationOfPerson(curation, slug)?.otherNames?.length
+					? { otherNames: curationOfPerson(curation, slug)!.otherNames }
 					: {}),
 				discourses: list,
 			};

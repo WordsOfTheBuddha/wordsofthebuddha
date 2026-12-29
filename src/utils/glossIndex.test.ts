@@ -36,7 +36,11 @@ test("searchGlosses: quotes are ignored, the word comes first, then use", () => 
 		"rupatanha",
 	]);
 	assert.deepEqual(searchGlosses("x", ROWS), []);
-	assert.equal(glossHref(ROWS[3]!), "/encyclopedia/animitta");
+	assert.equal(glossHref(ROWS[3]!), "/on/animitta");
+	assert.equal(
+		glossHref(["vedana", "vedanā", "feeling", 9, "felt-experience", "", "felt-experience"]),
+		"/on/felt-experience#pali-vedana",
+	);
 });
 
 test("suggestions: the word's own page leads and glosses come last", () => {
@@ -67,7 +71,7 @@ test("suggestions: a full list gets one gloss, a short list two", () => {
 test("suggestions: a Pāli word opens its page, and an ID adds nothing", () => {
 	const word = composeWordSuggestions("taṇha", PAGES, ROWS);
 	assert.equal(word.page?.hit.href, "/on/craving");
-	assert.ok(word.glosses.every((item) => item.hit.href !== "/encyclopedia/tanha"));
+	assert.ok(word.glosses.every((item) => item.hit.href !== "/on/tanha"));
 	assert.deepEqual(composeWordSuggestions("SN 22.101", PAGES, ROWS), {
 		page: null,
 		glosses: [],

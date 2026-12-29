@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { isWotbAnthologyPath } from "./anthologySlugs";
 import { buildBreadcrumbTrail } from "./breadcrumbTrail";
 import {
 	findWotbNode,
@@ -9,6 +10,36 @@ import {
 	wotbNeighbors,
 	wotbPages,
 } from "./wordOfTheBuddha";
+
+describe("word of the buddha anthology paths", () => {
+	it("matches the book landing page and its section pages", () => {
+		assert.equal(
+			isWotbAnthologyPath("/anthologies/the-word-of-the-buddha"),
+			true,
+		);
+		assert.equal(
+			isWotbAnthologyPath(
+				"/anthologies/the-word-of-the-buddha/path/right-thought",
+			),
+			true,
+		);
+		assert.equal(
+			isWotbAnthologyPath(
+				"/anthologies/the-word-of-the-buddha/path/right-thought/",
+			),
+			true,
+		);
+	});
+
+	it("leaves other anthology pages unmatched", () => {
+		assert.equal(isWotbAnthologyPath("/anthologies"), false);
+		assert.equal(
+			isWotbAnthologyPath("/anthologies/in-the-buddhas-words"),
+			false,
+		);
+		assert.equal(isWotbAnthologyPath("/mn1"), false);
+	});
+});
 
 describe("word of the buddha pages", () => {
 	it("keeps the eight chapters and the Roman numerals in the four truth titles", () => {

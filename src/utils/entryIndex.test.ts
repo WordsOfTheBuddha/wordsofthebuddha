@@ -30,21 +30,22 @@ const titles = (search: string) => view(search).rows.map((row) => row.title);
 
 test("opens on qualities and topics, from A to Z", () => {
 	assert.deepEqual(titles(""), ["Craving", "Jhāna"]);
-	assert.deepEqual(view("").counts, { theme: 2, person: 1, simile: 1, gloss: 2 });
+	assert.deepEqual(view("").counts, { theme: 2, person: 1, simile: 1, word: 2 });
 });
 
-test("glosses open on the most used, and link to their page", () => {
-	const { rows } = view("kind=gloss");
+test("words open on the most used, and link to their page", () => {
+	const { rows } = view("kind=word");
 	assert.deepEqual(rows.map((row) => row.title), ["taṇha", "samaya"]);
 	assert.deepEqual(rows[0]!.see, { title: "Craving", href: "/on/craving" });
 	assert.equal(rows[0]!.about, "craving: wanting, thirst");
 });
 
 test("addresses from before still open the view they asked for", () => {
-	assert.equal(view("q=samaya").kind, "gloss");
+	assert.equal(view("q=samaya").kind, "word");
 	assert.deepEqual(titles("q=samaya"), ["samaya"]);
-	assert.equal(view("letter=s").kind, "gloss");
-	assert.equal(view("kind=term").kind, "gloss");
+	assert.equal(view("letter=s").kind, "word");
+	assert.equal(view("kind=term").kind, "word");
+	assert.equal(view("kind=gloss").kind, "word");
 	assert.equal(view("kind=quality&q=tanha").rows[0]!.title, "Craving");
 	assert.equal(view("kind=person").rows[0]!.title, "Venerable Ānanda");
 	assert.equal(view("kind=nonsense&page=99&letter=%3C").rows.length > 0, true);
@@ -55,9 +56,9 @@ test("persons file under their name, not their title", () => {
 });
 
 test("a view's address leads back to the same view", () => {
-	for (const search of ["", "side=dark", "kind=gloss", "kind=gloss&letter=s", "kind=theme&q=crav"]) {
+	for (const search of ["", "side=dark", "kind=word", "kind=word&letter=s", "kind=theme&q=crav"]) {
 		const first = view(search);
-		const again = view(entryIndexHref(first).split("?")[1] ?? "");
+		const again = view(entryIndexHref(first).split("#")[0]!.split("?")[1] ?? "");
 		assert.deepEqual(again, first);
 	}
 });
@@ -77,7 +78,7 @@ test("markup escapes what the reader typed and what the data holds", () => {
 	const none = view("kind=theme&q=%22%3E%3Cscript%3E");
 	const html = renderIndexControls(none) + renderIndexList(none) + renderIndexList(view(""));
 	assert.ok(!html.includes("<script>") && !html.includes("<b>"));
-	assert.ok(renderIndexList(view("kind=person&q=samaya")).includes("1 in Glosses"));
+	assert.ok(renderIndexList(view("kind=person&q=samaya")).includes("1 in Words"));
 });
 
 test("only a person gloss with no text and one person leads to the person", () => {
