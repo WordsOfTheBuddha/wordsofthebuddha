@@ -26,17 +26,24 @@ export function buildEncyclopediaDrawerLinkHtml(
 
 /**
  * Words on this site that begin with what was typed, the exact one first, then
- * the shortest. The addresses carry no accents.
+ * the shortest. The addresses carry no accents, so the names come from a file
+ * of their own, fetched with the first search.
  */
-export function encyclopediaNamesStartingWith(
+export async function encyclopediaNamesStartingWith(
 	typed: string,
 	limit = 6,
-): { name: string; href: string }[] {
+): Promise<{ name: string; href: string }[]> {
 	const key = automationKeyForText(typed);
 	if (!key || key.length < 2) return [];
+	const names: Record<string, string> = await import(
+		"../../generated/word-names.json"
+	).then(
+		(file) => file.default,
+		() => ({}),
+	);
 	return [...data.own, ...Object.keys(data.pages)]
 		.filter((norm) => norm.startsWith(key))
 		.sort((a, b) => a.length - b.length || a.localeCompare(b))
 		.slice(0, limit)
-		.map((norm) => ({ name: norm, href: wordAddresses.href(norm) }));
+		.map((norm) => ({ name: names[norm] ?? norm, href: wordAddresses.href(norm) }));
 }

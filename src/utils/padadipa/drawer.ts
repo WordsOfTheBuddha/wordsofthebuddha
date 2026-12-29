@@ -7,6 +7,7 @@
 import pilot from "../../data/padadipa/pilot.json";
 import { createEntries, formKey, type Look, type PadadipaData } from "./entries";
 import { askForm, reportForm, type AskOn } from "./forms";
+import { restoreScroll } from "../restoreScroll";
 import { createSearch } from "./search";
 import { ASK_REPORT, askLine, createViews, esc, nothingFound, titleRow } from "./views";
 
@@ -82,19 +83,19 @@ export function createPadadipa(host: DrawerHost) {
 			view.full ? views.full(view.look, back) : views.short(view.look, back),
 		);
 		const body = host.body();
-		body.scrollTop = view.top;
+		restoreScroll(body, view.top);
 		if (!view.full) return;
 		body
 			.querySelector<HTMLElement>(".pd-headword")
 			?.focus({ preventScroll: true });
 		void host.encyclopedia(view.look.id).then((list) => {
 			const slot = body.querySelector("[data-pd-encyclopedia]");
-			const hit = list.find((x) => formKey(x.name) === plain(view.look.id));
+			const hit = list.find((x) => plain(x.name) === plain(view.look.id));
 			if (!slot || !hit || current !== view) return;
 			slot.innerHTML = `<button type="button" class="pd-related" data-pd-entry="${esc(hit.href)}">Its own page</button>`;
 		});
 	}
-	/** Encyclopedia names carry no accents. */
+	/** A word without its accents, as people type it. */
 	const plain = (s: string) =>
 		formKey(s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
 
@@ -162,6 +163,8 @@ export function createPadadipa(host: DrawerHost) {
 		let rows: Row[] = [];
 		let at = -1;
 		let turn = 0;
+		/** How far down the reader had left the list, until it's all back. */
+		let left = state.top;
 
 		const mark = (n: number) => {
 			at = n;
@@ -200,6 +203,8 @@ export function createPadadipa(host: DrawerHost) {
 					: rows.length && !near
 						? `<button type="button" class="pd-flag" data-ask>Not here? Ask for “${q}”</button>`
 						: `<button type="button" class="pd-big" data-ask>Ask for this word</button><button type="button" class="pd-big is-line" data-ask="suggest">Suggest an entry</button>`;
+			if (left) restoreScroll(body, left);
+			if (done) left = 0;
 		};
 		const fill = async () => {
 			const mine = ++turn;
@@ -230,7 +235,7 @@ export function createPadadipa(host: DrawerHost) {
 				.filter((x) => !found.hits.some((h) => plain(h.id) === plain(x.name)))
 				.slice(0, 4)
 				.map((x) => ({
-					html: `<span class="pd-hit-word"><b>${esc(x.name)}</b></span><span class="pd-tag">On this site</span>`,
+					html: `<span class="pd-hit-word"><b lang="pi">${esc(x.name)}</b></span><span class="pd-tag">On this site</span>`,
 					pick: (from) => host.openEncyclopedia(x.href, from),
 				}));
 			if (inDpd) {
@@ -247,7 +252,10 @@ export function createPadadipa(host: DrawerHost) {
 		};
 
 		input.value = state.typed;
-		input.addEventListener("input", () => void fill());
+		input.addEventListener("input", () => {
+			left = 0;
+			void fill();
+		});
 		input.addEventListener("keydown", (e) => {
 			const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
 			if (step && rows.length) {
@@ -280,7 +288,6 @@ export function createPadadipa(host: DrawerHost) {
 			});
 		});
 		void fill();
-		body.scrollTop = state.top;
 		if (!state.seen) input.focus({ preventScroll: true });
 		state.seen = true;
 	}
