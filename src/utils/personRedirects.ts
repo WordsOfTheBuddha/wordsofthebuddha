@@ -8,11 +8,10 @@ export const personRedirects: Record<string, string> = {
 	// Words from the Pāli that had been read as names
 	ayanhi: "poor-man-reborn-among-the-gods",
 	nam: "old-brahmin-put-out-by-his-sons",
-	nama: "tayana",
 	"yathadhotena-pattena-pancasala": "people-of-pancasala",
 	// Second cards of the nuns, and of one god, in SN 5 and SN 2.30
 	"maro-papima-begabbharim": "vegabbhari",
-	"maro-papima-cala": "cala",
+	"maro-papima-cala": "bhikkhuni-cala",
 	"maro-papima-selaya": "sela",
 	"maro-papima-sisupacala": "sisupacala",
 	"maro-papima-somaya": "soma",

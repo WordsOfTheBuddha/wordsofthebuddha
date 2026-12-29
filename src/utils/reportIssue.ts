@@ -47,7 +47,6 @@ const REPORT_ISSUE_HIDDEN_PATHS = new Set([
 	"/review-room",
 	"/profile",
 	"/search",
-	"/encyclopedia",
 	"/chanting",
 	"/design-system",
 ]);

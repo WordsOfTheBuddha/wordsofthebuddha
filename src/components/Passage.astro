@@ -19,7 +19,11 @@ const { slug, cite, start, end, note } = Astro.props;
 const last = end ?? start;
 const pairs = await passagePairs(slug);
 const selected = pairs ? selectPassage(pairs, start, last) : [];
-const html = await renderPassageHtml(selected);
+const html = (await renderPassageHtml(selected)).replace(
+	/data-hl-block="(en|pli):([^"]*)"/g,
+	(_match, lang: string, key: string) =>
+		`data-hl-block="${lang}:${slug}:${key}"`,
+);
 
 const href =
 	start == null

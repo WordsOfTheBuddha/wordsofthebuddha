@@ -49,7 +49,6 @@ import {
 } from "./encyclopediaPassages";
 import type { PassageCandidate } from "./encyclopediaPassages";
 import { loadEncyclopediaPassageOverlay } from "./encyclopediaIndex";
-import { normalizeEncyclopediaPathname } from "./encyclopediaPath";
 import { encyclopediaVariants, separateWords } from "../data/encyclopediaVariants";
 import {
 	headwordNorms,
@@ -446,44 +445,6 @@ describe("paliTextHasLemma", () => {
 	});
 });
 
-describe("normalizeEncyclopediaPathname", () => {
-	it("keeps term URLs and pulls directory indexes off the search catch-all", () => {
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/chanda"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/chanda/"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/chanda/index.html"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/index.html"),
-			"/encyclopedia",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/Encyclopedia/chanda"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("encyclopedia/chanda/index.html"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encylopedia"),
-			"/encyclopedia",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encylopedia/chanda"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(normalizeEncyclopediaPathname("/mn10"), null);
-	});
-});
-
 describe("queryEncyclopedia", () => {
 	it("pages the list and clamps a page past the end", () => {
 		const entries: Record<string, EncyclopediaEntry> = {};
@@ -565,6 +526,21 @@ describe("senseGroups", () => {
 		);
 		assert.equal(groups[0]?.definition, "presence of mind");
 		assert.deepEqual(groups[0]?.variants, ["lucid recollection"]);
+	});
+
+	it("joins grammatical prefixes only to attested heads, counting overlapping ids once", () => {
+		const groups = senseGroups(entry([
+			sense("of suffering", "a [sati]", ["mn1", "mn2"]),
+			sense("suffering", "b [sati]", ["mn1"]),
+			sense("by the pain", "c [sati]", ["mn3"]),
+			sense("pain", "d [sati]", ["mn4"]),
+			sense("are unsatisfactory", "e [sati]", ["mn5"]),
+			sense("unsatisfactory", "f [sati]", ["mn6"]),
+			sense("in brief", "g [sati]", ["mn7"]),
+		]));
+		assert.deepEqual(groups.map((group) => [group.head, group.occurrences.length]), [
+			["suffering", 2], ["pain", 2], ["unsatisfactory", 2], ["in brief", 1],
+		]);
 	});
 
 	it("omits a variant already included in the main definition", () => {
@@ -654,7 +630,28 @@ describe("passages", () => {
 		assert.equal(blocks.get(2)?.pali, null);
 	});
 
-	it("clips a long paragraph around the word, without Pāli", () => {
+	it("allows numbered Pāli headings and closing ordinals but not stray prose", () => {
+		const pali = "1. Ekaka\n\nEka.\n\nDve.\n\nSattamaṁ.";
+		assert.equal(discourseBlocks(english, pali).get(2)?.pali, "Dve.");
+		assert.equal(discourseBlocks(english, pali.replace("Sattamaṁ.", "Tīṇi.")).get(2)?.pali, null);
+	});
+
+	it("pairs only matching clauses anchored to the marked term", () => {
+		const en = "A long introductory clause; ".repeat(20) +
+			"The |mind::as such [citta]| is here; " + "A following clause; ".repeat(20);
+		const pi = "Pubbe; ".repeat(20) + "Cittaṁ; " + "Pacchā; ".repeat(20);
+		const clip = (pali: string) => glossPassage(
+			discourseBlocks(en, pali).get(0)!, "as such [citta]", source,
+			(text) => text.includes("Cittaṁ"),
+		);
+		const passage = clip(pi)!;
+		assert.match(passage.pali!, /^… Cittaṁ; (Pacchā; )+…$/);
+		assert.equal(passage.pali!.split(";").length, passage.english.split(";").length);
+		assert.equal(clip(pi.replace("Cittaṁ; Pacchā;", "Pacchā; Cittaṁ;"))?.pali, undefined);
+		assert.equal(clip(pi.replace("Pubbe;", "Pubbe."))?.pali, undefined);
+	});
+
+	it("omits Pāli when it cannot align a clipped English paragraph", () => {
 		const filler = "A sentence that fills the paragraph. ".repeat(20);
 		const blocks = discourseBlocks(
 			`${filler}The |mind::as such [citta]| is here. ${filler}`,
@@ -665,6 +662,7 @@ describe("passages", () => {
 		assert.equal(passage.english.slice(...passage.mark!), "mind");
 		assert.ok(passage.english.startsWith("… ") && passage.english.endsWith(" …"));
 		assert.equal(passage.pali, undefined);
+		assert.equal(passage.clipped, true);
 	});
 
 	it("clips a long definitional paragraph around its definition", () => {

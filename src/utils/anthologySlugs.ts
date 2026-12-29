@@ -15,3 +15,10 @@ export const anthologySlugSet = new Set<string>(ANTHOLOGY_SLUGS);
 export function isAnthologySlug(slug: string): boolean {
 	return anthologySlugSet.has(slug);
 }
+
+/** Book landing and section pages of The Word of the Buddha. */
+export function isWotbAnthologyPath(pathname: string): boolean {
+	const path = (pathname.split("?")[0] || "/").replace(/\/+$/, "") || "/";
+	const prefix = `/anthologies/${WOTB_SLUG}`;
+	return path === prefix || path.startsWith(`${prefix}/`);
+}

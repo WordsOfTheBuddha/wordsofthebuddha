@@ -231,7 +231,7 @@
 .pd-flag::after {
 	content: "";
 	position: absolute;
-	inset: -0.7rem -0.4rem;
+	inset: -0.7rem 0 -0.7rem -0.4rem;
 }
 .pd-use {
 	margin-top: 0.55rem;

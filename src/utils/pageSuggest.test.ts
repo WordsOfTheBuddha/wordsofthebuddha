@@ -528,14 +528,14 @@ describe("composeNavSuggestions", () => {
 		}
 	});
 
-	it("shows the encyclopedia for an encyclopedia query", () => {
+	it("leads an encyclopedia query to the Pāli words", () => {
 		const items = composeNavSuggestions(
 			"encyclopedia",
 			[],
 			SITE_PAGE_SUGGESTIONS,
 		);
 		assert.equal(items[0]?.type, "page");
-		assert.equal(items[0]?.hit.href, "/encyclopedia");
+		assert.equal(items[0]?.hit.href, "/discover?kind=word#browse");
 	});
 
 	it("shows the qualities index for topic and topics queries", () => {

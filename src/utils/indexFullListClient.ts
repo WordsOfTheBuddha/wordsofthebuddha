@@ -1,5 +1,7 @@
 /** Filters a full list (/qualities, /person, /simile) that is already on the page. */
 
+import { entryIndexHref } from "./entryIndexList";
+
 function fold(value: string): string {
 	return value
 		.toLowerCase()
@@ -52,7 +54,7 @@ export function attachFullList(root: HTMLElement): void {
 		if (status) status.textContent = `${shown} ${shown === 1 ? "entry" : "entries"}`;
 		if (empty) empty.hidden = shown > 0;
 		if (elsewhere) {
-			elsewhere.href = `/encyclopedia?kind=gloss&q=${encodeURIComponent(input?.value.trim() ?? "")}`;
+			elsewhere.href = entryIndexHref({ kind: "word", q: input?.value.trim() ?? "" });
 		}
 	}
 

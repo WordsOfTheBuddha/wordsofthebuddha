@@ -4,7 +4,7 @@
  * Write the drawer's words under public/padadipa/v1: a file per word and
  * `index.json`. Written entries come from src/data/padadipa/batch-*.json and
  * win over the ones gathered from the glosses. Runs after
- * generateEncyclopedia.ts. The files are git-ignored.
+ * generateWordAddresses.ts. The files are git-ignored.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -22,7 +22,7 @@ import {
 import { automationKeyForText } from "./encyclopediaKey";
 import { discourseBlocks, type DiscourseBlock } from "./encyclopediaPassages";
 import type { PadadipaData } from "./padadipa/entries";
-import { gatheredEntry, isSlip, wordName, wordsOf, writtenForms } from "./padadipa/gathered";
+import { gatheredEntry, isSlip, spelling, wordName, wordsOf, writtenForms } from "./padadipa/gathered";
 import {
 	GATHERED,
 	RARELY_GLOSSED,
@@ -34,6 +34,7 @@ import {
 	type WordIndex,
 	type WordRow,
 } from "./padadipa/wordFiles";
+import { wordAddressBook, type WordAddresses } from "./wordAddress";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -57,6 +58,12 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 	if (!existsSync(index)) throw new Error("run generateEncyclopedia.ts first");
 	const { entries } = JSON.parse(readFileSync(index, "utf8")) as EncyclopediaIndexFile;
 
+	const addresses = wordAddressBook(
+		JSON.parse(
+			readFileSync(path.join(root, "generated", "word-addresses.json"), "utf8"),
+		) as WordAddresses,
+	);
+
 	const english = texts(root, "src/content/en/**/*.mdx");
 	const pali = texts(root, "src/content/pli/**/*.md");
 	const cache = new Map<string, Map<number, DiscourseBlock> | null>();
@@ -73,16 +80,25 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 	const files = new Map<string, PadadipaData>();
 	const rows: WordRow[] = [];
 	const taken = new Set(["index"]);
+	/** Written words, the pilot's too: the drawer carries those itself. */
 	const written = new Set<string>();
+	const spelled = new Set<string>();
+	const spelledAs = (word: string) => `${automationKeyForText(word)} ${spelling(word)}`;
+	const claim = (id: string) => {
+		written.add(automationKeyForText(id));
+		spelled.add(spelledAs(id));
+	};
 
 	const dir = path.join(root, "src/data/padadipa");
+	const pilot = JSON.parse(readFileSync(path.join(dir, "pilot.json"), "utf8")) as PadadipaData;
+	for (const [id, entry] of Object.entries(pilot.words)) if (!entry.dpd) claim(id);
 	for (const name of readdirSync(dir).filter((x) => /^batch-.+\.json$/.test(x)).sort()) {
 		const data = JSON.parse(readFileSync(path.join(dir, name), "utf8")) as PadadipaData;
 		const forms = formsOf(data);
 		for (const [id, own] of splitEntries(data)) {
 			const file = wordFileName(id, taken);
 			const entry = own.words[id];
-			written.add(automationKeyForText(id));
+			claim(id);
 			files.set(file, own);
 			rows.push([file, id, entry.sum ?? entry.one ?? "", WRITTEN, ...(forms.get(id) ?? [])]);
 		}
@@ -110,15 +126,21 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		return ids.size;
 	};
 	const gathered = Object.values(entries)
-		.filter((entry) => !written.has(entry.norm))
 		.flatMap((entry) => wordsOf(entry, (stem) => stems.has(stem)))
+		// `raja`, dust, stays when `rāja`, a king, has been written.
+		.filter((entry) => !spelled.has(spelledAs(entry.pali)))
 		.filter((entry) => !isSlip(entry.pali));
 	const known = new Set(
 		gathered.filter((entry) => gatheredEntry(entry, () => null)).map((entry) => entry.norm),
 	);
 	for (const entry of gathered) {
 		if (!known.has(entry.norm)) continue;
-		const own = gatheredEntry(entry, blocks, (norm) => known.has(norm) || written.has(norm))!;
+		const own = gatheredEntry(
+			entry,
+			blocks,
+			(norm) => known.has(norm) || written.has(norm),
+			addresses.href,
+		)!;
 		const [id, word] = Object.entries(own.words)[0];
 		const file = wordFileName(id, taken);
 		files.set(file, own);

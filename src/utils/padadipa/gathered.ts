@@ -9,7 +9,6 @@
  */
 import type { EncyclopediaEntry } from "../../types/encyclopedia";
 import {
-	encyclopediaPath,
 	entrySenses,
 	paliTermsInTooltip,
 	normalizePaliSurface,
@@ -23,6 +22,7 @@ import {
 import { automationKeyForText } from "../encyclopediaKey";
 import { buildTermPassage, type DiscourseBlock } from "../encyclopediaPassages";
 import { transformId } from "../transformId";
+import { wordHref } from "../wordAddress";
 import { formKey, type Entry, type PadadipaData, type Passage } from "./entries";
 
 /** A discourse's paragraphs, or null when the site hasn't translated it. */
@@ -237,7 +237,7 @@ export const wordName = (pali: string) =>
 	pali.normalize("NFC").replace(/ṃ/g, "ṁ").replace(/\s*\+\s*/g, " ").trim();
 
 /** A spelling with its ending off: `rāja` and `rājā` are one word, `raja` isn't. */
-const spelling = (form: string) =>
+export const spelling = (form: string) =>
 	normalizePaliSurface(wordName(form)).replace(/(?:[aāo]ṁ?|[iī]ṁ?|[uū]ṁ?|e)$/u, "");
 
 /**
@@ -356,6 +356,8 @@ export function gatheredEntry(
 	entry: EncyclopediaEntry,
 	blocks: Blocks,
 	isGathered: (norm: string) => boolean = () => false,
+	/** The word's page on the site. */
+	pageOf: (norm: string) => string = wordHref,
 ): PadadipaData | null {
 	if (personPageOfGloss(entry) || !entrySenses(entry).length) return null;
 	const id = wordName(entry.pali);
@@ -394,7 +396,7 @@ export function gatheredEntry(
 	const word: Entry = {
 		kind: "",
 		from: "glosses",
-		page: encyclopediaPath(entry.norm),
+		page: pageOf(entry.norm),
 		n: 0,
 		d: places.size,
 		sum: [name, gloss].filter(Boolean).join(": "),

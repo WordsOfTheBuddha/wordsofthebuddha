@@ -56,6 +56,8 @@ export function createPadadipa(host: DrawerHost) {
 	const { entries } = own;
 	const search = createSearch(entries);
 	const words = createWords(fetchJson);
+	const count = () =>
+		Object.values(entries.data.words).filter((entry) => !entry.dpd).length + words.written();
 	void words.load();
 
 	type WordView = { look: Look; source: Source; full: boolean; top: number };
@@ -101,6 +103,35 @@ export function createPadadipa(host: DrawerHost) {
 	}
 	const openable = (row: WordRow) => words.look(row, row[1]).catch(() => null);
 
+	/** A form that belongs to one written word needs no dictionary to say so. */
+	async function findWritten(word: string, el?: Element | null): Promise<Opened | null> {
+		await words.load();
+		const row = words.writtenForm(word);
+		return (
+			row &&
+			words.look(row, word, (from) => findIn(from, word, el)).catch(() => null)
+		);
+	}
+
+	/** A word inside a quoted passage, whose entry the passage names. */
+	async function openPlace(source: Source, p: number, i: number, head: string) {
+		const P = source.entries.data.passages[p];
+		const id = P?.k[i]?.[3];
+		const here = source.entries.lookAt(p, i);
+		if (here) return open({ ...here, source }, true);
+		const inPassage = (from: Entries) => {
+			const at = from.data.passages.findIndex((x) => x.id === P?.id);
+			return at < 0 ? null : from.lookAt(at, i);
+		};
+		const pilots = id ? (inPassage(entries) ?? entries.lookId(id, head)) : null;
+		if (pilots?.id === id && pilots) return open(pilots, true);
+		await words.load();
+		const row = id ? words.named(id) : null;
+		const more = row && (await words.look(row, head, inPassage).catch(() => null));
+		if (more) open(more, true);
+		else host.lookup(formKey(head));
+	}
+
 	/** Open a word we name ourselves: a related word, or a pick from the search. */
 	async function openWord(word: string) {
 		const look = entries.lookId(word);
@@ -130,7 +161,7 @@ export function createPadadipa(host: DrawerHost) {
 			const slot = body.querySelector("[data-pd-encyclopedia]");
 			const hit = list.find((x) => formKey(x.name) === plain(view.look.id));
 			if (!slot || !hit || current !== view) return;
-			slot.innerHTML = `<button type="button" class="pd-related" data-pd-entry="${esc(hit.href)}">Its encyclopedia page</button>`;
+			slot.innerHTML = `<button type="button" class="pd-related" data-pd-entry="${esc(hit.href)}">Its own page</button>`;
 		});
 	}
 	/** Encyclopedia names carry no accents. */
@@ -191,7 +222,7 @@ export function createPadadipa(host: DrawerHost) {
 			<p class="pd-say" role="status"></p>
 			<div class="pd-hits" role="listbox" id="${list}" aria-label="Suggestions"></div>
 			<div class="pd-actions"></div>
-			<p class="pd-credit">Padadīpa has written entries for its first 100 words so far. Other meanings are gathered from this site’s glosses, or come from DPD.</p>
+			<p class="pd-credit">Padadīpa has written entries for ${count()} words so far. Other meanings are gathered from this site’s glosses, or come from DPD.</p>
 		</div>`);
 		const body = host.body();
 		const input = body.querySelector<HTMLInputElement>(".pd-input")!;
@@ -286,7 +317,7 @@ export function createPadadipa(host: DrawerHost) {
 					.filter((x) => !listed.has(plain(x.name)) && !words.filed(x.name))
 					.slice(0, 3)
 					.map((x): Row => ({
-						html: `<span class="pd-hit-word"><b>${esc(x.name)}</b></span><span class="pd-tag">Encyclopedia</span>`,
+						html: `<span class="pd-hit-word"><b>${esc(x.name)}</b></span><span class="pd-tag">On this site</span>`,
 						pick: (from) => host.openEncyclopedia(x.href, from),
 					})),
 			);
@@ -426,9 +457,7 @@ export function createPadadipa(host: DrawerHost) {
 		if (word) {
 			if (word.classList.contains("is-current")) return true;
 			const [p, i] = word.dataset.pdAt!.split(".").map(Number);
-			const look = (current?.source ?? own).entries.lookAt(p, i);
-			if (look) open({ ...look, source: current?.source }, true);
-			else host.lookup(formKey(text(word)));
+			void openPlace(current?.source ?? own, p, i, text(word));
 			return true;
 		}
 		return false;
@@ -437,6 +466,7 @@ export function createPadadipa(host: DrawerHost) {
 	return {
 		find,
 		findByLemma: entries.findByLemma,
+		findWritten,
 		findMore,
 		open,
 		openSearch,

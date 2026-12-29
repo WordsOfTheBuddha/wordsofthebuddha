@@ -1,19 +1,30 @@
 ---
-export const prerender = true;
+// On demand, so a link to one letter or one search opens that view. The CDN
+// keeps each view (`PUBLIC_SSR_ROUTE_PATTERNS`).
+export const prerender = false;
 import Layout from "../../layouts/Layout.astro";
 import BottomDrawer from "../../components/BottomDrawer.astro";
 import EntryIndex from "../../components/EntryIndex.astro";
 import AnthologyCards from "../../components/AnthologyCards.astro";
 import OftenRead from "../../components/OftenRead.astro";
 import CollectionCards from "../../components/CollectionCards.astro";
+import { INDEX_ANCHOR, entryIndexQueryFromParams } from "../../utils/entryIndexList";
 
 const seoTitle = "Browse the Pāli Canon — Suttas by Collection and Topic";
+const params = Astro.url.searchParams;
+const hasView = ["kind", "letter", "side", "page"].some((name) => params.has(name));
+// Searches made here before the search box moved to the top bar.
+const oldSearch = params.get("q");
+if (oldSearch && !hasView) {
+	return Astro.redirect(`/search?q=${encodeURIComponent(oldSearch)}`);
+}
 ---
 
 <Layout
 	seoTitle={seoTitle}
 	seoDescription="Browse the suttas of the Pāli canon by collection, or explore by topic, quality, simile, and person — parallel Pāli and English across the Majjhima, Saṁyutta, Aṅguttara, and Dīgha Nikāyas."
 	showAuth="signed-in"
+	robots={hasView ? "noindex, follow" : null}
 >
 	<main class="container mx-auto px-3 sm:px-4 pt-0">
 		<section class="max-w-4xl mx-auto px-1 pt-10 pb-4 text-center">
@@ -24,7 +35,7 @@ const seoTitle = "Browse the Pāli Canon — Suttas by Collection and Topic";
 				Discover the Dhamma through the Buddha's words
 			</h1>
 			<p class="text-lg max-w-2xl mx-auto mb-0" style="color:var(--text-muted);">
-				Read parallel Pāli and English texts — browse collections or look up qualities, topics, persons, similes, and glosses.
+				Read parallel Pāli and English texts — browse collections or look up qualities, topics, persons, similes, and Pāli words.
 			</p>
 		</section>
 
@@ -49,25 +60,16 @@ const seoTitle = "Browse the Pāli Canon — Suttas by Collection and Topic";
 			<CollectionCards />
 		</section>
 
-		<section class="max-w-4xl mx-auto px-4 mb-14" aria-labelledby="encyclopedia-heading">
-			<div class="flex flex-wrap items-baseline justify-between gap-x-4 mb-2">
-				<h2 id="encyclopedia-heading" class="text-2xl font-semibold !mt-0 !mb-0">Encyclopedia</h2>
-				<a href="/encyclopedia" class="text-sm font-medium" style="color:var(--link-color);">Open the full page &rarr;</a>
-			</div>
+		<section class="max-w-4xl mx-auto px-4 mb-14 scroll-mt-20" id={INDEX_ANCHOR} aria-labelledby="browse-heading">
+			<h2 id="browse-heading" class="text-2xl font-semibold !mt-0 mb-2">Subjects and words</h2>
 			<p class="mb-3 text-sm" style="color:var(--text-muted);">
-				Qualities, topics, persons, similes, and glosses of Pāli words, in one place.
+				Qualities, topics, persons, similes, and Pāli words, in one place. Reading in Pāli? With{" "}
+				<a href="/padadipa" style="color:var(--link-color);">Padadīpa</a>, a tap on a word shows what it means in that passage.
 			</p>
-			<EntryIndex />
+			<EntryIndex query={entryIndexQueryFromParams(params)} syncUrl />
 		</section>
 	</main>
 
 	<BottomDrawer />
 
-	<!-- Searches made here before the search box moved to the top bar. -->
-	<script is:inline>
-		{
-			const q = new URLSearchParams(location.search).get("q");
-			if (q) location.replace(`/search?q=${encodeURIComponent(q)}`);
-		}
-	</script>
 </Layout>

@@ -4,7 +4,7 @@
  */
 import { createEntries, formKey, type Entries, type Look, type Entry, type PadadipaData } from "./entries";
 import { createViews } from "./views";
-import { RARELY_GLOSSED, WORDS_BASE, type WordIndex, type WordRow } from "./wordFiles";
+import { RARELY_GLOSSED, WORDS_BASE, WRITTEN, type WordIndex, type WordRow } from "./wordFiles";
 
 /** Entries with what draws them. A look that carries none is the pilot's. */
 export type Source = { entries: Entries; views: ReturnType<typeof createViews> };
@@ -139,9 +139,10 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 		const bases = basesOf(definitions);
 		// `añña`, "another", is spelled almost like `aññā`, "final knowledge".
 		const sure =
-			found[3] !== RARELY_GLOSSED &&
-			bases.size === 1 &&
-			exact.get([...bases.keys()][0]) === found;
+			found[3] === WRITTEN ||
+			(found[3] !== RARELY_GLOSSED &&
+				bases.size === 1 &&
+				exact.get([...bases.keys()][0]) === found);
 		if (
 			!sure &&
 			![...bases.values()].every((base) => coversFirstMeaning(entry, base))
@@ -181,12 +182,19 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 			.map(([, r]) => r);
 	}
 
+	/** A form that only one written word has, as with the pilot's own. */
+	const writtenForm = (word: string) => {
+		const found = named(word);
+		return found?.[3] === WRITTEN ? found : null;
+	};
+	const written = () => rows.filter((r) => r[3] === WRITTEN).length;
+
 	/** The word itself, as a list here names it. */
 	const named = (word: string) => exact.get(formKey(word)) ?? null;
 	/** Whether an encyclopedia address, which has no accents, has a file here. */
 	const filed = (norm: string) => rows.some((r) => unaccented(r[1]) === unaccented(norm));
 
-	return { load, match, row, named, filed, look, starting };
+	return { load, match, row, named, writtenForm, written, filed, look, starting };
 }
 
 export type Words = ReturnType<typeof createWords>;

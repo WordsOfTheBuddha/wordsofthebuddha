@@ -228,7 +228,7 @@ export function createViews(entries: Entries) {
 					<div class="pd-side">
 						${entry.r?.length ? `<section><h3>Related words</h3>${entry.r.map(relatedRow).join("")}</section>` : ""}
 						${entry.k?.length ? `<section class="pd-key"><h3>${entry.from ? "Glossed in" : "Key discourses"}</h3>${entry.k.map(([ref, title, why]) => `<a href="/${esc(ref.toLowerCase().replace(/\s/g, "").replace(/–/g, "-"))}">${esc(ref)} ${esc(title)}${why ? `<span>${esc(why)}</span>` : ""}</a>`).join("")}</section>` : ""}
-						<section><h3>More on this word</h3>${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its encyclopedia page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
+						<section><h3>More on this word</h3>${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its own page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
 					</div>
 				</div>
 				<p class="pd-credit">${entry.from ? `Gathered from the glosses in this site’s translations, and free to use (CC0). It hasn’t been written or checked as an entry yet, so please tell us what’s wrong. Word forms are matched with the ${DPD_CREDIT}.` : `<a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.`}</p>

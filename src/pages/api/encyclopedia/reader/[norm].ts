@@ -2,6 +2,7 @@ export const prerender = false;
 import type { APIRoute } from "astro";
 import { renderEncyclopediaEntryArticleHtml } from "../../../../utils/encyclopediaEntryHtml";
 import { getEncyclopediaEntry } from "../../../../utils/encyclopediaIndex";
+import { wordAddresses } from "../../../../utils/wordAddresses";
 
 export const GET: APIRoute = ({ params }) => {
 	try {
@@ -12,10 +13,10 @@ export const GET: APIRoute = ({ params }) => {
 		} catch {
 			param = raw;
 		}
-		const found = getEncyclopediaEntry(param);
+		const found = getEncyclopediaEntry(wordAddresses.norm(param) ?? param);
 		if (!found) {
 			return new Response(
-				'<p class="drawer-reader-missing">This headword is not in the Pāli encyclopedia.</p>',
+				'<p class="drawer-reader-missing">This word has no entry.</p>',
 				{
 					status: 404,
 					headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -32,7 +33,7 @@ export const GET: APIRoute = ({ params }) => {
 	} catch (error) {
 		console.error("Error in /api/encyclopedia/reader/[norm]:", error);
 		return new Response(
-			'<p class="drawer-reader-missing">Could not load this encyclopedia entry.</p>',
+			'<p class="drawer-reader-missing">Could not load this word.</p>',
 			{
 				status: 500,
 				headers: { "Content-Type": "text/html; charset=utf-8" },

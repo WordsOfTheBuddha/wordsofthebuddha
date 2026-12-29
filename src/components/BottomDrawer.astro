@@ -11,6 +11,8 @@ import "../styles/padadipa.css";
 	import { replaceGlossMarkup } from "../utils/glossDisplay";
 	import { installCollectionLinkHints } from "../utils/collectionLinkHints";
 	import { tooltipEncyclopediaTerms } from "../utils/encyclopediaPopoverLink";
+	import { initSenseFilters } from "../utils/encyclopediaSenseClient";
+	import { wordSlugOfHref } from "../utils/wordAddress";
 	import type {
 		DrawerHost,
 		DrawerStep,
@@ -165,13 +167,13 @@ import "../styles/padadipa.css";
 					</button>
 					<div class="drawer-top-bar" hidden></div>
 					<div class="popover-body"></div>
-					<div class="drawer-encyclopedia-reader" hidden role="region" aria-label="Pāli encyclopedia entry">
+					<div class="drawer-encyclopedia-reader" hidden role="region" aria-label="Pāli word">
 						<div class="pd-title drawer-reader-bar">
 							<button type="button" class="pd-back drawer-reader-back" aria-label="Back to gloss">
 								<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3L5 8l5 5"/></svg>
 							</button>
 							<div class="pd-head drawer-reader-word" lang="pi" aria-hidden="true"></div>
-							<span class="pd-tag">Encyclopedia</span>
+							<span class="pd-tag">On this site</span>
 						</div>
 						<div class="drawer-reader-body" tabindex="-1"></div>
 					</div>
@@ -263,15 +265,7 @@ import "../styles/padadipa.css";
 		}
 
 		private encyclopediaReaderApiHref(href: string): string {
-			let pathname = href;
-			try {
-				pathname = new URL(href, window.location.origin).pathname;
-			} catch {
-				/* keep href */
-			}
-			const segments = pathname.split("/").filter(Boolean);
-			const normSegment = segments[segments.length - 1] ?? "";
-			return `/api/encyclopedia/reader/${normSegment}`;
+			return `/api/encyclopedia/reader/${wordSlugOfHref(href)}`;
 		}
 
 		openEncyclopediaReader(href: string, trigger: HTMLElement) {
@@ -359,7 +353,7 @@ import "../styles/padadipa.css";
 			this.readerBody.innerHTML = `
 				<div class="drawer-reader-status" role="status">
 					<span class="drawer-reader-spinner" aria-hidden="true"></span>
-					<span>Loading encyclopedia entry…</span>
+					<span>Loading…</span>
 				</div>
 			`;
 
@@ -408,7 +402,7 @@ import "../styles/padadipa.css";
 				this.readerBody.setAttribute("aria-busy", "false");
 				this.readerBody.innerHTML = `
 					<div class="drawer-reader-status drawer-reader-status--error" role="alert">
-						<p>Couldn’t load this encyclopedia entry.</p>
+						<p>Couldn’t load this word.</p>
 						<p><a href="${escapeHtml(href)}">Open the full page instead</a></p>
 					</div>
 				`;
@@ -424,6 +418,7 @@ import "../styles/padadipa.css";
 			// The fragment carries the entry header/body; the article wrapper
 			// supplies the shared .entry typography shared with the full page.
 			this.readerBody.innerHTML = `<article class="entry container mx-auto">${html}<p class="drawer-reader-foot"><a href="${escapeHtml(href)}">Open this entry on its own page</a></p></article>`;
+			initSenseFilters(this.readerBody);
 			this.readerBody.setAttribute("aria-busy", "false");
 			this.readerBody.scrollTop = 0;
 			const heading = this.readerBody.querySelector("h1");
@@ -1518,6 +1513,9 @@ import "../styles/padadipa.css";
 		};
 		const own = pd?.find(shown || word, opts.el);
 		if (own) return open(own);
+		const written = await pd?.findWritten(shown || word, opts.el);
+		if (stale()) return;
+		if (written) return open(written);
 
 		let data: any;
 		if (pd) {

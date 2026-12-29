@@ -6,7 +6,12 @@ import type { PadadipaData } from "../utils/padadipa/entries";
 import { esc } from "../utils/padadipa/views";
 
 const { passages, words } = pilot as unknown as PadadipaData;
-const written = Object.values(words).filter((entry) => !entry.dpd).length;
+const batches = Object.values(
+	import.meta.glob("../data/padadipa/batch-*.json", { eager: true, import: "default" }),
+) as PadadipaData[];
+const written = [words, ...batches.map((batch) => batch.words)]
+	.flatMap((set) => Object.values(set))
+	.filter((entry) => !entry.dpd).length;
 
 /** One line of a passage, drawn as the discourses are, so every word opens. */
 function example(id: string, sense: string, toTheEnd = false) {
@@ -126,15 +131,16 @@ const examples = [
 					<p>
 						Tap any Pāli word. Padadīpa has early entries for its
 						first {written} words, and they are still being reviewed.
-						Other words open the Digital Pāḷi Dictionary and the
-						Pali-English Dictionary.
+						For many more, the drawer gathers the glosses in this
+						site’s translations. The rest open the Digital Pāḷi
+						Dictionary and the Pali-English Dictionary.
 					</p>
 				</li>
 				<li>
 					<b>On your own website, for links</b>
 					<p>
-						A <a href="/embed">pop-up card</a> opens encyclopedia
-						entries from ordinary links, with one line of code.
+						A <a href="/embed">pop-up card</a> shows what a word or
+						subject means, from an ordinary link, with one line of code.
 					</p>
 				</li>
 			</ul>
@@ -161,7 +167,7 @@ const examples = [
 
 		<p class="onward">
 			To search and browse by quality, topic, person or simile, open the
-			<a href="/encyclopedia">Pāli encyclopedia of the Buddha’s words</a>.
+			<a href="/discover#browse">subjects and words on Discover</a>.
 		</p>
 	</article>
 </Layout>
