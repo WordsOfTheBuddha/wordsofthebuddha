@@ -8,12 +8,15 @@ interface Props {
 	inCard?: boolean;
 	/** Pin to the top-right of a sparse page, such as Learn by Heart. */
 	corner?: boolean;
+	/** At the foot of a discourse, on the same line as the last-updated date. */
+	atFoot?: boolean;
 }
 
 const {
 	underDescription = false,
 	inCard = false,
 	corner = false,
+	atFoot = false,
 } = Astro.props;
 ---
 
@@ -23,6 +26,7 @@ const {
 		underDescription && "report-issue-cta--under-description",
 		inCard && "report-issue-cta--in-card",
 		corner && "report-issue-cta--corner",
+		atFoot && "report-issue-cta--at-foot",
 	]}
 >
 	<button type="button" class="report-issue-cta__button" data-report-issue-open>
