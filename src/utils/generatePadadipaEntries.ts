@@ -226,6 +226,12 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 
 	const words: WordIndex = { version: 1, usual: byRules?.usual ?? [], words: rows };
 	await writeFile(path.join(out, "index.json"), JSON.stringify(words), "utf8");
+	// The same, where /padadipa/report and /padadipa/ask can import it.
+	await writeFile(
+		path.join(root, "generated", "padadipa-index.json"),
+		JSON.stringify(words),
+		"utf8",
+	);
 	console.log(
 		`padadipa: wrote ${rows.length} words, ${rows.filter((row) => row[3] === WRITTEN).length} of them written (${(size / 1e6).toFixed(1)} MB) in ${Date.now() - started}ms`,
 	);

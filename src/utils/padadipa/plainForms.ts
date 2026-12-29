@@ -7,7 +7,7 @@
  *
  * A sent form is filed by /api/report-issue, with every check that has.
  */
-import { createEntries, type Look, type PadadipaData } from "./entries";
+import { createEntries, formKey, type Look, type PadadipaData } from "./entries";
 import {
 	NOTE_KIND,
 	NOTE_LICENSE,
@@ -18,6 +18,7 @@ import {
 import { REPORT_ISSUE_REPO } from "../reportIssue";
 import { createSearch } from "./search";
 import { createViews, esc } from "./views";
+import type { WordIndex, WordRow } from "./wordFiles";
 
 export type PlainKind = "report" | "ask";
 
@@ -36,27 +37,51 @@ type Typed = {
 const ASK_FIELDS = ["where", "meaning", "example", "related"] as const;
 const PATH = { report: "/padadipa/report", ask: "/padadipa/ask" } as const;
 
-function shelf(data: PadadipaData) {
+const unaccented = (word: string) =>
+	formKey(word.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+
+function shelf(data: PadadipaData, index?: WordIndex) {
 	const entries = createEntries(data);
 	const search = createSearch(entries);
 	const views = createViews(entries);
+	/** The words with a file of their own: this page shows their one line. */
+	const more = new Map<string, WordRow>();
+	for (const key of [formKey, unaccented])
+		for (const row of index?.words ?? [])
+			for (const form of [row[1], ...row.slice(4)])
+				if (!more.has(key(String(form)))) more.set(key(String(form)), row);
+	const lineOf = (word: string): Look | null => {
+		const row = more.get(formKey(word)) ?? more.get(unaccented(word));
+		return row
+			? {
+					id: row[1],
+					head: word,
+					form: formKey(word),
+					entry: { kind: "", n: 0, d: 0, one: row[2], at: [] },
+					p: -1,
+					i: -1,
+					sense: -1,
+				}
+			: null;
+	};
 	return {
 		views,
 		/** The entry a typed word means, and what else it could be. */
 		look(word: string): { look: Look | null; close: string[] } {
 			const own = word ? entries.find(word) : null;
 			if (own) return { look: own, close: [] };
+			const line = word ? lineOf(word) : null;
+			if (line && formKey(word) === formKey(line.id)) return { look: line, close: [] };
 			const { hits, exact } = search(word);
-			return exact
-				? { look: entries.lookId(hits[0].id), close: [] }
-				: { look: null, close: hits.slice(0, 4).map((hit) => hit.id) };
+			if (exact) return { look: entries.lookId(hits[0].id), close: [] };
+			return { look: line, close: line ? [] : hits.slice(0, 4).map((hit) => hit.id) };
 		},
 	};
 }
 type Shelf = ReturnType<typeof shelf>;
 const shelves = new WeakMap<PadadipaData, Shelf>();
-function shelfOf(data: PadadipaData): Shelf {
-	if (!shelves.has(data)) shelves.set(data, shelf(data));
+function shelfOf(data: PadadipaData, index?: WordIndex): Shelf {
+	if (!shelves.has(data)) shelves.set(data, shelf(data, index));
 	return shelves.get(data)!;
 }
 
@@ -94,7 +119,7 @@ function page(title: string, body: string, status = 200): Response {
 </head>
 <body>
 ${body}
-<p class="foot"><a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words</p>
+<p class="foot">Padadīpa, a lamp on the Buddha’s words</p>
 </body>
 </html>`,
 		{
@@ -303,8 +328,9 @@ export async function plainForm(
 	request: Request,
 	data: PadadipaData,
 	file: FileNote,
+	index?: WordIndex,
 ): Promise<Response> {
-	const books = shelfOf(data);
+	const books = shelfOf(data, index);
 	const url = new URL(request.url);
 	const again = kind === "report" ? reportPage : askPage;
 

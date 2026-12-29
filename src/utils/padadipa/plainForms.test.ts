@@ -55,6 +55,26 @@ async function post(
 }
 
 describe("the plain pages", () => {
+	it("know the words that have a file of their own", async () => {
+		const own = structuredClone(data);
+		const ask = async (word: string) =>
+			(
+				await plainForm(
+					"report",
+					new Request(`${SITE}/padadipa/report?word=${encodeURIComponent(word)}`),
+					own,
+					never,
+					{ version: 1, words: [["saraga", "sarāga", "passion", 0, "sarāgaṁ"]] },
+				)
+			).text();
+		for (const word of ["sarāga", "saraga", "sarāgaṁ"]) {
+			const html = await ask(word);
+			assert.match(html, /Improve <span lang="pi">sarāga</);
+			assert.match(html, /<p>passion<\/p>/);
+			assert.doesNotMatch(html, /no entry for this word/);
+		}
+		assert.match(await ask("qqq"), /no entry for this word/);
+	});
 	it("answer the links the offline copies carry", async () => {
 		for (const [id, entry] of Object.entries(data.words)) {
 			if (entry.dpd) continue;
