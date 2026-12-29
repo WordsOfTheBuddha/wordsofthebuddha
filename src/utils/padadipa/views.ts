@@ -151,6 +151,16 @@ export function createViews(entries: Entries) {
 			flag("report", ASK_REPORT),
 		);
 
+	/** How we know which meaning this is, when we don't have the passage. */
+	const settledBy = ({ entry, nearby, usual }: Look) =>
+		usual
+			? "This is its usual meaning."
+			: nearby
+				? "This is how it’s glossed elsewhere in this discourse."
+				: entry.from
+					? "This is how it’s glossed in this paragraph."
+					: "This is the meaning that fits this paragraph.";
+
 	/** The tapped word where it stands: its meaning, the phrase, what's near it. */
 	function short(look: Look, back: string | null): string {
 		const { entry, p, i, sense, note } = look;
@@ -184,7 +194,7 @@ export function createViews(entries: Entries) {
 			${titleRow(back, head, tagOf(entry))}
 			<p class="pd-meaning">${esc(meaning ?? "")}</p>
 			${unsure && !note ? `<p class="pd-form">The words around it don’t settle which meaning fits here, so this is the overall sense.</p>` : ""}
-			${known && p < 0 ? `<p class="pd-form">${entry.from ? `This is how it’s glossed ${look.nearby ? "elsewhere in this discourse" : "in this paragraph"}.` : "This is the meaning that fits this paragraph."}</p>` : ""}
+			${known && p < 0 ? `<p class="pd-form">${settledBy(look)}</p>` : ""}
 			${entry.from && !known && senses.length > 1 ? `<p class="pd-form">The meaning glossed most often, of ${senses.length}. Another may fit better here.</p>` : ""}
 			${use}${formLine(look)}
 		</div>
@@ -202,7 +212,7 @@ export function createViews(entries: Entries) {
 		const senses = entry.s ?? [];
 		const does = entries.grammarOf(look);
 		const name = entries.nameOf(look);
-		const here = `<span class="pd-here">${look.nearby ? "In this discourse" : "In this passage"}</span>`;
+		const here = `<span class="pd-here">${look.usual ? "The usual meaning" : look.nearby ? "In this discourse" : "In this passage"}</span>`;
 		const row = (
 			title: string,
 			gloss: string,

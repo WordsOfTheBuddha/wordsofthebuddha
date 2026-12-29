@@ -84,6 +84,8 @@ export type Look = {
 	elsewhere?: boolean;
 	/** The meaning is glossed in another paragraph of the discourse. */
 	nearby?: boolean;
+	/** Nothing settles the meaning here, and the word nearly always has this one. */
+	usual?: boolean;
 };
 
 /** Same spelling for a form however a page writes it. */

@@ -21,7 +21,12 @@ export const RARELY_GLOSSED = 2;
  */
 export type WordRow = [file: string, word: string, meaning: string, kind: 0 | 1 | 2, ...forms: string[]];
 
-export type WordIndex = { version: 1; words: WordRow[] };
+export type WordIndex = {
+	version: 1;
+	/** Written words that nearly always have their first sense. */
+	usual?: string[];
+	words: WordRow[];
+};
 
 /** A file name every host can serve, unique among `taken`. */
 export function wordFileName(word: string, taken: Set<string>): string {

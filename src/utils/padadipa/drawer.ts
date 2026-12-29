@@ -100,7 +100,10 @@ export function createPadadipa(host: DrawerHost) {
 		const senses = look.entry.s ?? [];
 		if (senses.length < 2 || (look.sense >= 0 && !look.elsewhere)) return look;
 		const pick = await pickAt(el);
-		if (!pick || pick.word !== look.id || !senses[pick.sense]) return look;
+		if (!pick || pick.word !== look.id || !senses[pick.sense]) {
+			await words.load();
+			return look.p < 0 && words.isUsual(look.id) ? { ...look, sense: 0, usual: true } : look;
+		}
 		if (pick.sense === look.sense) return look;
 		return look.elsewhere
 			? { ...look, p: -1, i: -1, note: undefined, elsewhere: false, sense: pick.sense }

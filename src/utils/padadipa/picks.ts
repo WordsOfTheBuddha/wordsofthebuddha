@@ -12,7 +12,13 @@ import { isWord, meaningsOf, writtenForms, type Blocks } from "./gathered";
 import { pageWords, paragraphKey, pickForm, writePicks, type Pick, type Picks } from "./here";
 
 /** src/data/padadipa/picks.json. Senses go by name, so an entry can reorder them. */
-export type PicksFile = { version: 1; words: [string, string[]][]; picks: Picks };
+export type PicksFile = {
+	version: 1;
+	words: [string, string[]][];
+	/** Words whose uses without a pick were read and have the first sense. */
+	usual?: string[];
+	picks: Picks;
+};
 /** src/data/padadipa/gloss-senses.json: sense name, gloss's English, pattern. */
 export type GlossSenses = { words: Record<string, [string, string, string?][]> };
 
@@ -296,13 +302,15 @@ export function createPicks(
 					const mine = name(use.word, use.sense);
 					const theirs = list[nth];
 					if (theirs && theirs !== mine) {
-						const [w, s] = theirs.split(".").map(Number);
+						const [word, sense] = theirs.split(".").map(Number);
+						// A gloss for another word that only looks like this one
+						if (words[word] !== use.word) return;
 						disagreements.push({
 							where: use.where,
-							word: use.word === words[w] ? use.word : `${use.word}, not ${words[w]}`,
+							word: use.word,
 							form,
 							gloss: use.sense,
-							rules: s,
+							rules: sense,
 						});
 					}
 					list[nth] = mine;

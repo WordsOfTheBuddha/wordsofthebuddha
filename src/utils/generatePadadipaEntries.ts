@@ -224,7 +224,7 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		`padadipa: meanings in ${here.picks.size} paragraphs, ${picks.disagreements.length} disagreements${lost.length ? `; senses not found any more: ${lost.join(", ")}` : ""}`,
 	);
 
-	const words: WordIndex = { version: 1, words: rows };
+	const words: WordIndex = { version: 1, usual: byRules?.usual ?? [], words: rows };
 	await writeFile(path.join(out, "index.json"), JSON.stringify(words), "utf8");
 	console.log(
 		`padadipa: wrote ${rows.length} words, ${rows.filter((row) => row[3] === WRITTEN).length} of them written (${(size / 1e6).toFixed(1)} MB) in ${Date.now() - started}ms`,

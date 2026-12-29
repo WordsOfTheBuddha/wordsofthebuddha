@@ -57,6 +57,7 @@ export function coversFirstMeaning(entry: Entry, definitions: { meaning?: string
 
 export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	let rows: WordRow[] = [];
+	let usual = new Set<string>();
 	const exact = new Map<string, WordRow>();
 	/** Null where two words would share the key. */
 	const near = new Map<string, WordRow | null>();
@@ -67,6 +68,7 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 
 	function add(index: WordIndex) {
 		rows = index.words;
+		usual = new Set(index.usual);
 		for (const row of rows) {
 			const [, word, , , ...forms] = row;
 			for (const form of [word, ...forms]) {
@@ -196,6 +198,8 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 		const found = named(word);
 		return found?.[3] === WRITTEN ? found : null;
 	};
+	/** Whether a use nothing settles still has the word's first sense. */
+	const isUsual = (word: string) => usual.has(word);
 	const written = () => rows.filter((r) => r[3] === WRITTEN).length;
 
 	/** The word itself, as a list here names it. */
@@ -203,7 +207,7 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	/** Whether an encyclopedia address, which has no accents, has a file here. */
 	const filed = (norm: string) => rows.some((r) => unaccented(r[1]) === unaccented(norm));
 
-	return { load, match, among, row, named, writtenForm, written, filed, look, starting };
+	return { load, match, among, row, named, writtenForm, isUsual, written, filed, look, starting };
 }
 
 export type Words = ReturnType<typeof createWords>;
