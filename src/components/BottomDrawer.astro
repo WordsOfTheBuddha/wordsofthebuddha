@@ -2,6 +2,7 @@
 export const prerender = false;
 import "../styles/bottomDrawer.css";
 import "../styles/entry-page.css";
+import "../styles/padadipa.css";
 ---
 
 <!-- this is a client-only script component -->
@@ -12,6 +13,12 @@ import "../styles/entry-page.css";
 	import { tooltipEncyclopediaTerms } from "../utils/encyclopediaPopoverLink";
 	import { initSenseFilters } from "../utils/encyclopediaSenseClient";
 	import { wordSlugOfHref } from "../utils/wordAddress";
+	import { restoreScroll } from "../utils/restoreScroll";
+	import type {
+		DrawerHost,
+		DrawerStep,
+		Padadipa,
+	} from "../utils/padadipa/drawer";
 
 	// The ms-dpd dictionary chunk is ~1.5MB; import it on first lookup rather than
 	// as a static dependency of every page load.
@@ -63,16 +70,35 @@ import "../styles/entry-page.css";
 
 	async function buildEncyclopediaLinkHtml(
 		terms: string[],
+		opts: { entriesOnly?: boolean } = {},
 	): Promise<string | null> {
 		if (terms.length === 0) return null;
 		try {
 			const client =
 				encyclopediaLinkClient ?? (await loadEncyclopediaLinkClient());
-			return client.buildEncyclopediaDrawerLinkHtml(terms);
+			return client.buildEncyclopediaDrawerLinkHtml(terms, opts);
 		} catch (error) {
 			console.warn("Encyclopedia drawer link skipped:", error);
 			return null;
 		}
+	}
+
+	// Padadīpa, the site's own Pāli entries. Loaded on the first Pāli lookup (or
+	// warmed on idle where the lookup is on); without it, DPD and PED answer alone.
+	let padadipa: Padadipa | undefined;
+	let padadipaPromise: Promise<Padadipa | undefined> | null = null;
+	function loadPadadipa(): Promise<Padadipa | undefined> {
+		if (!padadipaPromise) {
+			padadipaPromise = import("../utils/padadipa/drawer").then(
+				(mod) => (padadipa = mod.createPadadipa(padadipaHost)),
+				(error) => {
+					console.warn("Padadīpa entries skipped:", error);
+					padadipaPromise = null;
+					return undefined;
+				},
+			);
+		}
+		return padadipaPromise;
 	}
 
 	// Helper function to parse Markdown-style links
@@ -102,10 +128,12 @@ import "../styles/entry-page.css";
 		private popoverBody: HTMLElement | null = null;
 		/** Strip level with the close button; holds the encyclopedia link. */
 		private topBar: HTMLElement | null = null;
+		private topBarHtml = "";
 		private reader: HTMLElement | null = null;
 		private readerBody: HTMLElement | null = null;
 		private readerBackBtn: HTMLButtonElement | null = null;
-		private readerFullLink: HTMLAnchorElement | null = null;
+		/** The headword, on the title row beside Back. */
+		private readerWord: HTMLElement | null = null;
 		/** Element focused before the inline reader opened; restored on Back. */
 		private readerReturnFocus: HTMLElement | null = null;
 		/** Whether the reader was opened from a gloss tooltip or the dictionary. */
@@ -130,6 +158,9 @@ import "../styles/entry-page.css";
 			this.popover.inert = true;
 			this.popover.innerHTML = `
 				<div class="popover-content">
+					<button type="button" class="seek-btn" aria-label="Look up another word" title="Look up another word">
+						<svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="M10.3 10.3L14 14"/></svg>
+					</button>
 					<button class="close-btn" aria-label="Close">
 						<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
 							<path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06z"/>
@@ -138,20 +169,12 @@ import "../styles/entry-page.css";
 					<div class="drawer-top-bar" hidden></div>
 					<div class="popover-body"></div>
 					<div class="drawer-encyclopedia-reader" hidden role="region" aria-label="Pāli word">
-						<div class="drawer-reader-bar">
-							<button type="button" class="drawer-reader-back" aria-label="Back to gloss">
-								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-									<path d="M19 12H5M11 18l-6-6 6-6"/>
-								</svg>
-								<span class="reader-back-label-full">Back to gloss</span>
-								<span class="reader-back-label-short" aria-hidden="true">Back</span>
+						<div class="pd-title drawer-reader-bar">
+							<button type="button" class="pd-back drawer-reader-back" aria-label="Back to gloss">
+								<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3L5 8l5 5"/></svg>
 							</button>
-							<a class="drawer-reader-full" href="#" aria-label="Open the full page">
-								<span>Full page</span>
-								<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-									<path d="M4.75 2.5a.75.75 0 0 1 0-1.5h9a.75.75 0 0 1 .75.75v9a.75.75 0 0 1-1.5 0V3.56L3.28 13.28a.75.75 0 0 1-1.06-1.06L11.94 2.5H4.75z"/>
-								</svg>
-							</a>
+							<div class="pd-head drawer-reader-word" lang="pi" aria-hidden="true"></div>
+							<span class="pd-tag">On this site</span>
 						</div>
 						<div class="drawer-reader-body" tabindex="-1"></div>
 					</div>
@@ -162,6 +185,28 @@ import "../styles/entry-page.css";
 			const closeBtn = this.popover.querySelector(".close-btn");
 			closeBtn?.addEventListener("click", () => this.hide());
 
+			// Padadīpa: the word search, and taps on anything it drew
+			this.popover
+				.querySelector(".seek-btn")
+				?.addEventListener("click", () => {
+					void loadPadadipa().then((pd) => pd?.openSearch());
+				});
+			this.popover
+				.querySelector(".popover-body")
+				?.addEventListener("click", (e) => {
+					if (padadipa?.click(e.target as Element)) e.stopPropagation();
+				});
+			this.popover
+				.querySelector(".popover-body")
+				?.addEventListener("keydown", (e) => {
+					const { key, target } = e as KeyboardEvent;
+					if (key !== "Enter" && key !== " ") return;
+					const word = (target as Element).closest("[data-pd-at]");
+					if (!word) return;
+					e.preventDefault();
+					padadipa?.click(word);
+				});
+
 			this.popoverBody = this.popover.querySelector(".popover-body");
 			this.topBar = this.popover.querySelector(".drawer-top-bar");
 			this.reader = this.popover.querySelector(
@@ -171,9 +216,7 @@ import "../styles/entry-page.css";
 			this.readerBackBtn = this.popover.querySelector(
 				".drawer-reader-back",
 			);
-			this.readerFullLink = this.popover.querySelector(
-				".drawer-reader-full",
-			);
+			this.readerWord = this.popover.querySelector(".drawer-reader-word");
 
 			document.body.appendChild(this.popover);
 		}
@@ -183,23 +226,6 @@ import "../styles/entry-page.css";
 				e.preventDefault();
 				e.stopPropagation();
 				this.readerBack();
-			});
-
-			this.readerFullLink?.addEventListener("click", (e) => {
-				// Let cmd/ctrl/shift/middle-click open the full page in a new tab.
-				if (
-					e.metaKey ||
-					e.ctrlKey ||
-					e.shiftKey ||
-					e.altKey ||
-					e.button !== 0
-				) {
-					return;
-				}
-				e.preventDefault();
-				const href = this.readerFullLink?.getAttribute("href");
-				this.hide();
-				if (href) window.location.href = href;
 			});
 
 			this.readerBody?.addEventListener("click", (e) => {
@@ -243,18 +269,13 @@ import "../styles/entry-page.css";
 			return `/api/encyclopedia/reader/${wordSlugOfHref(href)}`;
 		}
 
-		private updateReaderFullLink(href: string) {
-			this.readerFullLink?.setAttribute("href", href);
-		}
-
-		private openEncyclopediaReader(href: string, trigger: HTMLElement) {
+		openEncyclopediaReader(href: string, trigger: HTMLElement) {
 			if (
 				!this.popover ||
 				!this.popoverBody ||
 				!this.reader ||
 				!this.readerBody ||
-				!this.readerBackBtn ||
-				!this.readerFullLink
+				!this.readerBackBtn
 			) {
 				return;
 			}
@@ -270,7 +291,7 @@ import "../styles/entry-page.css";
 			}
 
 			if (!alreadyOpen) {
-				this.readerOrigin = this.popoverBody.querySelector(".dict-shell")
+				this.readerOrigin = this.popoverBody.querySelector(".dict-shell, .pd")
 					? "dictionary"
 					: "gloss";
 			}
@@ -288,13 +309,7 @@ import "../styles/entry-page.css";
 						? "Back to dictionary"
 						: "Back to gloss";
 			this.readerBackBtn.setAttribute("aria-label", label);
-			const fullLabel = this.readerBackBtn.querySelector(
-				".reader-back-label-full",
-			);
-			if (fullLabel) {
-				fullLabel.textContent =
-					this.readerHistory.length > 0 ? "Previous entry" : label;
-			}
+			this.readerBackBtn.title = label;
 		}
 
 		private activateEncyclopediaReaderHref(
@@ -305,7 +320,6 @@ import "../styles/entry-page.css";
 				this.readerHistory.push(this.readerCurrentHref);
 			}
 			this.readerCurrentHref = href;
-			this.updateReaderFullLink(href);
 			if (opts.pushCurrent) this.updateReaderBackLabel();
 			void this.loadEncyclopediaReaderHtml(href);
 		}
@@ -315,7 +329,6 @@ import "../styles/entry-page.css";
 			const previous = this.readerHistory.pop();
 			if (previous) {
 				this.readerCurrentHref = previous;
-				this.updateReaderFullLink(previous);
 				this.updateReaderBackLabel();
 				void this.loadEncyclopediaReaderHtml(previous);
 				return;
@@ -332,10 +345,11 @@ import "../styles/entry-page.css";
 
 			const cached = this.readerCache.get(href);
 			if (cached) {
-				this.renderEncyclopediaReaderHtml(cached);
+				this.renderEncyclopediaReaderHtml(cached, href);
 				return;
 			}
 
+			if (this.readerWord) this.readerWord.textContent = "";
 			this.readerBody.setAttribute("aria-busy", "true");
 			this.readerBody.innerHTML = `
 				<div class="drawer-reader-status" role="status">
@@ -375,7 +389,7 @@ import "../styles/entry-page.css";
 					const oldest = this.readerCache.keys().next().value;
 					if (oldest) this.readerCache.delete(oldest);
 				}
-				this.renderEncyclopediaReaderHtml(html);
+				this.renderEncyclopediaReaderHtml(html, href);
 			} catch (error) {
 				if ((error as DOMException | undefined)?.name === "AbortError") {
 					return;
@@ -400,16 +414,18 @@ import "../styles/entry-page.css";
 			}
 		}
 
-		private renderEncyclopediaReaderHtml(html: string) {
+		private renderEncyclopediaReaderHtml(html: string, href: string) {
 			if (!this.readerBody) return;
 			// The fragment carries the entry header/body; the article wrapper
 			// supplies the shared .entry typography shared with the full page.
-			this.readerBody.innerHTML = `<article class="entry container mx-auto">${html}</article>`;
+			this.readerBody.innerHTML = `<article class="entry container mx-auto">${html}<p class="drawer-reader-foot"><a href="${escapeHtml(href)}">Open this entry on its own page</a></p></article>`;
 			initSenseFilters(this.readerBody);
 			this.readerBody.setAttribute("aria-busy", "false");
 			this.readerBody.scrollTop = 0;
 			const heading = this.readerBody.querySelector("h1");
 			if (!(heading instanceof HTMLElement)) return;
+			// The title row shows the headword; the heading stays for screen readers.
+			if (this.readerWord) this.readerWord.textContent = heading.textContent;
 			heading.tabIndex = -1;
 			const active = document.activeElement;
 			if (
@@ -442,7 +458,7 @@ import "../styles/entry-page.css";
 			this.popover.classList.remove("is-encyclopedia-reader");
 			this.popoverBody.hidden = false;
 			if (wasOpen) {
-				this.popoverBody.scrollTop = this.readerBodyScrollTop;
+				restoreScroll(this.popoverBody, this.readerBodyScrollTop);
 			}
 			const trigger = this.readerReturnFocus;
 			this.readerReturnFocus = null;
@@ -532,6 +548,10 @@ import "../styles/entry-page.css";
 
 		private setTopBar(linkHtml: string, keepOpen = false) {
 			if (!this.topBar) return;
+			// PED's meanings arrive a moment after DPD's. Drawing the same link
+			// again then would take it away from under a tap.
+			if (linkHtml && this.topBarHtml === linkHtml && !this.topBar.hidden) return;
+			this.topBarHtml = linkHtml;
 			this.topBar.innerHTML = linkHtml;
 			this.topBar.hidden = !linkHtml && !keepOpen;
 			const link = this.topBar.querySelector("a");
@@ -556,7 +576,8 @@ import "../styles/entry-page.css";
 			this.popover.inert = true;
 			this.isVisible = false;
 			dictionaryLookupStack.length = 0;
-			currentDictionaryWord = "";
+			currentStep = null;
+			dictionaryLookupGeneration++;
 			preferredDictPanel = "dpd";
 			preferredPedPartIndex = 0;
 		}
@@ -584,7 +605,8 @@ import "../styles/entry-page.css";
 					}
 					e.preventDefault();
 					e.stopPropagation();
-					this.openEncyclopediaReader(href, link);
+					if (link.dataset.pdOpen) void padadipa?.openWord(link.dataset.pdOpen);
+					else this.openEncyclopediaReader(href, link);
 					return;
 				}
 
@@ -631,7 +653,7 @@ import "../styles/entry-page.css";
 					}
 					const raw = el.getAttribute("data-lookup-word") || "";
 					const word = cleanPaliWordForLookup(raw);
-					if (word) showDictionaryPopover(word, false, { nested: true });
+					if (word) void showPaliWord(word, false, { nested: true });
 				});
 			});
 
@@ -1033,8 +1055,9 @@ import "../styles/entry-page.css";
 					word.textContent || "",
 				);
 				// Prev/Next (mouse or keyboard) keep DPD/PED choice when the next word has PED
-				await showDictionaryPopover(cleanWord, true, {
+				await showPaliWord(cleanWord, true, {
 					preservePanel: true,
+					el: word,
 				});
 			} else if (word.classList.contains("tooltip-text")) {
 				const content = word.getAttribute("data-tooltip-content") || "";
@@ -1080,9 +1103,19 @@ import "../styles/entry-page.css";
 		nextBtn?.addEventListener("click", navigateToNextWord);
 	}
 
-	/** Nested sandhi drill-down history (Back restores the previous word). */
-	const dictionaryLookupStack: string[] = [];
-	let currentDictionaryWord = "";
+	/** Nested lookup history: Back restores the previous word, search or form. */
+	const dictionaryLookupStack: DrawerStep[] = [];
+	/** What is on show now, and how to draw it again. */
+	let currentStep: DrawerStep | null = null;
+
+	/** Make `step` the current view. Nested views keep a way back to the last one. */
+	function enterStep(step: DrawerStep, nested: boolean) {
+		if (nested && currentStep) {
+			currentStep.leave?.();
+			dictionaryLookupStack.push(currentStep);
+		}
+		currentStep = step;
+	}
 	/** Remember DPD vs PED across nested lookups and async PED upgrades. */
 	let preferredDictPanel: "dpd" | "ped" = "dpd";
 	/** Which PED headword body is active when multiple entries exist. */
@@ -1344,8 +1377,12 @@ import "../styles/entry-page.css";
 		headerHtml: string,
 		dpdBodyHtml: string,
 		pedPanel: PedPanelHtml | null,
+		lastRowHtml = "",
 	): string {
 		const showBack = dictionaryLookupStack.length > 0;
+		const backLabel = escapeHtml(
+			`Back to ${dictionaryLookupStack.at(-1)?.label ?? "previous word"}`,
+		);
 		const hasPed = !!pedPanel;
 		const activePanel =
 			hasPed && preferredDictPanel === "ped" ? "ped" : "dpd";
@@ -1360,7 +1397,7 @@ import "../styles/entry-page.css";
 				? `<div class="dict-chrome-parts${activePanel === "ped" ? "" : " hidden"}">${pedPanel!.chipsHtml}</div>`
 				: "";
 		const backBtn = showBack
-			? `<button type="button" class="dict-back-btn" data-dict-back aria-label="Back to previous word" title="Back to previous word">
+			? `<button type="button" class="dict-back-btn" data-dict-back aria-label="${backLabel}" title="${backLabel}">
 					<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
 						<path d="M9.78 3.22a.75.75 0 0 1 0 1.06L6.06 8l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0z"/>
 					</svg>
@@ -1385,15 +1422,121 @@ import "../styles/entry-page.css";
 					<div class="dict-panel-body${activePanel === "dpd" ? "" : " hidden"}" data-dict-panel-body="dpd" role="tabpanel">${dpdBodyHtml}</div>
 					${pedBody}
 				</div>
+				${lastRowHtml}
 			</div>
 		`;
+	}
+
+	function showDictionaryLoading() {
+		bottomPopover.show(
+			`
+			<div class="loading-spinner">
+				<svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+					<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+					<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+				</svg>
+				<span class="ml-2">Loading definition...</span>
+			</div>
+		`,
+			"dictionary",
+		);
 	}
 
 	function goBackDictionaryLookup() {
 		const prev = dictionaryLookupStack.pop();
 		if (!prev) return;
-		// Nested restore — do not push current onto the stack again; keep preferredDictPanel
-		showDictionaryPopover(prev, false, { nested: false, restoring: true });
+		dictionaryLookupGeneration++;
+		currentStep = prev;
+		prev.restore();
+	}
+
+	/** What Padadīpa needs of this drawer. */
+	const padadipaHost: DrawerHost = {
+		show: (html) => bottomPopover.show(html, "dictionary"),
+		body: () =>
+			bottomPopover
+				.getPopoverElement()!
+				.querySelector<HTMLElement>(".popover-body")!,
+		enter(step, nested) {
+			dictionaryLookupGeneration++;
+			enterStep(step, nested);
+		},
+		back: goBackDictionaryLookup,
+		backLabel: () => dictionaryLookupStack.at(-1)?.label ?? null,
+		lookup: (word) => void showPaliWord(word, false, { nested: true }),
+		dictionaries: (word) =>
+			void showDictionaryPopover(word, false, { nested: true }),
+		async hasDictionaryWord(word) {
+			const lookup = await loadPaliLookup();
+			const data = await lookup(word.toLowerCase(), 80);
+			return !!data?.definitions?.length;
+		},
+		async encyclopedia(typed) {
+			const client =
+				encyclopediaLinkClient ?? (await loadEncyclopediaLinkClient());
+			return client.encyclopediaNamesStartingWith(typed);
+		},
+		openEncyclopedia: (href, from) =>
+			bottomPopover.openEncyclopediaReader(href, from),
+	};
+
+	/**
+	 * A Pāli word, from the page or from inside the drawer: Padadīpa's own entry
+	 * where there is one, otherwise DPD and PED as before.
+	 */
+	async function showPaliWord(
+		word: string,
+		enableNavigation: boolean = false,
+		opts: {
+			nested?: boolean;
+			preservePanel?: boolean;
+			/** The word on the page; its neighbours say which passage this is. */
+			el?: Element;
+		} = {},
+	) {
+		if (!bottomPopover) return;
+		const generation = ++dictionaryLookupGeneration;
+		const stale = () => generation !== dictionaryLookupGeneration;
+		if (!padadipa) showDictionaryLoading();
+		const pd = await loadPadadipa();
+		if (stale()) return;
+
+		const shown = opts.el
+			? (opts.el.textContent ?? "").replace(/^[^\p{L}]+|[^\p{L}\p{M}]+$/gu, "")
+			: word;
+		const open = async (found: Parameters<Padadipa["open"]>[0]) => {
+			// The meaning this paragraph gives the word, where we know it
+			const look = await pd!.settle(found, opts.el);
+			if (stale()) return;
+			if (enableNavigation) {
+				dictionaryLookupStack.length = 0;
+				currentStep = null;
+			}
+			pd!.open(look, !!opts.nested);
+			if (enableNavigation) addNavigationControls();
+		};
+		const own = pd?.find(shown || word, opts.el);
+		if (own) return open(own);
+		const written = await pd?.findWritten(shown || word, opts.el);
+		if (stale()) return;
+		if (written) return open(written);
+
+		let data: any;
+		if (pd) {
+			try {
+				data = await (await loadPaliLookup())(word);
+			} catch {
+				/* showDictionaryPopover reports it */
+			}
+			if (stale()) return;
+			const traced = data && pd.findByLemma(shown || word, data.definitions);
+			if (traced) return open(traced);
+			// The site's own gathered entries, before the dictionaries
+			const more = await pd.findMore(shown || word, data?.definitions, opts.el);
+			if (stale()) return;
+			if (more) return open(more);
+		}
+		await showDictionaryPopover(word, enableNavigation, { ...opts, data });
 	}
 
 	async function resolvePedEntries(
@@ -1433,6 +1576,18 @@ import "../styles/entry-page.css";
 		return pedEntries;
 	}
 
+	/** A few words around a word on the page, to say where a reader met it. */
+	function nearby(el: Element | undefined): string {
+		const block = el?.closest("p, li, blockquote, .pali-paragraph");
+		if (!el || !block) return "";
+		const row = [...block.querySelectorAll(".pali-word")];
+		const at = row.indexOf(el);
+		return row
+			.slice(Math.max(0, at - 3), at + 4)
+			.map((w) => w.textContent?.trim())
+			.join(" ");
+	}
+
 	async function showDictionaryPopover(
 		word: string,
 		enableNavigation: boolean = false,
@@ -1441,14 +1596,15 @@ import "../styles/entry-page.css";
 			restoring?: boolean;
 			/** Keep DPD/PED choice (Prev/Next). Falls back to DPD if PED is missing. */
 			preservePanel?: boolean;
+			/** DPD's answer when it has been fetched already, null when it has none. */
+			data?: any;
+			el?: Element;
 		} = {},
 	) {
 		if (!bottomPopover) return;
 		const lookupGeneration = ++dictionaryLookupGeneration;
 
-		if (opts.nested && currentDictionaryWord) {
-			dictionaryLookupStack.push(currentDictionaryWord);
-		} else if (enableNavigation && !opts.restoring) {
+		if (enableNavigation && !opts.nested && !opts.restoring) {
 			// Clear sandhi drill-down; reset panel only for a fresh page click
 			dictionaryLookupStack.length = 0;
 			if (!opts.preservePanel) {
@@ -1456,29 +1612,48 @@ import "../styles/entry-page.css";
 				preferredPedPartIndex = 0;
 			}
 		}
-		currentDictionaryWord = word;
+		if (!opts.restoring) {
+			enterStep(
+				{
+					label: word,
+					restore: () =>
+						void showDictionaryPopover(word, false, {
+							restoring: true,
+							el: opts.el,
+						}),
+				},
+				!!opts.nested,
+			);
+		}
 
-		bottomPopover.show(
-			`
-			<div class="loading-spinner">
-				<svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-					<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-					<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-				</svg>
-				<span class="ml-2">Loading definition...</span>
-			</div>
-		`,
-			"dictionary",
-		);
+		if (opts.data === undefined) showDictionaryLoading();
 
 		try {
-			const lookup = await loadPaliLookup();
-			const data = await lookup(word);
+			const data =
+				opts.data === undefined
+					? await (await loadPaliLookup())(word)
+					: opts.data;
+			if (lookupGeneration !== dictionaryLookupGeneration) return;
 
 			if (data && data.definitions && data.definitions.length > 0) {
 				const view = buildDictView(word, data);
-				const encyclopediaLinkHtml = await buildEncyclopediaLinkHtml(
+				// A word Padadīpa hasn't written yet can be asked for from here
+				const lastRowHtml =
+					padadipa && !padadipa.has(word, data.definitions)
+						? padadipa.lacking(word, nearby(opts.el))
+						: "";
+				const link = padadipa?.entryLink(
+					word,
+					data.definitions,
 					view.lemmas,
+				) ?? { word: null, terms: view.lemmas };
+				const encyclopediaLinkHtml = (
+					await buildEncyclopediaLinkHtml(link.terms, { entriesOnly: true })
+				)?.replace(
+					"<a ",
+					link.word
+						? `<a data-pd-open="${escapeHtml(link.word)}" `
+						: "<a ",
 				);
 				if (lookupGeneration !== dictionaryLookupGeneration) return;
 				bottomPopover.show(
@@ -1486,6 +1661,7 @@ import "../styles/entry-page.css";
 						view.headerHtml,
 						view.dpdBodyHtml,
 						null,
+						lastRowHtml,
 					),
 					"dictionary",
 					undefined,
@@ -1541,6 +1717,7 @@ import "../styles/entry-page.css";
 								headerHtml,
 								view.dpdBodyHtml,
 								pedPanel,
+								lastRowHtml,
 							),
 							"dictionary",
 							undefined,
@@ -1558,6 +1735,9 @@ import "../styles/entry-page.css";
 						console.warn("PED lookup skipped:", pedError);
 					}
 				})();
+			} else if (padadipa) {
+				padadipa.nothing(word, nearby(opts.el));
+				if (enableNavigation) addNavigationControls();
 			} else {
 				bottomPopover.show(
 					`<div><span style="font-family: 'Gentium Plus', serif;">${escapeHtml(word)}</span>: No definition found</div>`,
@@ -1848,6 +2028,7 @@ import "../styles/entry-page.css";
 				!!document.querySelector(".pali-word");
 			if (!hasTooltips && !hasPaliWords) return;
 			void loadEncyclopediaLinkClient().catch(() => {});
+			if (hasPaliWords) void loadPadadipa();
 		};
 		if ("requestIdleCallback" in window) {
 			window.requestIdleCallback(warmEncyclopediaLinks, { timeout: 2500 });
@@ -1884,7 +2065,7 @@ import "../styles/entry-page.css";
 				);
 				enableWordNavigation(paliWord as HTMLElement);
 				// Pali dictionary content gets navigation - pass true for enableNavigation
-				showDictionaryPopover(word, true);
+				void showPaliWord(word, true, { el: paliWord });
 				return;
 			}
 		});
@@ -1901,7 +2082,9 @@ import "../styles/entry-page.css";
 					const text = selection?.toString().trim();
 					if (!text || /\s/.test(text)) return;
 
-					showDictionaryPopover(cleanPaliWordForLookup(text));
+					// A word of its own already opened on the first click
+					if (target.closest(".pali-word")) return;
+					void showPaliWord(cleanPaliWordForLookup(text));
 				});
 			}
 
@@ -1935,9 +2118,7 @@ import "../styles/entry-page.css";
 						const text = selection?.toString().trim();
 
 						if (text && !text.includes(" ")) {
-							showDictionaryPopover(
-								cleanPaliWordForLookup(text),
-							);
+							void showPaliWord(cleanPaliWordForLookup(text));
 						}
 						startTouch = null;
 					},
@@ -1965,6 +2146,16 @@ import "../styles/entry-page.css";
 					// An open encyclopedia reader is the top layer: Escape
 					// returns to the gloss/dictionary before closing the drawer.
 					if (bottomPopover.dismissEncyclopediaReader()) return;
+					// So are Padadīpa's search and forms.
+					if (
+						dictionaryLookupStack.length > 0 &&
+						bottomPopover
+							.getPopoverElement()
+							?.querySelector(".pd-find, .pd-formview")
+					) {
+						goBackDictionaryLookup();
+						return;
+					}
 					if (isNavigationMode) {
 						disableWordNavigation();
 					}
@@ -1978,6 +2169,15 @@ import "../styles/entry-page.css";
 
 				// Only handle other keyboard shortcuts when navigation mode is active and drawer is open
 				if (!isNavigationMode || !bottomPopover?.isOpen()) return;
+				// Typing in the drawer keeps its arrow keys, and only the word
+				// tapped on the page has a previous and a next.
+				if (
+					(e.target as Element | null)?.closest?.("input, textarea") ||
+					bottomPopover
+						.getPopoverElement()
+						?.querySelector(".pd-find, .pd-formview, .pd-full, .pd.is-nested")
+				)
+					return;
 
 				// Check if this is a navigation key we want to handle
 				const isNavigationKey = [

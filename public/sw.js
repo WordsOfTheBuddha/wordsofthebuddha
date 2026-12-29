@@ -432,6 +432,15 @@ self.addEventListener("fetch", (event) => {
 		return;
 	}
 
+	// Padadīpa's plain forms, and their short address, go straight to the network. A sent note must never
+	// be answered with a saved copy of the empty form.
+	if (
+		url.origin === self.location.origin &&
+		/^\/(pd|padadipa\/(report|ask))\/?$/.test(url.pathname)
+	) {
+		return;
+	}
+
 	// Navigations
 	if (req.mode === "navigate") {
 		event.respondWith(networkFirst(req, event));

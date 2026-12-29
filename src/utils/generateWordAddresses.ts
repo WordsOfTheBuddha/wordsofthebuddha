@@ -3,6 +3,8 @@
 /**
  * Write generated/word-addresses.json: which Pāli words have their own page at
  * `/on/<word>`, and which are part of a topic, quality, person or simile page.
+ * Beside it, word-names.json spells them with their accents, for the drawer's
+ * search.
  * Runs after generateEncyclopedia.ts and before everything that links to words.
  */
 
@@ -57,11 +59,23 @@ export function buildWordAddresses(
 	return { own, pages, forms: formMap };
 }
 
+/** `sarāga` for `saraga`. A word spelled the same way is left out. */
+export function wordNames(
+	entries: Record<string, EncyclopediaEntry>,
+): Record<string, string> {
+	return Object.fromEntries(
+		Object.values(entries)
+			.filter((entry) => entry.pali && entry.pali !== entry.norm)
+			.map((entry) => [entry.norm, entry.pali.replace(/\s*\+\s*/g, " ")]),
+	);
+}
+
 export async function generateWordAddresses(): Promise<void> {
 	const read = <T>(name: string): T =>
 		JSON.parse(readFileSync(path.join(generatedDir, name), "utf8")) as T;
+	const { entries } = read<EncyclopediaIndexFile>("encyclopedia-index.json");
 	const addresses = buildWordAddresses(
-		read<EncyclopediaIndexFile>("encyclopedia-index.json").entries,
+		entries,
 		read<string[]>("encyclopedia-norms.json"),
 		buildAllContent(),
 		personRedirects,
@@ -69,6 +83,11 @@ export async function generateWordAddresses(): Promise<void> {
 	await writeFile(
 		path.join(generatedDir, "word-addresses.json"),
 		JSON.stringify(addresses),
+		"utf8",
+	);
+	await writeFile(
+		path.join(generatedDir, "word-names.json"),
+		JSON.stringify(wordNames(entries)),
 		"utf8",
 	);
 	console.log(

@@ -1,0 +1,120 @@
+{
+	"about": "Which sense of a written entry a gloss in the translations means, where that is plain. Each rule is [sense name, the gloss's English word, a pattern the gloss has to hold]. The first rule that fits counts. A gloss that fits none is left alone. Phrases name a word's sense in a set phrase, wherever it stands.",
+	"phrases": [
+		["sati", "When there is", "sati vā upādisese"],
+		["sati", "When there is", "imasmiṁ sati idaṁ hoti"]
+	],
+	"words": {
+		"dhamma": [
+			["What is right", "dhamma", "^what is right"],
+			["Quality of mind", "mental quality|mental qualities|quality"],
+			["What the mind knows", "mental object|mental objects"],
+			["The truth itself", "dhamma", "^the (?:ultimate truth|nature of reality)"],
+			["The Buddha’s teaching", "dhamma", "^teachings of the buddha"],
+			["The Buddha’s teaching", "teachings of the perfectly awakened one"],
+			["Thing", "phenomena", "^(?:all things|characteristics)"],
+			["Thing", "things"]
+		],
+		"rūpa": [
+			["A sight", "form|forms", "^(?:a )?visible object|seen with the eye"],
+			["Form", "form|material existence", "material|first of the five aggregates|physical"]
+		],
+		"saṅkhāra": [
+			["Conditioned things", "intentional construct|intentional constructs|conditioned things", "^things put together"],
+			["Intentional constructs", "intentional construct|intentional constructs"],
+			["Conditioned things", "conditioned phenomenon|conditioned phenomena|conditioned things"]
+		],
+		"sati": [["Mindfulness", "mindfulness"]],
+		"upādāna": [
+			["Clinging", "clinging"],
+			["Fuel", "fuel"]
+		],
+		"nibbāna": [
+			["The end of craving", "nibbāna"],
+			["The going out of a flame", "quenching"]
+		],
+		"ādīnava": [["Drawback", "drawback"]],
+		"attha": [
+			["Good, benefit", "beneficial|benefit|welfare"],
+			["Purpose, use", "for the sake of"],
+			["The goal", "goal"]
+		],
+		"vedanā": [
+			["Bodily pain", "feeling|feelings", "felt in the body"],
+			["Feeling, felt experience", "felt experience|felt experiences|feeling|feelings"]
+		],
+		"saññā": [
+			["A perception to develop", "perception|perceptions", "^chosen ways"],
+			["Perception", "perception", "recogni|third of the five"],
+			["Perception", "perceptions", "^moments of recognizing"]
+		],
+		"arahant": [
+			["Arahant", "arahant", "^a worthy one, a fully awakened being$"],
+			["Arahant", "arahants"]
+		],
+		"atta": [["Self", "self", "^soul"]],
+		"brāhmaṇa": [
+			["Sage", "sage"],
+			["Brahmin", "brahmins|brahmin", "^(?:priest|men of|man of)"]
+		],
+		"cakkhu": [["The eye", "eye"]],
+		"chanda": [
+			["Aspiration", "aspiration|a wholesome motivation"],
+			["Desire", "desire", "^(?:intention|interest|wish)"]
+		],
+		"citta": [
+			["Mind", "mind|purification of mind"],
+			["Citta", "citta the householder"]
+		],
+		"deseti": [["Confesses", "confesses"]],
+		"deva": [["A god, a deity", "deities", "gods"]],
+		"dhāreti": [["Remembers", "remember|remembers"]],
+		"diṭṭha": [["Seen", "seen"]],
+		"dukkha": [
+			["Suffering", "suffering|of suffering"],
+			["Pain, painful", "pain|painful|by pain"],
+			["Unsatisfactory", "unsatisfactory|unsatisfactoriness|are unsatisfactory"]
+		],
+		"jāti": [["Birth", "birth", "^(?:rebirth|the coming)"]],
+		"kāla": [["Time, the right time", "suitable time|at the right time"]],
+		"kamma": [["Action", "kamma|action|actions|deeds|by doing"]],
+		"kusala": [
+			["Wholesome", "wholesome"],
+			["Skilled", "skilled"]
+		],
+		"maññati": [
+			["Thinks", "think"],
+			["Conceives", "conceives"]
+		],
+		"nāma": [["Name, mentality", "name"]],
+		"pubba": [["Pus", "pus"]],
+		"sampajāna": [
+			["Clearly aware", "clearly aware"],
+			["On purpose", "intentionally|purposefully"]
+		],
+		"santa": [
+			["Peaceful", "tranquil|peaceful"],
+			["A good person", "virtuous person"]
+		],
+		"sata": [["Mindful", "mindful"]],
+		"satta": [["A being", "sentient being|sentient beings|being"]],
+		"sukha": [
+			["Happiness, ease", "happiness|ease|contentment"],
+			["Pleasure, pleasant", "pleasure"]
+		],
+		"suta": [
+			["Learning", "learning"],
+			["Heard", "heard"]
+		],
+		"upapajjati": [["Is reborn", "re-arise|arises"]],
+		"vaṇṇa": [
+			["Beauty, color", "beauty"],
+			["Praise", "praise"]
+		],
+		"viharati": [["Abides", "abiding|abides"]],
+		"viññāṇa": [
+			["Consciousness that takes hold", "consciousness", "rooted in ignorance"],
+			["Consciousness", "consciousness", "^quality of awareness|^distinctive knowing|six senses"]
+		]
+	}
+}

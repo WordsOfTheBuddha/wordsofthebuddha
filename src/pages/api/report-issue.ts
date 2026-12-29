@@ -9,7 +9,14 @@ import {
 	parseReportIssueBody,
 	reportIssueBody,
 	reportIssueTitle,
+	reportPageUrl,
 } from "../../utils/reportIssue";
+import {
+	NOTE_KIND,
+	padadipaNoteBody,
+	padadipaNoteTitle,
+	parsePadadipaNote,
+} from "../../utils/padadipa/note";
 
 function dailyLimit(): number {
 	return import.meta.env?.DEV ? 40 : 8;
@@ -49,15 +56,34 @@ export const POST: APIRoute = async ({ request }) => {
 		return json(400, { success: false, error: "Invalid JSON body." });
 	}
 
-	const parsed = parseReportIssueBody(
-		body,
-		request.headers.get("host"),
-	);
-	if (!parsed.ok) {
-		return json(400, { success: false, error: parsed.error });
-	}
-	if (parsed.honeypot) {
-		return json(200, { success: true });
+	let title: string;
+	let text: string;
+	if (body?.kind === NOTE_KIND) {
+		// A note on one of Padadīpa's words, from the Pāli drawer
+		if (typeof body.website === "string" && body.website.trim()) {
+			return json(200, { success: true });
+		}
+		const note = parsePadadipaNote(body.note);
+		if (!note.ok) return json(400, { success: false, error: note.error });
+		const page = reportPageUrl(body.pageUrl, request.headers.get("host"));
+		if (!page) {
+			return json(400, {
+				success: false,
+				error: "The page address is not valid.",
+			});
+		}
+		title = padadipaNoteTitle(note.value);
+		text = padadipaNoteBody(note.value, page);
+	} else {
+		const parsed = parseReportIssueBody(body, request.headers.get("host"));
+		if (!parsed.ok) {
+			return json(400, { success: false, error: parsed.error });
+		}
+		if (parsed.honeypot) {
+			return json(200, { success: true });
+		}
+		title = reportIssueTitle(parsed.value);
+		text = reportIssueBody(parsed.value);
 	}
 
 	const token = issueToken();
@@ -83,8 +109,8 @@ export const POST: APIRoute = async ({ request }) => {
 					"X-GitHub-Api-Version": "2022-11-28",
 				},
 				body: JSON.stringify({
-					title: reportIssueTitle(parsed.value),
-					body: reportIssueBody(parsed.value),
+					title,
+					body: text,
 				}),
 			},
 		);
