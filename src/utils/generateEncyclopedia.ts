@@ -8,6 +8,7 @@
  * occurs in the Pāli text. Human YAML wins on key collision.
  */
 
+import { curationOfPerson } from "../data/personSlugs";
 import { readFileSync, existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -490,7 +491,7 @@ function personLinksFromFiles(root: string, files: ParsedFile[]): CuratedLink[] 
 			seenInFile.add(slug);
 			let link = bySlug.get(slug);
 			if (!link) {
-				const curated = curation[slug]?.title?.trim();
+				const curated = curationOfPerson(curation, slug)?.title?.trim();
 				const created = personLink(slug, curated || resolved);
 				if (!created) continue;
 				link = created;

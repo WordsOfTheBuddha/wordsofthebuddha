@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { JSDOM } from "jsdom";
 import { initSenseFilters } from "./encyclopediaSenseClient";
-import { renderEncyclopediaEntryArticleHtml } from "./encyclopediaEntryHtml";
+import {
+	renderEncyclopediaEntryArticleHtml,
+	renderWordSectionHtml,
+} from "./encyclopediaEntryHtml";
 import type { EncyclopediaEntry } from "../types/encyclopedia";
 
 const entry: EncyclopediaEntry = {
@@ -46,6 +49,33 @@ const entry: EncyclopediaEntry = {
 	],
 };
 
+describe("renderWordSectionHtml", () => {
+	const tanha = {
+		norm: "zz-test-word",
+		pali: "taṇhā",
+		labels: ["craving"],
+		kind: "term",
+		status: "raw",
+		dictionary: null,
+		related: [
+			{ slug: "craving", kind: "person", title: "This page" },
+			{ slug: "other", kind: "person", title: "Someone <else>" },
+		],
+		items: [
+			{ id: "a", origin: "automation", source: "tooltip", automationKey: "a", gloss: "wanting, thirst [taṇhā]", label: "craving", occurrences: [{ id: "sn12.2", title: "Analysis" }] },
+		],
+	} as EncyclopediaEntry;
+
+	it("shows the first meaning of a word that has its own page, and leads there", () => {
+		const html = renderWordSectionHtml(tanha, { pageSlug: "craving" });
+		assert.match(html, /id="pali-zz-test-word"/);
+		assert.match(html, /href="\/on\/zz-test-word"/);
+		assert.match(html, /<strong>craving<\/strong>: wanting, thirst/);
+		assert.match(html, /Found in 1 discourse/);
+		assert.doesNotMatch(html, /<details|This page/);
+	});
+});
+
 describe("renderEncyclopediaEntryArticleHtml", () => {
 	it("shares the entry header, passage marks, and escaped dynamic content", () => {
 		const html = renderEncyclopediaEntryArticleHtml(entry);
@@ -59,6 +89,21 @@ describe("renderEncyclopediaEntryArticleHtml", () => {
 		);
 		assert.match(html, /<p class="passage-pali" lang="pi">Pathavī hoti<\/p>/);
 		assert.match(html, /href="\/mn1#2"/);
+	});
+
+	it("opens with a banner when the word took a person's short address", () => {
+		const html = renderEncyclopediaEntryArticleHtml({
+			...entry,
+			related: [
+				{ slug: "citta-hatthisariputta", title: "Citta Hatthisāriputta", kind: "person" },
+				{ slug: "citta-the-householder", title: "Citta the Householder", kind: "person" },
+			],
+		});
+		assert.match(
+			html.trim(),
+			/^<p class="entry-banner">Looking for the person\? <a href="\/on\/citta-the-householder"/,
+		);
+		assert.doesNotMatch(html, /Also a name/);
 	});
 
 	it("puts the Pāli behind a button on the page, and shows it in the drawer", () => {
@@ -117,7 +162,7 @@ describe("renderEncyclopediaEntryArticleHtml", () => {
 		const html = renderEncyclopediaEntryArticleHtml(entry);
 		assert.match(
 			html,
-			/href="\/encyclopedia\/pathavidhatu"[^>]*data-encyclopedia-entry="pathavidhatu"/,
+			/href="\/on\/pathavidhatu"[^>]*data-encyclopedia-entry="pathavidhatu"/,
 		);
 		assert.match(html, /Pathavīdhātu<\/span><span class="muted">earth element<\/span>/);
 	});

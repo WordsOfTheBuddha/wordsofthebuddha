@@ -1,4 +1,4 @@
-/** Filters the encyclopedia index in place; without it, its links still work. */
+/** Filters the index on Discover in place; without it, its links still work. */
 
 import {
 	entryIndexHref,
@@ -11,6 +11,8 @@ import {
 } from "./entryIndexList";
 import type { QualitySide } from "./qualitySide";
 import { loadEntryIndex, loadGlosses } from "./glossIndexClient";
+
+const VIEW_PARAMS = new Set(["kind", "q", "side", "letter", "page"]);
 
 let dataPromise: Promise<EntryIndexData> | null = null;
 
@@ -54,7 +56,7 @@ export function attachEntryIndex(root: HTMLElement): void {
 		try {
 			data = await loadData();
 		} catch (error) {
-			console.warn("Encyclopedia index: failed to load", error);
+			console.warn("Entry index: failed to load", error);
 			// The same view, drawn by the server.
 			if (current === turn && focus) location.assign(entryIndexHref(state));
 			return;
@@ -75,7 +77,14 @@ export function attachEntryIndex(root: HTMLElement): void {
 		if (status) {
 			status.textContent = `${result.total.toLocaleString("en")} ${result.total === 1 ? "entry" : "entries"}`;
 		}
-		if (syncUrl) history.replaceState(history.state, "", entryIndexHref(state));
+		if (syncUrl) {
+			// Settings such as `?pli=true` stay in the address.
+			const url = new URL(entryIndexHref(state), location.href);
+			for (const [name, value] of new URLSearchParams(location.search)) {
+				if (!VIEW_PARAMS.has(name)) url.searchParams.append(name, value);
+			}
+			history.replaceState(history.state, "", url);
+		}
 		const target =
 			focus === "kind"
 				? controls!.querySelector<HTMLElement>(`[data-index-kind="${state.kind}"]`)

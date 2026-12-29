@@ -4,8 +4,15 @@ import { getEnglishEntry } from "./utils/getContentEntry";
 import { WOTB_LEGACY_SLUG, WOTB_SLUG } from "./utils/anthologySlugs";
 import { referenceOnlyRouteSet } from "./utils/referenceOnlyRoutes";
 import { routes } from "./utils/routes";
-import { canonicalOnSlug, resolveOnSlugFallback } from "./utils/discover-data";
-import { normalizeEncyclopediaPathname } from "./utils/encyclopediaPath";
+import {
+	canonicalOnSlug,
+	findContentBySlug,
+	resolveOnSlugFallback,
+} from "./utils/discover-data";
+import { encyclopediaRedirect } from "./utils/encyclopediaPath";
+import { entryIndexHref } from "./utils/entryIndexList";
+import { movedPersonPath } from "./utils/personRedirects";
+import { wordAddresses } from "./utils/wordAddresses";
 import {
 	isRootPostCandidate,
 	parsePostSlugFromGlobPath,
@@ -199,6 +206,13 @@ async function nextMaybePublic(
 		: response;
 }
 
+/** The page of a name in an old `/encyclopedia/` link that is not a word. */
+function onPageOfName(name: string): string | undefined {
+	const slug = canonicalOnSlug(name);
+	const { item } = findContentBySlug(slug);
+	return item ? `/on/${canonicalOnSlug(item.slug)}` : movedPersonPath(slug);
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
 	const { pathname } = context.url;
 	// Exact-match garbage paths → cheap cacheable 410 before any other work.
@@ -208,13 +222,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		return goneResponse();
 	}
 
-	// `/encyclopedia/chanda/index.html` is not the `[norm]` route. The root
-	// catch-all used to send it to `/search?q=encyclopedia/chanda`.
-	const encyclopediaTarget = normalizeEncyclopediaPathname(barePath);
-	if (encyclopediaTarget && encyclopediaTarget !== barePath) {
-		const target = new URL(encyclopediaTarget, context.url);
-		target.search = context.url.search;
-		return context.redirect(target.pathname + target.search, 301);
+	// Words moved from `/encyclopedia/<word>` to `/on/<word>`, and the index to
+	// Discover. `/on` alone is no page either.
+	const oldEncyclopedia = encyclopediaRedirect(
+		barePath,
+		context.url.searchParams,
+		wordAddresses,
+		onPageOfName,
+	);
+	if (oldEncyclopedia || barePath === "/on") {
+		return withPublicEdgeCache(
+			context,
+			context.redirect(oldEncyclopedia ?? entryIndexHref({}), 301),
+		);
 	}
 
 	// The Word of the Buddha moved from /anthologies/word-of-the-buddha.
@@ -253,13 +273,25 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		} catch {
 			/* pathname may already be decoded */
 		}
-		const canonical = canonicalOnSlug(decoded);
+		// `/on/Nibbāna` is `/on/nibbana`: the slug rule would drop the ā.
+		const canonical = canonicalOnSlug(
+			decoded.normalize("NFD").replace(/\p{M}/gu, ""),
+		);
 		// Compare against rawSlug too: pathname may keep %20 while decoded has spaces.
 		if (rawSlug !== canonical) {
 			return context.redirect(
 				new URL(`/on/${canonical}`, context.url),
 				301,
 			);
+		}
+		// Words are drawn on demand. Topics, qualities, persons and similes are
+		// prerendered, and they win when a word shares their address.
+		const norm = wordAddresses.norm(canonical);
+		if (norm && !findContentBySlug(canonical).item) {
+			const href = wordAddresses.href(norm);
+			return href === `/on/${canonical}`
+				? rewritePublic(context, `/on-word/${canonical}`)
+				: withPublicEdgeCache(context, context.redirect(href, 301));
 		}
 	}
 

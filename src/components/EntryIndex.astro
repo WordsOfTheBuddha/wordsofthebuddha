@@ -1,9 +1,10 @@
 ---
 /**
- * The encyclopedia index. `/encyclopedia` draws the view its address asks for;
- * Discover shows the first view and changes it in place.
+ * The index of subjects and words on Discover. The server draws the view the
+ * address asks for, and the browser changes it in place.
  */
 import {
+	INDEX_ANCHOR,
 	queryEntryIndex,
 	renderIndexControls,
 	renderIndexList,
@@ -32,7 +33,7 @@ const result = queryEntryIndex(query, await readEntryIndexData());
 	data-page={result.page}
 	data-sync-url={syncUrl ? "true" : "false"}
 >
-	<form method="get" action="/encyclopedia" role="search" data-index-form>
+	<form method="get" action={`/discover#${INDEX_ANCHOR}`} role="search" data-index-form>
 		<input type="hidden" name="kind" value={result.kind} />
 		{result.side && <input type="hidden" name="side" value={result.side} />}
 		<input
@@ -42,7 +43,7 @@ const result = queryEntryIndex(query, await readEntryIndexData());
 			value={result.q}
 			autocomplete="off"
 			placeholder="Filter by name, synonym or Pāli"
-			aria-label="Filter the encyclopedia"
+			aria-label="Filter subjects and words"
 			data-index-find
 		/>
 	</form>

@@ -3,6 +3,7 @@
  * the bottom-drawer reader fragment so both show the same content.
  */
 
+import { personSlugs } from "../data/personSlugs";
 import { qualitySideOf } from "./ContentTagUtils";
 import { renderSideSign } from "./qualitySide";
 import type {
@@ -16,11 +17,12 @@ import {
 	collectionGroups,
 	discourseCount,
 	discourseCountLabel,
-	encyclopediaPath,
 	senseGroups,
 } from "./encyclopedia";
 import { passageAnchor, passageParagraphs } from "./entryPassageView";
 import { transformId } from "./transformId";
+import { wordSectionId } from "./wordAddress";
+import { wordAddresses } from "./wordAddresses";
 
 function escapeHtml(value: string): string {
 	return value
@@ -34,6 +36,8 @@ function escapeHtml(value: string): string {
 function escapeAttribute(value: string): string {
 	return escapeHtml(value);
 }
+
+const movedPersons = new Set(Object.values(personSlugs));
 
 function relatedLinks(items: EncyclopediaRelated[]): string {
 	return items
@@ -155,7 +159,7 @@ function familyListHtml(entry: EncyclopediaEntry): string {
 				${family
 					.map(
 						(member) =>
-							`<li><a href="${escapeAttribute(encyclopediaPath(member.norm))}" class="${ENCYCLOPEDIA_FOCUS}" data-encyclopedia-entry="${escapeAttribute(member.norm)}"><span class="pali-paragraph" lang="pi">${escapeHtml(member.pali)}</span>${member.label ? `<span class="muted">${escapeHtml(member.label)}</span>` : ""}</a></li>`,
+							`<li><a href="${escapeAttribute(wordAddresses.href(member.norm))}" class="${ENCYCLOPEDIA_FOCUS}" data-encyclopedia-entry="${escapeAttribute(member.norm)}"><span class="pali-paragraph" lang="pi">${escapeHtml(member.pali)}</span>${member.label ? `<span class="muted">${escapeHtml(member.label)}</span>` : ""}</a></li>`,
 					)
 					.join("")}
 			</ul>
@@ -205,8 +209,13 @@ export function renderEncyclopediaEntryArticleHtml(
 		explore.length > 0
 			? `<p class="entry-meta">Explore the theme: ${relatedLinks(explore)}</p>`
 			: "";
+	// The word took this person's short address, so the way on comes first.
+	const namesake = people.find((item) => movedPersons.has(item.slug));
+	const nameBanner = namesake
+		? `<p class="entry-banner">Looking for the person? ${relatedLinks([namesake, ...people.filter((item) => item !== namesake)])}</p>`
+		: "";
 	const peopleLine =
-		people.length > 0
+		people.length > 0 && !namesake
 			? `<p class="entry-meta">${entry.kind === "person" ? "Read about" : "Also a name"}: ${relatedLinks(people)}</p>`
 			: "";
 
@@ -271,9 +280,10 @@ export function renderEncyclopediaEntryArticleHtml(
 		: "";
 
 	return `
+		${nameBanner}
 		<header class="entry-head">
 			<h1 class="pali-paragraph" lang="pi">${escapeHtml(entry.pali)}</h1>
-			<p class="entry-kind">Gloss</p>
+			<p class="entry-kind">Pāli word</p>
 			${leadMeaning}
 			<p class="entry-meta">Found in ${escapeHtml(countLabel)}.</p>
 			${exploreLine}
@@ -287,4 +297,93 @@ export function renderEncyclopediaEntryArticleHtml(
 			${asideBlock}
 		</div>
 	`;
+}
+
+export interface WordSectionOptions {
+	/** The page the section is on; it needs no link to itself. */
+	pageSlug: string;
+	/** Discourses the page already quotes. */
+	quoted?: ReadonlySet<string>;
+	/** Only the meaning: the page itself quotes the person and lists the discourses. */
+	brief?: boolean;
+}
+
+const SECTION_PASSAGES = 2;
+
+/**
+ * One Pāli word as part of another page, such as vedanā on Felt Experience.
+ * A word with a page of its own shows its first meaning and leads there; a word
+ * told here shows its senses, passages, related words and discourses too.
+ */
+export function renderWordSectionHtml(
+	entry: EncyclopediaEntry,
+	{ pageSlug, quoted = new Set(), brief = false }: WordSectionOptions,
+): string {
+	const groups = senseGroups(entry);
+	const lead = groups[0];
+	const ownPage = !wordAddresses.pageOf(entry.norm);
+	const total = discourseCount(entry);
+	const count = `<span class="muted">Found in ${escapeHtml(discourseCountLabel(total))}.</span>`;
+	const sense = (group: (typeof groups)[number]) => {
+		const same =
+			automationKeyForText(group.head) === automationKeyForText(entry.pali);
+		const head = same ? "" : `<strong>${escapeHtml(group.head)}</strong>${group.definition ? ": " : ""}`;
+		return `${head}${escapeHtml(group.definition)}`;
+	};
+	const heading = ownPage
+		? `<a href="${escapeAttribute(wordAddresses.href(entry.norm))}" class="${ENCYCLOPEDIA_FOCUS}">${escapeHtml(entry.pali)}</a>`
+		: escapeHtml(entry.pali);
+	const parts = [
+		`<h3 class="pali-paragraph" lang="pi">${heading}</h3>`,
+		lead ? `<p>${sense(lead)}</p>` : "",
+	];
+	const others = entry.related.filter(
+		(item) => item.kind === "person" && item.slug !== pageSlug,
+	);
+	if (others.length > 0 && !ownPage) {
+		parts.push(`<p class="muted">Also the name of ${relatedLinks(others)}.</p>`);
+	}
+	if (ownPage) {
+		const more = groups.length - 1;
+		parts.push(
+			`<p>${more > 0 ? `<span class="muted">${more === 1 ? "1 other sense" : `${more} other senses`}.</span> ` : ""}${count}</p>`,
+		);
+	} else if (!brief) {
+		if (groups.length > 1) {
+			parts.push(`<details class="variants">
+				<summary class="${ENCYCLOPEDIA_FOCUS}">${groups.length === 2 ? "1 other sense" : `${groups.length - 1} other senses`}</summary>
+				<ul>${groups.slice(1).map((group) => `<li>${sense(group)}</li>`).join("")}</ul>
+			</details>`);
+		}
+		parts.push(
+			...(entry.passages ?? [])
+				.filter((passage) => !quoted.has(passage.id))
+				.slice(0, SECTION_PASSAGES)
+				.map(passageHtml),
+		);
+		const family = entry.family ?? [];
+		if (family.length > 0) {
+			parts.push(
+				`<p class="entry-meta">Related words: ${family
+					.map(
+						(member) =>
+							`<a href="${escapeAttribute(wordAddresses.href(member.norm))}" class="${ENCYCLOPEDIA_FOCUS}" lang="pi">${escapeHtml(member.pali)}</a>`,
+					)
+					.join(", ")}</p>`,
+			);
+		}
+		if (total > 0) {
+			parts.push(`<details class="collection">
+				<summary class="${ENCYCLOPEDIA_FOCUS}">
+					<span>${total === 1 ? "The discourse" : "All discourses"} with <span lang="pi">${escapeHtml(entry.pali)}</span></span>
+					<span class="collection-count">${total}</span>
+				</summary>
+				${discourseListHtml(
+					collectionGroups(entry).flatMap((group) => group.occurrences),
+					new Map(),
+				)}
+			</details>`);
+		}
+	}
+	return `<div class="entry-word" id="${wordSectionId(entry.norm)}">${parts.join("")}</div>`;
 }

@@ -1,6 +1,6 @@
 /**
- * The encyclopedia index: one filterable list for qualities and topics,
- * persons, similes, and glosses. The server and the browser share the query
+ * The index on Discover: one filterable list for qualities and topics,
+ * persons, similes, and Pāli words. The server and the browser share the query
  * and the markup, so the page reads the same with or without scripts.
  */
 
@@ -13,10 +13,12 @@ import {
 } from "./qualitySide";
 import { glossHref, glossKey, glossLabel, glossPaliKeys, type GlossRow } from "./glossIndex";
 
-export const INDEX_KINDS = ["theme", "person", "simile", "gloss"] as const;
+export const INDEX_KINDS = ["theme", "person", "simile", "word"] as const;
 export type IndexKind = (typeof INDEX_KINDS)[number];
 
 export const INDEX_PAGE_SIZE = 30;
+/** The index is a section of Discover. */
+export const INDEX_ANCHOR = "browse";
 
 /** Each list in full on one page, with what the short rows leave out. */
 export const FULL_LIST: Partial<Record<IndexKind, { href: string; label: string }>> = {
@@ -29,14 +31,14 @@ export const KIND_NAME: Record<IndexKind, string> = {
 	theme: "Qualities & Topics",
 	person: "Persons",
 	simile: "Similes",
-	gloss: "Glosses",
+	word: "Words",
 };
 
 export const KIND_ABOUT: Record<IndexKind, string> = {
 	theme: "The main subjects of the teachings, each with a passage and where to start.",
 	person: "The people who appear in the discourses.",
 	simile: "The images used in the discourses, each opening with its passage.",
-	gloss: "Pāli words, what they mean, and where they occur. The most used come first.",
+	word: "Pāli words, what they mean, and where they occur. The most used come first.",
 };
 
 export interface EntryIndexData {
@@ -113,7 +115,7 @@ function glossSortKey(pali: string): string {
 function itemsByKind(data: EntryIndexData): Record<IndexKind, Item[]> {
 	let items = itemCache.get(data);
 	if (items) return items;
-	items = { theme: [], person: [], simile: [], gloss: [] };
+	items = { theme: [], person: [], simile: [], word: [] };
 	for (const page of data.pages) {
 		const kind =
 			page.kind === "topic" || page.kind === "quality" ? "theme" : page.kind;
@@ -127,7 +129,7 @@ function itemsByKind(data: EntryIndexData): Record<IndexKind, Item[]> {
 		});
 	}
 	for (const row of data.glosses) {
-		items.gloss.push({
+		items.word.push({
 			names: [...glossPaliKeys(row), glossKey(row[2])],
 			text: glossKey(data.glossTexts[row[0]] ?? ""),
 			sort: glossSortKey(row[1]),
@@ -179,7 +181,7 @@ export function glossIndexRow(
 		titleOf: (slug: string) => string | undefined;
 	},
 ): IndexRow {
-	const seeTitle = row[4] ? data.titleOf(row[4]) : undefined;
+	const seeTitle = row[4] && row[4] !== row[6] ? data.titleOf(row[4]) : undefined;
 	const label = glossLabel(row);
 	const text = data.glossTexts[row[0]] ?? "";
 	return {
@@ -232,7 +234,7 @@ export function queryEntryIndex(
 	let list = letter
 		? ofKind.filter((item) => item.sort.startsWith(letter))
 		: ofKind;
-	if (query.kind === "gloss" && !key && !letter) {
+	if (query.kind === "word" && !key && !letter) {
 		list = [...list].sort((a, b) => b.uses - a.uses);
 	}
 	const titleOf = titleLookup(data.pages);
@@ -263,15 +265,16 @@ export function queryEntryIndex(
 	};
 }
 
-/** Kinds used in links made before the five kinds shared this index. */
+/** Kinds in older links. */
 const OLD_KINDS: Record<string, IndexKind> = {
-	term: "gloss",
-	place: "gloss",
+	gloss: "word",
+	term: "word",
+	place: "word",
 	topic: "theme",
 	quality: "theme",
 };
 
-/** Pop-ups and older links send `?q=` or `?letter=` alone and expect glosses. */
+/** Older links send `?q=` or `?letter=` alone and expect words. */
 export function entryIndexQueryFromParams(params: URLSearchParams): EntryIndexQuery {
 	const q = (params.get("q") ?? "").trim().slice(0, 80);
 	const letter = (params.get("letter") ?? "").toLowerCase().slice(0, 1);
@@ -279,7 +282,7 @@ export function entryIndexQueryFromParams(params: URLSearchParams): EntryIndexQu
 	const kind =
 		INDEX_KINDS.find((name) => name === kindParam) ??
 		OLD_KINDS[kindParam] ??
-		(q || letter ? "gloss" : "theme");
+		(q || letter ? "word" : "theme");
 	const side = QUALITY_SIDES.find((name) => name === params.get("side"));
 	return {
 		kind,
@@ -299,7 +302,7 @@ export function entryIndexHref(query: Partial<EntryIndexQuery>): string {
 	if (query.letter) params.set("letter", query.letter);
 	if (query.page && query.page > 1) params.set("page", String(query.page));
 	const search = params.toString();
-	return search ? `/encyclopedia?${search}` : "/encyclopedia";
+	return `/discover${search ? `?${search}` : ""}#${INDEX_ANCHOR}`;
 }
 
 const formatCount = (count: number) => count.toLocaleString("en");
@@ -346,7 +349,7 @@ export function renderIndexControls(result: EntryIndexResult): string {
 			}>${escapeHtml(KIND_NAME[kind])} <span>${formatCount(result.counts[kind])}</span></a>`,
 	).join("");
 	const full = FULL_LIST[result.kind];
-	const all = result.kind === "gloss" && !result.q ? "Most used" : "All";
+	const all = result.kind === "word" && !result.q ? "Most used" : "All";
 	const letters = ["", ...result.letters]
 		.map(
 			(letter) =>

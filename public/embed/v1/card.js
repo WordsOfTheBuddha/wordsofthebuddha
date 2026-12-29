@@ -5,8 +5,8 @@
  *
  * <script src="https://www.wordsofthebuddha.org/embed/v1/card.js" async></script>
  *
- * Links on your page to wordsofthebuddha.org/on/... and /encyclopedia/... open
- * a card in place. Without this script they are ordinary links.
+ * Links on your page to wordsofthebuddha.org/on/... open a card in place, and so
+ * do older links to /encyclopedia/..., where Pāli words used to be. Without this script they are ordinary links.
  *
  * Settings, on the script tag:
  *   data-theme="light" or "dark"   default: matches the page behind the link

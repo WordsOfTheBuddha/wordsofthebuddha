@@ -162,7 +162,6 @@ export function onSlug(value: string): string {
 		.replace(/[^a-z0-9-]/g, "");
 }
 
-export { encyclopediaPath, normalizeEncyclopediaPathname } from "./encyclopediaPath";
 
 /**
  * A bracketed token worth its own headword.

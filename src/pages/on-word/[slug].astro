@@ -1,0 +1,56 @@
+---
+/**
+ * The page of a Pāli word. Readers see it at `/on/<word>`: middleware rewrites
+ * here, because `/on/[...slug]` only prerenders topics, qualities, persons and
+ * similes.
+ */
+export const prerender = false;
+import Layout from "../../layouts/Layout.astro";
+import { discourseCount, discourseCountLabel, senseGroups } from "../../utils/encyclopedia";
+import { getEncyclopediaEntry } from "../../utils/encyclopediaIndex";
+import { renderEncyclopediaEntryArticleHtml } from "../../utils/encyclopediaEntryHtml";
+import { capitalizeFirstLetter } from "../../utils/listenDisplayWords";
+import { wordAddresses } from "../../utils/wordAddresses";
+import ReportIssueLink from "../../components/ReportIssueLink.astro";
+import "../../styles/entry-page.css";
+
+const norm = wordAddresses.ownWord(Astro.params.slug ?? "");
+const entry = norm ? getEncyclopediaEntry(norm)?.entry : undefined;
+if (!norm || !entry) return new Response(null, { status: 404 });
+
+const path = wordAddresses.href(norm);
+const lead = senseGroups(entry)[0];
+// People search for "dukkha meaning". A page that only links to people or
+// topics has no gloss to show, so its title doesn't promise a meaning.
+const seoTitle = lead
+	? `${capitalizeFirstLetter(entry.pali)}: meaning in the Buddha's words`
+	: `${entry.pali} - Words of the Buddha`;
+const seoDescription =
+	lead?.definition ||
+	(entry.labels.length > 0
+		? `${entry.pali}: ${entry.labels.slice(0, 6).join(", ")}`
+		: `${entry.pali} in ${discourseCountLabel(discourseCount(entry))} of the Buddha, with passages in English and Pāli.`);
+---
+
+<Layout
+	seoTitle={seoTitle}
+	seoDescription={seoDescription}
+	showAuth={true}
+	fp={path}
+	breadcrumbLabel={entry.pali}
+	canonicalPath={path}
+	reportIssue="manual"
+>
+	<article class="entry container mx-auto">
+		<Fragment set:html={renderEncyclopediaEntryArticleHtml(entry, { paliButton: true })} />
+		<ReportIssueLink />
+	</article>
+</Layout>
+
+<script>
+	import { initPaliButtons } from "../../utils/entryPaliClient";
+	import { initSenseFilters } from "../../utils/encyclopediaSenseClient";
+
+	initPaliButtons();
+	initSenseFilters(document);
+</script>

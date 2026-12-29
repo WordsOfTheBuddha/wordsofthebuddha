@@ -18,6 +18,7 @@ import { loadEncyclopediaIndex } from "./encyclopediaIndex";
 import { getEntryPage } from "./entryPages";
 import { plainSummary } from "./entryStart";
 import { type GlossIndexFile, type GlossRow } from "./glossIndex";
+import { wordAddresses } from "./wordAddresses";
 import { writeGzipCompanion } from "./gzipJsonFile";
 
 const ABOUT_CHARS = 130;
@@ -83,6 +84,7 @@ export function buildGlossRows(
 	entries: Iterable<EncyclopediaEntry>,
 	pages: readonly EntryIndexPage[],
 	getPage: (slug: string) => EntryPage | undefined,
+	heldBy: (norm: string) => string | undefined = () => undefined,
 ): GlossRow[] {
 	const pageByWord = new Map<string, string>();
 	for (const page of pages) {
@@ -94,13 +96,16 @@ export function buildGlossRows(
 	for (const entry of entries) {
 		// These have no text of their own, and their address opens the person.
 		if (personPageOfGloss(entry)) continue;
+		const holder = heldBy(entry.norm);
+		const forms = entry.forms?.join(", ") ?? "";
 		rows.push([
 			entry.norm,
 			entry.pali,
 			entry.labels[0] ?? "",
 			discourseCount(entry),
 			pageByWord.get(entry.norm) ?? "",
-			...(entry.forms ? [entry.forms.join(", ")] : []),
+			...(forms || holder ? [forms] : []),
+			...(holder ? [holder] : []),
 		] as GlossRow);
 	}
 	return rows;
@@ -110,7 +115,7 @@ export async function generateEntryIndex(): Promise<void> {
 	const start = Date.now();
 	const entries = Object.values(loadEncyclopediaIndex().entries);
 	const pages = buildEntryIndexPages(getEntryPage);
-	const glosses = buildGlossRows(entries, pages, getEntryPage);
+	const glosses = buildGlossRows(entries, pages, getEntryPage, wordAddresses.pageOf);
 	const listed = new Set(glosses.map(([norm]) => norm));
 	const glossTexts: Record<string, string> = {};
 	for (const entry of entries) {

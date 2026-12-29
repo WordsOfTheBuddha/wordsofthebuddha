@@ -4,12 +4,13 @@
  * is loaded by encyclopediaPopoverLinkClient.ts so tests stay filesystem-free.
  */
 
-import { encyclopediaPath } from "./encyclopediaPath";
+import { entryIndexHref } from "./entryIndexList";
+import type { WordAddressBook } from "./wordAddress";
 import { automationKeyForText } from "./encyclopediaKey";
 
 export interface EncyclopediaDrawerLink {
 	href: string;
-	/** True when the term resolved to its own /encyclopedia/<norm> page. */
+	/** True when the term resolved to its own page, or its section of another. */
 	direct: boolean;
 	/** The candidate term the link was built from. */
 	term: string;
@@ -35,11 +36,11 @@ export function tooltipEncyclopediaTerms(
 /**
  * Resolve the encyclopedia destination for candidate terms, trying each in
  * order. The first direct headword match wins; otherwise the first term drives
- * the encyclopedia search page so the link never lands on a 404.
+ * the word list so the link never lands on a 404.
  */
 export function resolveEncyclopediaDrawerLink(
 	terms: string[],
-	knownNorms: ReadonlySet<string>,
+	words: Pick<WordAddressBook, "norm" | "href">,
 ): EncyclopediaDrawerLink | null {
 	const cleaned = terms
 		.map((term) => term.replace(/\s+/g, " ").trim())
@@ -47,15 +48,15 @@ export function resolveEncyclopediaDrawerLink(
 	if (cleaned.length === 0) return null;
 
 	for (const term of cleaned) {
-		const norm = automationKeyForText(term);
-		if (norm && knownNorms.has(norm)) {
-			return { href: encyclopediaPath(norm), direct: true, term };
+		const norm = words.norm(automationKeyForText(term));
+		if (norm) {
+			return { href: words.href(norm), direct: true, term };
 		}
 	}
 
 	const term = cleaned[0];
 	return {
-		href: `/encyclopedia?q=${encodeURIComponent(term)}`,
+		href: entryIndexHref({ kind: "word", q: term }),
 		direct: false,
 		term,
 	};
@@ -81,7 +82,7 @@ export function renderDrawerEncyclopediaLink(
 	link: EncyclopediaDrawerLink,
 ): string {
 	const action = link.direct
-		? `Open Pāli encyclopedia entry for ${link.term}`
-		: `Search Pāli encyclopedia for ${link.term}`;
-	return `<a class="drawer-encyclopedia-link" href="${escapeAttribute(link.href)}" data-encyclopedia-direct="${link.direct ? "true" : "false"}" aria-label="${escapeAttribute(action)}" title="Pāli encyclopedia">${ENCYCLOPEDIA_ICON}<span class="enc-label-full">Pāli encyclopedia</span><span class="enc-arrow" aria-hidden="true">→</span></a>`;
+		? `Open the entry on ${link.term}`
+		: `Search the Pāli words for ${link.term}`;
+	return `<a class="drawer-encyclopedia-link" href="${escapeAttribute(link.href)}" data-encyclopedia-direct="${link.direct ? "true" : "false"}" aria-label="${escapeAttribute(action)}" title="More on this word">${ENCYCLOPEDIA_ICON}<span class="enc-label-full">More on this word</span><span class="enc-arrow" aria-hidden="true">→</span></a>`;
 }

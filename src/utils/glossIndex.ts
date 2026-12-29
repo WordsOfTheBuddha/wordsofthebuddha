@@ -4,6 +4,7 @@
  */
 
 import { normalizeForComparison } from "./searchRanking";
+import { wordHref } from "./wordAddress";
 
 /** `norm`, Pāli headword, English label, discourses, slug of its own page, other written forms. */
 export type GlossRow = [
@@ -13,6 +14,8 @@ export type GlossRow = [
 	discourses: number,
 	page: string,
 	forms?: string,
+	/** The page that holds this word, when it has none of its own. */
+	heldBy?: string,
 ];
 
 export interface GlossIndexFile {
@@ -33,7 +36,7 @@ export function glossKey(value: string): string {
 
 /** Keys for the headword and its other written forms. */
 export function glossPaliKeys(row: GlossRow): string[] {
-	return [row[1], ...(row[5]?.split(", ") ?? [])].map(glossKey);
+	return [row[1], ...(row[5] ? row[5].split(", ") : [])].map(glossKey);
 }
 
 interface KeyedRow {
@@ -60,7 +63,7 @@ function keyedRows(rows: readonly GlossRow[]): KeyedRow[] {
 const byUse = (a: GlossRow, b: GlossRow) => b[3] - a[3];
 
 export function glossHref(row: GlossRow): string {
-	return `/encyclopedia/${encodeURIComponent(row[0])}`;
+	return wordHref(row[0], row[6]);
 }
 
 /** The English label, unless it only repeats the headword. */

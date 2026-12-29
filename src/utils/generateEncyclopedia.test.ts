@@ -49,7 +49,6 @@ import {
 } from "./encyclopediaPassages";
 import type { PassageCandidate } from "./encyclopediaPassages";
 import { loadEncyclopediaPassageOverlay } from "./encyclopediaIndex";
-import { normalizeEncyclopediaPathname } from "./encyclopediaPath";
 import { encyclopediaVariants, separateWords } from "../data/encyclopediaVariants";
 import {
 	headwordNorms,
@@ -443,44 +442,6 @@ describe("paliTextHasLemma", () => {
 			),
 			true,
 		);
-	});
-});
-
-describe("normalizeEncyclopediaPathname", () => {
-	it("keeps term URLs and pulls directory indexes off the search catch-all", () => {
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/chanda"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/chanda/"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/chanda/index.html"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encyclopedia/index.html"),
-			"/encyclopedia",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/Encyclopedia/chanda"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("encyclopedia/chanda/index.html"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encylopedia"),
-			"/encyclopedia",
-		);
-		assert.equal(
-			normalizeEncyclopediaPathname("/encylopedia/chanda"),
-			"/encyclopedia/chanda",
-		);
-		assert.equal(normalizeEncyclopediaPathname("/mn10"), null);
 	});
 });
 
