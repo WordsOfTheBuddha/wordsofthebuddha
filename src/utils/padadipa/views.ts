@@ -241,7 +241,7 @@ export function createViews(entries: Entries) {
 						<section><h3>More on this word</h3>${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its own page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
 					</div>
 				</div>
-				<p class="pd-credit">${entry.from ? `Gathered from the glosses in this site’s translations, and free to use (CC0). It hasn’t been written or checked as an entry yet, so please tell us what’s wrong. Word forms are matched with the ${DPD_CREDIT}.` : `Padadīpa, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.`}</p>
+				<p class="pd-credit">${entry.from ? `Gathered from the glosses in this site’s translations, and free to use (CC0). It hasn’t been written or checked as an entry yet, so please tell us what’s wrong. Word forms are matched with the ${DPD_CREDIT}.` : `<a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.`}</p>
 			</article>
 			${entryRow(entry, true)}
 		</div>`;
