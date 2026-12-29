@@ -13,6 +13,7 @@ import "../styles/padadipa.css";
 	import { tooltipEncyclopediaTerms } from "../utils/encyclopediaPopoverLink";
 	import { initSenseFilters } from "../utils/encyclopediaSenseClient";
 	import { wordSlugOfHref } from "../utils/wordAddress";
+	import { restoreScroll } from "../utils/restoreScroll";
 	import type {
 		DrawerHost,
 		DrawerStep,
@@ -457,7 +458,7 @@ import "../styles/padadipa.css";
 			this.popover.classList.remove("is-encyclopedia-reader");
 			this.popoverBody.hidden = false;
 			if (wasOpen) {
-				this.popoverBody.scrollTop = this.readerBodyScrollTop;
+				restoreScroll(this.popoverBody, this.readerBodyScrollTop);
 			}
 			const trigger = this.readerReturnFocus;
 			this.readerReturnFocus = null;
