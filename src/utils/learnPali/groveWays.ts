@@ -20,7 +20,7 @@ export type Solid = Spot & { room: number };
 export type Terrain = {
 	land: Land;
 	/** The stones that lie there, in their order round the clearing. */
-	stones: (Spot & { high: number })[];
+	stones: (Spot & { high: number; gap?: number })[];
 	/** Nothing gets through the gate. */
 	closed: boolean;
 	/** Posts stand in the stream where it passes the wall. Only a deer slips between them. */
@@ -61,7 +61,7 @@ const LEFT = FIELD.left - EDGE;
 const TOP = RIVER.low - 28;
 const WIDE = Math.ceil((FIELD.right + EDGE - LEFT) / CELL);
 const TALL = Math.ceil((FIELD.height - TOP) / CELL);
-/** Stones that lie closer than this have no room between them. */
+/** Stones that lie closer than this have no room between them, nor have neighbours in a row of few words. */
 const JOINED = 44;
 
 const cellOf = ({ x, y }: Spot): number => {
@@ -79,7 +79,9 @@ export function wallOf(stones: Terrain["stones"]): Stretch[] {
 	const laid = stones.filter(({ high }) => high > 0);
 	return laid.flatMap((stone) => {
 		const near = laid.filter(
-			(other) => other !== stone && Math.hypot(other.x - stone.x, other.y - stone.y) < JOINED,
+			(other) =>
+				other !== stone &&
+				Math.hypot(other.x - stone.x, other.y - stone.y) < Math.max(JOINED, 1.2 * (stone.gap ?? 0)),
 		);
 		const alone = { from: stone, to: stone, high: stone.high };
 		// Between two stones the lower one counts.

@@ -64,6 +64,22 @@ for (const step of CLEARINGS.keys()) {
 	});
 }
 
+for (const words of [40, 59, 95, 165]) {
+	test(`${words} words close the wall, however far it reaches`, () => {
+		for (const stream of [true, false]) {
+			for (const step of CLEARINGS.keys()) {
+				const land = landAt(place, step);
+				const stones = ringSpots(land, words, stream).map((spot) => ({ ...spot, high: 3 }));
+				const terrain = { land, stones, closed: true, posts: stream, road: true, solids: [], bushes: [] };
+				const ways = new Ways(terrain);
+				for (const who of ["cattle", "elephant"] as Walker[])
+					for (const from of [road(step), woods, { x: 900, y: FIELD.height - 10 }])
+						assert.equal(ways.find(who, from, middle), null, `${who} after ${step} clearings`);
+			}
+		}
+	});
+}
+
 test("cattle step over one stone, and never over two", () => {
 	const low = grove(1, { closed: true });
 	const way = low.ways.find("cattle", road(), middle);
@@ -132,6 +148,22 @@ test("elephants go where they look, to the clearing, to the water and away", () 
 			assert.ok(all > 0 && aside < all * 0.01, `${who}, ${water}: aside for ${aside} of ${all}`);
 		}
 	}
+});
+
+test("cattle that find no way to anything stay at home", () => {
+	const { ways, terrain } = grove(3, { closed: true });
+	const walled = Object.assign(Object.create(ways), { find: () => null }) as Ways;
+	const herd = new Herd();
+	herd.invite(
+		{ kind: "cattle", count: 3, stay: false },
+		terrain.land,
+		() => walled,
+		() => true,
+		0,
+		false,
+	);
+	for (let time = 0; time < 20_000; time += 1000) assert.equal(herd.actors(time, () => 1).actors.length, 0);
+	assert.equal(herd.present, false);
 });
 
 test("cattle and deer lower their heads only where something grows", () => {

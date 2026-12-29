@@ -1021,9 +1021,10 @@ export class GroveField {
 			...things.map(([id, { x, y }]) => `${id} ${x} ${y}`),
 		].join();
 		if (this.ways?.key !== key) {
-			const stones = this.ringOf(view).map(({ x, y }, n) => ({
+			const stones = this.ringOf(view).map(({ x, y, gap }, n) => ({
 				x,
 				y,
+				gap,
 				high: ring[n].met ? ring[n].stones : 0,
 			}));
 			const solids = [
@@ -2250,7 +2251,7 @@ export class GroveField {
 						"button",
 						"",
 						make("b", "", entry.title),
-						make("small", "", `${entry.label}, with ${entry.who}`),
+						make("small", "", entry.who === "alone" ? `${entry.label}, alone` : `${entry.label}, with ${entry.who}`),
 						...this.fromLessons(entry),
 					);
 					node.type = "button";
@@ -2287,8 +2288,10 @@ export class GroveField {
 					make("p", "", place.story),
 					this.discovered(),
 					list(false),
-					make("h3", "", `Also at ${calledOf(place)}`),
-					list(true),
+					// A place where all of it is told in order has nothing else to list.
+					...(menus.coming || place.events.some(({ also }) => also)
+						? [make("h3", "", `Also at ${calledOf(place)}`), list(true)]
+						: []),
 					make("h3", "", "What you learn here"),
 					make(
 						"p",

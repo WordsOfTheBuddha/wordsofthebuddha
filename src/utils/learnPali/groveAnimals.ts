@@ -191,11 +191,16 @@ export class Herd {
 				way = ways.find(this.who, home, outside, others);
 			}
 		}
-		const long = way ? gap(home, guest.spot) : 0;
-		guest.comesBy = new Walk(this.who, way ?? [home, guest.spot], {
+		// With no way to anywhere it stays at home, and never goes through the wall.
+		if (!way) {
+			this.guests = this.guests.filter((other) => other !== guest);
+			return;
+		}
+		const long = gap(home, guest.spot);
+		guest.comesBy = new Walk(this.who, way, {
 			hurries: this.who === "deer" && long > 260,
 			size: sizeOf(look),
-			hurdles: way ? ways.hurdles(way) : [],
+			hurdles: ways.hurdles(way),
 			ends: guest.right,
 		});
 		// The time it grazes counts from when it is there.
