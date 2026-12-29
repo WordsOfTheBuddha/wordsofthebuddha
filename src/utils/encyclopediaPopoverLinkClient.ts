@@ -13,11 +13,17 @@ import {
 
 const knownNorms = new Set<string>(norms as string[]);
 
+/**
+ * A gloss without a headword of its own links to a search. A dictionary word
+ * without one gets no link: most have none, and the search finds nothing.
+ */
 export function buildEncyclopediaDrawerLinkHtml(
 	terms: string[],
+	{ entriesOnly = false } = {},
 ): string | null {
 	const link = resolveEncyclopediaDrawerLink(terms, knownNorms);
-	return link ? renderDrawerEncyclopediaLink(link) : null;
+	if (!link || (entriesOnly && !link.direct)) return null;
+	return renderDrawerEncyclopediaLink(link);
 }
 
 /**
