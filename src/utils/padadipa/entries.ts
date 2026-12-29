@@ -82,6 +82,8 @@ export type Look = {
 	note?: string;
 	/** The words around it match, but the phrase we quote is from elsewhere. */
 	elsewhere?: boolean;
+	/** The meaning is glossed in another paragraph of the discourse. */
+	nearby?: boolean;
 };
 
 /** Same spelling for a form however a page writes it. */

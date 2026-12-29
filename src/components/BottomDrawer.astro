@@ -1503,7 +1503,10 @@ import "../styles/padadipa.css";
 		const shown = opts.el
 			? (opts.el.textContent ?? "").replace(/^[^\p{L}]+|[^\p{L}\p{M}]+$/gu, "")
 			: word;
-		const open = (look: Parameters<Padadipa["open"]>[0]) => {
+		const open = async (found: Parameters<Padadipa["open"]>[0]) => {
+			// The meaning this paragraph gives the word, where we know it
+			const look = await pd!.settle(found, opts.el);
+			if (stale()) return;
 			if (enableNavigation) {
 				dictionaryLookupStack.length = 0;
 				currentStep = null;

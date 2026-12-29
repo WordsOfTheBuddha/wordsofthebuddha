@@ -1,0 +1,37 @@
+{
+	"about": "Which sense of a written entry a gloss in the translations means, where that is plain. Each rule is [sense name, the gloss's English word, a pattern the gloss has to hold]. The first rule that fits counts. A gloss that fits none is left alone.",
+	"words": {
+		"dhamma": [
+			["Quality of mind", "mental quality|mental qualities|quality"],
+			["Quality of mind", "dhammas", "^mental (?:qualities|states)"],
+			["What the mind knows", "mental object|mental objects"],
+			["The truth itself", "dhamma", "^the (?:ultimate truth|nature of reality)"],
+			["The Buddha’s teaching", "dhamma", "^teachings of the buddha"],
+			["The Buddha’s teaching", "teachings of the perfectly awakened one"],
+			["Thing", "phenomena", "^all things"],
+			["Thing", "things"]
+		],
+		"rūpa": [
+			["A sight", "form|forms", "^(?:a )?visible object"],
+			["Form", "form|material existence", "material|first of the five aggregates|physical"]
+		],
+		"saṅkhāra": [
+			["Intentional constructs", "intentional construct|intentional constructs"],
+			["Conditioned things", "conditioned phenomenon|conditioned phenomena"]
+		],
+		"sati": [["Mindfulness", "mindfulness"]],
+		"upādāna": [
+			["Clinging", "clinging"],
+			["Fuel", "fuel"]
+		],
+		"nibbāna": [["The end of craving", "nibbāna"]],
+		"ādīnava": [["Drawback", "drawback"]],
+		"attha": [
+			["Good, benefit", "beneficial|benefit|welfare"],
+			["Purpose, use", "for the sake of"],
+			["The goal", "goal"]
+		],
+		"vedanā": [["Feeling, felt experience", "felt experience|felt experiences|feeling|feelings"]],
+		"saññā": [["Perception", "perception", "recogniz|third of the five"]]
+	}
+}

@@ -10,6 +10,7 @@ import { askForm, reportForm, type AskOn } from "./forms";
 import { createSearch } from "./search";
 import { ASK_REPORT, askLine, esc, nothingFound, titleRow } from "./views";
 import { baseForm, createWords, sourceOf, type Source } from "./words";
+import { createHere, type Pick } from "./here";
 import type { WordRow } from "./wordFiles";
 
 /** One view the drawer can come back to. */
@@ -56,6 +57,7 @@ export function createPadadipa(host: DrawerHost) {
 	const { entries } = own;
 	const search = createSearch(entries);
 	const words = createWords(fetchJson);
+	const here = createHere(fetchJson);
 	const count = () =>
 		Object.values(entries.data.words).filter((entry) => !entry.dpd).length + words.written();
 	void words.load();
@@ -67,24 +69,41 @@ export function createPadadipa(host: DrawerHost) {
 	let missing: AskOn | null = null;
 	let fields = 0;
 
-	/** Each word's neighbours on the page, for recognizing the passage. */
-	function findIn(from: Entries, word: string, el?: Element | null): Look | null {
+	/** The words of the paragraph a word stands in, and its place among them. */
+	function around(el?: Element | null): [row: string[], at: number] {
 		const block = el?.closest(
 			"p, li, blockquote, .pali-paragraph, .lp-phrase-pali",
 		);
-		if (!el || !block) return from.find(word);
+		if (!el || !block) return [[], -1];
 		// A list item can hold further blocks; keep to the word's own.
 		const row = [...block.querySelectorAll(".pali-word")].filter(
 			(w) =>
 				w.closest("p, li, blockquote, .pali-paragraph, .lp-phrase-pali") ===
 				block,
 		);
-		const at = row.indexOf(el);
-		return from.find(
-			word,
-			row.map((w) => w.textContent ?? ""),
-			at,
-		);
+		return [row.map((w) => w.textContent ?? ""), row.indexOf(el)];
+	}
+	const findIn = (from: Entries, word: string, el?: Element | null) =>
+		from.find(word, ...around(el));
+
+	/** What this paragraph's glosses, or our rules, say a word means in it. */
+	const pickAt = (el?: Element | null): Promise<Pick | null> =>
+		Promise.race([
+			here.at(...around(el)).catch(() => null),
+			// The entry opens without it when the network is slow.
+			new Promise<null>((done) => setTimeout(done, 1200, null)),
+		]);
+
+	/** The look with the meaning its own paragraph gives the word. */
+	async function settle<T extends Look>(look: T, el?: Element | null): Promise<T> {
+		const senses = look.entry.s ?? [];
+		if (senses.length < 2 || (look.sense >= 0 && !look.elsewhere)) return look;
+		const pick = await pickAt(el);
+		if (!pick || pick.word !== look.id || !senses[pick.sense]) return look;
+		if (pick.sense === look.sense) return look;
+		return look.elsewhere
+			? { ...look, p: -1, i: -1, note: undefined, elsewhere: false, sense: pick.sense }
+			: { ...look, sense: pick.sense, nearby: pick.nearby };
 	}
 	const find = (word: string, el?: Element | null) => findIn(entries, word, el);
 
@@ -95,6 +114,11 @@ export function createPadadipa(host: DrawerHost) {
 		el?: Element | null,
 	): Promise<Opened | null> {
 		await words.load();
+		// A gloss in the paragraph says which of several words this is, and
+		// that its rarer meaning is the one meant.
+		const pick = await pickAt(el);
+		const glossed = pick && !pick.nearby && words.among(pick.word, definitions);
+		if (glossed) return words.look(glossed, word).catch(() => null);
 		const row = words.match(word, definitions);
 		if (!row) return null;
 		return words
@@ -465,6 +489,7 @@ export function createPadadipa(host: DrawerHost) {
 
 	return {
 		find,
+		settle,
 		findByLemma: entries.findByLemma,
 		findWritten,
 		findMore,

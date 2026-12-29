@@ -172,24 +172,24 @@ export function createViews(entries: Entries) {
 		}
 
 		const senses = entry.s ?? [];
-		const unsure = p >= 0 && sense < 0;
-		const meaning =
-			note || (p < 0 || unsure ? entry.sum : senseLine(senses[sense]));
+		const known = senses.length > 1 && !!senses[sense];
+		const unsure = p >= 0 && !senses[sense];
+		const meaning = note || (senses[sense] ? senseLine(senses[sense]) : entry.sum);
 		// A gathered entry leads with its most used meaning, so that isn't listed again.
-		const first = entry.from ? 0 : -1;
-		const others = senses
-			.filter((_, k) => k !== first && (p < 0 || k !== sense))
-			.slice(0, 3);
-		const example = entry.from && senses.length === 1 ? senses[0][2] : undefined;
+		const first = known ? sense : entry.from ? 0 : -1;
+		const others = senses.filter((_, k) => k !== first).slice(0, 3);
+		const example =
+			p >= 0 ? undefined : known ? senses[sense][2] : entry.from && senses.length === 1 ? senses[0][2] : undefined;
 		return `<div class="pd pd-short${nested}"><div>
 			${titleRow(back, head, tagOf(entry))}
 			<p class="pd-meaning">${esc(meaning ?? "")}</p>
 			${unsure && !note ? `<p class="pd-form">The words around it don’t settle which meaning fits here, so this is the overall sense.</p>` : ""}
-			${entry.from && senses.length > 1 ? `<p class="pd-form">The meaning glossed most often, of ${senses.length}. Another may fit better here.</p>` : ""}
+			${known && p < 0 ? `<p class="pd-form">${entry.from ? `This is how it’s glossed ${look.nearby ? "elsewhere in this discourse" : "in this paragraph"}.` : "This is the meaning that fits this paragraph."}</p>` : ""}
+			${entry.from && !known && senses.length > 1 ? `<p class="pd-form">The meaning glossed most often, of ${senses.length}. Another may fit better here.</p>` : ""}
 			${use}${formLine(look)}
 		</div>
 		<div class="pd-extra">
-			${senses.length > 1 ? `<section><h4>${!entry.from && (p < 0 || unsure) ? "Senses" : "Other senses"}</h4><ul>${others.map(([name, gloss]) => `<li>${senseHtml(name, gloss)}</li>`).join("")}</ul></section>` : ""}
+			${senses.length > 1 ? `<section><h4>${first < 0 ? "Senses" : "Other senses"}</h4><ul>${others.map(([name, gloss]) => `<li>${senseHtml(name, gloss)}</li>`).join("")}</ul></section>` : ""}
 			${example && isShort(example[0]) ? `<section><h4>For example</h4>${pair(example[0], example[1], true)}</section>` : ""}
 			${entry.r?.length ? `<section><h4>Related words</h4>${entry.r.slice(0, 3).map(relatedRow).join("")}</section>` : ""}
 		</div>
@@ -202,7 +202,7 @@ export function createViews(entries: Entries) {
 		const senses = entry.s ?? [];
 		const does = entries.grammarOf(look);
 		const name = entries.nameOf(look);
-		const here = `<span class="pd-here">In this passage</span>`;
+		const here = `<span class="pd-here">${look.nearby ? "In this discourse" : "In this passage"}</span>`;
 		const row = (
 			title: string,
 			gloss: string,
@@ -222,7 +222,7 @@ export function createViews(entries: Entries) {
 				<div class="pd-columns">
 					<section>
 						<h3>${senses.length > 1 ? "Senses" : entry.from ? "Meaning" : "In the discourses"}</h3>
-						${senses.map(([title, gloss, at, also], k) => row(title, gloss, at, p >= 0 && k === sense && senses.length > 1, also)).join("")}
+						${senses.map(([title, gloss, at, also], k) => row(title, gloss, at, k === sense && senses.length > 1, also)).join("")}
 						${(entry.m ?? []).map(([title, at]) => row(title, "", at, false)).join("")}
 					</section>
 					<div class="pd-side">

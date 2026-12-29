@@ -114,6 +114,15 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 		return bases.length > 1 && found && row(bases[1]) !== found ? null : found;
 	}
 
+	/** The file of a word we know is meant, when DPD allows the form to be it. */
+	function among(word: string, definitions?: Definition[]): WordRow | null {
+		const found = named(word);
+		const bases = [...basesOf(definitions).keys()];
+		return found && (!bases.length || bases.some((base) => row(base) === found))
+			? found
+			: null;
+	}
+
 	function open(found: WordRow): Promise<Source> {
 		let file = files.get(found[0]);
 		if (!file) {
@@ -194,7 +203,7 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	/** Whether an encyclopedia address, which has no accents, has a file here. */
 	const filed = (norm: string) => rows.some((r) => unaccented(r[1]) === unaccented(norm));
 
-	return { load, match, row, named, writtenForm, written, filed, look, starting };
+	return { load, match, among, row, named, writtenForm, written, filed, look, starting };
 }
 
 export type Words = ReturnType<typeof createWords>;

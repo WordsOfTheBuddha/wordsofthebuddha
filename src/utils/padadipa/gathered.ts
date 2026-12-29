@@ -348,6 +348,27 @@ function oneRowPerHead(groups: EncyclopediaSenseGroup[]): EncyclopediaSenseGroup
 	);
 }
 
+/** A gathered word's meanings, as many and in the order its entry has them. */
+export function meaningsOf(
+	entry: EncyclopediaEntry,
+): (EncyclopediaSenseGroup & { name: string })[] {
+	const id = formKey(wordName(entry.pali));
+	return oneRowPerHead(senseGroups(entry)).flatMap((group) => {
+		const name = group.head.replace(/^[\s“‘"']+|[\s,.;:”’"']+$/g, "");
+		const bare = formKey(name) === id;
+		return bare && !group.definition ? [] : [{ ...group, name: bare ? "" : name }];
+	});
+}
+
+/** Whether one word of a text is this word, by its endings or else its stem. */
+export function isWord(forms: string[]) {
+	return {
+		surely: (token: string) => forms.some((form) => paliTextHasStandaloneLemma(token, form)),
+		inside: (token: string) => forms.some((form) => paliTextHasLemma(token, form)),
+		byStem: (token: string) => forms.some((form) => hasStem(token, form)),
+	};
+}
+
 /**
  * The drawer's file for one gathered word, or null when it has no meaning to
  * show: a person with a page of their own, or a word that only names a page.
@@ -367,11 +388,8 @@ export function gatheredEntry(
 
 	const senses: NonNullable<Entry["s"]> = [];
 	const places = new Map<string, string>();
-	for (const group of oneRowPerHead(senseGroups(entry))) {
+	for (const group of meaningsOf(entry)) {
 		for (const row of group.occurrences) places.set(row.id, row.title);
-		const name = group.head.replace(/^[\s“‘"']+|[\s,.;:”’"']+$/g, "");
-		const bare = formKey(name) === formKey(id);
-		if (bare && !group.definition) continue;
 		const quote =
 			passages.length < MAX_QUOTES
 				? bestQuote(entry, new Set(group.keys), blocks, taken)
@@ -386,7 +404,7 @@ export function gatheredEntry(
 				passage.k[word][4] = senses.length;
 			}
 		}
-		const [title, gloss] = bare ? ["", group.definition] : [name, group.definition];
+		const { name: title, definition: gloss } = group;
 		const also = newWordings(gloss, group.variants).map(tidy).slice(0, MAX_ALSO);
 		senses.push([title, tidy(gloss), place, ...(also.length ? [also] : [])] as (typeof senses)[number]);
 	}

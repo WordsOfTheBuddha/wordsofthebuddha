@@ -3,7 +3,8 @@
 /**
  * Write the drawer's words under public/padadipa/v1: a file per word and
  * `index.json`. Written entries come from src/data/padadipa/batch-*.json and
- * win over the ones gathered from the glosses. Runs after
+ * win over the ones gathered from the glosses. `here/` says which meaning a
+ * word has in each paragraph, as far as we know. Runs after
  * generateWordAddresses.ts. The files are git-ignored.
  */
 
@@ -23,6 +24,8 @@ import { automationKeyForText } from "./encyclopediaKey";
 import { discourseBlocks, type DiscourseBlock } from "./encyclopediaPassages";
 import type { PadadipaData } from "./padadipa/entries";
 import { gatheredEntry, isSlip, spelling, wordName, wordsOf, writtenForms } from "./padadipa/gathered";
+import { HERE_BASE, paragraphKey, shardOf, type HereFile } from "./padadipa/here";
+import { createPicks, type GlossSenses, type PicksFile } from "./padadipa/picks";
 import {
 	GATHERED,
 	RARELY_GLOSSED,
@@ -77,6 +80,14 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		return found;
 	};
 
+	const copies = new Map<string, Set<string>>();
+	for (const [id, text] of pali)
+		for (const paragraph of text.split(/\n\n+/)) {
+			const key = paragraphKey(paragraph);
+			if (!copies.has(key)) copies.set(key, new Set());
+			copies.get(key)!.add(id);
+		}
+	const picks = createPicks(blocks, (key) => copies.get(key) ?? new Set());
 	const files = new Map<string, PadadipaData>();
 	const rows: WordRow[] = [];
 	const taken = new Set(["index"]);
@@ -91,15 +102,17 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 
 	const dir = path.join(root, "src/data/padadipa");
 	const pilot = JSON.parse(readFileSync(path.join(dir, "pilot.json"), "utf8")) as PadadipaData;
-	for (const [id, entry] of Object.entries(pilot.words)) if (!entry.dpd) claim(id);
+	const own = new Map(Object.entries(pilot.words).filter(([, entry]) => !entry.dpd));
+	for (const id of own.keys()) claim(id);
 	for (const name of readdirSync(dir).filter((x) => /^batch-.+\.json$/.test(x)).sort()) {
 		const data = JSON.parse(readFileSync(path.join(dir, name), "utf8")) as PadadipaData;
 		const forms = formsOf(data);
-		for (const [id, own] of splitEntries(data)) {
+		for (const [id, split] of splitEntries(data)) {
 			const file = wordFileName(id, taken);
-			const entry = own.words[id];
+			const entry = split.words[id];
 			claim(id);
-			files.set(file, own);
+			own.set(id, entry);
+			files.set(file, split);
 			rows.push([file, id, entry.sum ?? entry.one ?? "", WRITTEN, ...(forms.get(id) ?? [])]);
 		}
 	}
@@ -125,8 +138,23 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 				if (paliTextHasStandaloneLemma(token, form)) for (const id of where) ids.add(id);
 		return ids.size;
 	};
-	const gathered = Object.values(entries)
-		.flatMap((entry) => wordsOf(entry, (stem) => stems.has(stem)))
+	const apart = Object.values(entries).flatMap((entry) =>
+		wordsOf(entry, (stem) => stems.has(stem)),
+	);
+	const read = <T>(name: string): T | null =>
+		existsSync(path.join(dir, name))
+			? (JSON.parse(readFileSync(path.join(dir, name), "utf8")) as T)
+			: null;
+	const byRules = read<PicksFile>("picks.json");
+	const lost = byRules ? picks.addRules(byRules, own) : [];
+	const plain = read<GlossSenses>("gloss-senses.json")!;
+	const ownBy = new Map([...own.keys()].map((id) => [spelledAs(id), id]));
+	for (const entry of apart) {
+		const id = ownBy.get(spelledAs(entry.pali));
+		if (id) picks.addWritten(entry, id, own.get(id)!, plain);
+	}
+
+	const gathered = apart
 		// `raja`, dust, stays when `rāja`, a king, has been written.
 		.filter((entry) => !spelled.has(spelledAs(entry.pali)))
 		.filter((entry) => !isSlip(entry.pali));
@@ -144,6 +172,7 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		const [id, word] = Object.entries(own.words)[0];
 		const file = wordFileName(id, taken);
 		files.set(file, own);
+		picks.addGathered(entry, id);
 		const [name, gloss] = word.s![0];
 		const forms = writtenForms(entry).map(wordName);
 		const used = /\s/.test(id) ? 0 : usedIn(forms);
@@ -170,6 +199,31 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 			}),
 		);
 	}
+	const here = picks.lines();
+	const shards = new Map<string, HereFile>();
+	for (const [key, line] of here.picks) {
+		const name = shardOf(key);
+		if (!shards.has(name)) shards.set(name, { version: 1, words: [], picks: {} });
+		const shard = shards.get(name)!;
+		shard.picks[key] = line.replace(/(?<=[ ,])(\d+)(?=\.)/g, (n) => {
+			const word = here.words[Number(n)];
+			const at = shard.words.indexOf(word);
+			return String(at < 0 ? shard.words.push(word) - 1 : at);
+		});
+	}
+	const hereDir = path.join(root, "public", HERE_BASE);
+	await mkdir(hereDir, { recursive: true });
+	for (const [name, shard] of shards)
+		await writeFile(path.join(hereDir, `${name}.json`), JSON.stringify(shard), "utf8");
+	await writeFile(
+		path.join(root, "generated", "padadipa-disagreements.json"),
+		JSON.stringify(picks.disagreements, null, "\t"),
+		"utf8",
+	);
+	console.log(
+		`padadipa: meanings in ${here.picks.size} paragraphs, ${picks.disagreements.length} disagreements${lost.length ? `; senses not found any more: ${lost.join(", ")}` : ""}`,
+	);
+
 	const words: WordIndex = { version: 1, words: rows };
 	await writeFile(path.join(out, "index.json"), JSON.stringify(words), "utf8");
 	console.log(
