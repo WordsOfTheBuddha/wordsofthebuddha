@@ -1718,8 +1718,8 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	position: absolute;
 	top: 14px;
 	right: 14px;
-	width: 132px;
-	height: 75px;
+	width: 156px;
+	height: 65px;
 	border-radius: 10px;
 	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 	pointer-events: none;

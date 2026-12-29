@@ -102,7 +102,9 @@ const KEPT_MOST = 3000;
 export const WILD_MOST = 400;
 
 /** The field is wider than any screen; positions are saved in its own units. */
-export const FIELD = { left: -400, right: 1800, height: 1250 };
+export const FIELD = { left: -800, right: 2200, height: 1250 };
+/** Trees and things stand between these. Beyond them is only wild land, for the animals. */
+export const PLANTING = { left: -400, right: 1800 };
 
 export const emptyGrove = (): GroveState => ({
 	trees: {},
@@ -141,7 +143,7 @@ function sanitizePlaced(value: unknown): Placed | null {
 	if (!value || typeof value !== "object") return null;
 	const { x, y, at } = value as Record<string, unknown>;
 	if (typeof x !== "number" || typeof y !== "number" || !isTime(at)) return null;
-	if (!(x >= FIELD.left && x <= FIELD.right && y >= 0 && y <= FIELD.height)) return null;
+	if (!(x >= PLANTING.left && x <= PLANTING.right && y >= 0 && y <= FIELD.height)) return null;
 	return { x: Math.round(x), y: Math.round(y), at };
 }
 

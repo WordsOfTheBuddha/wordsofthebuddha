@@ -10,6 +10,7 @@ import { knockStones, type VocabularyProgress } from "./vocabulary";
 import {
 	CLEARINGS,
 	FIELD,
+	PLANTING,
 	WILD_MOST,
 	emptyGrove,
 	isCleared,
@@ -221,7 +222,7 @@ export function blockedAt(
 	const thing = coming && "thing" in coming ? coming.thing : undefined;
 	const room = thing === "buddha" || thing === "stupa" ? 80 : 0;
 	const seat = thing && SHADED[thing];
-	if (x < FIELD.left + 60 || x > FIELD.right - 60 || y < 225 || y > FIELD.height - 50) {
+	if (x < PLANTING.left + 60 || x > PLANTING.right - 60 || y < 225 || y > FIELD.height - 50) {
 		return "edge";
 	}
 	if (isWater(place, x, y, room)) return "water";

@@ -8,7 +8,7 @@ import { bushScale, bushesAround, grassIn } from "./groveGround";
 import { isPlant } from "./groveItems";
 import { ringSpots } from "./groveRing";
 import { GROVE_SETTINGS, gateAt, landAt, roadY, streamX } from "./groveRules";
-import { CLEARINGS, FIELD, isCleared } from "./groveState";
+import { CLEARINGS, FIELD, PLANTING, isCleared } from "./groveState";
 import { GATHERS, Walk } from "./groveWalk";
 import { Ways, gap, sizeFor, type Spot, type Terrain, type Walker } from "./groveWays";
 
@@ -148,6 +148,45 @@ test("elephants go where they look, to the clearing, to the water and away", () 
 			assert.ok(all > 0 && aside < all * 0.01, `${who}, ${water}: aside for ${aside} of ${all}`);
 		}
 	}
+});
+
+for (const closed of [true, false]) {
+	test(`round a full grove, animals walk nearly level, with the gate ${closed ? "closed" : "open"}`, () => {
+		const { ways, terrain } = grove(3, { step: CLEARINGS.length - 1, closed });
+		for (const kind of ["cattle", "deer"] as const) {
+			let [steep, all] = [0, 0];
+			for (let run = 0; run < 10; run++) {
+				const herd = new Herd();
+				herd.invite(
+					{ kind, count: 3, stay: false },
+					terrain.land,
+					() => ways,
+					() => true,
+					0,
+					false,
+				);
+				const before = new Map<number, Spot>();
+				for (let time = 0; time < 40_000; time += 100) {
+					herd.actors(time, () => 1);
+					herd.places(time).forEach((now, n) => {
+						const from = before.get(n);
+						before.set(n, now);
+						if (!from) return;
+						const [across, down] = [Math.abs(now.x - from.x), Math.abs(now.y - from.y)];
+						all += across + down;
+						if (down > across * 0.5) steep += across + down;
+					});
+				}
+			}
+			assert.ok(all > 0 && steep < all * 0.05, `${kind}: ${steep} of ${all} is steep`);
+		}
+	});
+}
+
+test("trees keep to the land they always had, and the wild land goes on beyond it", () => {
+	assert.ok(PLANTING.left - FIELD.left >= 300 && FIELD.right - PLANTING.right >= 300);
+	const [cx, , rx] = landAt(place, CLEARINGS.length - 1);
+	assert.ok(FIELD.right - (cx + rx) > 400 && cx - rx - FIELD.left > 400);
 });
 
 test("cattle that find no way to anything stay at home", () => {

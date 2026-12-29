@@ -420,7 +420,7 @@ export class GroveField {
 		this.canvas.tabIndex = 0;
 		this.canvas.setAttribute("role", "application");
 		this.mini.width = 208;
-		this.mini.height = 118;
+		this.mini.height = Math.round((208 * FIELD.height) / (FIELD.right - FIELD.left));
 		this.mini.setAttribute("aria-hidden", "true");
 		this.status.setAttribute("role", "status");
 		this.fullTool = button("", "", () => this.fill(!this.isFull));
@@ -592,6 +592,7 @@ export class GroveField {
 			now,
 			this.still,
 			() => grassIn(view.land, view.stream, view.green),
+			this.isInView,
 		);
 		if (!this.still) {
 			if (view.begun && !view.place.cattle) this.elephant.expect(now);
