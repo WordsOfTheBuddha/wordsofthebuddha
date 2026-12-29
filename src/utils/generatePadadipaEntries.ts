@@ -108,6 +108,7 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		const data = JSON.parse(readFileSync(path.join(dir, name), "utf8")) as PadadipaData;
 		const forms = formsOf(data);
 		for (const [id, split] of splitEntries(data)) {
+			if (own.has(id)) throw new Error(`"${id}" is written twice: drop the older one`);
 			const file = wordFileName(id, taken);
 			const entry = split.words[id];
 			claim(id);

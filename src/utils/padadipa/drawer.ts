@@ -353,7 +353,8 @@ export function createPadadipa(host: DrawerHost) {
 						pick: (from) => host.openEncyclopedia(x.href, from),
 					})),
 			);
-			if (inDpd) {
+			// Our own entry leads on to DPD, so it needs no row of its own then.
+			if (inDpd && !ours.some((r) => formKey(r[1]) === formKey(typed))) {
 				more.unshift({
 					html: `<span class="pd-hit-word"><b lang="pi">${esc(typed.toLowerCase())}</b></span><span class="pd-tag">From DPD</span>`,
 					pick: () => host.lookup(typed.toLowerCase()),

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createEntries, formKey, type PadadipaData } from "./entries";
 import {
@@ -29,15 +29,25 @@ function tap(line: string, word: string) {
 	return entries.find(row[at], row, at);
 }
 
+/** A quoted passage can also hold words from the batch files. */
+const dir = new URL("../../data/padadipa/", import.meta.url);
+const written: PadadipaData["words"] = Object.assign(
+	{},
+	...readdirSync(dir)
+		.filter((name) => /^(?:pilot|batch-.+)\.json$/.test(name))
+		.map((name) => JSON.parse(readFileSync(new URL(name, dir), "utf8")).words),
+);
+
 describe("the entries", () => {
 	it("place every word where the passage has it", () => {
 		for (const P of data.passages) {
 			for (const [start, end, clause, id, sense] of P.k) {
 				assert.match(P.pa.slice(start, end), /^\p{L}[\p{L}\p{M}’'-]*$/u, P.id);
 				assert.ok(P.c[clause], `${P.id} has clause ${clause}`);
-				if (id) assert.ok(data.words[id], `${id} has an entry`);
-				if (id && sense >= 0 && data.words[id].s) {
-					assert.ok(data.words[id].s![sense], `${id} has sense ${sense}`);
+				if (!id) continue;
+				assert.ok(written[id], `${id} has an entry`);
+				if (sense >= 0 && written[id].s) {
+					assert.ok(written[id].s![sense], `${id} has sense ${sense}`);
 				}
 			}
 		}
