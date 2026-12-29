@@ -1,6 +1,6 @@
 {
- "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. Five from other discourses joined them on 27 December. The count may still change",
- "version": 6,
+ "status": "plan reviewed by Siddharth on 23 December 2026. Kesamutta’s eight passages, all from AN 3.65, replaced its four on 24 December. Five from other discourses joined them on 27 December. The openings of the first and fourth truths joined the Deer Park on 29 December. The count may still change",
+ "version": 7,
  "kinds": {
   "trust": "saddhā: confidence, stories of the Buddha, why to go on",
   "conduct": "sīla: what I do and say",
@@ -20,15 +20,15 @@
    "question": "What did he find?",
    "opensAfter": [],
    "quest": "Match each truth to its task (understand, let go, realise, develop), then find all four in one moment from your own week.",
-   "passages": 20,
+   "passages": 22,
    "kinds": {
     "trust": 4,
-    "wisdom": 13,
+    "wisdom": 15,
     "mind": 3
    },
    "depths": {
     "1": 8,
-    "2": 9,
+    "2": 11,
     "3": 3
    }
   },
@@ -287,13 +287,13 @@
   },
   {
    "id": "dukkha-in-brief",
-   "title": "The first truth, in full",
+   "title": "The first truth in brief",
    "source": "SN 56.11",
    "place": "deer-park",
    "taughtAt": "Deer Park",
    "commentaryPlace": false,
-   "line": "jātipi dukkhā, jarāpi dukkhā, byādhipi dukkho, maraṇampi dukkhaṁ, appiyehi sampayogo dukkho, piyehi vippayogo dukkho, yampicchaṁ na labhati tampi dukkhaṁ—saṅkhittena pañcupādānakkhandhā dukkhā",
-   "words": 22,
+   "line": "saṅkhittena pañcupādānakkhandhā dukkhā",
+   "words": 3,
    "kind": "wisdom",
    "depth": 2,
    "core": true,
@@ -660,6 +660,48 @@
    "opensWith": [
     "buddha",
     "wheel"
+   ]
+  },
+  {
+   "id": "dukkha-truth",
+   "title": "The first truth, in full",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "Idaṁ kho pana, bhikkhave, dukkhaṁ ariyasaccaṁ— jātipi dukkhā, jarāpi dukkhā, byādhipi dukkho, maraṇampi dukkhaṁ, appiyehi sampayogo dukkho, piyehi vippayogo dukkho, yampicchaṁ na labhati tampi dukkhaṁ",
+   "words": 25,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative"
+   ],
+   "wordsFrom": [
+    "dukkha-in-brief"
+   ]
+  },
+  {
+   "id": "path-truth",
+   "title": "The fourth truth’s opening",
+   "source": "SN 56.11",
+   "place": "deer-park",
+   "taughtAt": "Deer Park",
+   "commentaryPlace": false,
+   "line": "Idaṁ kho pana, bhikkhave, dukkhanirodhagāminī paṭipadā ariyasaccaṁ— ayameva ariyo aṭṭhaṅgiko maggo",
+   "words": 11,
+   "kind": "wisdom",
+   "depth": 2,
+   "core": false,
+   "buildsOn": [],
+   "guides": [
+    "gender-nominative",
+    "compounds"
+   ],
+   "wordsFrom": [
+    "cessation-truth",
+    "eightfold-path"
    ]
   },
   {

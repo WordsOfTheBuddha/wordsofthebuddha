@@ -92,6 +92,8 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"desire-the-root",
 			"nibbana-you-can-see",
 			"foremost-path",
+			"dukkha-truth",
+			"path-truth",
 		],
 		checks: [
 			{
@@ -376,6 +378,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			"putting-down-the-burden",
 			"good-friends",
 			"compassion-joy-equanimity",
+			"path-truth",
 		],
 		checks: [
 			{

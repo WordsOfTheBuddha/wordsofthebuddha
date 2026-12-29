@@ -3,6 +3,7 @@ import { KESAMUTTA_ELSEWHERE_SEEDS } from "./kesamuttaElsewhere";
 import { KESAMUTTA_SEEDS } from "./kesamuttaSeeds";
 import { CRAVING_OWN_WORDS, CRAVING_PARTS } from "./cravingParts";
 import { DEER_PARK_SEEDS } from "./deerParkSeeds";
+import { FULL_TRUTH_SEEDS } from "./fullTruths";
 import type { LearnPaliSeed } from "./types";
 
 /**
@@ -1125,6 +1126,7 @@ export const SEEDS: LearnPaliSeed[] = [
 			},
 		],
 	},
+	...FULL_TRUTH_SEEDS,
 	...DEER_PARK_SEEDS,
 	...KESAMUTTA_SEEDS,
 	...KESAMUTTA_ELSEWHERE_SEEDS,

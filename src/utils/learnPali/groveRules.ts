@@ -13,6 +13,7 @@ import {
 	WILD_MOST,
 	emptyGrove,
 	isCleared,
+	isWithin,
 	keepOldGround,
 	nextKey,
 	thingOf,
@@ -102,7 +103,10 @@ export type TreeState = {
 /** The ground that is cleared after this many clearings. */
 export function landAt({ land: [x, y, rx, ry] }: LearnPaliPlace, step: number): Land {
 	const part = CLEARINGS[Math.min(step, CLEARINGS.length - 1)];
-	return [x, y, rx * part, ry * part];
+	if (part <= 1) return [x, y, rx * part, ry * part];
+	// The last clearing reaches as far back as the one before. It grows to the sides, and most of all to the front.
+	const tall = ry * 1.2;
+	return [x, y + tall - ry, rx * part, tall];
 }
 
 /** Where the gate stands on the edge of that ground, on the road east. */
@@ -352,7 +356,7 @@ export function treeState(
 	saved: SeedProgress | undefined,
 	now: number,
 ): TreeState {
-	const wild = !isCleared(land, tree.x, tree.y);
+	const wild = !isWithin(land, tree.x, tree.y);
 	if (!saved || !isLearned(saved)) {
 		return {
 			size: 0,
@@ -494,7 +498,7 @@ export function lookIn(
 				saved &&
 				tree &&
 				!isHurt(tree, saved) &&
-				isTempting(growthOf(seed, saved), !isCleared(land, tree.x, tree.y))
+				isTempting(growthOf(seed, saved), !isWithin(land, tree.x, tree.y))
 			);
 		});
 		const left = new Set(tempting);
@@ -512,7 +516,7 @@ export function lookIn(
 			};
 			const inside: string[] = [];
 			for (const id of left) {
-				if (isCleared(land, trees[id].x, trees[id].y)) {
+				if (isWithin(land, trees[id].x, trees[id].y)) {
 					if (dayNumber(progress.seeds[id].dueAt) <= day) inside.push(id);
 				} else if (chanceFor(id, day) < settings.wildVisitChance) take(id);
 			}

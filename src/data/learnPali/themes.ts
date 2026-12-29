@@ -21,6 +21,8 @@ export const THEMES: LearnPaliTheme[] = [
 			"craving-arising",
 			"cessation-truth",
 			"eightfold-path",
+			"dukkha-truth",
+			"path-truth",
 			"desire-the-root",
 			"feeding-the-fire",
 			"what-kondanna-saw",
@@ -36,7 +38,7 @@ export const THEMES: LearnPaliTheme[] = [
 		kind: "list",
 		description:
 			"The middle way the Buddha awakened to: eight factors from right view to right collectedness.",
-		seedIds: ["eightfold-path", "good-friends", "foremost-path"],
+		seedIds: ["eightfold-path", "path-truth", "good-friends", "foremost-path"],
 	},
 	{
 		id: "five-aggregates",

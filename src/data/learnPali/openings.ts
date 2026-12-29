@@ -1,3 +1,4 @@
+import { FULL_TRUTH_OPENINGS } from "./fullTruths";
 import { GAYA_OPENINGS } from "./gayaNext";
 import { KESAMUTTA_ELSEWHERE_OPENINGS } from "./kesamuttaElsewhere";
 import { KESAMUTTA_OPENINGS } from "./kesamuttaNext";
@@ -9,6 +10,7 @@ import type { GuideOpening } from "./types";
  * with the whole guide one tap away.
  */
 export const OPENINGS: Record<string, GuideOpening[]> = {
+	...FULL_TRUTH_OPENINGS,
 	...KESAMUTTA_OPENINGS,
 	...KESAMUTTA_ELSEWHERE_OPENINGS,
 	...GAYA_OPENINGS,
@@ -505,7 +507,7 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				id: "what-kondanna-saw:opening:compounds",
 				kind: "match",
 				skill: "form",
-				prompt: "Match.",
+				prompt: "Match each long word to its meaning.",
 				pairs: [
 					["samudayadhammaṁ", "of the nature to arise"],
 					["nirodhadhammaṁ", "of the nature to cease"],
@@ -628,7 +630,7 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				id: "putting-down-the-burden:opening:agreement-plurals",
 				kind: "sort",
 				skill: "form",
-				prompt: "One, or several?",
+				prompt: "Does each word name one thing, or several? Sort them.",
 				groups: ["one", "several"],
 				cards: [
 					["puggalo", 0],
@@ -677,7 +679,7 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				id: "good-friends:opening:compounds",
 				kind: "match",
 				skill: "form",
-				prompt: "Match the pieces.",
+				prompt: "Match each piece to its meaning.",
 				pairs: [
 					["kalyāṇa", "good, lovely"],
 					["mitta", "friend"],
@@ -932,22 +934,22 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 		{
 			guide: "verbs-moods",
 			title: "What the refuge is for",
-			line: "sammappaññāya passati",
+			line: "Cattāri ariyasaccāni,\nsammappaññāya passati",
 			focus: ["passati"],
 			text:
-				"You may expect the verse to end with going for refuge. It goes on, to a verb: passati, “sees”. One person, now. A refuge here is a place from which the four truths can be seen.",
+				"The verse begins with someone who has gone for refuge, and you may expect it to stop there. Instead it goes on to say what that person does: passati, “sees”. The ending -ti tells you that one person does it, and that it happens now. So the refuge is where a person comes to see the four truths.",
 			ask: {
 				id: "safe-refuge:opening:verbs-moods",
 				kind: "single",
 				skill: "form",
-				prompt: "What does the person in this verse see?",
+				prompt: "Someone has gone for refuge to the Buddha, the Dhamma and the Saṅgha. According to these lines, what does that person see?",
 				options: [
 					{ id: "a", text: "cattāri ariyasaccāni, the four noble truths" },
 					{ id: "b", text: "saraṇaṁ, the refuge" },
 					{ id: "c", text: "sammappaññāya, right wisdom" },
 				],
 				correct: "a",
-				hints: ["The second verse lists them."],
+				hints: ["Ariyasaccāni is “noble truths”."],
 				explanation: "The four truths are seen, and sammappaññāya says how: with right wisdom.",
 				grammarRuleIds: ["verb-present-singular"],
 			},
@@ -1203,7 +1205,7 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 			line: "Mānasaṁ bhāvaye aparimāṇaṁ",
 			focus: ["bhāvaye"],
 			text:
-				"In the other mettā verse the verb was bhāvayati, “develops”. Here it is bhāvaye, and that -e means “should” or “would”. The verse has turned from describing to encouraging.",
+				"In the verse yo ca mettaṁ bhāvayati, “one who develops loving-kindness”, the verb was bhāvayati, “develops”. Here it is bhāvaye, and that -e means “should” or “would”. The verse has turned from describing to encouraging.",
 			ask: {
 				id: "metta-mother:opening:verbs-moods",
 				kind: "single",
@@ -1279,7 +1281,7 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				id: "appamada-deathless:opening:agreement-plurals",
 				kind: "sort",
 				skill: "form",
-				prompt: "A quality, or people?",
+				prompt: "Does each word name a quality, or people? Sort them.",
 				groups: ["a quality", "people"],
 				cards: [
 					["appamādo", 0],

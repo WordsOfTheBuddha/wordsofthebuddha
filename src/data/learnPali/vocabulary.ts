@@ -35,6 +35,18 @@ export const WORDS: CourseWord[] = [
 	w("a", "saṅkhitta", "in brief"),
 	w("n", "pañcupādānakkhandhā", "the five aggregates subject to clinging", ["pañca", "five"], ["upādāna", "clinging"], ["khandha", "aggregate"]),
 	w("n", "dukkha", "suffering"),
+	// The first truth, in full, and the fourth truth’s opening
+	w("n", "jāti", "birth"),
+	w("n", "jarā", "aging"),
+	w("n", "byādhi", "sickness"),
+	w("a", "appiya", "not dear, disliked"),
+	w("n", "sampayoga", "association, being together"),
+	w("a", "piya", "dear, loved"),
+	w("n", "vippayoga", "separation, being parted"),
+	w("v", "icchati", "to wish for"),
+	w("v", "labhati", "to get, to obtain"),
+	w("n", "paṭipadā", "a way of practice"),
+	w("a", "dukkhanirodhagāmī", "leading to the cessation of suffering", SUFFERING, CESSATION, ["gāmī", "leading to"]),
 	// Craving and the arising of suffering
 	w("s", "ima", "this, right here"),
 	w("s", "kho", "indeed"),
@@ -429,6 +441,8 @@ export const WORDS: CourseWord[] = [
  * name, which is not asked.
  */
 const FORM_LIST = `
+jātipi=jāti+pi jarāpi=jarā+pi byādhipi=byādhi+pi maraṇampi=maraṇa+pi appiyehi=appiya sampayogo=sampayoga dukkho=dukkha
+piyehi=piya vippayogo=vippayoga yampicchaṁ=ya+pi+icchati dukkhanirodhagāminī=dukkhanirodhagāmī
 saṅkhittena=saṅkhitta dukkhā=dukkha dukkhaṁ=dukkha dukkhe=dukkha dukkhassa=dukkha dukhaṁ=dukkha dukkhāti=dukkha+iti
 idaṁ=ima bhikkhave=bhikkhu dukkhasamudayaṁ=dukkhasamudaya ariyasaccaṁ=ariyasacca ariyasaccāni=ariyasacca
 yāyaṁ=ya+ima yo=ya yaṁ=ya ye=ya ponobbhavikā=ponobbhavika nandirāgasahagatā=nandirāgasahagata tatratatrābhinandinī=tatratatrābhinandī
