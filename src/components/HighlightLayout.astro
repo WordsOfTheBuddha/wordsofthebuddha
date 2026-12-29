@@ -1,6 +1,7 @@
 ---
 import CopyButton from "./CopyButton.astro";
 import Eraser from "../assets/eraser.svg?raw";
+import { isWotbAnthologyPath } from "../utils/anthologySlugs";
 import "../styles/highlight.css";
 
 // HighlightLayout.astro
@@ -55,7 +56,8 @@ const isHighlightingDisabled =
 	!isReportScope &&
 	(isHome ||
 		isLearnHome ||
-		HIGHLIGHT_BLACKLIST.some((path) => currentPath.startsWith(path)));
+		(HIGHLIGHT_BLACKLIST.some((path) => currentPath.startsWith(path)) &&
+			!isWotbAnthologyPath(currentPath)));
 
 // Never verify the session while rendering HTML. That was a Firebase
 // revocation round-trip on SSR discourse TTFB. Client hydration sets this.
