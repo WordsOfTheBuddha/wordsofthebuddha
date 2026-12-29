@@ -23,6 +23,7 @@ import {
 	resolvePersonLabel,
 	stripPersonPrefixes,
 } from "./personIdentity";
+import { relatedWords } from "../data/encyclopediaVariants";
 import { getAllTopics } from "./loadTopics";
 import { toChicagoTitleCase } from "./toChicagoTitleCase";
 import { replaceGlossMarkup } from "./glossDisplay";
@@ -1565,6 +1566,18 @@ function attachFamilies(entries: Record<string, EncyclopediaEntry>) {
 			if (!paliTextHasLemma(long.entry.pali, short.entry.pali)) continue;
 			add(short.entry.norm, long);
 			add(long.entry.norm, short);
+		}
+	}
+	const uses = new Map(list.map((member) => [member.entry.norm, member]));
+	for (const [word, others] of Object.entries(relatedWords)) {
+		for (const other of others) {
+			const [a, b] = [word, other].map((name) => {
+				const entry = entries[automationKeyForText(name)];
+				return entry && (uses.get(entry.norm) ?? { entry, uses: discourseCount(entry) });
+			});
+			if (!a || !b || members.get(a.entry.norm)?.includes(b)) continue;
+			add(a.entry.norm, b);
+			add(b.entry.norm, a);
 		}
 	}
 	for (const [norm, group] of members) {
