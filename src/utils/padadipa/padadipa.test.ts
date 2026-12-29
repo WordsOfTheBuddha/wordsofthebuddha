@@ -88,9 +88,29 @@ describe("the entries", () => {
 		const near = tap("yathāhaṁ bhagavatā dhammaṁ desitaṁ ājānāmi yatheva", "dhammaṁ");
 		assert.equal(near?.entry.s?.[near.sense][0], "The Buddha’s teaching");
 		assert.equal(near?.elsewhere, true);
-		assert.match(views.short(near!, null), /Much the same in/);
+		const short = views.short(near!, null);
+		assert.match(short, /For example, in <a href="\/[^"]+">[^<]+<\/a>:<\/p><p class="pd-pali"/);
+		assert.match(short, /Meaning here, by the words around it/);
 		const P = data.passages[0];
 		assert.equal(tap(P.pa, P.pa.slice(P.k[0][0], P.k[0][1]))?.elsewhere ?? false, false);
+	});
+
+	it("name the source before each quote, and keep the label with its sense", () => {
+		const alone = { ...entries.find("dhammo")!, sense: 0 };
+		const full = views.full(alone, null);
+		assert.match(full, /teaching<\/strong> <span class="pd-here">Meaning here<\/span><\/span>/);
+		assert.equal(full.match(/pd-here/g)?.length, 1);
+		// Every quote among the senses follows a line that says where it's from.
+		const senses = full.split('class="pd-sense"').slice(1);
+		for (const sense of senses)
+			for (const before of sense.split('<p class="pd-pali"').slice(0, -1))
+				assert.match(before, /For example, in <a href="\/[^"]+">[^<]+<\/a>:<\/p>$/);
+		const there = createViews(entries, () => data.passages[alone.entry.s![0][2]![0]].id.split("~")[0]);
+		assert.match(there.full(alone, null), /For example, in this discourse, <a/);
+		assert.match(views.full({ ...alone, usual: true }, null), />Usual meaning</);
+		const open = views.full({ ...alone, sense: -1, open: true }, null);
+		assert.match(open, /don’t settle which one is the meaning here/);
+		assert.doesNotMatch(open, /pd-here/);
 	});
 
 	it("give the overall meaning when no passage is recognized", () => {

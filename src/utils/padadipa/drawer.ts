@@ -102,7 +102,9 @@ export function createPadadipa(host: DrawerHost) {
 		const pick = await pickAt(el);
 		if (!pick || pick.word !== look.id || !senses[pick.sense]) {
 			await words.load();
-			return look.p < 0 && words.isUsual(look.id) ? { ...look, sense: 0, usual: true } : look;
+			return look.p < 0 && words.isUsual(look.id)
+				? { ...look, sense: 0, usual: true }
+				: { ...look, open: !!el && look.p < 0 };
 		}
 		if (pick.sense === look.sense) return look;
 		return look.elsewhere
@@ -440,7 +442,7 @@ export function createPadadipa(host: DrawerHost) {
 		const senses = look.entry.s ?? [];
 		const on = {
 			word: look.head,
-			passage: P ? (look.elsewhere ? `like ${P.ref}` : P.ref) : "",
+			passage: P ? (look.elsewhere ? `For example, in ${P.ref}` : P.ref) : "",
 			line: P && line ? P.pa.slice(line[0], line[1]).trim() : "",
 			shown:
 				look.note ||

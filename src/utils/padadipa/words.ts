@@ -9,9 +9,13 @@ import { RARELY_GLOSSED, WORDS_BASE, WRITTEN, type WordIndex, type WordRow } fro
 /** Entries with what draws them. A look that carries none is the pilot's. */
 export type Source = { entries: Entries; views: ReturnType<typeof createViews> };
 
+/** The page the reader is on, such as `mn22`. */
+const discourse = () =>
+	typeof window === "undefined" ? "" : window.location.pathname.replace(/^\/|\/$/g, "");
+
 export const sourceOf = (data: PadadipaData): Source => {
 	const entries = createEntries(data);
-	return { entries, views: createViews(entries) };
+	return { entries, views: createViews(entries, discourse) };
 };
 
 export const baseForm = (lemma: string) => lemma.replace(/ \d+(\.\d+)*$/, "");

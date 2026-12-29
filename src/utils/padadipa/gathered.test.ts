@@ -93,7 +93,7 @@ describe("gathered entries", () => {
 		const look = entries.lookId("rāja", "rājā")!;
 		assert.match(views.short(look, null), /From the glosses/);
 		assert.match(views.short(look, null), /Glossed in 2 discourses/);
-		assert.doesNotMatch(views.full(look, null), /In this passage|Early entry|undefined/);
+		assert.doesNotMatch(views.full(look, null), /Meaning here|Early entry|undefined/);
 		assert.match(views.full(look, null), /CC0/);
 	});
 });

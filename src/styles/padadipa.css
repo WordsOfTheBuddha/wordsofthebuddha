@@ -456,6 +456,16 @@
 .pd-sense a {
 	white-space: nowrap;
 }
+/* The label never starts a line of its own above a quote. */
+.pd-stay {
+	white-space: nowrap;
+}
+.pd h3 + p.pd-form {
+	padding-bottom: 0.6rem;
+}
+.pd-sense .pd-same {
+	margin-top: 0.35rem;
+}
 .pd p.pd-also {
 	color: var(--text-muted);
 	font-size: 0.95rem;
