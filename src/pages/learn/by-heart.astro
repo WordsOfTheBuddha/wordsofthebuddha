@@ -2377,6 +2377,17 @@ import "../../styles/learn-pali.css";
 		return { pali: (part ?? seed).pali };
 	}
 
+	/** The line from outside the passage that a question compares with. Its English waits for the answer. */
+	function besideLine({ beside }: LearnPaliItem, answered = false): string {
+		if (!beside) return "";
+		return `
+			<div class="lp-beside">
+				<p class="lp-question-sub">${esc(beside.label)}</p>
+				<p class="lp-answer-line" lang="pi">${renderClickablePali(beside.pali)}</p>
+				${answered ? `<p>“${esc(beside.english)}”</p>` : ""}
+			</div>`;
+	}
+
 	/* ---------- looking back at earlier answers ---------- */
 
 	/** The answers of what is open now: a session, a guide by itself, or the words of today. */
@@ -2440,11 +2451,12 @@ import "../../styles/learn-pali.css";
 			<div class="lp-question is-past">
 				${source ? `<div class="lp-source-row"><span class="lp-source-name">${esc(source)}</span></div>` : ""}
 				${shown ? `<p class="lp-answer-line" lang="pi">${renderClickablePali(shown)}</p>` : ""}
+				${besideLine(item)}
 				<h2 class="lp-question-prompt" tabindex="-1">${esc(item.prompt)}</h2>
 				${questionBody(item, { ...ask, checked: true })}
 				<div class="lp-feedback ${correct || isOwn ? "is-correct" : "is-wrong"}">
 					<p class="lp-feedback-title">${title}</p>
-					${isOwn ? ownWordsAnswer(item) : `${answerLine(item, ask.selection, about)}<p>${esc(item.explanation)}</p>`}
+					${isOwn ? ownWordsAnswer(item) : `${answerLine(item, ask.selection, about)}${besideLine(item, true)}<p>${esc(item.explanation)}</p>`}
 				</div>
 			</div>`;
 	}
@@ -2580,6 +2592,7 @@ import "../../styles/learn-pali.css";
 						<div class="lp-feedback ${cls}" role="status" aria-live="polite">
 							<p class="lp-feedback-title">${esc(title)}</p>
 							${answerLine(item, state.selection, askedLine(seed, item))}
+							${besideLine(item, true)}
 							${item.kind === "own" ? ownWordsAnswer(item) : `<p>${esc(c.explanation)}</p>`}
 							${line && item === line.items.at(-1)
 								? `${item.kind === "single" || item.kind === "multi" ? "" : `<p>“${esc(line.english)}”</p>`}<p>${esc(line.note)}</p>`
@@ -2604,6 +2617,7 @@ import "../../styles/learn-pali.css";
 							${sourceHref ? `<a class="lp-link" href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Read full sutta →</a>` : ""}
 						</div>`}
 						${(newLine ?? line) && !state.checked ? `<p class="lp-answer-line" lang="pi">${renderClickablePali((newLine ?? line)?.pali ?? "")}</p>` : ""}
+						${state.checked ? "" : besideLine(item)}
 						${state.practice && !state.checked ? `<p class="lp-context">You have seen these lines today, so this is practice. From tomorrow, reciting all of them can bring ${esc(lower(recitalGift()))}.</p>` : ""}
 						<h2 class="lp-question-prompt">${esc(item.prompt)}</h2>
 						${questionBody(item, askOf(state))}

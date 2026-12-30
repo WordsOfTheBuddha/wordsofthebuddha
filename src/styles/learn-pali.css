@@ -2308,6 +2308,16 @@ html.lp-can-dictate .lp-dictate-status:not([hidden]) {
 	line-height: 1.6;
 }
 
+/* A second line to compare with the one above it. Its label stays with it. */
+.lp-beside {
+	display: grid;
+	gap: 0.15rem;
+}
+
+.lp-beside p {
+	margin: 0;
+}
+
 .lp-answer-line mark {
 	padding: 0 0.2em;
 	border-radius: 4px;

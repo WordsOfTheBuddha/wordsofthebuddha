@@ -449,7 +449,8 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 			id: "noble-search-own",
 			kind: "own",
 			skill: "context",
-			prompt: "What makes one search noble and another not, in this passage?",
+			prompt:
+				"The Buddha also describes an ignoble search: someone who is subject to birth themselves seeks what is also subject to birth. What makes the search in your passage noble?",
 			points: [
 				"The seeker is subject to birth, aging and death",
 				"The ignoble search goes after things that are also born, grow old and die",
@@ -1383,7 +1384,13 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					id: "safe-refuge-read-not",
 					kind: "single",
 					skill: "form",
-					prompt: "Two verses earlier the Buddha says netaṁ kho saraṇaṁ khemaṁ, about mountains, forests and shrines. What does netaṁ change?",
+					prompt: "Dhp 189 is about taking refuge in mountains, forests and shrines. What does netaṁ change?",
+					beside: {
+						pali: "Netaṁ kho saraṇaṁ khemaṁ, netaṁ saraṇamuttamaṁ",
+						english: "This is not a safe refuge, that is not the highest refuge",
+						from: "dhp179-196",
+						label: "Dhp 189 · Just before your passage",
+					},
 					options: [
 						{ id: "a", text: "It is na + etaṁ: “this is not a safe refuge”" },
 						{ id: "b", text: "It means “that one over there”" },

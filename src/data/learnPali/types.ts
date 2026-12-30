@@ -12,10 +12,22 @@ export type ChoiceOption = {
 	why?: string;
 };
 
+/** A line from outside the passage, shown under the one a question is about so that the two can be compared. */
+export type BesideLine = {
+	pali: string;
+	english: string;
+	/** The sutta that has it. */
+	from: string;
+	/** Its number, and where it stands from the passage, such as “Dhp 189 · Just before your passage”. */
+	label: string;
+};
+
 type BaseItem = {
 	id: string;
 	skill: LearnPaliSkill;
 	prompt: string;
+	/** For a question that leans on a line the learner may never have seen. */
+	beside?: BesideLine;
 	/** Hints escalate from a conceptual nudge to a stronger cue. */
 	hints: string[];
 	explanation: string;

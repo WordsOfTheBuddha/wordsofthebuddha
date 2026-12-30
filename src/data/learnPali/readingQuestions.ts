@@ -657,7 +657,7 @@ export const READING_QUESTIONS: Record<string, ReadingQuestion[]> = {
 			line: "Etaṁ saraṇamāgamma, sabbadukkhā pamuccati",
 			kind: "single",
 			skill: "form",
-			prompt: "These verses end with sabbadukkhā pamuccati. Pamuccati is “is released”. What does the ending of sabbadukkhā say?",
+			prompt: "The verse just after your passage ends with sabbadukkhā pamuccati. Pamuccati is “is released”. What does the ending of sabbadukkhā say?",
 			options: [
 				{ id: "a", text: "“From” all suffering" },
 				{ id: "b", text: "Many sufferings, who are released", why: "Pamuccati ends in -ti, for one. It is the person who is released." },

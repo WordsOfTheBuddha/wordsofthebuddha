@@ -271,7 +271,7 @@ export const KESAMUTTA_FULLER_SEEDS: LearnPaliSeed[] = [
 						],
 						correct: "a",
 						focus: ["pāṇampi", "adinnampi", "musāpi"],
-						hints: ["You know it from cakkhusmimpi or saṅkhittena … pi: a small word that adds one more."],
+						hints: ["Jātipi dukkhā is “birth too is suffering”: a small word that adds one more."],
 						explanation: "Pi heaps them up: even this, and even that.",
 						grammarRuleIds: ["small-pi"],
 					},

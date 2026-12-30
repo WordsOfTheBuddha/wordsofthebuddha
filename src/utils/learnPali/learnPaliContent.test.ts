@@ -495,6 +495,24 @@ test("new lines are verbatim, on the paragraph they link to, and not from the pa
 	assert.equal(new Set(ids).size, ids.length, "question ids are unique");
 });
 
+test("a line shown beside a question is verbatim, and not one the learner has already", () => {
+	const plain = (text: string) => normalizePaliText(text.replace(/::[^|]*|[|*_]/g, ""));
+	let checked = 0;
+	for (const seed of SEEDS) {
+		for (const { id, beside } of allItems(seed)) {
+			if (!beside) continue;
+			checked += 1;
+			const pair = paragraphPairsFor(beside.from).find(({ pali }) => normalizePaliText(pali).includes(normalizePaliText(beside.pali)));
+			assert.ok(pair, `${id}: ${beside.pali}`);
+			assert.ok(plain(pair.english).includes(plain(beside.english)), `${id}: ${beside.english}`);
+			for (const known of [seed.pali, seed.newLine?.pali ?? ""]) {
+				assert.ok(!normalizePaliText(known).includes(normalizePaliText(beside.pali)), `${id} shows a line twice`);
+			}
+		}
+	}
+	assert.ok(checked, "some question shows a line beside it");
+});
+
 test("longer readings are verbatim, line by line, and ask something of each line", () => {
 	const plain = (text: string) => normalizePaliText(text.replace(/::[^|]*|[|*_]/g, ""));
 	for (const { id, place, suttaId, needs, method, lines } of READINGS) {
