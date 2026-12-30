@@ -9,6 +9,7 @@ import { newMemory } from "./memory";
 import { wallOf } from "./vocabulary";
 import { bushesAround } from "./groveGround";
 import { BITES } from "./groveItems";
+import { WET_MS, dampAt, fullAt, puddlesUnder } from "./groveRain";
 import { Raid, SneakingElephant } from "./groveAnimals";
 import { Ways } from "./groveWays";
 import {
@@ -678,4 +679,33 @@ test("a tree the wall has reached stands in the grove, right up to the wall", ()
 	assert.equal(at(0.95), false);
 	assert.equal(at(0.99), false);
 	assert.equal(at(1.03), true);
+});
+
+test("the ground gets damp and the stream fuller, without a jump, and both end as they were", () => {
+	for (const wet of [dampAt, fullAt]) {
+		assert.equal(wet(0), 0);
+		assert.equal(wet(WET_MS), 0);
+		let most = 0;
+		for (let at = 16; at <= WET_MS; at += 16) {
+			assert.ok(Math.abs(wet(at) - wet(at - 16)) < 0.02);
+			most = Math.max(most, wet(at));
+		}
+		assert.equal(most, 1);
+	}
+});
+
+test("puddles stay under their tree, off the stream and its bank, at the same spots every time", () => {
+	for (let y = 330; y <= 1000; y += 35) {
+		for (let x = -300; x <= 1700; x += 41) {
+			if (Math.abs(x - streamX(y)) < 62) continue;
+			const puddles = puddlesUnder({ x, y });
+			assert.ok(puddles.length > 0, `nothing gathers at ${x}, ${y}`);
+			assert.deepEqual(puddles, puddlesUnder({ x, y }));
+			for (const puddle of puddles) {
+				assert.ok(Math.abs(puddle.x - x) + puddle.wide < 100 && puddle.y > y && puddle.y - y < 45);
+				assert.ok(Math.abs(puddle.x - streamX(puddle.y)) - puddle.wide > 26, "water on the bank");
+				assert.ok(puddle.after + 1700 < WET_MS / 2);
+			}
+		}
+	}
 });

@@ -407,6 +407,16 @@ function tintAll(g: Ctx, tint?: string, top = 0, height = FIELD.height): void {
 	g.fillRect(FIELD.left, top, WIDTH, height);
 }
 
+/** The water of the stream at this hour, over whatever is clipped, so that it matches what is painted. */
+export function fillWater(g: Ctx, dark: boolean, now: number, top: number, height: number): void {
+	const theme = dark ? "dark" : "light";
+	const hour = hourOf(now);
+	g.fillStyle = LAND[theme].water;
+	g.fillRect(FIELD.left, top, WIDTH, height);
+	tintAll(g, SKIES[theme][hour].tint, top, height);
+	if (hour === "night") paintMoonlight(g, dark, now, top, height);
+}
+
 function paintBushes(g: Ctx, bushes: Bush[], dark: boolean, eaten: (bush: Bush) => number): void {
 	// Painted apart, so that the dark only falls on the bushes.
 	const canvas = document.createElement("canvas");

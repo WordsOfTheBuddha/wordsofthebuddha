@@ -20,6 +20,7 @@ import {
 import { bite, eatenOf, saveBrowsed, savedBrowsed } from "./groveBrowsed";
 import { IMAGE_TALL, buddhaOf } from "./groveImages";
 import { drawJars, drawLotus, drawStone, isPlant } from "./groveItems";
+import { WET_MS, dampAt, drawDamp, drawFuller, drawPuddle, fullAt, puddlesUnder, type Puddle } from "./groveRain";
 import { drawRingWord, ringSpots, type RingSpot, type RingWord } from "./groveRing";
 import { readerPanel } from "./groveReader";
 import {
@@ -187,9 +188,10 @@ const BLOCKED: Record<Blocked, string> = {
 	wild: "This is wild ground.",
 };
 const RAIN_MS = 3200;
-/** After this much rain, water runs from the tree to the stream, which takes this long. */
-const RUN_AFTER_MS = 1300;
-const RUN_MS = 1700;
+/** This long after the rain began, a stream that has gained water rises. */
+const RISE_AFTER_MS = 3000;
+/** Just before it does, the view moves over to it. */
+const LOOK_OVER_MS = 900;
 /** More water comes down the whole stream. */
 const SWELL_MS = 2600;
 const GROW_MS = 1100;
@@ -327,17 +329,6 @@ function drawPost(g: Ctx, x: number, y: number, dark: boolean): void {
 	oval(g, x, y - 40, 5, 2.4, top);
 }
 
-/** The way of water from the foot of a tree, down the slope, into the middle of the stream. */
-function runPath(from: { x: number; y: number }, foot: number): { x: number; y: number }[] {
-	const y = Math.min(foot - 24, from.y + 46 + Math.abs(from.x - streamX(from.y)) * 0.14);
-	const to = { x: streamX(y), y };
-	return Array.from({ length: 41 }, (_, i) => {
-		const t = i / 40;
-		const bend = Math.sin(t * Math.PI * 3) * 9 * Math.sin(t * Math.PI);
-		return { x: from.x + (to.x - from.x) * t, y: from.y + 6 + (to.y - from.y - 6) * t ** 1.4 + bend };
-	});
-}
-
 export class GroveField {
 	readonly el = make("div", "lp-field");
 	private readonly canvas = make("canvas", "lp-field-scene");
@@ -367,10 +358,10 @@ export class GroveField {
 	private placing: Placing | null = null;
 	private open: { tree: string } | { thing: string } | { menu: MenuName; item?: string } | null = null;
 	private rainOn = new Map<string, number>();
-	/** Water that runs from a tree that was just watered to the stream, by the time it set out. */
-	private runs: { from: { x: number; y: number }; at: number; seen: boolean }[] = [];
+	/** The ground under the trees that were just watered, from when it began to rain there. */
+	private wet: { id: string; x: number; y: number; at: number; puddles: Puddle[]; fuller: boolean }[] = [];
 	/** The stream has more water than before. The ground as it was stays until the new water comes down. */
-	private swell: { image: HTMLCanvasElement; at: number } | null = null;
+	private swell: { image: HTMLCanvasElement; at: number; seen?: boolean } | null = null;
 	private grown: { id: string; at: number } | null = null;
 	private seen = savedTrees();
 	/** The tree that is growing on from where the learner saw it last. */
@@ -515,7 +506,7 @@ export class GroveField {
 		});
 		Object.assign(this, { grown: null, told: null, glide: null, before: null, covered: 0 });
 		this.rainOn.clear();
-		this.runs = [];
+		this.wet = [];
 		this.swell = null;
 		this.laidAt.clear();
 		this.herd = new Herd();
@@ -692,18 +683,26 @@ export class GroveField {
 		const tree = this.view?.trees.find((entry) => ids.includes(entry.id));
 		if (tree) this.lookAt([tree.x, tree.y - 60]);
 		if (tree && !this.still) this.hear("rain", tree.x, 0.2);
-		this.runs = this.still ? [] : this.runsFrom(ids, at + RUN_AFTER_MS);
-		if (this.swell) this.swell.at = this.runs.length ? this.runs[0].at + RUN_MS : at + RUN_AFTER_MS;
+		if (!this.still) this.wet = [...this.wet.filter(({ id }) => !ids.includes(id)), ...this.wetUnder(ids, at)];
+		if (this.swell) this.swell.at = at + RISE_AFTER_MS;
 		this.draw();
 	}
 
-	/** From each watered tree inside the wall, water runs down to the stream. A grove with a well has none to run to. */
-	private runsFrom(ids: string[], at: number): typeof this.runs {
+	/** The ground gets damp under each watered tree. Inside the wall, a stream that runs gets a little fuller from it. */
+	private wetUnder(ids: string[], at: number): typeof this.wet {
 		const { view } = this;
-		if (!view || view.place.water === "well") return [];
+		if (!view) return [];
 		return view.trees
-			.filter(({ id, state }) => ids.includes(id) && !state.wild)
-			.map(({ x, y }) => ({ from: { x, y }, at, seen: false }));
+			.filter(({ id }) => ids.includes(id))
+			.map(({ id, x, y, state }) => ({
+				id,
+				x,
+				y,
+				at,
+				puddles: puddlesUnder({ x, y }),
+				// A stream that rises for good shows that by itself. A dry bed soaks up what little comes.
+				fuller: !state.wild && view.stream >= 2 && !this.swell,
+			}));
 	}
 
 	private get isFull(): boolean {
@@ -1339,7 +1338,11 @@ export class GroveField {
 		if (placing && placing.stage !== "none") {
 			items.push({ y: placing.y, draw: () => this.drawPlacing(g, placing, dark) });
 		}
-		if (this.runs.length) items.push({ y: 0, draw: () => this.drawRuns(g, view, dark, now) });
+		if (this.wet.length) {
+			// The stream lies under the shade of the trees, and the puddles stand in it.
+			items.push({ y: -1, draw: () => this.drawRise(g, view, dark, now) });
+			items.push({ y: 0, draw: () => this.drawWet(g, view, dark, now) });
+		}
 		items.sort((a, b) => a.y - b.y);
 		for (const item of items) item.draw();
 
@@ -1347,7 +1350,7 @@ export class GroveField {
 			moving = true;
 			this.drawPetals(g, gift.x, gift.y, arriving);
 		}
-		if (this.runs.length) moving = true;
+		if (this.wet.length) moving = true;
 		for (const [id, at] of this.rainOn) {
 			const tree = view.trees.find((entry) => entry.id === id);
 			if (!tree || now - at > RAIN_MS || this.still) {
@@ -1747,10 +1750,24 @@ export class GroveField {
 		oval(g, tree.x + 26, tree.y - top - 16, 64, 27, "rgba(240,245,240,.9)");
 	}
 
+	/** Move over so far that a stream that rises after rain is in sight beside the tree. */
+	private showStream(): void {
+		const tree = this.wet.at(-1);
+		if (!tree || this.menu) return;
+		const y = tree.y + 46;
+		const x = streamX(y);
+		if ([-70, 70].every((aside) => this.isInSight({ x: x + aside, y }))) return;
+		this.glideTo({ ...this.look, x: (tree.x + x) / 2, y: (tree.y + y) / 2 - 60 }, LOOK_OVER_MS);
+	}
+
 	/** The new water comes down the stream from the hills. Below it, the ground still is as it was. */
 	private paintSwell(g: Ctx, now: number): void {
 		if (!this.swell) return;
-		const { image, at } = this.swell;
+		const { image, at, seen } = this.swell;
+		if (now > at - LOOK_OVER_MS && !seen) {
+			this.swell.seen = true;
+			this.showStream();
+		}
 		const part = Math.max(0, now - at) / SWELL_MS;
 		if (part >= 1) {
 			this.swell = null;
@@ -1762,65 +1779,19 @@ export class GroveField {
 		g.drawImage(image, 0, from, image.width, image.height - from, left, front, right - left, height - front);
 	}
 
-	/** Water finds its way over the grass to the stream, and is carried off by it as a brighter stretch. */
-	private drawRuns(g: Ctx, { land: [, cy, , ry], stream }: FieldView, dark: boolean, now: number): void {
-		const foot = cy + ry;
-		const blue = dark ? "150,205,225" : "86,158,190";
-		const bright = dark ? "205,236,246" : "225,245,252";
-		g.save();
-		g.lineCap = "round";
-		g.lineJoin = "round";
-		for (const run of this.runs) {
-			const { from, at } = run;
-			if (now < at) continue;
-			const path = runPath(from, foot);
-			const into = path[path.length - 1];
-			if (!run.seen) {
-				run.seen = true;
-				if (run === this.runs[0] && !this.menu && ![-70, 70].every((aside) => this.isInSight({ x: into.x + aside, y: into.y }))) {
-					this.glideTo({ ...this.look, x: (from.x + into.x) / 2, y: (from.y + into.y) / 2 - 60 }, 900);
-				}
-			}
-			const t = (now - at) / RUN_MS;
-			/** Part of a line, from one share of it to another. */
-			const stretch = (points: { x: number; y: number }[], a: number, b: number, wide: number, color: string) => {
-				const start = Math.max(0, Math.floor(a * (points.length - 1)));
-				const end = Math.min(points.length - 1, Math.ceil(b * (points.length - 1)));
-				if (end <= start) return;
-				g.lineWidth = wide;
-				g.strokeStyle = color;
-				g.beginPath();
-				for (const { x, y } of points.slice(start, end + 1)) g.lineTo(x, y);
-				g.stroke();
-			};
-			// The water runs out from the tree, and its end follows.
-			stretch(path, t - 0.9, t, 11, `rgba(${blue},.55)`);
-			stretch(path, t - 0.7, t, 5, `rgba(${blue},.95)`);
-			stretch(path, t - 0.22, t, 2.5, `rgba(${bright},.95)`);
-			// A dry bed soaks it up after a short way. A running stream takes it along to the wall.
-			const carried = t - 1;
-			if (carried <= 0) continue;
-			const down = stream >= 2 ? foot : Math.min(foot, into.y + 130);
-			const bed = Array.from({ length: 60 }, (_, i) => {
-				const y = into.y + ((down - into.y) * i) / 59;
-				return { x: streamX(y), y };
-			});
-			const wide = stream >= 3 ? 26 : 12;
-			g.globalAlpha = Math.max(0, stream >= 2 ? 1 : 1 - carried);
-			stretch(bed, carried - 0.55, carried, wide, `rgba(${blue},.6)`);
-			stretch(bed, carried - 0.4, carried, wide * 0.45, `rgba(${bright},.75)`);
-			g.globalAlpha = 1;
-			if (carried < 0.6) {
-				// Rings where it comes in.
-				g.lineWidth = 2;
-				g.strokeStyle = `rgba(${bright},${0.8 * (1 - carried / 0.6)})`;
-				g.beginPath();
-				g.ellipse(into.x, into.y, 10 + carried * 40, 4 + carried * 14, 0, 0, Math.PI * 2);
-				g.stroke();
-			}
+	/** The stream is a little fuller beside each tree that was just watered. */
+	private drawRise(g: Ctx, view: FieldView, dark: boolean, now: number): void {
+		for (const { y, at, fuller } of this.wet)
+			if (fuller) drawFuller(g, view, { y: y + 40, full: fullAt(now - at) }, dark, Date.now());
+	}
+
+	/** Rain darkens the ground under a tree and gathers in small puddles, until all of it has soaked in. */
+	private drawWet(g: Ctx, view: FieldView, dark: boolean, now: number): void {
+		this.wet = this.wet.filter(({ at }) => now - at < WET_MS);
+		for (const { x, y, at, puddles } of this.wet) {
+			drawDamp(g, { x, y }, dampAt(now - at), view.stream);
+			for (const puddle of puddles) drawPuddle(g, puddle, now - at, RAIN_MS, dark);
 		}
-		g.restore();
-		this.runs = this.runs.filter(({ at }) => now - at < RUN_MS * 2.6);
 	}
 
 	private paintMini(ground: HTMLCanvasElement): void {
