@@ -324,7 +324,6 @@ const opens = coverage.written + coverage.gathered;
 		white-space: pre-line;
 	}
 	.read .english {
-		display: none;
 		font-size: 1.16rem;
 		line-height: 2.05rem;
 		white-space: pre-line;
@@ -345,7 +344,7 @@ const opens = coverage.written + coverage.gathered;
 		--pd-rule: color-mix(in srgb, var(--text-color) 12%, transparent);
 		position: relative;
 		display: flex;
-		min-height: 20rem;
+		min-height: 13rem;
 		max-height: min(42rem, 85dvh);
 		border-top: 1px solid var(--popover-border);
 		background: var(--background-color);
@@ -481,16 +480,13 @@ const opens = coverage.written + coverage.gathered;
 			width: 4.75rem;
 			height: 4.75rem;
 		}
-		/* The English beside the Pāli; on a phone the drawer has it */
+		/* The English beside the Pāli */
 		.place:not([hidden]) {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			min-height: 15.5rem;
 		}
 		.at {
 			grid-column: 1 / -1;
-		}
-		.read .english {
-			display: block;
 		}
 		.band {
 			padding-top: 4.5rem;
