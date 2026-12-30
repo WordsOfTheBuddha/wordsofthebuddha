@@ -57,9 +57,9 @@ const plain = (html: string) =>
 		.replace(/\s+/g, " ")
 		.trim();
 
-/** What a reader can point at in a report: the parts of the full entry. */
 type Sense = NonNullable<Entry["s"]>[number];
 
+/** What a reader can point at in a report: the parts of the full entry. */
 export type EntryPart = {
 	title: string;
 	items: { name: string; tag: string; quote?: string }[];
@@ -68,9 +68,29 @@ export type EntryPart = {
 const count = (n: number, one: string) =>
 	`${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
 const senseLine = ([name, gloss]: Sense) => [name, gloss].filter(Boolean).join(": ");
+const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+
+/** A meaning in the order it is read: the key word, what it says, anything more. */
+type Said = { lead: string; gist: string; rest: string };
+
+/** Our meanings open with a word or a short phrase, then a colon or a full stop. */
+export function said(text: string): Said {
+	const first = /^.+?[.!?]”?(?=\s+[\p{Lu}“])/su.exec(text)?.[0] ?? text;
+	const rest = text.slice(first.length).trim();
+	const cut = /^([^:]{1,45}):\s+(.+)$/su.exec(first);
+	if (cut) return { lead: cut[1], gist: cut[2], rest };
+	return first.length <= 60
+		? { lead: first.replace(/\.$/, ""), gist: "", rest }
+		: { lead: "", gist: first, rest };
+}
 /** A gathered meaning can be a gloss alone, where the text keeps the Pāli word. */
-const senseHtml = (name: string, gloss: string) =>
-	[name && `<strong>${esc(name)}</strong>`, esc(gloss)].filter(Boolean).join(" ");
+const saidBySense = ([name, gloss]: Sense): Said =>
+	name ? { lead: name, gist: gloss, rest: "" } : said(gloss);
+
+/** The key word large, and under it what it means. */
+const meaning = ({ lead, gist }: Said) =>
+	(lead ? `<p class="pd-lead${lead.length > 40 ? " is-long" : ""}">${esc(capital(lead))}</p>` : "") +
+	(gist ? `<p class="pd-gist">${esc(capital(gist))}</p>` : "");
 
 /**
  * The last row of a word's view. "Spot an error?", or "Add this word?" where
@@ -78,13 +98,6 @@ const senseHtml = (name: string, gloss: string) =>
  */
 const lastRow = (start: string, link: string) =>
 	`<div class="pd-more">${start}${link}</div>`;
-
-/** Text and a tag that stays on the line of the word before it. */
-function tagged(text: string, tag: string, bold: boolean): string {
-	const wrap = (s: string) => (bold && s ? `<strong>${esc(s)}</strong>` : esc(s));
-	const cut = text.lastIndexOf(" ") + 1;
-	return `${wrap(text.slice(0, cut))}<span class="pd-stay">${wrap(text.slice(cut))} ${tag}</span>`;
-}
 
 export function createViews(
 	entries: Entries,
@@ -116,8 +129,18 @@ export function createViews(
 		const slug = id.split("~")[0];
 		return `For example, in ${slug === discourse() ? "this discourse, " : ""}<a href="/${esc(slug)}">${esc(ref)}</a>`;
 	}
-	const example = ([p, i]: Place) =>
-		`<p class="pd-same">${source(p)}:</p>${pair(p, i)}`;
+	/** The reader's own line, which can stand word for word in another discourse. */
+	function inThisLine(p: number): string {
+		const { id, ref } = passages[p];
+		const slug = id.split("~")[0];
+		return slug === discourse()
+			? "In this line:"
+			: `In this line, as in <a href="/${esc(slug)}">${esc(ref)}</a>:`;
+	}
+	const example = (at: Place) => quote(`${source(at[0])}:`, at);
+	/** A passage set apart from our own words, under a line that says whose it is. */
+	const quote = (from: string, at: Place) =>
+		`<div class="pd-quote"><p class="pd-from">${from}</p>${pair(...at)}</div>`;
 
 	/** The phrase around one word, with the site's English for it. */
 	function pair(p: number, i: number): string {
@@ -159,113 +182,179 @@ export function createViews(
 		return `<p class="pd-form">${what}${does ? `: ${esc(does)}` : ""}</p>`;
 	}
 
-	/** Short enough to stand in the first view, where space is precious. */
-	const isShort = (p: number) => passages[p].en.length <= 220;
-
 	const relatedRow = ([word, en]: [string, string]) =>
 		`<button type="button" class="pd-related" data-pd-word="${esc(word)}"><b lang="pi">${esc(word)}</b> <span>${esc(en)}</span></button>`;
 
 	const entryRow = (entry: Entry, isFull: boolean) =>
 		lastRow(
-			`<button type="button" class="pd-pill" data-pd="${isFull ? "less" : "more"}" aria-expanded="${isFull}">${isFull ? `View less${UP}` : `View more${DOWN}`}</button><span class="pd-count">${entry.from ? `Glossed in ${count(entry.d, "discourse")}` : `${count(entry.n, "use")}<span class="pd-in">, ${count(entry.d, "discourse")}</span>`}</span>`,
+			`<button type="button" class="pd-pill" data-pd="${isFull ? "less" : "more"}" aria-expanded="${isFull}">${isFull ? `View less${UP}` : `View more${DOWN}`}</button><span class="pd-count">${entry.from ? `Glossed in ${entry.d.toLocaleString("en-US")}<span class="pd-in"> discourse${entry.d === 1 ? "" : "s"}</span>` : count(entry.n, "use")}</span>`,
 			flag("report", ASK_REPORT),
 		);
 
-	/** How we know which meaning this is, when we don't have the passage. */
 	/** Whether the reader met it somewhere that doesn't say which meaning it has. */
 	const isOpen = ({ entry, p, open, sense }: Look) =>
 		(p >= 0 || !!open) && (entry.s?.length ?? 0) > 1 && !entry.s?.[sense];
+	const isKnown = ({ entry, sense }: Look) =>
+		(entry.s?.length ?? 0) > 1 && !!entry.s?.[sense];
 	/** What a reader is told about the one sense that's marked. */
 	const hereLabel = ({ usual, nearby }: Look) =>
 		usual ? "Usual meaning" : nearby ? "Meaning in this discourse" : "Meaning here";
-	const settledBy = ({ entry, nearby, usual }: Look) =>
-		usual
-			? "This is its usual meaning. The words around it don’t settle the meaning here."
-			: nearby
-				? "Meaning here, as glossed elsewhere in this discourse."
-				: entry.from
-					? "Meaning here, as glossed in this paragraph."
-					: "Meaning here, by the words around it.";
+	/** The same, with how we know it. */
+	const settledBy = (look: Look) => {
+		const { entry, nearby, usual, p, elsewhere, note } = look;
+		if (usual) return "Usual meaning. The words around it don’t settle the meaning here";
+		if (nearby) return "Meaning here, as glossed elsewhere in this discourse";
+		if (note || (p >= 0 && !elsewhere)) return hereLabel(look);
+		return entry.from
+			? "Meaning here, as glossed in this paragraph"
+			: "Meaning here, by the words around it";
+	};
 
-	/** The tapped word where it stands: its meaning, the phrase, what's near it. */
+	/**
+	 * Said only when the meaning on show may not be the one meant here. A few
+	 * senses are named, so that the reader can choose, unless they are listed
+	 * right below.
+	 */
+	function doubt(look: Look, listed = false): string {
+		const { entry, note, usual } = look;
+		const senses = entry.s ?? [];
+		if (note || senses.length < 2) return "";
+		if (isKnown(look)) return usual ? "This is its usual meaning." : "";
+		// A gathered entry leads with its most used meaning.
+		const names = senses.slice(entry.from ? 1 : 0).map(([name, gloss]) => name || said(gloss).lead);
+		const few = names.length < 4 && names.every(Boolean) && names.join("").length <= 90;
+		const list = names.map((name) => `<b>${esc(name)}</b>`);
+		const joined = (by: string) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} ${by} ${list.at(-1)}` : list[0]);
+		if (entry.from)
+			return few && !listed
+				? `It can also mean ${joined("or")}.`
+				: `This is the most common of its ${senses.length} meanings.`;
+		// Not settled means only that we couldn't tell, never that any sense would fit.
+		const overall = "This is its overall meaning.";
+		if (few && !listed) return `${overall} Its senses are ${joined("and")}.`;
+		return isOpen(look)
+			? `${overall} We can’t tell yet which of its ${senses.length} senses is meant here.`
+			: `${overall} It has ${senses.length} senses.`;
+	}
+
+	/** The meaning to lead with, and which sense it is, if it is one. */
+	function leading(look: Look): Said & { sense: number } {
+		const { entry, note, sense } = look;
+		const senses = entry.s ?? [];
+		if (note) return { ...said(note), sense: -1 };
+		// A written word with one sense is better told by its summary.
+		if (senses[sense] && (senses.length > 1 || entry.from))
+			return { ...saidBySense(senses[sense]), sense };
+		if (entry.from && senses[0]) return { ...saidBySense(senses[0]), sense: 0 };
+		return { ...said(entry.one ?? entry.sum ?? ""), sense: -1 };
+	}
+
+	/** What a tap opens: the meaning, what form this is, and the way to the rest. */
 	function short(look: Look, back: string | null): string {
-		const { entry, p, i, sense, note } = look;
-		const use =
-			p >= 0
-				? `<div class="pd-use">${look.elsewhere ? example([p, i]) : pair(p, i)}</div>`
-				: "";
+		const { entry, note } = look;
 		const head = `<b lang="pi">${esc(look.head)}</b>`;
 		const nested = back == null ? "" : " is-nested";
+		const lead = leading(look);
 
 		if (entry.one) {
-			return `<div class="pd pd-short is-alone${nested}"><div>
-				${titleRow(back, head, tagOf(entry))}
-				<p class="pd-meaning">${esc(note || entry.one)}</p>
+			// Nothing waits behind a little word, so all of it is here.
+			const all = { ...lead, gist: [lead.gist, lead.rest].filter(Boolean).join(" ") };
+			return `<div class="pd pd-short${nested}"><div>
+				${titleRow(back, head)}
+				${meaning(all)}
 				${note ? `<p class="pd-form">In general: ${esc(entry.one)}</p>` : ""}
-				${use}${look.form === formKey(look.id) ? "" : formLine(look)}
+				${look.form === formKey(look.id) ? "" : formLine(look)}
 			</div>
-			${lastRow(`<span class="pd-count">${count(entry.n, "use")} in the discourses</span>`, flag("report", ASK_REPORT))}</div>`;
+			${lastRow(`<span class="pd-count">Early entry, ${count(entry.n, "use")}</span>`, flag("report", ASK_REPORT))}</div>`;
 		}
 
-		const senses = entry.s ?? [];
-		const known = senses.length > 1 && !!senses[sense];
-		const unsure = isOpen(look);
-		const meaning = note || (senses[sense] ? senseLine(senses[sense]) : entry.sum);
-		// A gathered entry leads with its most used meaning, so that isn't listed again.
-		const first = known ? sense : entry.from ? 0 : -1;
-		const others = senses.filter((_, k) => k !== first).slice(0, 3);
-		const quoted =
-			p >= 0 ? undefined : known ? senses[sense][2] : entry.from && senses.length === 1 ? senses[0][2] : undefined;
+		const unsure = doubt(look);
 		return `<div class="pd pd-short${nested}"><div>
-			${titleRow(back, head, tagOf(entry))}
-			<p class="pd-meaning">${esc(meaning ?? "")}</p>
-			${unsure && !note && !entry.from ? `<p class="pd-form">The words around it don’t settle the meaning here, so this is the overall sense.</p>` : ""}
-			${known && (p < 0 || look.elsewhere) ? `<p class="pd-form">${settledBy(look)}</p>` : ""}
-			${entry.from && !known && senses.length > 1 ? `<p class="pd-form">This is the meaning glossed most often, of ${senses.length}.${look.open ? " The words around it don’t settle the meaning here." : ""}</p>` : ""}
-			${use}${formLine(look)}
-		</div>
-		<div class="pd-extra">
-			${senses.length > 1 ? `<section><h4>${first < 0 ? "Senses" : "Other senses"}</h4><ul>${others.map(([name, gloss]) => `<li>${senseHtml(name, gloss)}</li>`).join("")}</ul></section>` : ""}
-			${quoted && isShort(quoted[0]) ? `<section><h4>${source(quoted[0])}</h4>${pair(...quoted)}</section>` : ""}
-			${entry.r?.length ? `<section><h4>Related words</h4>${entry.r.slice(0, 3).map(relatedRow).join("")}</section>` : ""}
+			${titleRow(back, head)}
+			${meaning(lead)}
+			${unsure ? `<p class="pd-form">${unsure}</p>` : ""}
+			${formLine(look)}
 		</div>
 		${entryRow(entry, false)}</div>`;
 	}
 
-	/** The whole entry. */
+	/**
+	 * The whole entry: the meaning here, then the word in general, its other
+	 * senses, and beside them what's near it. Grammar comes last.
+	 */
 	function full(look: Look, back: string | null): string {
-		const { entry, p, sense, note, id } = look;
+		const { entry, p, i, note, id } = look;
 		const senses = entry.s ?? [];
+		const lead = leading(look);
+		const settled = !!note || isKnown(look);
+		const at = lead.sense >= 0 ? senses[lead.sense] : undefined;
+		const also = (words: string[] = []) =>
+			words.length
+				? `<p class="pd-also">Also glossed as ${words.map((x) => `“${esc(x)}”`).join(" and ")}</p>`
+				: "";
+		const row = ([name, gloss, place, others]: Sense) => {
+			const { lead, gist } = saidBySense([name, gloss]);
+			return `<div class="pd-sense">${lead ? `<h4>${esc(capital(lead))}</h4>` : ""}${gist ? `<p>${esc(capital(gist))}</p>` : ""}${also(others)}${place ? example(place) : ""}</div>`;
+		};
+		// The reader's own line first, then the entry's example of the same sense.
+		const own = p >= 0 ? (look.elsewhere ? example([p, i]) : quote(inThisLine(p), [p, i])) : "";
+		const shown = at?.[2];
+		const top = `<section class="pd-top">
+			${settled ? `<p class="pd-label">${settledBy(look)}</p>` : ""}
+			${meaning(lead)}
+			${lead.rest ? `<p class="pd-rest">${esc(lead.rest)}</p>` : ""}
+			${settled ? "" : ((unsure) => (unsure ? `<p class="pd-form">${unsure}</p>` : ""))(doubt(look, true))}
+			${also(at?.[3])}
+			${own}${shown && !(shown[0] === p && shown[1] === i) ? example(shown) : ""}
+		</section>`;
+		// An only sense that says what the summary has just said keeps its example.
+		const bare = (text: string) => text.replace(/\.$/, "").toLowerCase();
+		const twice = ([name, gloss]: Sense) =>
+			lead.sense < 0 &&
+			!note &&
+			senses.length === 1 &&
+			bare(name) === bare(lead.lead) &&
+			bare(gloss) === bare(lead.gist);
+		const others = [
+			...senses
+				.filter((_, k) => k !== lead.sense)
+				.map((x): Sense => (twice(x) ? ["", "", x[2], x[3]] : x)),
+			...(entry.m ?? []).map(([title, place]): Sense => [title, "", place]),
+		];
 		const does = entries.grammarOf(look);
 		const name = entries.nameOf(look);
-		const here = `<span class="pd-here">${hereLabel(look)}</span>`;
-		const row = (
-			title: string,
-			gloss: string,
-			at: Place | undefined,
-			isHere: boolean,
-			also: string[] = [],
-		) =>
-			`<div class="pd-sense"><p>${isHere ? (title ? `${tagged(title, here, true)} ${esc(gloss)}` : `${here} ${esc(gloss)}`) : senseHtml(title, gloss)}</p>${also.length ? `<p class="pd-also">Also glossed as ${also.map((x) => `“${esc(x)}”`).join(" and ")}</p>` : ""}${at ? example(at) : ""}</div>`;
+		const about: [string, string][] = [
+			["Kind", esc(entry.kind)],
+			["Parts", esc(entry.parts ?? "")],
+			[
+				"This form",
+				does
+					? `<b lang="pi">${esc(look.head.toLowerCase())}</b>, ${does[0] === "=" ? esc(does[1].toLowerCase() + does.slice(2)) : esc(does)}`
+					: look.form === formKey(id)
+						? ""
+						: `<b lang="pi">${esc(look.head.toLowerCase())}</b>`,
+			],
+			["In grammar books", esc(name)],
+			entry.from
+				? ["Glossed in", count(entry.d, "discourse")]
+				: ["Used", `${count(entry.n, "time")} in ${count(entry.d, "discourse")}`],
+		];
 		return `<div class="pd pd-full${entry.from ? " is-gathered" : ""}">
 			${titleRow(back, `<h2 class="pd-headword" tabindex="-1" lang="pi">${esc(id)}</h2>`, tagOf(entry))}
 			<article class="pd-entry">
-				${entry.from ? "" : `<p class="pd-kind">${esc(entry.kind)}<span class="pd-uses">, ${count(entry.n, "use")} in ${count(entry.d, "discourse")}</span></p>
-				<p class="pd-sum">${esc(entry.sum ?? "")}</p>`}
-				${note ? `<p class="pd-now">${here} ${esc(note)}</p>` : ""}
-				${entry.parts ? `<p class="pd-form">Parts: ${esc(entry.parts)}</p>` : ""}
-				${does ? `<p class="pd-form">This form: <b lang="pi">${esc(look.head.toLowerCase())}</b>, ${does[0] === "=" ? esc(does[1].toLowerCase() + does.slice(2)) : esc(does)}.${name ? ` In grammar books: ${esc(name)}.` : ""}</p>` : ""}
 				<div class="pd-columns">
-					<section>
-						<h3>${senses.length > 1 ? "Senses" : entry.from ? "Meaning" : "In the discourses"}</h3>
-						${isOpen(look) && !note ? `<p class="pd-form">The words around it don’t settle which one is the meaning here.</p>` : ""}
-						${senses.map(([title, gloss, at, also], k) => row(title, gloss, at, k === sense && senses.length > 1, also)).join("")}
-						${(entry.m ?? []).map(([title, at]) => row(title, "", at, false)).join("")}
-					</section>
+					<div class="pd-main">
+						${top}
+						${settled && entry.sum && !entry.from ? `<section><h3>In general</h3><p>${esc(entry.sum)}</p></section>` : ""}
+						${others.length ? `<section><h3>${lead.sense >= 0 ? "Other senses" : senses.length > 1 ? "Senses" : "In the discourses"}</h3>${others.map(row).join("")}</section>` : ""}
+					</div>
 					<div class="pd-side">
 						${entry.r?.length ? `<section><h3>Related words</h3>${entry.r.map(relatedRow).join("")}</section>` : ""}
 						${entry.k?.length ? `<section class="pd-key"><h3>${entry.from ? "Glossed in" : "Key discourses"}</h3>${entry.k.map(([ref, title, why]) => `<a href="/${esc(ref.toLowerCase().replace(/\s/g, "").replace(/–/g, "-"))}">${esc(ref)} ${esc(title)}${why ? `<span>${esc(why)}</span>` : ""}</a>`).join("")}</section>` : ""}
-						<section><h3>More on this word</h3>${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its own page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
+						<section><h3>About this word</h3><dl class="pd-facts">${about
+							.filter(([, value]) => value)
+							.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`)
+							.join("")}</dl>${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its own page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
 					</div>
 				</div>
 				<p class="pd-credit">${entry.from ? `Gathered from the glosses in this site’s translations, and free to use (CC0). It hasn’t been written or checked as an entry yet, so please tell us what’s wrong. Word forms are matched with the ${DPD_CREDIT}.` : `<a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.`}</p>
@@ -326,9 +415,9 @@ export function createViews(
 
 /** A word that no dictionary here knows. */
 export function nothingFound(word: string, back: string | null): string {
-	return `<div class="pd pd-short is-alone${back == null ? "" : " is-nested"}"><div>
+	return `<div class="pd pd-short${back == null ? "" : " is-nested"}"><div>
 		${titleRow(back, `<b lang="pi">${esc(word)}</b>`)}
-		<p class="pd-meaning">No meaning found for this form.</p>
+		<p class="pd-lead">No meaning found for this form</p>
 		<p class="pd-form">It may be two or more words run together.</p>
 		<p class="pd-actions"><button type="button" class="pd-big" data-pd="ask">Ask for this word</button></p>
 	</div></div>`;

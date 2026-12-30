@@ -91,8 +91,8 @@ describe("gathered entries", () => {
 		const [king] = wordsOf(both, () => true);
 		const { views, entries } = sourceOf(gatheredEntry(king, blocks)!);
 		const look = entries.lookId("rāja", "rājā")!;
-		assert.match(views.short(look, null), /From the glosses/);
-		assert.match(views.short(look, null), /Glossed in 2 discourses/);
+		assert.match(views.full(look, null), /From the glosses/);
+		assert.match(views.short(look, null), /Glossed in 2<span class="pd-in"> discourses/);
 		assert.doesNotMatch(views.full(look, null), /Meaning here|Early entry|undefined/);
 		assert.match(views.full(look, null), /CC0/);
 	});

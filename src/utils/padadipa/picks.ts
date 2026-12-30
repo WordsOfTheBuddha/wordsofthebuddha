@@ -22,8 +22,8 @@ export type PicksFile = {
 /** src/data/padadipa/gloss-senses.json: sense name, gloss's English, pattern. */
 export type GlossSenses = {
 	words: Record<string, [string, string, string?][]>;
-	/** Set phrases: the first word's entry, its sense there, and the words. */
-	phrases?: [string, string, string][];
+	/** Set phrases: a word's entry, its sense there, the words, and its form among them. */
+	phrases?: [string, string, string, string?][];
 };
 
 /** `fit` is how much of the form the word's spelling accounts for. */
@@ -256,21 +256,22 @@ export function createPicks(
 		own: ReadonlyMap<string, Entry>,
 		texts: Iterable<string>,
 	) {
-		const found = (phrases ?? []).map(([word, name, phrase]) => ({
+		const found = (phrases ?? []).map(([word, name, phrase, form = word]) => ({
 			word,
+			form: pickForm(form),
 			sense: own.get(word)?.s?.findIndex(([x]) => x === name) ?? -1,
 			parts: phrase.split(" ").map(pickForm),
 		}));
-		const lost = found.findIndex(({ sense }) => sense < 0);
-		if (lost >= 0) throw new Error(`no such sense: ${phrases![lost].join(", ")}`);
+		const lost = found.findIndex(({ sense, form, parts }) => sense < 0 || !parts.includes(form));
+		if (lost >= 0) throw new Error(`no such sense or form: ${phrases![lost].join(", ")}`);
 		for (const pali of texts) {
 			if (!found.some(({ parts }) => parts.every((part) => pali.toLowerCase().includes(part)))) continue;
 			const forms = pageWords(pali).map(pickForm);
 			const key = paragraphKey(pali);
-			for (const { word, sense, parts } of found)
+			for (const { word, form, sense, parts } of found)
 				forms.forEach((_, start) => {
 					if (!parts.every((part, i) => forms[start + i] === part)) return;
-					const at = start + parts.indexOf(pickForm(word));
+					const at = start + parts.indexOf(form);
 					if (!paragraphs.has(key))
 						paragraphs.set(key, { forms, uses: forms.map(() => null), split: new Set(), fixed: new Set() });
 					put(key, at, { word, sense, fit: 100, where: "phrase" });
