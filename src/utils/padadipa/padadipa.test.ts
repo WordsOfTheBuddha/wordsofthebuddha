@@ -147,6 +147,17 @@ describe("the entries", () => {
 		}
 	});
 
+	it("keep what a discourse says of a word apart from its senses", () => {
+		const sati = { ...entries.lookId("sati")!, sense: 0 };
+		const full = views.full(sati, null);
+		const senses = full.slice(full.indexOf("<h3>Other senses</h3>"), full.indexOf("<h3>In context</h3>"));
+		assert.match(senses, /<h4>Recollection<\/h4>/);
+		assert.doesNotMatch(senses, /Always useful/);
+		assert.match(full, /<h3>In context<\/h3><div class="pd-sense"><h4>Always useful<\/h4>/);
+		const part = views.parts(sati).find(({ items }) => items.some(({ tag }) => tag.startsWith("Always useful")));
+		assert.equal(part?.title, "In context");
+	});
+
 	it("name the source before each quote, and mark one sense at most", () => {
 		const alone = { ...entries.find("dhammo")!, sense: 0 };
 		const full = views.full(alone, null);
