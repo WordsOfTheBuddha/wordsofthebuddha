@@ -19,10 +19,12 @@ export type Gait = {
 const WALK = [0, 0.25, 0.5, 0.75] as const;
 /** A trot: the feet go two and two, crosswise. */
 const TROT = [0, 0.5, 0.5, 0] as const;
+/** A bound: the hind feet together, then the fore feet, the far ones a moment later. */
+const BOUND = [0, 0.5, 0.06, 0.56] as const;
 
 type Gaits = { walk: Gait; fast: Gait };
 
-export const GAITS: Record<"elephant" | "elephantCalf" | "cow" | "deer", Gaits> = {
+export const GAITS: Record<"elephant" | "elephantCalf" | "cow" | "deer" | "squirrel", Gaits> = {
 	// An elephant never trots. In a hurry it takes the same steps, only longer.
 	elephant: {
 		walk: { stride: 94, down: 0.7, lift: 12, beats: [0, 0.22, 0.5, 0.72] },
@@ -40,6 +42,11 @@ export const GAITS: Record<"elephant" | "elephantCalf" | "cow" | "deer", Gaits> 
 	deer: {
 		walk: { stride: 56, down: 0.62, lift: 8, beats: WALK },
 		fast: { stride: 96, down: 0.4, lift: 13, beats: TROT },
+	},
+	// A squirrel never walks far. It bounds: both hind feet push off, then both front feet land.
+	squirrel: {
+		walk: { stride: 46, down: 0.4, lift: 4, beats: BOUND },
+		fast: { stride: 46, down: 0.4, lift: 4, beats: BOUND },
 	},
 };
 

@@ -81,6 +81,15 @@ export const GROVE_SETTINGS = {
 	/** The chance that one comes to the grove's stream, once that runs, and seconds until it wades on. */
 	heronStreamChance: 0.6,
 	heronWades: [5, 14],
+	/** Seconds until a squirrel comes down for fallen fruit, first and later, and how long it eats one. */
+	squirrelAfter: [8, 30],
+	squirrelAgainAfter: [45, 140],
+	squirrelEats: [5.5, 9],
+	/** The chance that a second one comes down the other side, and that one takes another fruit home. */
+	squirrelPairChance: 0.4,
+	squirrelTakesChance: 0.5,
+	/** How many fruits lie under a tree in a day. */
+	fallenFruit: 4,
 	/** How many well-recalled passages bring one more. */
 	tendedPerDeer: 3,
 };
