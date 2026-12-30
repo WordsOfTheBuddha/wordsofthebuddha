@@ -1,6 +1,6 @@
 /** What the grove can still become: the rules in unlocks.json, answered from the learner's progress. */
 import { GRAMMAR_GUIDES, getGrammarGuide, getSeed, grammarGuidesForSeed } from "../../data/learnPali";
-import { PLACES, placeOfSeed, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
+import { PLACES, WRITTEN_PLACES, placeOfSeed, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import type {
 	GuideOpening,
 	LearnPaliGrammarGuide,
@@ -295,7 +295,6 @@ export function isPlaceOpen(progress: LearnPaliProgress, place: LearnPaliPlace, 
 	const rule = openerOf(place.id);
 	return (
 		!rule ||
-		(place.draft && PLACES.includes(place)) ||
 		beginning(progress.grove, place).begun ||
 		unlockState(UNLOCKS, rule, groveFacts(progress, now), place.id).state === "open"
 	);
@@ -314,6 +313,10 @@ export function questBefore(placeId: string): string | undefined {
 /** The places that are open and not begun yet: where the road can lead now. */
 export const roadsFrom = (progress: LearnPaliProgress, now: number): LearnPaliPlace[] =>
 	PLACES.filter((place) => !beginning(progress.grove, place).begun && isPlaceOpen(progress, place, now));
+
+/** Written places that this one's quest will open, and that no learner can go to yet. */
+export const roadsToCome = (placeId: string): LearnPaliPlace[] =>
+	WRITTEN_PLACES.filter((place) => !PLACES.includes(place) && questBefore(place.id) === placeId);
 
 /** What comes before a passage: others to learn or to recall. Its grammar guides never hold it up. */
 export type Waits = {

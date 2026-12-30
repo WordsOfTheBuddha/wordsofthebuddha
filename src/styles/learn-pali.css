@@ -2213,6 +2213,35 @@ html:has(.lp-field.is-full) nav:not(.lp-bar) {
 	line-height: 1.8;
 }
 
+.lp-roads-open {
+	margin-top: 1.25rem;
+	padding: 1rem 1.25rem 1.2rem;
+	border-radius: 1rem;
+	background: #153734;
+	color: #fff7e4;
+}
+
+.lp-roads-open h3 {
+	margin: 0;
+	font-size: 1.2em;
+	font-weight: 600;
+	line-height: 1.3;
+	color: inherit;
+}
+
+.lp-roads-open p {
+	margin: 0.25rem 0 0.9rem;
+	color: #e4eadd;
+}
+
+.learn-pali .lp-roads-open .lp-btn {
+	min-height: 2.75rem;
+	border-color: transparent;
+	background: #ffe1a4;
+	color: #163632;
+	font-weight: 700;
+}
+
 .lp-long-input {
 	width: 100%;
 	font-family: inherit;
@@ -3844,6 +3873,23 @@ html.dark .lp-grove-lantern-glow {
 	color: var(--lp-accent);
 }
 
+/* Another grove opened, and the learner has not looked yet */
+.lp-field-map {
+	position: relative;
+}
+
+.lp-field-map.has-news::after {
+	content: "";
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	width: 13px;
+	height: 13px;
+	border: 2px solid var(--lp-card);
+	border-radius: 99px;
+	background: #d98a1c;
+}
+
 :is(.lp-field-tool, .lp-field-zoom, .lp-bar-button, .lp-story-round, .lp-story-lesson) svg {
 	flex: none;
 	width: 24px;
@@ -5088,7 +5134,7 @@ html.dark .lp-grove-lantern-glow {
 
 /* The first clearing is asked for where a phone has its zoom buttons. */
 @media (max-width: 700px) {
-	.lp-field.is-wild .lp-field-zoom {
+	.lp-field:is(.is-wild, .has-dock) .lp-field-zoom {
 		display: none;
 	}
 }

@@ -142,6 +142,10 @@ export type FieldView = {
 	/** The passages of this place that have a lesson, in order. */
 	lessons: { id: string; title: string; learned: boolean }[];
 	menus: GroveMenus;
+	/** Other groves that opened, until the learner has read it. */
+	news?: Message;
+	/** Said on the map button while the learner has not looked at where the road leads now. */
+	mapNews?: string;
 	/** What a thing here is, for its card. `other` is the second thing to do with it. */
 	about: (id: string) => { title: string; text: string; action?: string; other?: string };
 };
@@ -164,6 +168,8 @@ export type FieldEvents = {
 	clear: () => void;
 	/** Back to the map. */
 	map: () => void;
+	/** The learner read the news: go and see where the road leads, or later. */
+	news: (goes: boolean) => void;
 	/** The passages, words and grammar of the course, to open beside the grove. */
 	course: () => HTMLElement;
 	/** Today's practice of words, or null when there is none. Then the course opens on its words. */
@@ -401,6 +407,7 @@ export class GroveField {
 	private nextLow = 0;
 	private readonly soundTool = button("", "", () => this.turnSound(!this.sound.on));
 	private readonly storyTool: HTMLButtonElement;
+	private readonly mapTool: HTMLButtonElement;
 	private readonly fullTool: HTMLButtonElement;
 	private readonly zoomIn = button(icon("in"), "", () => this.zoomBy(ZOOM_STEP));
 	private readonly zoomOut = button(icon("out"), "", () => this.zoomBy(1 / ZOOM_STEP));
@@ -434,9 +441,9 @@ export class GroveField {
 			if (this.menu === "course") this.closeCard();
 			else this.openMenu("course");
 		});
-		const map = button(icon("map"), "lp-field-tool", () => this.events.map());
+		const map = button(icon("map"), "lp-field-tool lp-field-map", () => this.events.map());
 		map.title = "Map";
-		map.setAttribute("aria-label", "Map of the groves");
+		this.mapTool = map;
 		this.storyTool = button(icon("info"), "lp-field-tool lp-field-info", () => this.tell(-1));
 		this.storyTool.title = "What happened here";
 		this.fill(false);
@@ -556,7 +563,10 @@ export class GroveField {
 			"aria-label",
 			`What happened here, ${told} of ${view.told.length} parts discovered${view.menus.coming ? ", with more to come" : ""}`,
 		);
+		this.mapTool.classList.toggle("has-news", Boolean(view.mapNews));
+		this.mapTool.setAttribute("aria-label", `Map of the groves${view.mapNews ? `. ${view.mapNews}` : ""}`);
 		if (first) this.lookAt(this.firstLook());
+		if (view.news) this.status.textContent = `${view.news.title}. ${view.news.text}`;
 		const hurt = view.trees.find((tree) => tree.before);
 		if (hurt) {
 			const side = this.raidSide(hurt);
@@ -1872,6 +1882,8 @@ export class GroveField {
 		if (!view || !this.width) return;
 		this.el.classList.toggle("is-placing", Boolean(placing));
 		this.el.classList.toggle("is-wild", !view.begun);
+		const isNews = view.begun && Boolean(view.news) && !this.open && !this.story && !placing;
+		this.el.classList.toggle("has-dock", isNews);
 		layer.replaceChildren();
 		if (!this.menu || this.story || placing) this.makeRoom(null);
 		this.el.classList.toggle("is-telling", Boolean(this.story));
@@ -1896,6 +1908,16 @@ export class GroveField {
 			const clear = button("Clear the ground", "lp-btn lp-field-gold", () => this.events.clear());
 			const text = `This is ${calledOf(view.place)}, and all of it is still wild. Clear a little ground, and plant your first passage there.`;
 			layer.append(this.message({ title: "A grove begins here", text }, clear));
+			return;
+		}
+		if (isNews && view.news) {
+			layer.append(
+				this.message(
+					view.news,
+					button("Later", "lp-btn lp-field-quiet", () => this.answerNews(false)),
+					button("See where it leads", "lp-btn lp-field-gold", () => this.answerNews(true)),
+				),
+			);
 			return;
 		}
 		this.el.classList.toggle("has-menu", Boolean(menu));
@@ -1969,6 +1991,11 @@ export class GroveField {
 			title: `${intrudersOf((this.view as FieldView).place).first} came to “${tree.title}”`,
 			text: `${what} What you learned is safe, and one clear recall grows it back.${knocked.length ? ` ${this.knockedLine(this.view as FieldView)}` : ""}`,
 		};
+	}
+
+	private answerNews(goes: boolean): void {
+		this.status.textContent = "";
+		this.events.news(goes);
 	}
 
 	private message({ title, text }: Message, ...more: Node[]): HTMLElement {

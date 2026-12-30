@@ -14,6 +14,7 @@ import type { LearnPaliProgress, NextStepId, SeedProgress } from "./progress";
 import { STONE_RULES, wallOf } from "./vocabulary";
 
 export const STAGES = [
+	{ id: "quest", name: "Quest open" },
 	{ id: "week", name: "After a week" },
 	{ id: "half", name: "Half grown" },
 	{ id: "wall", name: "Wall finished" },
@@ -36,9 +37,26 @@ type Stage = {
 	/** Stones that each word has, from the first ones learned on. */
 	stones: number;
 	wild: number;
+	/** Only the first grove has been begun, and its quest waits to be done. */
+	first?: true;
 };
 
 const AT: Record<StageId, Stage> = {
+	quest: {
+		days: 9,
+		learned: 0.35,
+		recalls: 2,
+		steps: ["read", "own"],
+		clearings: 1,
+		quest: false,
+		recited: false,
+		gate: false,
+		kinds: ["mango", "jambu"],
+		things: ["seat"],
+		stones: 1,
+		wild: 2,
+		first: true,
+	},
 	week: {
 		days: 7,
 		learned: 0.35,
@@ -140,7 +158,8 @@ export function atStage(base: LearnPaliProgress, id: StageId, now: number): Lear
 	const grove: GroveState = structuredClone(base.grove);
 	let random = 7;
 	const next = () => (random = (random * 16807) % 2147483647) / 2147483647;
-	for (const place of PLACES) {
+	for (const place of stage.first ? PLACES.slice(0, 1) : PLACES) {
+		if (stage.first) delete grove.quests[place.id];
 		const learned = place.seedIds.slice(0, Math.ceil(place.seedIds.length * stage.learned));
 		grove.ground[place.id] = stage.clearings;
 		grove.trees = Object.fromEntries(

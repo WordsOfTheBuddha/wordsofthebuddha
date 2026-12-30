@@ -8,6 +8,8 @@ import { OPENINGS } from "../../data/learnPali/openings";
 import { COMING_PLACES, PLACES, WRITTEN_PLACES } from "../../data/learnPali/places";
 import { isGateClosed, setGate } from "./groveGate";
 import { onMap } from "./groveMap";
+import { atStage } from "./groveStages";
+import { trialFrom } from "./groveTrial";
 import { beginGrove, beginning, placeThing, plant } from "./groveRules";
 import { THINGS, TREE_KINDS, emptyGrove } from "./groveState";
 import {
@@ -24,6 +26,7 @@ import {
 	passageWaits,
 	questState,
 	roadsFrom,
+	roadsToCome,
 	tasksState,
 	unlocked,
 } from "./groveUnlocks";
@@ -492,4 +495,18 @@ test("every grove has water, from a stream or a well but never both", () => {
 		assert.equal(has("lotus"), has("stream-water"), id);
 		assert.equal(has("well-jars"), has("well-water"), id);
 	}
+});
+
+test("while the next groves are being written, the quest of the Deer Park says where its road will lead", () => {
+	assert.deepEqual(roadsToCome("deer-park").map(({ id }) => id), WRITTEN_PLACES.filter(({ draft }) => draft).map(({ id }) => id));
+	assert.deepEqual(roadsToCome("kesamutta"), []);
+	const done = { ...knowing(CORE_SEEDS), grove: { ...emptyGrove(), quests: { "deer-park": NOW - DAY_MS } } };
+	for (const next of WRITTEN_PLACES.slice(1)) assert.equal(isPlaceOpen(done, { ...next, draft: undefined }, NOW), true);
+});
+
+test("a trial of the open quest leaves the other groves closed", () => {
+	const trial = atStage(trialFrom(base, NOW), "quest", NOW);
+	assert.equal(questState(trial, "deer-park", NOW)?.inDays, 0);
+	assert.ok(!questState(trial, "deer-park", NOW)?.done);
+	for (const next of WRITTEN_PLACES.slice(1)) assert.ok(!isPlaceOpen(trial, next, NOW));
 });

@@ -167,6 +167,7 @@ import "../../styles/learn-pali.css";
 		passageWaits,
 		questState,
 		roadsFrom,
+		roadsToCome,
 		tasksState,
 		unlocked,
 		type GroveItem,
@@ -882,6 +883,7 @@ import "../../styles/learn-pali.css";
 			told: place.events.map((event) => isTold(progress, place, event)),
 			lessons: placeSeeds.map((seed) => ({ id: seed.id, title: seed.title, learned: Boolean(seeds[seed.id] && isLearned(seeds[seed.id])) })),
 			menus: groveMenus(trees, items, open, now),
+			...roadNews(),
 			about: (id) => aboutThing(items, id),
 		};
 	}
@@ -1137,12 +1139,56 @@ import "../../styles/learn-pali.css";
 
 	const roadsAction = () => (roadsFrom(progress, Date.now()).length ? "See where it leads" : placesBeyond().length ? "Go to another grove" : undefined);
 
+	/** What the learner knows of each grove that opened: they were told, or they looked where the road leads. It is kept on this device. */
+	const ROADS_KEY = savedAs("roads-told");
+	const roadsTold: Record<string, "told" | "looked"> = {};
+	try {
+		// A stage begins anew each time.
+		if (!(showsDrafts && stageAsked())) Object.assign(roadsTold, JSON.parse(localStorage.getItem(ROADS_KEY) ?? "{}"));
+	} catch {
+		// Without storage, the news is told once more on the next visit.
+	}
+
+	/** Groves that a quest opened, and where nobody has begun. */
+	const openedRoads = () => roadsFrom(progress, Date.now()).filter((entry) => entry !== place && questBefore(entry.id));
+
+	function noteRoads(state: "told" | "looked"): void {
+		const news = openedRoads().filter(({ id }) => !roadsTold[id] || (state === "looked" && roadsTold[id] === "told"));
+		if (!news.length) return;
+		for (const { id } of news) roadsTold[id] = state;
+		try {
+			if (!(showsDrafts && stageAsked())) localStorage.setItem(ROADS_KEY, JSON.stringify(roadsTold));
+		} catch {
+			// The same as above.
+		}
+	}
+
+	const areOpen = (roads: LearnPaliPlace[]) => `${listed(roads.map(({ name }) => name))} ${roads.length > 1 ? "are" : "is"} open to you now`;
+
+	/** Told over the grove, also when a grove opened long after its quest was done. */
+	function roadNews(): Pick<FieldView, "news" | "mapNews"> {
+		const roads = openedRoads();
+		const fresh = roads.filter(({ id }) => !roadsTold[id]);
+		const unseen = roads.filter(({ id }) => roadsTold[id] !== "looked");
+		const from = PLACES.find(({ id }) => id === questBefore(fresh[0]?.id ?? ""));
+		return {
+			news: fresh.length && from
+				? {
+						title: areOpen(fresh),
+						text: `You finished the quest of ${calledOf(from)}, and the road goes on from there.${fresh.length > 1 ? " Take either one. The other stays open." : ""}`,
+					}
+				: undefined,
+			mapNews: unseen.length ? `${areOpen(unseen)}.` : undefined,
+		};
+	}
+
 	/** From the gate: to the fork while there is a road that nobody took yet, and to the map after that. */
 	function takeRoad(): void {
 		showPlaces(roadsFrom(progress, Date.now()).length ? "fork" : "map");
 	}
 
 	function showPlaces(shows: "map" | "fork"): void {
+		noteRoads("looked");
 		session = null;
 		groveShows = shows;
 		render();
@@ -1208,6 +1254,11 @@ import "../../styles/learn-pali.css";
 				field?.update(groveView(Date.now()));
 			},
 			map: () => showPlaces("map"),
+			news: (goes) => {
+				if (goes) return takeRoad();
+				noteRoads("told");
+				field?.update(groveView(Date.now()));
+			},
 			course: courseSheet,
 			words: wordsPanel,
 			opens: (menu) => {
@@ -1297,7 +1348,7 @@ import "../../styles/learn-pali.css";
 		});
 		const next = places.filter(({ closed }) => closed);
 		const about = roads.length
-			? `${listed(roads.map(({ name }) => name))} ${roads.length > 1 ? "are" : "is"} open to you now.`
+			? `${areOpen(roads)}.`
 			: next.length ? `${listed(next.map(({ place: { name } }) => name))}: ${next[0].closed}` : "The other groves are coming soon.";
 		mountMap(slot, places, about, (id) => {
 			// Where nobody has begun, the choice of roads comes first.
@@ -3222,7 +3273,9 @@ import "../../styles/learn-pali.css";
 	};
 
 	function renderQuestSummary({ mode, title, earned = [] }: SessionState): string {
-		const roads = roadsFrom(progress, Date.now());
+		const roads = mode === "quest" ? openedRoads() : [];
+		const coming = mode === "quest" ? roadsToCome(place.id) : [];
+		if (roads.length) noteRoads("told");
 		const toPlace = mode === "quest" && earned.length > 0 ? giftToPlace() : undefined;
 		return `
 			<div class="lp-summary">
@@ -3233,10 +3286,15 @@ import "../../styles/learn-pali.css";
 						<p>This brings to your grove:</p>
 						<ul class="lp-earned">${earned.map(({ title: name }) => `<li>${esc(name)}</li>`).join("")}</ul>
 						${toPlace ? `<p>Choose where the ${toPlace === "buddha" ? "Buddha sits" : "stupa stands"}.</p>` : ""}` : "<p>You can come back to it whenever you like.</p>"}
-					${mode === "quest" && roads.length ? `<p>${esc(`The road from your grove now leads to ${roads.map(({ name }) => name).join(" and ")}.`)}</p>` : ""}
+					${roads.length ? `
+						<section class="lp-roads-open">
+							<h3>${esc(areOpen(roads))}</h3>
+							<p>The road goes on from ${esc(calledOf(place))}.${roads.length > 1 ? " Take either one. The other stays open." : ""}</p>
+							<button type="button" class="lp-btn" data-action="see-roads">See where it leads</button>
+						</section>` : ""}
+					${coming.length ? `<p>${esc(`From here the road will lead on to ${listed(coming.map(({ name }) => name))}. ${coming.length > 1 ? "They are" : "It is"} not open yet. Your grove will tell you when ${coming.length > 1 ? "they are" : "it is"}.`)}</p>` : ""}
 				</div>
 				<div class="lp-session-footer">
-					${mode === "quest" && roads.length ? `<button type="button" class="lp-btn" data-action="see-roads">See where the road leads</button>` : ""}
 					<button type="button" class="lp-btn lp-btn-primary" data-action="see-grove">To the grove →</button>
 				</div>
 			</div>
@@ -4064,7 +4122,6 @@ import "../../styles/learn-pali.css";
 		activeGuideId = initialGuideId;
 	}
 	if (!isBack) render();
-	if (showsDrafts && !askedGrove && !isBack && !initialGuideId && place === PLACES[0]) takeRoad();
 	if (!isBack && !initialGuideId && !isGreeted) {
 		const account = readNavAuthCache();
 		const due = dueSeedIds(progress, Date.now()).length;
