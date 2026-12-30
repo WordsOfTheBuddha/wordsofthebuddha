@@ -1,28 +1,6 @@
 {
  "about": "How a tapped form finds its entry, where DPD's answer alone can't say. dpdFirst: words whose glosses hold only a rare meaning, so DPD opens until the word has a written entry; take a word out once it is written. forms: forms DPD traces to several words, with the one they are in the discourses, each read in its places.",
- "dpdFirst": {
-  "ārabhati": "Glossed only as committing an offense; it nearly always means to begin or arouse (vīriyaṁ ārabhati).",
-  "paññatta": "Glossed only as prescribed; it most often says that a seat was prepared (paññatte āsane).",
-  "vassa": "Glossed only as the rains retreat; it most often means a year (vassāni).",
-  "vihāra": "Glossed only as a meditation attainment; it most often means a dwelling.",
-  "anuyutta": "Glossed only as indulging in; it as often means devoted to (jāgariyaṁ anuyutto).",
-  "pada": "Glossed only as footprints; it most often means a state, or a word.",
-  "padesa": "Glossed only as a limited extent; it most often means a place.",
-  "ekaṁsa": "Glossed only as definitely; ekaṁsaṁ most often means over one shoulder.",
-  "itthī": "Glossed only as the opposite gender; it means a woman.",
-  "nanda": "Glossed only as the Buddha's half-brother; other people have the name too.",
-  "uttara": "Glossed only as the north star; it most often means north or a person's name.",
-  "dakkhiṇā": "Glossed only as offerings; the same form also means right and south.",
-  "vipassī": "Glossed only as insight; it is nearly always the name of the Buddha Vipassī.",
-  "upādāya": "Glossed only as clinging to; it also means because of, or out of (anukampaṁ upādāya).",
-  "manasā": "Glossed only as intent on; it most often means by mind.",
-  "veda": "Glossed only as realization of meaning; it also means the three Vedas.",
-  "vana": "Glossed only as craving; it most often means a forest.",
-  "koṭi": "Glossed only as ten million; it most often means an end or a first point (pubbā koṭi).",
-  "āyāma": "Glossed only as striving; it most often means come, let's go.",
-  "cetoparivitakkamaññāya": "The gloss names Bāhiya; the phrase is used of many people.",
-  "dassana": "Glossed only as vision; it also means going to see someone (dassanāya)."
- },
+ "dpdFirst": {},
  "forms": {
   "hitāya": "hita",
   "satimā": "satimant",
@@ -249,6 +227,12 @@
   "sukhāyā": "sukha",
   "sukhassa": "sukha",
   "pañcannaṁ": "pañca",
-  "arahaṁ": "arahant"
+  "arahaṁ": "arahant",
+  "vane": "vana",
+  "bhūtena": "bhūta",
+  "mātāpi": "mātar",
+  "pitāpi": "pitar",
+  "ārabhatha": "ārabhati",
+  "ekaṁsena": "ekaṁsa"
  }
 }
