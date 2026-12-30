@@ -224,13 +224,17 @@ export function createViews(
 		const names = senses.slice(entry.from ? 1 : 0).map(([name, gloss]) => name || said(gloss).lead);
 		const few = names.length < 4 && names.every(Boolean) && names.join("").length <= 90;
 		const list = names.map((name) => `<b>${esc(name)}</b>`);
-		const either = list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list.at(-1)}` : list[0];
+		const joined = (by: string) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} ${by} ${list.at(-1)}` : list[0]);
 		if (entry.from)
 			return few && !listed
-				? `It can also mean ${either}.`
+				? `It can also mean ${joined("or")}.`
 				: `This is the most common of its ${senses.length} meanings.`;
-		const may = isOpen(look) ? "Here it may" : "It can";
-		return few ? `${may} mean ${either}.` : `${may} have any of its ${senses.length} meanings.`;
+		// Not settled means only that we couldn't tell, never that any sense would fit.
+		const overall = "This is its overall meaning.";
+		if (few && !listed) return `${overall} Its senses are ${joined("and")}.`;
+		return isOpen(look)
+			? `${overall} We can’t tell yet which of its ${senses.length} senses is meant here.`
+			: `${overall} It has ${senses.length} senses.`;
 	}
 
 	/** The meaning to lead with, and which sense it is, if it is one. */

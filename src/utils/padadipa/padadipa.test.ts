@@ -104,11 +104,11 @@ describe("the entries", () => {
 		assert.match(short, /<p class="pd-lead">The Buddha’s teaching<\/p><p class="pd-gist">It points to/);
 		assert.doesNotMatch(short, /pd-quote|pd-related|Early entry|senses/);
 		const open = views.short({ ...alone, sense: -1, open: true }, null);
-		assert.match(open, /Here it may have any of its \d meanings\./);
+		assert.match(open, /This is its overall meaning\. We can’t tell yet which of its \d senses is meant here\./);
 		const few = Object.entries(data.words).find(([, w]) => !w.dpd && w.s?.length === 2)!;
 		const [a, b] = few[1].s!.map(([name]) => name);
 		const either = views.short({ ...entries.lookId(few[0])!, open: true }, null);
-		assert.ok(either.includes(`Here it may mean <b>${a}</b> or <b>${b}</b>.`), either);
+		assert.ok(either.includes(`This is its overall meaning. Its senses are <b>${a}</b> and <b>${b}</b>.`), either);
 	});
 
 	it("find the key word of a meaning", () => {
@@ -159,7 +159,7 @@ describe("the entries", () => {
 		assert.match(there.full(alone, null), /For example, in this discourse, <a/);
 		assert.match(views.full({ ...alone, usual: true }, null), />Usual meaning\. The words around it don’t settle/);
 		const open = views.full({ ...alone, sense: -1, open: true }, null);
-		assert.match(open, /Here it may have any of its \d meanings/);
+		assert.match(open, /This is its overall meaning\. We can’t tell yet which of its \d senses is meant here\./);
 		assert.doesNotMatch(open, /pd-label/);
 	});
 
