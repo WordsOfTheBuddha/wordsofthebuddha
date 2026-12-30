@@ -49,13 +49,13 @@ export const QUESTS: Record<string, Quest> = {
 				prompt: "A friend has not replied to you all day. Sort the moments under the four truths.",
 				groups: ["Suffering", "Its arising", "Its cessation", "The path"],
 				cards: [
-					["You are uneasy, and keep looking at the screen", 0],
-					["You want to be sure that they still like you", 1],
+					["You are uneasy, and it hurts", 0],
+					["You want to be sure that they still like you, and keep looking at the screen", 1],
 					["While you cook, the wanting eases, and so does the unease", 2],
 					["You notice the wish, and don’t send a second message", 3],
 				],
-				hints: ["What hurts, what is wanted, what it is like without the wanting, and what helped."],
-				explanation: "All four can be found in one ordinary evening. The easing is only a glimpse of the third truth, but it points the right way.",
+				hints: ["What hurts? What is wanted, so that it hurts? What is it like when the wanting eases? And what helped?"],
+				explanation: "The hurt is suffering. In the first truth the Buddha says yampicchaṁ na labhati tampi dukkhaṁ, “not getting what one wishes for is suffering”. It arises from the wanting, which is craving, taṇhā, and looking at the screen again and again is that craving at work. All four can be found in one ordinary evening. The easing is only a glimpse of the third truth, but it points the right way.",
 				grammarRuleIds: [],
 			},
 			{
