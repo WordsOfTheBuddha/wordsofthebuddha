@@ -57,6 +57,7 @@ import {
 import {
 	FIELD,
 	TREE_KINDS,
+	isCleared,
 	isWithin,
 	thingOf,
 	type GroveState,
@@ -71,6 +72,8 @@ import { GrowingTree } from "./groveGrowingTree";
 import { GroveSound, type Cue } from "./groveSound";
 import { courseMediaUrl, isCourseMedia } from "./courseMedia";
 import { TreePainter } from "./groveTreePainter";
+import { Squirrels, type Host } from "./groveSquirrels";
+import { dayNumber } from "./memory";
 import { Ways } from "./groveWays";
 
 export type FieldTree = {
@@ -386,6 +389,9 @@ export class GroveField {
 	private elephant = new SneakingElephant();
 	private bushes: { key: string; all: ReturnType<typeof bushesAround> } = { key: "", all: [] };
 	private visitor = new FlowerVisitor();
+	/** The fallen fruit that squirrels have eaten since the page was opened. */
+	private readonly fruitTaken = new Set<string>();
+	private squirrels = new Squirrels(this.fruitTaken);
 	private timer = 0;
 	private told: { message: string; until: number } | null = null;
 	private story: { index: number; at: number; reader?: HTMLElement } | null = null;
@@ -522,6 +528,7 @@ export class GroveField {
 		this.herons = new Herons();
 		this.elephant = new SneakingElephant();
 		this.visitor = new FlowerVisitor();
+		this.squirrels = new Squirrels(this.fruitTaken);
 		this.sound.leave();
 		this.layer.replaceChildren();
 	}
@@ -594,12 +601,42 @@ export class GroveField {
 			() => grassIn(view.land, view.stream, view.green),
 			this.isInView,
 		);
+		if (view.place.squirrels) this.expectSquirrels(view, now);
 		if (!this.still) {
 			if (view.begun && !view.place.cattle) this.elephant.expect(now);
 			this.visitor.expect(this.wildflowers, now);
 		}
 		this.showLayer();
 		this.draw();
+	}
+
+	/** Fruit falls from the trees that bear it, inside the clearing, and squirrels live in them. */
+	private expectSquirrels(view: FieldView, now: number): void {
+		const { land, place } = view;
+		const hosts = view.trees
+			.filter(
+				(tree) =>
+					tree.state.fruit === "fruit" &&
+					!tree.state.wild &&
+					!tree.before &&
+					this.growing?.tree.id !== tree.id &&
+					this.lifeShown(tree).stage >= 5,
+			)
+			.map(
+				({ id, kind, x, y, state }): Host => ({
+					id,
+					kind,
+					x,
+					y,
+					scale: treeSize(y) * state.scale,
+					shape: shapeOf(id),
+				}),
+			);
+		const ways = this.waysOf(view);
+		const isDry = (x: number, y: number) => place.water === "well" || Math.abs(x - streamX(y)) > 52;
+		const open = (spot: { x: number; y: number }) =>
+			isCleared(land, spot.x, spot.y) && isDry(spot.x, spot.y) && ways.isOpen("deer", spot);
+		this.squirrels.see(hosts, dayNumber(Date.now()), open, now, this.still);
 	}
 
 	private note(id: string, state: TreeState): void {
@@ -957,6 +994,7 @@ export class GroveField {
 							: Math.min(
 									this.elephant.wait(now),
 									this.visitor.wait(now),
+									this.squirrels.wait(now),
 									this.herons.wait(now),
 								);
 				if (wait < Infinity)
@@ -1274,6 +1312,12 @@ export class GroveField {
 		const visitor = this.visitor.actor(now, depth);
 		for (const actor of [...actors, ...elephants, ...(visitor ? [visitor] : [])]) {
 			items.push({ y: actor.y, draw: () => actor.draw(g) });
+		}
+		if (view.place.squirrels) {
+			if (!this.still && !busy) this.squirrels.move(this.isInSight, now);
+			for (const actor of this.squirrels.actors(now))
+				items.push({ y: actor.y, draw: () => actor.draw(g) });
+			if (this.squirrels.present) moving = true;
 		}
 		if (walking || elephants.length || visitor) moving = true;
 		for (const { x, y, size, right, left } of this.still ? [] : this.elephant.tracks(now)) {
@@ -1626,7 +1670,11 @@ export class GroveField {
 			SPRITE.height * s,
 		] as const;
 		if (growing) {
-			if (!growing.draw(g, ...box, now)) this.growing = null;
+			if (!growing.draw(g, ...box, now)) {
+				this.growing = null;
+				// It may bear fruit now.
+				if (this.view?.place.squirrels) this.expectSquirrels(this.view, now);
+			}
 			return;
 		}
 		if (state.size) {

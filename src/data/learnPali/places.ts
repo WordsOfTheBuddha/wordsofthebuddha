@@ -53,6 +53,8 @@ export type LearnPaliPlace = {
 	deer?: "rare";
 	/** A village is near: its cattle graze here, and a stray ox comes in place of the elephants. */
 	cattle?: true;
+	/** Palm squirrels live in its trees, and come down for fallen fruit. */
+	squirrels?: true;
 	/** What the learner sees of it at a fork in the road, before going there. */
 	road?: {
 		question: string;

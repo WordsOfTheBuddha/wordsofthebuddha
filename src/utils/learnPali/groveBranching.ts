@@ -1170,6 +1170,31 @@ function fruitOn(g: Ctx, kind: Kind, k: number, ripe: number): void {
 		}
 	g.restore();
 }
+/**
+ * One side of a full-grown trunk, from the ground up to where the crown begins: -1 left, 1 right. In the units the
+ * tree is drawn in, with its foot at (0, 0), and the way out over its roots as `trunk` in drawBranching paints them.
+ */
+export function trunkSide(kind: Kind, shape: number, side: -1 | 1): P[] {
+	const { trunk, thick, thin } = SPECS[kind];
+	const line = through(trunk.map(([x, y]): P => [shape % 2 ? -x : x, y]));
+	const last = line.length - 1;
+	const f = 0.47 * thick;
+	const [from, by, to]: P[] = [
+		[side * f * 1.8, 3],
+		[side * f * 0.95, -f * 0.5],
+		[line[4][0] + side * f * 0.9, line[4][1]],
+	];
+	const roots = Array.from({ length: 6 }, (_, i): P => {
+		const t = i / 6;
+		return [0, 1].map((c) => (1 - t) ** 2 * from[c] + 2 * (1 - t) * t * by[c] + t * t * to[c]) as P;
+	});
+	const up = line.slice(4).map(([x, y], i): P => {
+		const part = (i + 4) / last;
+		return [x + (side * (thick + (thin - thick) * part)) / 2, y];
+	});
+	return [...roots, ...up];
+}
+
 /** Foot at (0, 0), about 430 high when grown. `a` runs from the seed in the ground (0) over the seedling (0.1) to the full tree (1). */
 export function drawBranching(
 	g: Ctx,
