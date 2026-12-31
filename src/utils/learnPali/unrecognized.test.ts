@@ -19,19 +19,19 @@ const spot = { x: 700, y: 600, at: NOW };
 /** Saved by a newer version, with something new of every kind. */
 const newer = {
 	version: 2,
-	seeds: { "all-ablaze": later, "craving-arising": { plantedAt: NOW, parts: { a: NOW, d: NOW }, steps: { teach: NOW } } },
-	badges: ["first-seed", "first-gaya"],
-	grammarGuides: { locative: { viewed: true, finishedAt: NOW } },
-	grammarRules: { "locative-place": { misses: 2 } },
-	readings: { "fire-discourse": NOW },
-	words: { "all-ablaze-own": { text: "It burns", at: NOW } },
-	vocabulary: { "ādittaṁ": { lastAt: NOW, stones: 2 } },
+	seeds: { "a-later-passage": later, "craving-arising": { plantedAt: NOW, parts: { a: NOW, d: NOW }, steps: { teach: NOW } } },
+	badges: ["first-seed", "first-far-grove"],
+	grammarGuides: { "a-later-guide": { viewed: true, finishedAt: NOW } },
+	grammarRules: { "a-later-rule": { misses: 2 } },
+	readings: { "a-later-reading": NOW },
+	words: { "a-later-passage-own": { text: "It burns", at: NOW } },
+	vocabulary: { "a-later-word": { lastAt: NOW, stones: 2 } },
 	grove: {
 		groundChosen: true,
-		trees: { "all-ablaze": { ...spot, kind: "bodhi" }, "dukkha-in-brief": { ...spot, kind: "fig" } },
-		things: { gaya: { "seat-bodhi": spot }, "deer-park": { seat: spot, lamp: spot, "seat#2": spot } },
-		ground: { gaya: 1 },
-		quests: { gaya: NOW },
+		trees: { "a-later-passage": { ...spot, kind: "bodhi" }, "dukkha-in-brief": { ...spot, kind: "fig" } },
+		things: { "far-grove": { "seat-bodhi": spot }, "deer-park": { seat: spot, lamp: spot, "seat#2": spot } },
+		ground: { "far-grove": 1 },
+		quests: { "far-grove": NOW },
 		kept: { "deer-park/gate": NOW, "a-new-thing": NOW },
 		weather: { "deer-park": "rain" },
 	},
@@ -42,20 +42,20 @@ const json = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 /** Everything in `part` is somewhere in the progress, as it would be put back. */
 function assertKept(progress: LearnPaliProgress): void {
 	const { unrecognized: aside } = progress as unknown as { unrecognized: typeof newer };
-	assert.deepEqual(aside.seeds["all-ablaze"], later);
+	assert.deepEqual(aside.seeds["a-later-passage"], later);
 	assert.deepEqual(aside.seeds["craving-arising"], { parts: { d: NOW }, steps: { teach: NOW } });
-	assert.deepEqual(aside.badges, ["first-gaya"]);
+	assert.deepEqual(aside.badges, ["first-far-grove"]);
 	for (const name of ["grammarGuides", "grammarRules", "readings", "vocabulary", "visitors"] as const)
 		assert.deepEqual(aside[name], newer[name], name);
 	assert.deepEqual(aside.grove, {
 		trees: newer.grove.trees,
-		things: { gaya: { "seat-bodhi": spot }, "deer-park": { lamp: spot, "seat#2": spot } },
-		ground: { gaya: 1 },
-		quests: { gaya: NOW },
+		things: { "far-grove": { "seat-bodhi": spot }, "deer-park": { lamp: spot, "seat#2": spot } },
+		ground: { "far-grove": 1 },
+		quests: { "far-grove": NOW },
 		weather: { "deer-park": "rain" },
 	});
 	assert.deepEqual(progress.grove.kept, newer.grove.kept);
-	assert.equal(progress.words["all-ablaze-own"].text, "It burns");
+	assert.equal(progress.words["a-later-passage-own"].text, "It burns");
 }
 
 test("what this version doesn't know survives loading, saving, merging and the server", () => {
@@ -95,7 +95,7 @@ test("it is progress again once the course knows it", () => {
 });
 
 test("of two devices, the record used last is right", () => {
-	const at = (recalls: number, lastReviewedAt: number) => ({ seeds: { "all-ablaze": { ...later, recalls, lastReviewedAt } } });
+	const at = (recalls: number, lastReviewedAt: number) => ({ seeds: { "a-later-passage": { ...later, recalls, lastReviewedAt } } });
 	const [old, recent] = [at(3, NOW - DAY_MS), at(4, NOW)];
 	for (const [a, b] of [[old, recent], [recent, old]]) {
 		assert.deepEqual(mergeLearnPaliProgress(a, b, NOW).unrecognized, recent);

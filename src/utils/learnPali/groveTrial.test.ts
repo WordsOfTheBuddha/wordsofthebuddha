@@ -63,7 +63,8 @@ test("a later stage fills every grove, on open ground, with what belongs there",
 			atStage(trialFrom(emptyLearnPaliProgress(), NOW), id, NOW),
 			NOW,
 		);
-		for (const place of PLACES) {
+		// The open quest is a stage of the first grove alone.
+		for (const place of id === "quest" ? PLACES.slice(0, 1) : PLACES) {
 			const learned = place.seedIds.filter((seedId) => seeds[seedId]);
 			assert.ok(learned.length > 1, `${id}: ${place.id}`);
 			for (const seedId of learned) assert.ok(grove.trees[seedId], `${id}: ${seedId}`);

@@ -62,7 +62,7 @@ export type LearnPaliPlace = {
 		pali: string;
 		english: string;
 	};
-	/** Still being written. The course shows it as coming soon, and leaves out its passages and guides. */
+	/** Not released yet. The live site shows it as coming soon, and leaves out its passages and guides. */
 	draft?: true;
 };
 
@@ -228,17 +228,19 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 	},
 ];
 
-/** Only in development, `/learn/by-heart?groves` shows the drafts too. Its own copy of the progress is in groveTrial.ts. */
+const isDev = Boolean(import.meta.env?.DEV);
+
+/** Only in development, `/learn/by-heart?groves` tries out the later groves with its own copy of the progress, from groveTrial.ts. */
 export const showsDrafts =
-	Boolean(import.meta.env?.DEV) &&
+	isDev &&
 	typeof location !== "undefined" &&
 	new URLSearchParams(location.search).has("groves");
 
 /** The name something is saved under. A trial of the drafts leaves what the learner's own grove saved alone. */
 export const savedAs = (name: string): string => `learn-pali-${showsDrafts ? "trial-" : ""}${name}`;
 
-/** The places a learner can come to. */
-export const PLACES = WRITTEN_PLACES.filter(({ draft }) => !draft || showsDrafts);
+/** The places a learner can come to. In development the drafts open as they will for visitors. */
+export const PLACES = WRITTEN_PLACES.filter(({ draft }) => !draft || isDev);
 
 /** The name inside a sentence. */
 export const calledOf = ({ name, called }: LearnPaliPlace): string => called ?? name;

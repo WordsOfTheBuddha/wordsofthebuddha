@@ -181,7 +181,7 @@ test("what an older version drops comes back, with what was done there", async (
 	tab.save(() => ({
 		...learn("dukkha-in-brief")(tab.progress),
 		grove: { ...tab.progress.grove, things: { "deer-park": { bench: spot(NOW) } }, quests: { "deer-park": NOW }, kept: { bench: 5 } },
-		unrecognized: { seeds: { "all-ablaze": seed() } },
+		unrecognized: { seeds: { "a-later-passage": seed() } },
 	}));
 	savedByAnOlderVersion((raw) => {
 		raw.seeds["craving-arising"] = seed();
@@ -192,7 +192,7 @@ test("what an older version drops comes back, with what was done there", async (
 		assert.deepEqual(Object.keys(progress.seeds).sort(), ["craving-arising", "dukkha-in-brief"]);
 		assert.deepEqual(progress.grove.things, { "deer-park": { bench: spot(NOW) } });
 		assert.deepEqual([progress.grove.kept, progress.fontSizeStep], [{ bench: 5 }, 2], "not worked out again");
-		assert.ok((progress.unrecognized as any).seeds["all-ablaze"]);
+		assert.ok((progress.unrecognized as any).seeds["a-later-passage"]);
 		assert.ok(progress.pendingSync);
 	};
 	check(later.progress);
