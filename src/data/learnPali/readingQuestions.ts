@@ -497,7 +497,7 @@ export const READING_QUESTIONS: Record<string, ReadingQuestion[]> = {
 			correct: "a",
 			hints: ["If something is born, what do you want to know?"],
 			explanation: "What is born is born from something. When an ending can do several jobs, the word it goes with tells you which.",
-			grammarRuleIds: ["case-instrumental"],
+			grammarRuleIds: ["jobs-aya-from"],
 		},
 		{
 			id: "craving-and-sorrow-kamato",

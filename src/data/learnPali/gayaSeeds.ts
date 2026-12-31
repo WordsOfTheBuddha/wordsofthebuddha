@@ -395,7 +395,7 @@ export const GAYA_SEEDS: LearnPaliSeed[] = [
 					{
 						id: "c",
 						text: "of water",
-						why: "“Of water” would be udakassa. The ending -ena is “by” or “with”, as in anussavena or kena.",
+						why: "“Of water” would be udakassa. The ending -ena is “by” or “with”, as in mārapāsena, “by Māra’s snare”, or kena, “by what?”.",
 					},
 				],
 				correct: "a",

@@ -133,7 +133,7 @@ export const GAYA_GROUNDWORK: Record<string, Groundwork> = {
 		guides: ["small-words"],
 	},
 	"ablaze-with-birth": { wordsFrom: ["all-ablaze"], guides: ["case-endings", "i-we-future"] },
-	"seeing-it-thus": { wordsFrom: ["all-ablaze"], guides: ["in-on-when", "case-endings"] },
+	"seeing-it-thus": { wordsFrom: ["all-ablaze"], guides: ["in-on-when", "case-endings", "while-doing"] },
 	"what-had-to-be-done": { guides: ["done-to", "having-done"] },
 	"boys-with-a-crow": { wordsFrom: ["where-they-spring-from"], guides: ["from-because", "having-done", "case-endings"] },
 	"crossing-the-flood": { wordsFrom: ["where-they-spring-from"], guides: ["who-that", "verbs-moods"] },

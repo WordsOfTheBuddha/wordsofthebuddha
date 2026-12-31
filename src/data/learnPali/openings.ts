@@ -282,6 +282,29 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				grammarRuleIds: ["verb-i"],
 			},
 		},
+		{
+			guide: "small-words",
+			title: "Two words in one breath",
+			line: "amatamadhigataṁ, ahamanusāsāmi",
+			focus: ["amatamadhigataṁ", "ahamanusāsāmi"],
+			text:
+				"Say amataṁ adhigataṁ without stopping in between. The -ṁ meets a vowel and becomes a plain m, and two words are written as one. The next word does the same. The long words here are only two short ones, said together.",
+			ask: {
+				id: "the-deathless:opening:small-words",
+				kind: "single",
+				skill: "form",
+				prompt: "Which two words are inside ahamanusāsāmi?",
+				options: [
+					{ id: "a", text: "aha and manusāsāmi", why: "The m belongs to the first word. It was -ṁ before it met the vowel." },
+					{ id: "b", text: "ahaṁ and anusāsāmi" },
+					{ id: "c", text: "ahamanu and sāsāmi", why: "Listen for ahaṁ, “I”, at the front." },
+				],
+				correct: "b",
+				hints: ["The first one is “I”."],
+				explanation: "Ahaṁ, “I”, and anusāsāmi, “I instruct”.",
+				grammarRuleIds: ["join-m-vowel"],
+			},
+		},
 	],
 	"noble-search": [
 		{
@@ -860,6 +883,29 @@ export const OPENINGS: Record<string, GuideOpening[]> = {
 				hints: ["This is poetry."],
 				explanation: "Verse may stretch a vowel. The meaning stays “is born”, for one thing.",
 				grammarRuleIds: ["verb-present-singular"],
+			},
+		},
+		{
+			guide: "one-ending-several-jobs",
+			title: "Of craving, from craving",
+			line: "Taṇhāya vippamuttassa",
+			focus: ["Taṇhāya"],
+			text:
+				"In the third truth, tassāyeva taṇhāya was “of that same craving”. Here is the same word again, with the same ending, and now it is “from craving”. The word beside it makes the difference. Vippamutta is “freed”, and whoever is freed is freed from something.",
+			ask: {
+				id: "craving-and-sorrow:opening:one-ending-several-jobs",
+				kind: "single",
+				skill: "form",
+				prompt: "Paññā is “wisdom”, a word like taṇhā, and passati is “sees”. What does paññāya say in “paññāya passati”?",
+				options: [
+					{ id: "a", text: "from wisdom", why: "That would fit something that is born from wisdom, or freed from it. Seeing is done with something." },
+					{ id: "b", text: "of wisdom", why: "“Of” needs a thing beside it, as in “the cessation of craving”. Passati is a verb." },
+					{ id: "c", text: "with wisdom" },
+				],
+				correct: "c",
+				hints: ["Look at the neighbour. What does one see with?"],
+				explanation: "Paññāya passati is “sees with wisdom”. The ending is the one in taṇhāya, and the verb decides.",
+				grammarRuleIds: ["jobs-aya-by"],
 			},
 		},
 	],

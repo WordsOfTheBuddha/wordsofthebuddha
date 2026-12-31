@@ -427,7 +427,7 @@ export const GAYA_FULLER_SEEDS: LearnPaliSeed[] = [
 						],
 						correct: "a",
 						focus: ["samuṭṭhāya"],
-						hints: ["You met -ya in upanissāya and paṭinissajja: one thing done, and then the next."],
+						hints: ["You met -ya in ādāya, “taking”, and anupagamma, “without going to”: one thing done, and then the next."],
 						explanation: "First the thoughts arise from here, and then they throw one about.",
 						grammarRuleIds: ["having-ya"],
 					},
@@ -864,7 +864,7 @@ export const GAYA_FULLER_SEEDS: LearnPaliSeed[] = [
 		contextNote:
 			"In “Six animals and a post” you learned what the post stands for. This is the story itself. A man has tied six animals together with one strong rope. The Buddha says that the six senses are like this in someone without mindfulness of the body.",
 		paliKey: {
-			plain: "āviñchati is “pulls”, and āviñcheyya “would pull”. pavekkhāmi is “I will enter”, and ḍessāmi “I will fly”. The animals: ahi snake, susumāra crocodile, pakkhī bird, kukkura dog, siṅgāla jackal, makkaṭa monkey. Their places: vammika anthill, udaka water, ākāsa sky, gāma village, sīvathikā charnel ground, vana forest.",
+			plain: "āviñchati is “pulls”, and āviñcheyya “would pull”. pavekkhāmi is “I will enter”, and ḍessāmi “I will fly”. A few verbs make “will” in their own way, without -iss-. The animals: ahi snake, susumāra crocodile, pakkhī bird, kukkura dog, siṅgāla jackal, makkaṭa monkey. Their places: vammika anthill, udaka water, ākāsa sky, gāma village, sīvathikā charnel ground, vana forest.",
 			examples: ["ahi āviñcheyya", "vammikaṁ pavekkhāmi", "ākāsaṁ ḍessāmi"],
 		},
 		grammarRuleIds: ["would-eyya", "case-accusative"],
@@ -2285,6 +2285,29 @@ export const GAYA_FULLER_OPENINGS: Record<string, GuideOpening[]> = {
 				hints: ["-esu is several."],
 				explanation: "-esu is “in”, for several things.",
 				grammarRuleIds: ["case-locative-plural"],
+			},
+		},
+		{
+			guide: "while-doing",
+			title: "While one sees it so",
+			line: "Evaṁ passaṁ, bhikkhave, sutavā ariyasāvako",
+			focus: ["passaṁ"],
+			text:
+				"Passati is “sees”, and passaṁ is “seeing”. It sounds like rūpaṁ, but it is not the name of a thing. It is made from a verb, and says what the disciple is doing while everything else in the line happens.",
+			ask: {
+				id: "seeing-it-thus:opening:while-doing",
+				kind: "single",
+				skill: "form",
+				prompt: "Nibbindati is “has had enough”. The discourse goes on: nibbindaṁ virajjati. What does nibbindaṁ say?",
+				options: [
+					{ id: "a", text: "having had enough of it, while that lasts" },
+					{ id: "b", text: "what one has had enough of", why: "That would be a thing. Nibbindaṁ is made from the verb, as passaṁ is from passati." },
+					{ id: "c", text: "one will have enough of it", why: "“Will” has -iss-." },
+				],
+				correct: "a",
+				hints: ["Passati, passaṁ. Nibbindati, nibbindaṁ."],
+				explanation: "Made from a verb, a word in -aṁ like this is “while doing”: while one has had enough of it, one turns away.",
+				grammarRuleIds: ["while-am"],
 			},
 		},
 	],

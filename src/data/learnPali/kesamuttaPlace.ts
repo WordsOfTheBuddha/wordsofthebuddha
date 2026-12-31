@@ -99,7 +99,7 @@ export const KESAMUTTA_EVENTS: PlaceEvent[] = [
 export const KESAMUTTA_GROUNDWORK: Record<string, Groundwork> = {
 	"right-to-doubt": { guides: ["speaking-to"] },
 	"what-not-to-go-by": { guides: ["speaking-to", "case-endings"] },
-	"for-good-or-harm": { guides: ["who-what", "case-endings"] },
+	"for-good-or-harm": { guides: ["who-what", "case-endings", "while-doing"] },
 	"know-for-yourselves": { wordsFrom: ["what-not-to-go-by"], guides: ["speaking-to", "this-all-other"] },
 	"heart-without-borders": { guides: ["case-endings", "having-done"] },
 	"compassion-joy-equanimity": { wordsFrom: ["heart-without-borders"], guides: ["case-endings", "compounds"] },
