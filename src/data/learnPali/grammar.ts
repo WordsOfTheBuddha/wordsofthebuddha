@@ -514,6 +514,22 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 				},
 			},
 			{
+				id: "case-locative",
+				pattern: "-e",
+				role: "“in”: one",
+				phrase: {
+					segments: [
+						{ text: "Bhārādānaṁ dukhaṁ " },
+						{ text: "loke", focus: true },
+					],
+					gloss:
+						"taking up the burden is suffering in the world",
+					suttaId: "sn22.22",
+					passageLabel: "SN 22.22",
+					paragraph: 8,
+				},
+			},
+			{
 				id: "case-locative-plural",
 				pattern: "-esu",
 				role: "“in, among, towards”: several",
@@ -1851,12 +1867,196 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 		],
 	},
 	{
-		id: "small-words",
+		id: "one-ending-several-jobs",
 		order: 13,
+		title: "One ending, several jobs",
+		paliTerm: "Vibhatti",
+		summary:
+			"A few endings do more than one job. You don’t have to guess, because the words beside them tell you which. If a verb reaches for something, -aṁ is what it reaches. If something is born, ends or gets free, -ā and -āya often say from what. Words like taṇhā use -āya for “by”, “of”, “to” and “from”, so there the neighbour always decides.",
+		rules: [
+			{
+				id: "jobs-a-one",
+				pattern: "-ā",
+				role: "One thing, in words like vedanā and taṇhā",
+				phrase: {
+					segments: [
+						{ text: "Vedanā", focus: true },
+						{ text: " anattā" },
+					],
+					gloss:
+						"feeling is not-self",
+					suttaId: "sn22.59",
+					passageLabel: "SN 22.59",
+					paragraph: 5,
+				},
+			},
+			{
+				id: "jobs-a-several",
+				pattern: "-ā",
+				role: "Several things, in words like khandha",
+				phrase: {
+					segments: [
+						{ text: "pañcupādānakkhandhā", focus: true },
+						{ text: " dukkhā" },
+					],
+					gloss:
+						"the five aggregates of clinging are suffering",
+					suttaId: "sn56.11",
+					passageLabel: "SN 56.11",
+					paragraph: 4,
+				},
+			},
+			{
+				id: "jobs-a-from",
+				pattern: "-ā",
+				role: "“from, through”, in words like manasikāra",
+				phrase: {
+					segments: [
+						{ text: "yoniso " },
+						{ text: "manasikārā", focus: true },
+					],
+					gloss:
+						"through radical attention",
+					suttaId: "sn4.4",
+					passageLabel: "SN 4.4",
+					paragraph: 3,
+				},
+			},
+			{
+				id: "jobs-am-about",
+				pattern: "-aṁ",
+				role: "What the line is about, in words like rūpa",
+				phrase: {
+					segments: [
+						{ text: "Rūpaṁ", focus: true },
+						{ text: ", bhikkhave, anattā" },
+					],
+					gloss:
+						"form, bhikkhus, is not-self",
+					suttaId: "sn22.59",
+					passageLabel: "SN 22.59",
+					paragraph: 4,
+				},
+			},
+			{
+				id: "jobs-am-reached",
+				pattern: "-aṁ",
+				role: "What the action reaches",
+				phrase: {
+					segments: [
+						{ text: "ahaṁ " },
+						{ text: "dhammaṁ", focus: true },
+						{ text: " desemi" },
+					],
+					gloss:
+						"I teach the Dhamma",
+					suttaId: "mn26",
+					passageLabel: "MN 26",
+					paragraph: 89,
+				},
+			},
+			{
+				id: "jobs-aya-of",
+				pattern: "-āya",
+				role: "“of”, in words like taṇhā",
+				phrase: {
+					segments: [
+						{ text: "yo tassāyeva " },
+						{ text: "taṇhāya", focus: true },
+						{ text: " asesavirāganirodho" },
+					],
+					gloss:
+						"the remainderless fading and cessation of that same craving",
+					suttaId: "sn56.11",
+					passageLabel: "SN 56.11",
+					paragraph: 6,
+				},
+			},
+			{
+				id: "jobs-aya-from",
+				pattern: "-āya",
+				role: "“from”, in the same words",
+				phrase: {
+					segments: [
+						{ text: "Taṇhāya", focus: true },
+						{ text: " jāyatī soko" },
+					],
+					gloss:
+						"from craving arises sorrow",
+					suttaId: "dhp209-220",
+					passageLabel: "Dhp 216",
+					paragraph: 8,
+				},
+			},
+			{
+				id: "jobs-aya-by",
+				pattern: "-āya",
+				role: "“by, with”, in the same words",
+				phrase: {
+					segments: [
+						{ text: "sammappaññāya", focus: true },
+						{ text: " passati" },
+					],
+					gloss:
+						"sees with right wisdom",
+					suttaId: "dhp179-196",
+					passageLabel: "Dhp 190",
+					paragraph: 12,
+				},
+			},
+		],
+		seedIds: [
+			"craving-and-sorrow",
+		],
+		checks: [
+			{
+				id: "about-or-reached",
+				kind: "sort",
+				prompt: "All four words end in -aṁ. Is each one what the line is about, or what the action reaches?",
+				groups: ["What the line is about", "What the action reaches"],
+				cards: [
+					["rūpaṁ, in rūpaṁ anattā", 0],
+					["dhammaṁ, in dhammaṁ desemi", 1],
+					["nibbānaṁ, in phusanti dhīrā nibbānaṁ", 1],
+					["viññāṇaṁ, in viññāṇaṁ anattā", 0],
+				],
+				explanation:
+					"Desemi, “I teach”, and phusanti, “they attain”, each reach for something. In the other two lines there is no verb, so nothing is reached.",
+			},
+			{
+				id: "what-decides",
+				prompt:
+					"“Taṇhāya jāyatī soko” is “from craving arises sorrow”. What tells you that taṇhāya is “from” here, and not “of”?",
+				options: [
+					{ id: "a", text: "It is the first word" },
+					{ id: "b", text: "The word beside it, jāyatī, “is born”" },
+					{ id: "c", text: "Its ending is different from the one for “of”", why: "The ending is the same. In the third truth, tassāyeva taṇhāya is “of that same craving”." },
+				],
+				correct: "b",
+				explanation:
+					"What is born is born from something. In the third truth taṇhāya stands beside nirodho, “cessation”, and there you ask: the cessation of what?",
+			},
+			{
+				id: "match-jobs",
+				kind: "match",
+				prompt: "Match each phrase to what its ending says there.",
+				pairs: [
+					["vedanā anattā", "one thing: feeling"],
+					["khandhā dukkhā", "several things: aggregates"],
+					["yoniso manasikārā", "through radical attention"],
+					["sammappaññāya passati", "with right wisdom"],
+				],
+				explanation: "Three times -ā, with three jobs. And -āya, which was “of” and “from” before, is “with” beside passati, “sees”.",
+			},
+		],
+	},
+	{
+		id: "small-words",
+		order: 14,
 		title: "The commonest small words, and how words run together",
 		paliTerm: "Nipāta · Sandhi",
 		summary:
-			"A few tiny words turn up in almost every line: ca is “and”, vā is “or”, pi is “too”, and ti closes a quotation. They come after the word they belong to, and often join on to it.",
+			"A few tiny words turn up in almost every line: ca is “and”, vā is “or”, pi is “too”, and ti closes a quotation. They come after the word they belong to, and often join on to it. Pali is written as it is spoken: when two words meet, the end of the first is softened or dropped, so eso ahaṁ is esohaṁ. Say it slowly, and you hear both.",
 		rules: [
 			{
 				id: "small-ca",
@@ -1929,6 +2129,40 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 				},
 			},
 			{
+				id: "small-eva",
+				pattern: "eva",
+				role: "“just, this very”. It presses the word before it",
+				phrase: {
+					segments: [
+						{ text: "ayam" },
+						{ text: "eva", focus: true },
+						{ text: " ariyo aṭṭhaṅgiko maggo" },
+					],
+					gloss:
+						"it is just this Noble Eightfold Path",
+					suttaId: "sn56.11",
+					passageLabel: "SN 56.11",
+					paragraph: 7,
+				},
+			},
+			{
+				id: "small-kho",
+				pattern: "kho, pana, hi",
+				role: "“now”, “and”, “for”. They move the talk along, and English often leaves them out",
+				phrase: {
+					segments: [
+						{ text: "Idaṁ " },
+						{ text: "kho pana", focus: true },
+						{ text: ", bhikkhave, dukkhaṁ ariyasaccaṁ" },
+					],
+					gloss:
+						"this, bhikkhus, is the noble truth of suffering",
+					suttaId: "sn56.11",
+					passageLabel: "SN 56.11",
+					paragraph: 4,
+				},
+			},
+			{
 				id: "join-m",
 				pattern: "-ṁ + ca → -ñca",
 				role: "Sound-join (sandhi): dānaṁ + ca",
@@ -1944,8 +2178,24 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 					paragraph: 67,
 				},
 			},
+			{
+				id: "join-m-vowel",
+				pattern: "-ṁ + vowel → -m-",
+				role: "The same softening before a vowel: amataṁ + adhigataṁ",
+				phrase: {
+					segments: [
+						{ text: "amatamadhigataṁ", focus: true },
+					],
+					gloss:
+						"the deathless has been attained",
+					suttaId: "mn26",
+					passageLabel: "MN 26",
+					paragraph: 89,
+				},
+			},
 		],
 		seedIds: [
+			"the-deathless",
 			"six-animals",
 			"overcome-by-greed",
 		],
@@ -1996,15 +2246,22 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 				pairs: [["ca", "and"], ["vā", "or"], ["pi", "too, also"], ["’ti", "end of a quotation"]],
 				explanation: "All four stand after the word they belong to, and never at the start of a line.",
 			},
+			{
+				id: "take-apart",
+				kind: "match",
+				prompt: "Match each joined word to the words inside it.",
+				pairs: [["ayameva", "ayaṁ + eva"], ["ahamanusāsāmi", "ahaṁ + anusāsāmi"], ["esohamasmi", "eso + ahaṁ + asmi"], ["jātipi", "jāti + pi"]],
+				explanation: "Before a vowel, -ṁ becomes m. When two vowels meet, one often gives way: eso ahaṁ is esohaṁ. Before pi, a vowel stays as it is.",
+			},
 		],
 	},
 	{
 		id: "while-doing",
-		order: 14,
+		order: 15,
 		title: "While doing, and numbers",
 		paliTerm: "Saṅkhyā",
 		summary:
-			"The endings -anto and -māno say that something is going on at the same time as the main action: “while doing”. This guide also has the numbers you will meet most in the Buddha’s lists.",
+			"The endings -anto, -māno and -aṁ say that something is going on at the same time as the main action: “while doing”. With -ato it is “of” or “for” the one who is doing it. This guide also has the numbers you will meet most in the Buddha’s lists.",
 		rules: [
 			{
 				id: "while-anto",
@@ -2037,6 +2294,40 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 					suttaId: "mn10",
 					passageLabel: "MN 10",
 					paragraph: 52,
+				},
+			},
+			{
+				id: "while-am",
+				pattern: "-aṁ",
+				role: "“while doing”, a shorter form of -anto",
+				phrase: {
+					segments: [
+						{ text: "Evaṁ " },
+						{ text: "passaṁ", focus: true },
+						{ text: ", bhikkhave" },
+					],
+					gloss:
+						"seeing thus, bhikkhus",
+					suttaId: "sn35.28",
+					passageLabel: "SN 35.28",
+					paragraph: 9,
+				},
+			},
+			{
+				id: "while-ato",
+				pattern: "-ato",
+				role: "“of” or “for” the one who is doing it",
+				phrase: {
+					segments: [
+						{ text: "Sace kho pana " },
+						{ text: "karoto", focus: true },
+						{ text: " karīyati pāpaṁ" },
+					],
+					gloss:
+						"suppose evil comes to one who does evil",
+					suttaId: "an3.65",
+					passageLabel: "AN 3.65",
+					paragraph: 51,
 				},
 			},
 			{
@@ -2141,7 +2432,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 	},
 	{
 		id: "the-past",
-		order: 15,
+		order: 16,
 		title: "The past, and how a discourse opens",
 		paliTerm: "Ajjatanī",
 		summary:

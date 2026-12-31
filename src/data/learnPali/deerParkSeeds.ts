@@ -22,7 +22,7 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 			plain: "amataṁ is “the deathless”: a-, “not”, and mata, “dead”. adhigataṁ is “attained”. The two run together as amatamadhigataṁ. ahaṁ is “I”, and the verbs anusāsāmi and desemi end in -mi because “I” does them.",
 			examples: ["amatamadhigataṁ", "ahamanusāsāmi", "desemi"],
 		},
-		grammarRuleIds: ["verb-i"],
+		grammarRuleIds: ["verb-i", "join-m-vowel"],
 		themeIds: ["nibbana"],
 		items: [
 			{
@@ -40,7 +40,7 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 				focus: ["amatamadhigataṁ"],
 				hints: ["Amataṁ is “the deathless”.", "Adhigataṁ says that it is done."],
 				explanation: "Amataṁ, “the deathless”, and adhigataṁ, “has been attained”, run together as one word.",
-				grammarRuleIds: ["verb-i"],
+				grammarRuleIds: ["join-m-vowel"],
 			},
 			{
 				id: "the-deathless-i",
@@ -944,7 +944,7 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 			plain: "taṇhāya is from taṇhā. The ending -āya can mean “by”, “to”, “of” or “from”, and here it is “from”. jāyatī is jāyati, “arises”, with a long ī for the verse. vippamuttassa is “for one who is freed”. natthi is na + atthi, “there is not”, and kuto is “from where?”.",
 			examples: ["taṇhāya", "jāyatī", "vippamuttassa", "natthi"],
 		},
-		grammarRuleIds: ["case-instrumental", "case-genitive", "verb-present-singular"],
+		grammarRuleIds: ["jobs-aya-from", "case-genitive", "verb-present-singular"],
 		themeIds: ["four-noble-truths"],
 		items: [
 			{
@@ -966,7 +966,7 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 				focus: ["Taṇhāya", "taṇhāya"],
 				hints: ["Soko, “sorrow”, is what arises. It has the subject ending -o."],
 				explanation: "Soko is the subject. The ending -āya has several uses, and with jāyati, “arises”, it says from what.",
-				grammarRuleIds: ["case-instrumental"],
+				grammarRuleIds: ["jobs-aya-from"],
 			},
 			{
 				id: "craving-and-sorrow-sort",

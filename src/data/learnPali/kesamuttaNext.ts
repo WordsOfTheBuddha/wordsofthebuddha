@@ -660,6 +660,29 @@ export const KESAMUTTA_OPENINGS: Record<string, GuideOpening[]> = {
 				grammarRuleIds: ["case-dative"],
 			},
 		},
+		{
+			guide: "while-doing",
+			title: "At the moment it arises",
+			line: "lobho purisassa ajjhattaṁ uppajjamāno uppajjati",
+			focus: ["uppajjamāno"],
+			text:
+				"Uppajjati is “arises”, and uppajjamāno is “while it arises”. He puts the two side by side. So he doesn’t ask about greed in general. He asks about greed as it comes up in someone, and where it leads from there.",
+			ask: {
+				id: "for-good-or-harm:opening:while-doing",
+				kind: "single",
+				skill: "form",
+				prompt: "Viharati is “lives”. How would you say “while living”, of one man?",
+				options: [
+					{ id: "a", text: "viharissati", why: "-issati is “will”: “he will live”." },
+					{ id: "b", text: "viharamāno" },
+					{ id: "c", text: "vihareyya", why: "-eyya is “would”: “he would live”." },
+				],
+				correct: "b",
+				hints: ["Take the ending of uppajjamāno."],
+				explanation: "-māno says that something is going on: viharamāno, “while living”.",
+				grammarRuleIds: ["while-mano"],
+			},
+		},
 	],
 	"know-for-yourselves": [
 		{

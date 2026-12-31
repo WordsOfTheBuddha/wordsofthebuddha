@@ -127,7 +127,7 @@ export const KESAMUTTA_FULLER_SEEDS: LearnPaliSeed[] = [
 		contextNote:
 			"In “For good, or for harm?” the Buddha asks what greed is for, and the Kālāmas answer: for harm. This is his next question. It shows how the harm happens, in things that anyone can see. He asks the same about hate and about delusion.",
 		paliKey: {
-			plain: "luddha is “greedy”, and purisapuggala “a person”. lobhena abhibhūto is “overcome by greed”, and pariyādinnacitto “with the mind consumed”. pāṇaṁ hanati is “kills a living being”. adinnaṁ ādiyati is “takes what is not given”. musā bhaṇati is “speaks lies”. paraṁ is “another”, and samādapeti “gets someone to do it”. dīgharattaṁ is “for a long time”.",
+			plain: "luddha is “greedy”, and purisapuggala “a person”. lobhena abhibhūto is “overcome by greed”, and pariyādinnacitto “with the mind consumed”. pāṇaṁ hanati is “kills a living being”. adinnaṁ ādiyati is “takes what is not given”. musā bhaṇati is “speaks lies”. paraṁ is “another”, and samādapeti “gets someone to do it”. tathattāya is “to do the same”. yaṁ sa hoti is yaṁ assa hoti, “which is for that person”: sa is not “he” here. dīgharattaṁ is “for a long time”.",
 			examples: ["lobhena abhibhūto", "adinnampi ādiyati", "musāpi bhaṇati"],
 		},
 		grammarRuleIds: ["done-ta", "small-pi", "case-instrumental"],
@@ -229,7 +229,9 @@ export const KESAMUTTA_FULLER_SEEDS: LearnPaliSeed[] = [
 					["musā", "falsely"],
 					["bhaṇati", "speaks"],
 					["paraṁ", "another"],
+					["tathattāya", "to do the same"],
 					["samādapeti", "gets someone to do it"],
+					["yaṁ sa hoti", "which is for that person"],
 					["dīgharattaṁ", "for a long time"],
 				],
 				items: [

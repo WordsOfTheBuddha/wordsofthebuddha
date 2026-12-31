@@ -516,6 +516,29 @@ export const FULL_TRUTH_OPENINGS: Record<string, GuideOpening[]> = {
 				grammarRuleIds: ["gender-am-neuter"],
 			},
 		},
+		{
+			guide: "small-words",
+			title: "Sickness too, death too",
+			line: "byādhipi dukkho, maraṇampi dukkhaṁ",
+			focus: ["byādhipi", "maraṇampi"],
+			text:
+				"Pi is “too”. It never stands alone, but leans on the word before it. After a vowel nothing changes: byādhi and pi make byādhipi. After -ṁ your lips are already closing for the p, and ṁ becomes m: maraṇaṁ and pi make maraṇampi.",
+			ask: {
+				id: "dukkha-truth:opening:small-words",
+				kind: "single",
+				skill: "form",
+				prompt: "Rūpaṁ is “form”. How would you say “form too”?",
+				options: [
+					{ id: "a", text: "rūpampi" },
+					{ id: "b", text: "rūpāpi", why: "The word is rūpaṁ. Its -ṁ stays, as an m." },
+					{ id: "c", text: "pi rūpaṁ", why: "Pi comes after its word, never before it." },
+				],
+				correct: "a",
+				hints: ["Do what maraṇaṁ does."],
+				explanation: "Rūpaṁ + pi is rūpampi, “form too”.",
+				grammarRuleIds: ["small-pi"],
+			},
+		},
 	],
 	"path-truth": [
 		{

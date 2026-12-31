@@ -18,7 +18,7 @@ export const KESAMUTTA_SEEDS: LearnPaliSeed[] = [
 		contextNote:
 			"Teachers keep coming to Kesamutta. Each one praises his own teaching and tears down the others. The Kālāmas ask the Buddha who is telling the truth, and he begins with this.",
 		paliKey: {
-			plain: "alaṁ is “fitting”, and it comes twice. The first time it meets hi, and the two become alañhi. vo is “for you”, said to several people. kaṅkhituṁ is “to be perplexed” and vicikicchituṁ “to doubt”. uppannā is “has arisen”.",
+			plain: "alaṁ is “fitting”, and it comes twice. The first time it meets hi, and the two become alañhi. vo is “for you”, said to several people. kaṅkhituṁ is “to be perplexed” and vicikicchituṁ “to doubt”. kaṅkhanīyeva ṭhāne is “about a perplexing matter”: kaṅkhanīye and eva have run together. uppannā is “has arisen”.",
 			examples: ["alañhi vo", "kaṅkhituṁ", "vicikicchā uppannā"],
 		},
 		grammarRuleIds: ["calling-someone", "to-do-tum"],

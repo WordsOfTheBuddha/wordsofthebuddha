@@ -7,7 +7,7 @@ import type { LearnPaliGrammarGuide } from "./types";
 export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 	{
 		id: "this-all-other",
-		order: 16,
+		order: 17,
 		title: "This, all, other",
 		paliTerm: "Sabbanāma",
 		summary:
@@ -135,7 +135,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 	},
 	{
 		id: "who-what",
-		order: 17,
+		order: 18,
 		title: "Who, what, by what",
 		paliTerm: "Kiṁ",
 		summary:
@@ -241,7 +241,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 	},
 	{
 		id: "if-it-is-so",
-		order: 18,
+		order: 19,
 		title: "If it is so, one would",
 		paliTerm: "Sace · Sattamī",
 		summary:
@@ -364,11 +364,11 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 	},
 	{
 		id: "in-on-when",
-		order: 19,
+		order: 20,
 		title: "In, on, when",
 		paliTerm: "Sattamī vibhatti",
 		summary:
-			"The endings -e, -smiṁ and -mhi say “in”, “on” or “at”. Beside something that happens, the same endings say “when”. You have met the plural: -esu, “in” several.",
+			"The endings -e, -smiṁ and -mhi say “in”, “on” or “at”. Beside something that happens, the same endings say “when”. For several things it is -esu.",
 		rules: [
 			{
 				id: "in-e",
@@ -473,7 +473,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 					["udakena", 1],
 					["vimuttasmiṁ", 0],
 					["yamhi", 0],
-					["anussavena", 1],
+					["mārapāsena", 1],
 				],
 				explanation: "-e, -smiṁ and -mhi are “in”. The ending -ena, although it begins with e, is “by” or “with”.",
 			},
@@ -510,7 +510,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 	},
 	{
 		id: "bhikkhu-aggi",
-		order: 20,
+		order: 21,
 		title: "Words in -u and -i: bhikkhu, aggi",
 		paliTerm: "U-kāranta · I-kāranta",
 		summary:

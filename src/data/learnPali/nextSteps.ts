@@ -1247,7 +1247,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					correct: [0, 3],
 					hints: ["It stands where taṇhāya stood."],
 					explanation: "Rati is “delight”. Ratiyā is “from delight”, just as taṇhāya is “from craving”.",
-					grammarRuleIds: ["case-instrumental"],
+					grammarRuleIds: ["jobs-aya-from"],
 				},
 				{
 					id: "craving-and-sorrow-read-link",

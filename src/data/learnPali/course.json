@@ -281,7 +281,8 @@
    "core": false,
    "buildsOn": [],
    "guides": [
-    "i-we-future"
+    "i-we-future",
+    "small-words"
    ],
    "wordsFrom": []
   },
@@ -487,6 +488,7 @@
    "buildsOn": [],
    "guides": [
     "case-endings",
+    "one-ending-several-jobs",
     "verbs-moods"
    ],
    "wordsFrom": [
@@ -676,7 +678,8 @@
    "core": false,
    "buildsOn": [],
    "guides": [
-    "gender-nominative"
+    "gender-nominative",
+    "small-words"
    ],
    "wordsFrom": [
     "dukkha-in-brief"
@@ -756,7 +759,8 @@
    "buildsOn": [],
    "guides": [
     "who-what",
-    "case-endings"
+    "case-endings",
+    "while-doing"
    ],
    "wordsFrom": []
   },
@@ -1162,7 +1166,8 @@
    "buildsOn": [],
    "guides": [
     "in-on-when",
-    "case-endings"
+    "case-endings",
+    "while-doing"
    ],
    "wordsFrom": [
     "all-ablaze"
@@ -3087,6 +3092,11 @@
   {
    "id": "from-because",
    "title": "From, because of, and when this is so",
+   "onSite": true
+  },
+  {
+   "id": "one-ending-several-jobs",
+   "title": "One ending, several jobs",
    "onSite": true
   },
   {

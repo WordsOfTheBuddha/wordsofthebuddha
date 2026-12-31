@@ -329,7 +329,7 @@ export const KESAMUTTA_ELSEWHERE_SEEDS: LearnPaliSeed[] = [
 		contextNote:
 			"Not from the talk at Kesamutta: this is a very short discourse, and no place is named. The Kālāmas were told not to go by what is handed down. Here what one hears from others has its place, and beside it stands something only the listener can do.",
 		paliKey: {
-			plain: "dveme is dve + ime, “these two”. paccayā is “causes, conditions”. sammādiṭṭhiyā uppādāya is “for the arising of right view”. katame dve asks “which two?”. parato is “from another”, and ghoso “voice, utterance”. yoniso is “from the source”, and manasikāro “attention”: attention that goes to where a thing comes from.",
+			plain: "dveme is dve + ime, “these two”. paccayā is “causes” here, more than one. At the end of a long word it is “because of”. sammādiṭṭhiyā uppādāya is “for the arising of right view”. katame dve asks “which two?”. parato is “from another”, and ghoso “voice, utterance”. yoniso is “from the source”, and manasikāro “attention”: attention that goes to where a thing comes from.",
 			examples: ["katame dve", "parato ghoso", "yoniso manasikāro"],
 		},
 		grammarRuleIds: ["which-katama", "from-to"],
