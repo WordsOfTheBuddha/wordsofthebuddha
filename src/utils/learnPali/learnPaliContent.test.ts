@@ -1,3 +1,5 @@
+import { GRAMMAR_GUIDES as ALL_GUIDES } from "../../data/learnPali/grammar";
+import { openTerms, termsOfGuide } from "../../data/learnPali/grammarTerms";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -386,6 +388,29 @@ test("grammar guides and rules are unique, valid, and linked reciprocally", () =
 	for (const guideId of guideIds) {
 		assert.ok(getGrammarGuide(guideId), `missing grammar guide lookup ${guideId}`);
 	}
+});
+
+test("the usual terms belong to guides on the site, with examples the course has", () => {
+	const known = normalizePaliText(
+		[
+			...SEEDS.map(({ pali }) => pali),
+			...GRAMMAR_GUIDES.flatMap(({ rules, checks }) => [
+				...rules.map(({ phrase }) => phrase.segments.map(({ text }) => text).join("")),
+				JSON.stringify(checks),
+			]),
+		].join(" "),
+	);
+	const open = openTerms((id) => Boolean(getGrammarGuide(id)));
+	for (const { title, rows } of open) {
+		assert.ok(title && rows.length, title);
+		for (const { plain, pali, guides } of rows) {
+			assert.ok(guides.length && guides.every((id) => ALL_GUIDES.some((guide) => guide.id === id)), `${plain} names a missing guide`);
+			for (const piece of pali.split(" … ")) {
+				assert.ok(known.includes(normalizePaliText(piece)), `${plain}: ${piece} is not in the course`);
+			}
+		}
+	}
+	for (const { id } of ALL_GUIDES) assert.ok(termsOfGuide(id).length, `${id} has no terms`);
 });
 
 test("seeds and items map to valid grammar rules from their guides", () => {

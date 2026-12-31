@@ -56,6 +56,7 @@ import "../../styles/learn-pali.css";
 	} from "../../data/learnPali/types";
 	import { localDayKey } from "../../utils/learningActivity";
 	import { QUESTS } from "../../data/learnPali/quests";
+	import { openTerms, termsOfGuide, type GrammarTerm } from "../../data/learnPali/grammarTerms";
 	import { GROVE_SUMMARIES, type GroveSummary } from "../../data/learnPali/groveSummaries";
 	import { READINGS } from "../../data/learnPali/readings";
 	import { isItemCorrect } from "../../utils/learnPali/normalize";
@@ -1438,7 +1439,8 @@ import "../../styles/learn-pali.css";
 			<p>${finished} of ${GRAMMAR_GUIDES.length} guides finished. Each one brings something to your grove.</p>
 			<ol class="lp-rows">${rows}</ol>
 			${renderReadingShelf()}
-			${renderGroveSummaries()}`;
+			${renderGroveSummaries()}
+			${renderTermsPage()}`;
 	}
 
 	/* ---------- words ---------- */
@@ -2040,8 +2042,38 @@ import "../../styles/learn-pali.css";
 			<p class="lp-grammar-summary">${esc(guide.summary)}</p>
 			<div class="lp-guide-rule-list" aria-label="Patterns in this guide">
 				${guide.rules.map((rule) => renderGrammarRuleCard({ guide, rule }, { hideGuideLink: true })).join("")}
-			</div>`;
+			</div>
+			${renderGuideTerms(guide.id)}`;
 	}
+
+	/** Two columns: what the guides say, and what grammar books say. */
+	const renderTerms = (rows: GrammarTerm[]) => `
+		<table class="lp-terms">
+			<thead><tr><th scope="col">Here</th><th scope="col">In grammar books</th></tr></thead>
+			<tbody>${rows.map(({ plain, forms, term, paliTerm, pali, english }) => `
+				<tr>
+					<td><b>${esc(plain)}</b> <span lang="pi">${esc(forms)}</span><small><i lang="pi">${esc(pali)}</i> “${esc(english)}”</small></td>
+					<td>${esc(term)}${paliTerm ? `<small lang="pi">${esc(paliTerm)}</small>` : ""}</td>
+				</tr>`).join("")}
+			</tbody>
+		</table>`;
+
+	/** For whoever wants the usual terms. It stays closed until then. */
+	function renderGuideTerms(guideId: string): string {
+		const rows = termsOfGuide(guideId);
+		return rows.length
+			? `<details class="lp-side"><summary><b>What grammar books call this</b><small>Only if you’re curious. No question asks for it.</small></summary>${renderTerms(rows)}</details>`
+			: "";
+	}
+
+	const renderTermsPage = () => `
+		<h3>In grammar books</h3>
+		<ul class="lp-rows">
+			<li><details class="lp-side">
+				<summary><b>The usual terms, side by side</b><small>For whoever has a grammar book, or would like to read one. No question asks for it.</small></summary>
+				${openTerms((id) => Boolean(getGrammarGuide(id))).map(({ title, note, rows }) => `<h4>${esc(title)}</h4>${note ? `<p>${esc(note)}</p>` : ""}${renderTerms(rows)}`).join("")}
+			</details></li>
+		</ul>`;
 
 	/** How much of a guide's questions is answered, from 0 to 1. */
 	function guideShare(guide: LearnPaliGrammarGuide): number {

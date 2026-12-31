@@ -398,11 +398,11 @@ export const SEEDS: LearnPaliSeed[] = [
 				display: "maggo",
 				wordBank: ["maggo", "maggaṁ", "maggā", "maggena"],
 				hints: [
-					"It is the nominative singular word for “path”, agreeing with ariyo … maggo.",
+					"It is the word for “path”, what the line is about, with the same ending as ariyo.",
 					"It ends in -o.",
 				],
 				explanation:
-					"Maggo is nominative singular: “this very noble eightfold path”. Maggaṁ is the accusative form.",
+					"Maggo is what the line is about: “this very noble eightfold path”. Maggaṁ would be the path as what an action reaches.",
 				grammarRuleIds: ["agreement-o-singular"],
 			},
 			{
@@ -585,7 +585,7 @@ export const SEEDS: LearnPaliSeed[] = [
 				wordBank: ["visuddhiyā", "vimuttiyā", "passati", "nibbindati"],
 				hints: [
 					"It is the last word of each verse and means “purification”.",
-					"It is a dative/genitive form: “the path to purification”.",
+					"Its ending says “to”: “the path to purification”.",
 				],
 				explanation:
 					"Esa maggo visuddhiyā: “this is the path to purification.” The same line closes all three verses.",
