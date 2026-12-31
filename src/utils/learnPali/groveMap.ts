@@ -19,7 +19,8 @@ const RIVERS: { width: number; course: [number, number][] }[] = [
 	{ width: 6, course: [[83.9, 27.6], [84.3, 26.8], [84.9, 26.1], [85.15, 25.62]] },
 ];
 
-function paintLand(g: Ctx, height: number, dark: boolean): void {
+/** All the land, 1000 wide. */
+export function paintLand(g: Ctx, height: number, dark: boolean): void {
 	const stretch = height / SIZE.wide;
 	g.fillStyle = dark ? "#2c3d36" : "#efe3c4";
 	g.fillRect(0, 0, SIZE.width, height);

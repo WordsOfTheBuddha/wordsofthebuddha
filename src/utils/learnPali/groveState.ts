@@ -90,6 +90,8 @@ export type GroveState = {
 	gates: Record<string, GateChoice>;
 	/** By place id: small flowers that came up in the wild ground. They are only there to be seen. */
 	wild: Record<string, Placed[]>;
+	/** By meeting id: when the learner met them on the road between two groves. */
+	met: Record<string, number>;
 	/** When the learner last looked in on the grove. */
 	seenAt: number;
 };
@@ -97,6 +99,9 @@ export type GroveState = {
 /** An item, or an item of one grove, such as "deer-park/gate". */
 const KEPT_NAME = /^[a-z0-9-]{1,60}(\/[a-z0-9-]{1,60})?$/;
 const KEPT_MOST = 3000;
+/** Meetings that this version doesn’t know stay saved. */
+const MET_NAME = /^[a-z0-9-]{1,60}$/;
+const MET_MOST = 500;
 
 /** The most small flowers kept for one place. */
 export const WILD_MOST = 400;
@@ -118,6 +123,7 @@ export const emptyGrove = (): GroveState => ({
 	kept: {},
 	gates: {},
 	wild: {},
+	met: {},
 	seenAt: 0,
 });
 
@@ -296,6 +302,7 @@ export function sanitizeGrove(
 		const kept = flowers.flatMap((flower) => sanitizePlaced(flower) ?? []);
 		if (kept.length) grove.wild[placeId] = mergeWild(kept);
 	}
+	for (const [id, at] of entriesOf(data.met).slice(0, MET_MOST)) if (MET_NAME.test(id) && isTime(at)) grove.met[id] = at;
 	if (!data.things) {
 		// Before groves had more in them, seats, images and wheels were kept apart.
 		for (const [placeId, seat] of entriesOf(data.seats)) {
@@ -366,6 +373,7 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 		tasks: mergeWith(a.tasks, b.tasks, Math.min),
 		quests: mergeWith(a.quests, b.quests, Math.min),
 		kept: mergeWith(a.kept, b.kept, Math.min),
+		met: mergeWith(a.met, b.met, Math.min),
 		gates: mergeGates(a.gates, b.gates),
 		wild: Object.fromEntries(
 			[...new Set([...Object.keys(a.wild), ...Object.keys(b.wild)])].map((id) => [

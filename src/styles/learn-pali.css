@@ -5223,3 +5223,100 @@ html.dark .lp-grove-lantern-glow {
 	text-decoration-thickness: 2px;
 	text-underline-offset: 0.18em;
 }
+
+/* The walk from one grove to another */
+.lp-walk canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.lp-walk-sign {
+	position: absolute;
+	top: 14px;
+	left: 14px;
+	max-width: min(32rem, calc(100% - 28px));
+	margin: 0;
+	padding: 0.5rem 1rem;
+	border-radius: 1.2rem;
+	background: var(--lp-card);
+	color: var(--lp-ink);
+	line-height: 1.4;
+}
+
+.lp-walk-skip {
+	position: absolute;
+	top: 12px;
+	right: 14px;
+	min-height: 44px;
+	background: var(--lp-card);
+}
+
+.lp-walk-card {
+	position: absolute;
+	bottom: 16px;
+	left: 16px;
+	width: min(27rem, calc(100% - 32px));
+	max-height: calc(100% - 32px);
+	overflow: auto;
+	padding: 1.1rem 1.25rem;
+	border-radius: 18px;
+	background: var(--lp-card);
+	color: var(--lp-ink);
+	box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
+	line-height: 1.5;
+}
+
+.lp-walk.is-westward .lp-walk-card {
+	right: 16px;
+	left: auto;
+}
+
+.lp-walk-card[hidden] {
+	display: none;
+}
+
+.lp-walk-card h2 {
+	margin: 0 0 0.4rem;
+	font-size: 1.3em;
+	line-height: 1.2;
+}
+
+.lp-walk-card h2:focus {
+	outline: none;
+}
+
+.lp-walk-card p {
+	margin: 0 0 0.6rem;
+}
+
+.lp-walk-card .lp-walk-quote {
+	font-weight: 600;
+}
+
+.lp-walk-card a {
+	color: var(--lp-muted);
+	font-size: 0.9em;
+}
+
+.lp-walk-card > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.lp-walk-card .lp-btn {
+	min-height: 44px;
+}
+
+/* On a phone the button to skip has the first row. */
+@media (max-width: 640px) {
+	.lp-walk-sign {
+		top: 68px;
+	}
+
+	.lp-walk.is-met .lp-walk-sign {
+		visibility: hidden;
+	}
+}

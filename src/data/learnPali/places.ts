@@ -202,7 +202,6 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 			pali: "attanāva jāneyyātha",
 			english: "when you know for yourselves",
 		},
-		draft: true,
 	},
 	{
 		id: "gaya",
@@ -224,7 +223,6 @@ export const WRITTEN_PLACES: LearnPaliPlace[] = [
 			pali: "sabbaṁ, bhikkhave, ādittaṁ",
 			english: "all is blazing",
 		},
-		draft: true,
 	},
 ];
 

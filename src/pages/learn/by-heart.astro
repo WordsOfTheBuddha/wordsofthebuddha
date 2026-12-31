@@ -206,6 +206,8 @@ import "../../styles/learn-pali.css";
 	} from "../../utils/learnPali/groveState";
 	import { paintView } from "../../utils/learnPali/groveGround";
 	import { mountMap } from "../../utils/learnPali/groveMap";
+	import { RoadWalk } from "../../utils/learnPali/groveRoad";
+	import { mainMeeting, meetingOn } from "../../utils/learnPali/roadChoice";
 	import { COMING_PLACES, PLACES, calledOf, placeOfSeed, savedAs, showsDrafts, type LearnPaliPlace } from "../../data/learnPali/places";
 
 	/**
@@ -1320,7 +1322,9 @@ import "../../styles/learn-pali.css";
 	}
 
 	/** The grove opens on the field; the map is one step back. At the fork, the learner chooses a road. */
-	let groveShows: "field" | "map" | "fork" = "field";
+	let groveShows: "field" | "map" | "fork" | "road" = "field";
+	/** The walk to another grove, while it lasts. */
+	let walk: RoadWalk | null = null;
 
 	/** What opens a place, and how far the learner has come with the quest that does. */
 	function waitFor({ id }: LearnPaliPlace, now: number): string {
@@ -1359,8 +1363,45 @@ import "../../styles/learn-pali.css";
 
 	function goToPlace(id: string): void {
 		const next = PLACES.find((entry) => entry.id === id);
-		if (next && isPlaceOpen(progress, next, Date.now())) enterPlace(next);
-		showGrove();
+		if (!next || next === place || !isPlaceOpen(progress, next, Date.now())) return showGrove();
+		walkTo(next);
+	}
+
+	/** On foot, with someone to meet on the way, or nobody. Whoever closes the page on the road has arrived. */
+	function walkTo(next: LearnPaliPlace): void {
+		const from = place;
+		const { met } = progress.grove;
+		const isFirst = Boolean(mainMeeting(from.id, next.id, met));
+		const meeting = meetingOn(from.id, next.id, met, progress.seeds);
+		enterPlace(next);
+		session = null;
+		activeGuideId = null;
+		field?.clear();
+		walk?.end();
+		walk = new RoadWalk({
+			from,
+			to: next,
+			meeting,
+			isFirst,
+			met: () => {
+				if (meeting) saveGrove({ ...progress.grove, met: { ...progress.grove.met, [meeting.id]: Date.now() } });
+			},
+			arrive: () => {
+				walk = null;
+				showGrove();
+			},
+			suttaHref: discourseHref,
+		});
+		groveShows = "road";
+		render();
+		window.scrollTo({ top: 0 });
+		walk.begin();
+	}
+
+	/** The walk keeps its own canvas, like the field. */
+	function mountRoad(): void {
+		const slot = root?.querySelector("[data-lp-walk]");
+		if (slot && walk) slot.replaceWith(walk.el);
 	}
 
 	/** One card for each road that nobody took yet. */
@@ -2122,6 +2163,7 @@ import "../../styles/learn-pali.css";
 					? `<h1 class="lp-sr-only" tabindex="-1" data-map-title>The groves</h1>
 						<div class="lp-map-page"><div data-lp-map></div>${closeButton("show-grove")}</div>`
 					: groveShows === "fork" ? renderFork()
+					: groveShows === "road" && walk ? `<h1 class="lp-sr-only">On the road to ${esc(calledOf(place))}</h1><div data-lp-walk></div>`
 					: `<h1 class="lp-sr-only">The Buddha’s Words, by Heart: ${esc(place.name)}</h1>
 						<div data-lp-field></div>`}
 			</div>
@@ -2910,6 +2952,7 @@ import "../../styles/learn-pali.css";
 				: renderHome();
 		mountField();
 		mountPlaces();
+		mountRoad();
 		paintViews();
 		mountSpeaking();
 		root.querySelectorAll<HTMLCanvasElement>("canvas[data-tree-kind]").forEach((canvas) => {
