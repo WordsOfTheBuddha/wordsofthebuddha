@@ -300,7 +300,7 @@ export const NEXT_STEPS: Record<string, NextSteps> = {
 					],
 					correct: "a",
 					focus: ["saccānaṁ"],
-					hints: ["You met this ending in the guide “Key case endings”."],
+					hints: ["You met this ending in the guide “By, of, to, in: what the endings say”."],
 					explanation: "The ending -ānaṁ is “of” for more than one: saccānaṁ, “of the truths”. Maggānaṁ, “of paths”, is the same.",
 					grammarRuleIds: ["case-genitive-plural"],
 				},

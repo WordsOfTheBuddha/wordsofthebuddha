@@ -4926,6 +4926,44 @@ html.dark .lp-grove-lantern-glow {
 	font-style: italic;
 }
 
+.lp-side:has(.lp-terms) summary b::after {
+	content: " +";
+	color: var(--lp-accent);
+}
+
+.lp-side[open]:has(.lp-terms) summary b::after {
+	content: " −";
+}
+
+.lp-terms {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+}
+
+.lp-terms :is(th, td) {
+	width: 50%;
+	padding: 0.45rem 0.6rem 0.45rem 0;
+	border-top: 1px solid var(--lp-border);
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+
+.lp-terms th {
+	border-top: 0;
+	color: var(--lp-muted);
+	font-weight: 400;
+}
+
+.lp-terms td span[lang="pi"] {
+	color: var(--lp-accent);
+}
+
+.lp-terms small {
+	display: block;
+	color: var(--lp-muted);
+}
+
 .lp-rows-head {
 	margin-top: 10px;
 }

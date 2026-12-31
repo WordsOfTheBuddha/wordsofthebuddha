@@ -11,15 +11,15 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 	{
 		id: "gender-nominative",
 		order: 1,
-		title: "Noun genders & the subject ending",
+		title: "What the line is about",
 		paliTerm: "Liṅga · Paṭhamā",
 		summary:
-			"In Pali, the ending of a noun tells you both its grammatical gender and its job in the sentence. The most common starting form (nominative) marks the subject—what the sentence is about.",
+			"The end of a Pali word tells you its job. When you meet a line, look for the verb first. It often comes last, and sometimes there is none. Then ask what the line is about. That word often ends in -o, -ā or -aṁ. Which one it takes depends on the family it belongs to: masculine, feminine or neuter. That comes with the word, so you learn the two together.",
 		rules: [
 			{
 				id: "gender-o-masculine",
 				pattern: "-o",
-				role: "Masculine singular subject",
+				role: "What the line is about, in words like maggo (masculine)",
 				phrase: {
 					segments: [
 						{ text: "cāgo", focus: true },
@@ -38,7 +38,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "gender-a-feminine",
 				pattern: "-ā",
-				role: "Feminine singular subject",
+				role: "What the line is about, in words like taṇhā (feminine)",
 				phrase: {
 					segments: [
 						{ text: "yāyaṁ " },
@@ -54,7 +54,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "gender-am-neuter",
 				pattern: "-aṁ",
-				role: "Neuter singular subject",
+				role: "What the line is about, in words like rūpaṁ (neuter)",
 				phrase: {
 					segments: [
 						{ text: "Viññāṇaṁ", focus: true },
@@ -69,7 +69,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "gender-i-feminine",
 				pattern: "-i",
-				role: "Feminine noun ending in -i",
+				role: "What the line is about, in words like sati and diṭṭhi. Most are feminine, but samādhi and byādhi are masculine",
 				phrase: {
 					segments: [
 						{ text: "Katamo ekadhammo? " },
@@ -148,15 +148,15 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 	{
 		id: "agreement-plurals",
 		order: 2,
-		title: "Singular vs. plural & agreement",
+		title: "One or many, and which words belong together",
 		paliTerm: "Vacana",
 		summary:
-			"Adjectives and describing words change their ending to match the noun they describe. When a subject is plural, the words linked to it usually share a plural ending too.",
+			"The ending also tells you if one thing is meant or several. A word that describes another copies its ending, so you can hear which words belong together, even when they stand apart.",
 		rules: [
 			{
 				id: "plural-a-subject-agreement",
 				pattern: "-ā",
-				role: "Masculine plural subject & adjective",
+				role: "Several things, and the word that describes them",
 				phrase: {
 					segments: [
 						{
@@ -173,7 +173,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "plural-e-qualifier",
 				pattern: "-e",
-				role: "Masculine plural qualifier",
+				role: "“all”, “these”, “those”, of several",
 				phrase: {
 					segments: [
 						{ text: "Sabbe", focus: true },
@@ -188,7 +188,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "agreement-o-singular",
 				pattern: "-o … -o",
-				role: "Masculine singular agreement",
+				role: "One thing, and the words that describe it",
 				phrase: {
 					segments: [
 						{ text: "Ayameva " },
@@ -203,7 +203,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "plural-a-people",
 				pattern: "-ā (people)",
-				role: "Plural adjectives used as nouns",
+				role: "A describing word on its own: “the … ones”",
 				phrase: {
 					segments: [
 						{ text: "Appamattā", focus: true },
@@ -278,15 +278,15 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 	{
 		id: "compounds",
 		order: 3,
-		title: "Reading Pali compounds",
+		title: "Taking long words apart",
 		paliTerm: "Samāsa",
 		summary:
-			"Pali loves joining words together into a single long word. To unpack a compound, split it into pieces, look at the ending on the very last word only, and usually read the relationship from right to left.",
+			"Pali likes to join words into one long word. Start from the last piece, which says what the thing is, and work back: each piece before it says which kind, or of what. Only the last piece has an ending.",
 		rules: [
 			{
 				id: "compound-dependent",
 				pattern: "X + Y",
-				role: "Dependent (tatpuruṣa): “Y of/for X”",
+				role: "“Y of X”, “Y for X”. Start from the last piece",
 				phrase: {
 					segments: [
 						{
@@ -304,7 +304,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "compound-multiword",
 				pattern: "X + Y + Z",
-				role: "Multi-word noun; last word takes the ending",
+				role: "The same with more pieces. Only the last one has an ending",
 				phrase: {
 					segments: [
 						{ text: "saṅkhittena " },
@@ -319,7 +319,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "compound-samma-prefix",
 				pattern: "sammā- + X",
-				role: "Fixed prefix compound",
+				role: "“right …”, the same first piece each time",
 				phrase: {
 					segments: [
 						{
@@ -336,7 +336,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "sandhi-a-merge",
 				pattern: "a + a → ā",
-				role: "Sound-join (sandhi): upasama (peace) + anussati (recollection)",
+				role: "Where two pieces meet, a and a become one long ā: upasama (peace) + anussati (recollection)",
 				phrase: {
 					segments: [
 						{ text: "Katamo ekadhammo? " },
@@ -352,7 +352,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "compound-amata-pada",
 				pattern: "amata + pada → amatapadaṁ",
-				role: "Compound: “the deathless path/state”",
+				role: "“the path to the deathless”",
 				phrase: {
 					segments: [
 						{ text: "Appamādo " },
@@ -432,15 +432,15 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 	{
 		id: "case-endings",
 		order: 4,
-		title: "Key case endings (beyond the subject)",
+		title: "By, of, to, in: what the endings say",
 		paliTerm: "Vibhatti",
 		summary:
-			"Instead of separate prepositions like “with”, “to”, or “in”, Pali changes the end of the noun. A few common endings unlock most short sutta lines.",
+			"Where English puts a small word in front, like “by”, “of”, “to” or “in”, Pali changes the end of the word. A few of these endings open up most short lines.",
 		rules: [
 			{
 				id: "case-instrumental",
 				pattern: "-ena / -āya",
-				role: "Instrumental: “by / with”",
+				role: "“by, with”",
 				phrase: {
 					segments: [
 						{ text: "saṅkhittena", focus: true },
@@ -456,7 +456,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "case-dative",
 				pattern: "-āya / -iyā",
-				role: "Dative: “to / for”",
+				role: "“to, for”",
 				phrase: {
 					segments: [
 						{ text: "esa maggo " },
@@ -471,7 +471,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "case-accusative",
 				pattern: "-aṁ",
-				role: "Accusative: direct object of an action",
+				role: "What the action reaches",
 				phrase: {
 					segments: [
 						{ text: "Phusanti dhīrā " },
@@ -486,7 +486,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "case-genitive",
 				pattern: "-assa",
-				role: "Genitive: “of / for” one",
+				role: "“of, for”: one",
 				phrase: {
 					segments: [
 						{ text: "Chando hi mūlaṁ " },
@@ -501,7 +501,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "case-genitive-plural",
 				pattern: "-ānaṁ",
-				role: "Genitive: “of / for” more than one",
+				role: "“of, for”: several",
 				phrase: {
 					segments: [
 						{ text: "saccānaṁ", focus: true },
@@ -516,7 +516,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "case-locative-plural",
 				pattern: "-esu",
-				role: "Locative plural: “in / among / towards”",
+				role: "“in, among, towards”: several",
 				phrase: {
 					segments: [
 						{ text: "Evampi " },
@@ -570,7 +570,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 				],
 				correct: "a",
 				explanation:
-					"The ending -esu is the locative plural. It says where, among whom or towards whom: “towards all beings”.",
+					"The ending -esu is “in”, for several. It says where, among whom or towards whom: “towards all beings”.",
 			},
 			{
 				id: "the-object",
@@ -610,15 +610,15 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 	{
 		id: "verbs-moods",
 		order: 5,
-		title: "Verbs, moods & “is / are” equations",
+		title: "Who does it, and the “is” that isn’t there",
 		paliTerm: "Ākhyāta",
 		summary:
-			"Verb endings show both who is doing the action and the mood (stating a fact vs. giving gentle advice). And when linking two nouns with “is/are”, Pali often drops the verb completely.",
+			"The end of a verb tells you who does it, and if it is so or should be so. When a line only says “this is that”, Pali often leaves out the “is”.",
 		rules: [
 			{
 				id: "verb-present-singular",
 				pattern: "-ti",
-				role: "Present singular: “he/she/one does”",
+				role: "One person does it: “he, she, it does”",
 				phrase: {
 					segments: [
 						{ text: "Yo ca mettaṁ " },
@@ -633,7 +633,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "verb-present-plural",
 				pattern: "-nti",
-				role: "Present plural: “they do”",
+				role: "Several do it: “they do”",
 				phrase: {
 					segments: [
 						{ text: "Phusanti", focus: true },
@@ -648,7 +648,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "verb-present-plural-honti",
 				pattern: "-nti (honti)",
-				role: "Present plural: “they are / become”",
+				role: "Several again: “they are, they become”",
 				phrase: {
 					segments: [
 						{ text: "Tanū saṁyojanā " },
@@ -663,7 +663,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "verb-optative",
 				pattern: "-e",
-				role: "Optative: “one should …”",
+				role: "“one should …”",
 				phrase: {
 					segments: [
 						{ text: "Mānasaṁ " },
@@ -679,7 +679,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "verbless-equation",
 				pattern: "(no verb)",
-				role: "Noun + noun equation (“is / are”)",
+				role: "“is” and “are” are left out",
 				phrase: {
 					segments: [
 						{ text: "Viññāṇaṁ anattā", focus: true },
@@ -760,15 +760,15 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 	{
 		id: "indeclinables-frames",
 		order: 6,
-		title: "Indeclinables, negation & framing pairs",
+		title: "Signposts, and the small “not”",
 		paliTerm: "Avyaya",
 		summary:
-			"Some small words never change their endings—these are called indeclinables. They act like signposts that introduce lists, connect “when…then” clauses, or set up similes.",
+			"Some small words never change. They are signposts: they tell you that a list is coming, or that a “when” is waiting for its “then”. And a tiny a- at the front of a word says “not”.",
 		rules: [
 			{
 				id: "indeclinable-seyyathidam",
 				pattern: "seyyathidaṁ",
-				role: "Indeclinable signpost introducing a list",
+				role: "“namely”: a list follows",
 				phrase: {
 					segments: [
 						{ text: "seyyathidaṁ", focus: true },
@@ -783,7 +783,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "correlative-yada-atha",
 				pattern: "yadā … atha",
-				role: "Correlative time pair",
+				role: "“when … then”",
 				phrase: {
 					segments: [
 						{ text: "yadā", focus: true },
@@ -801,7 +801,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "simile-yatha-evampi",
 				pattern: "yathā … evampi",
-				role: "Simile framing pair",
+				role: "“just as … so too”",
 				phrase: {
 					segments: [
 						{ text: "Mātā " },
@@ -821,7 +821,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "negation-an",
 				pattern: "an- / a-",
-				role: "Negation prefix (“not / without”)",
+				role: "“not, without”, at the front of a word",
 				phrase: {
 					segments: [
 						{ text: "Rūpaṁ, bhikkhave, " },
@@ -836,7 +836,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "negation-a-pamada",
 				pattern: "a- + pamāda",
-				role: "Negation prefix: appamāda, literally “non-negligence”",
+				role: "The same “not”: appamāda is, piece by piece, “not being negligent”",
 				phrase: {
 					segments: [
 						{ text: "Appamādo", focus: true },
@@ -869,7 +869,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "fixed-form",
 				prompt:
-					"What does it mean to call a word like seyyathidaṁ “indeclinable”?",
+					"What is special about a small word like seyyathidaṁ?",
 				options: [
 					{ id: "a", text: "It can only stand at the end of a verse" },
 					{ id: "b", text: "It never changes its ending" },
@@ -877,7 +877,7 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 				],
 				correct: "b",
 				explanation:
-					"An indeclinable keeps one form wherever it appears, like “namely”, “when” or “then” in English.",
+					"It keeps one form wherever it appears, like “namely”, “when” or “then” in English.",
 			},
 			{
 				id: "when-then",
