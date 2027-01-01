@@ -11,6 +11,7 @@ export default {
 		"!./src/content/en/*/**",
 		"!./src/content/pli/**",
 		"!./src/content/references/**",
+		"!./src/content/vinaya/**",
 	],
 	darkMode: "class",
 	theme: {
