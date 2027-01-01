@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { DAY, KEEP_DAYS, BETA_DAYS, summaryOf, visitIn, type Visit } from "./betaRecord";
-import { clearOld, invite, join, leave, remove, results, saveVisit, testerOf } from "./betaServer";
+import { DAY, KEEP_DAYS, BETA_DAYS, codeIn, isCode, isRatingDue, netPromoters, scoreIn, summaryOf, visitIn, type Visit } from "./betaRecord";
+import { clearOld, invite, join, leave, mergeTesterProgress, rate, remove, results, saveVisit, testerOf, testerProgress } from "./betaServer";
 import { IDLE_MS, addTime, follow, goesOn, newVisit, type Shown } from "./betaVisit";
 import { recordName } from "./liveData";
+import { emptyLearnPaliProgress } from "./progress";
 
 const NOW = new Date(2027, 0, 5, 12).getTime();
 const visit = (): Visit => newVisit(NOW, { device: "phone", version: "abc" });
@@ -120,6 +121,58 @@ describe("the test itself", () => {
 		assert.ok(await testerOf(code));
 		await clearOld(end);
 		assert.equal(await testerOf(code), null);
+	});
+});
+
+describe("a tester's code", () => {
+	it("is read from what someone types or pastes", async () => {
+		const { code } = await invite("D", NOW);
+		assert.ok(isCode(code));
+		for (const typed of [code, ` ${code.toUpperCase()} `, code.replaceAll("-", ""), code.replaceAll("-", " "), `https://example.org/pilot/${code}?grammar=x#y`]) assert.equal(codeIn(typed), code);
+		for (const typed of ["", null, "abcd", "../../etc", `${code}x`]) assert.equal(codeIn(typed), null);
+		await remove(code);
+	});
+});
+
+describe("ratings", () => {
+	it("are asked for around day 3, day 7 and the end, once each", async () => {
+		const { code } = await invite("E", NOW);
+		assert.equal(isRatingDue((await testerOf(code))!, NOW), false);
+		await join(code, NOW);
+		const due = async (day: number) => isRatingDue((await testerOf(code))!, NOW + day * DAY);
+		assert.deepEqual([await due(0), await due(2), await due(3)], [false, false, true]);
+		await rate(code, null, "", NOW + 3 * DAY);
+		assert.deepEqual([await due(4), await due(7)], [false, true]);
+		await rate(code, 6, "Too fast", NOW + 7 * DAY);
+		await rate(code, 8, " Better ", NOW + 8 * DAY);
+		assert.deepEqual([await due(9), await due(12)], [false, true]);
+		// The last one can still be changed after the end.
+		await rate(code, 9, "", NOW + 12 * DAY);
+		await rate(code, 10, "Done", NOW + 20 * DAY);
+		assert.deepEqual((await testerOf(code))?.ratings?.map(({ slot, score, note }) => [slot, score, note]), [[1, null, ""], [2, 8, "Better"], [3, 10, "Done"]]);
+		await remove(code);
+	});
+	it("are whole numbers from 0 to 10", () => {
+		assert.deepEqual(["0", "10", 7, "11", "", null, 1.5, "x"].map(scoreIn), [0, 10, 7, null, null, null, null, null]);
+		assert.deepEqual([netPromoters([]), netPromoters([10, 9, 8, 3]), netPromoters([0])], [null, 25, -100]);
+	});
+});
+
+describe("a tester's progress", () => {
+	it("is kept with the invitation, and only while they test", async () => {
+		const { code } = await invite("F", NOW);
+		const progress = { ...emptyLearnPaliProgress(), fontSizeStep: 1 };
+		assert.equal(await mergeTesterProgress(code, progress, NOW), undefined);
+		await join(code, NOW);
+		assert.equal(await testerProgress(code, NOW), null);
+		assert.ok(await mergeTesterProgress(code, progress, NOW));
+		assert.ok(await testerProgress(code, NOW));
+		await leave(code, NOW);
+		assert.equal(await testerProgress(code, NOW), undefined);
+		await join(code, NOW);
+		assert.ok(await testerProgress(code, NOW));
+		await remove(code);
+		assert.equal(await testerProgress(code, NOW), undefined);
 	});
 });
 

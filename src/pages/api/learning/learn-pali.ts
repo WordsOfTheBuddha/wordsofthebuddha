@@ -5,7 +5,9 @@ import {
 	loadUserLearnPaliProgress,
 	mergeUserLearnPaliProgress,
 } from "../../../utils/learnPali/progressServer";
-import { clearOld } from "../../../utils/learnPali/betaServer";
+import { isCode } from "../../../utils/learnPali/betaRecord";
+import { clearOld, mergeTesterProgress, testerProgress } from "../../../utils/learnPali/betaServer";
+import { TESTER_HEADER } from "../../../utils/learnPali/tester";
 
 function json(data: unknown, status = 200): Response {
 	return new Response(JSON.stringify(data), {
@@ -14,9 +16,17 @@ function json(data: unknown, status = 200): Response {
 	});
 }
 
-export const GET: APIRoute = async ({ cookies }) => {
+/** A tester's page sends its code. Their progress never mixes with an account's. */
+const testerIn = (request: Request) => request.headers.get(TESTER_HEADER);
+
+export const GET: APIRoute = async ({ request, cookies }) => {
 	// The course asks this on every visit, so the beta test's old records go on time.
 	await clearOld().catch((error) => console.error("[beta] could not clear old records:", error));
+	const code = testerIn(request);
+	if (code !== null) {
+		const progress = isCode(code) ? await testerProgress(code) : undefined;
+		return json({ success: true, signedIn: progress !== undefined, progress: progress ?? null });
+	}
 	const session = cookies.get("__session")?.value;
 	const user = await verifyUser(session, { cookies }).catch(() => null);
 	if (!user) {
@@ -27,9 +37,10 @@ export const GET: APIRoute = async ({ cookies }) => {
 };
 
 export const POST: APIRoute = async ({ request, cookies }) => {
+	const code = testerIn(request);
 	const session = cookies.get("__session")?.value;
-	const user = await verifyUser(session, { cookies }).catch(() => null);
-	if (!user) {
+	const user = code === null ? await verifyUser(session, { cookies }).catch(() => null) : null;
+	if (!user && !isCode(code)) {
 		return json({ success: false, error: "Sign in required." }, 401);
 	}
 
@@ -43,7 +54,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 		return json({ success: false, error: "Missing progress object." }, 400);
 	}
 
-	const progress = await mergeUserLearnPaliProgress(user, body.progress);
+	const progress = user ? await mergeUserLearnPaliProgress(user, body.progress) : await mergeTesterProgress(code!, body.progress);
+	if (progress === undefined) return json({ success: false, error: "The test has ended." }, 410);
 	if (!progress) return json({ success: false, error: "This is too much progress to store." }, 413);
 	return json({ success: true, signedIn: true, progress });
 };

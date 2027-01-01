@@ -5,7 +5,7 @@ import { getSeed } from "../../data/learnPali";
 import { verifyUser } from "../../middleware/auth";
 import { isFirebaseInitialized } from "../../service/firebase/server";
 import { isAskAdminEmail } from "../../utils/aiAskAdmin";
-import { BETA_DAYS, DAY, isTesting, summaryOf, type Run } from "../../utils/learnPali/betaRecord";
+import { BETA_DAYS, DAY, isTesting, netPromoters, summaryOf, type Run, type Tester } from "../../utils/learnPali/betaRecord";
 import { clearOld, invite, remove, results } from "../../utils/learnPali/betaServer";
 import { isTrialServer } from "../../utils/learnPali/liveData";
 
@@ -31,6 +31,11 @@ const now = Date.now();
 const people = (await results()).map((one) => ({ ...one, sum: summaryOf(one.visits) }));
 const joined = people.filter(({ tester }) => tester.joinedAt !== null);
 const cameBack = joined.filter(({ sum }) => sum.byDay.size > 1);
+
+/** Without the times someone chose not to say. */
+const ratingsOf = ({ ratings = [] }: Tester) => ratings.flatMap(({ score, ...rest }) => (score === null ? [] : [{ ...rest, score }])).sort((a, b) => a.at - b.at);
+const latest = people.flatMap(({ tester }) => ratingsOf(tester).slice(-1).map(({ score }) => score)).sort((a, b) => b - a);
+const ASKED = ["Before it was asked", "Around day 3", "Around day 7", "At the end"];
 
 const minutes = (seconds: number) => (seconds > 0 && seconds < 60 ? "under 1 min" : `${Math.round(seconds / 60)} min`);
 const date = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -64,6 +69,13 @@ const status = ({ tester }: (typeof people)[number]) =>
 				: "Nobody has joined yet. Add a person, then send them their link."}
 		</p>
 
+		{latest.length > 0 && (
+			<p>
+				How likely they are to recommend it, from 0 to 10, by each person’s latest answer: {latest.join(", ")}.
+				Net promoter score: {netPromoters(latest)}. <span class="bt-quiet">With so few people, one answer changes it a lot.</span>
+			</p>
+		)}
+
 		<form method="post" class="bt-add">
 			<label for="bt-name">Name for a new tester <span class="bt-quiet">(only you see it)</span></label>
 			<div><input id="bt-name" name="name" maxlength="60" required /><button>Add tester</button></div>
@@ -71,7 +83,7 @@ const status = ({ tester }: (typeof people)[number]) =>
 
 		{people.map((person) => {
 			const { tester, visits, sum } = person;
-			const link = `${Astro.url.origin}/learn/by-heart?beta=${tester.code}`;
+			const link = `${Astro.url.origin}/pilot/${tester.code}`;
 			const recalled = sum.recalled.right + sum.recalled.hinted + sum.recalled.missed;
 			return (
 				<section class="bt-person">
@@ -98,6 +110,12 @@ const status = ({ tester }: (typeof people)[number]) =>
 								<div><dt>Recall answers right</dt><dd>{recalled ? `${sum.recalled.right} of ${recalled}` : "none yet"}</dd></div>
 								<div><dt>Last seen</dt><dd>{sum.seenAt ? date(sum.seenAt) : "not yet"}</dd></div>
 							</dl>
+							{ratingsOf(tester).map(({ slot, score, note, at }) => (
+								<div class="bt-rating">
+									<p><strong>{score} of 10</strong> <span class="bt-quiet">{ASKED[slot]}, {date(at)}</span></p>
+									{note && <p class="bt-note">{note}</p>}
+								</div>
+							))}
 							{sum.errors.length > 0 && (
 								<details><summary>{sum.errors.length} page {sum.errors.length === 1 ? "error" : "errors"}</summary><ul>{sum.errors.map((error) => <li class="bt-error">{error}</li>)}</ul></details>
 							)}
@@ -168,6 +186,9 @@ const status = ({ tester }: (typeof people)[number]) =>
 	.bt dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem 1rem; }
 	.bt dt { font-size: 0.8125rem; opacity: 0.7; }
 	.bt dd { margin: 0; padding: 0; font-weight: 600; }
+	.bt-rating { padding-left: 0.75rem; border-left: 3px solid #8db79a; }
+	.bt-rating p { margin: 0; }
+	.bt-note { white-space: pre-line; overflow-wrap: anywhere; }
 	.bt-error { overflow-wrap: anywhere; font-family: monospace; }
 	.bt details ul { padding-left: 1.2rem; list-style: disc; font-size: 0.9375rem; }
 	.bt summary { cursor: pointer; }

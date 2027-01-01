@@ -6,24 +6,54 @@ import "../../styles/learn-pali.css";
 
 /** Noted with what testers record, so that it is known which version they used. */
 const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
+
+/**
+ * /pilot shows this same page to people who test it. Nothing there should lead to this
+ * address, which is for trying out the course before others see it.
+ */
+interface Props {
+	tester?: { code: string; until: number; isRatingDue: boolean; score: number | null; note: string };
+}
+const { tester } = Astro.props;
 ---
 
 <Layout
 	title=""
 	description=""
-	seoTitle="The Buddha’s Words, by Heart — Learn Pali through the discourses"
+	seoTitle={tester ? "Learning Pali: early test" : "The Buddha’s Words, by Heart — Learn Pali through the discourses"}
+	canonicalPath={tester ? "/pilot" : null}
 	seoDescription="Learn Pali through short, authentic passages from the discourses. Practice meaning, form, and recall with gentle spaced growth, and hints."
 	robots="noindex, nofollow"
 	fullWidthSlot={true}
 	showAuth={true}
 	showSearch={false}
-	navbarSection="Learn by Heart"
-	navbarSectionHref="/learn"
+	navbarSection={tester ? "Learning Pali" : "Learn by Heart"}
+	navbarSectionHref={tester ? null : "/learn"}
 	favicon="/images/learn-pali/favicon"
 	reportIssue="manual"
 >
 	<ReportIssueLink corner />
-	<section class="learn-pali lp-beta" id="learn-beta" aria-label="Course test" data-version={version} hidden></section>
+	{tester && (
+		<>
+		<section
+			class="learn-pali lp-beta"
+			id="learn-beta"
+			aria-label="Course test"
+			data-version={version}
+			data-code={tester.code}
+			data-until={tester.until}
+			data-ask={tester.isRatingDue ? "" : undefined}
+			data-score={tester.score ?? undefined}
+			data-note={tester.note}
+			hidden
+		/>
+		{/* The address has the tester's code in it, which the visitor counts have no use for. */}
+		<script is:inline>
+			window.webAnalyticsBeforeSend = window.speedInsightsBeforeSend = (event) =>
+				Object.assign(event, { url: event.url.replace(/\/pilot\/[^?#]*/, "/pilot") });
+		</script>
+		</>
+	)}
 	<div class="learn-pali" id="learn-pali-app">
 		<div class="lp-stack">
 			<p class="lp-notice" role="status" aria-live="polite" id="lp-boot-note">
@@ -204,6 +234,7 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 		type WordQuestion,
 	} from "../../utils/learnPali/vocabulary";
 	import { startBeta } from "../../utils/learnPali/betaTest";
+	import { COURSE_NAME, testerCode } from "../../utils/learnPali/tester";
 	import { greeting } from "../../utils/learnPali/greeting";
 	import { keepPlace, keptPlace } from "../../utils/learnPali/keptPlace";
 	import { readNavAuthCache } from "../../utils/navAuthClient";
@@ -534,7 +565,7 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 	}
 
 	function grammarGuideHref(guideId: string): string {
-		return `/learn/by-heart?grammar=${encodeURIComponent(guideId)}`;
+		return `${window.location.pathname}?grammar=${encodeURIComponent(guideId)}`;
 	}
 
 	function setGuideQuery(guideId: string | null): void {
@@ -2322,7 +2353,7 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 						<div class="lp-map-page"><div data-lp-map></div>${closeButton("show-grove")}</div>`
 					: groveShows === "fork" ? renderFork()
 					: groveShows === "road" && walk ? `<h1 class="lp-sr-only">On the road to ${esc(calledOf(place))}</h1><div data-lp-walk></div>`
-					: `<h1 class="lp-sr-only">The Buddha’s Words, by Heart: ${esc(place.name)}</h1>
+					: `<h1 class="lp-sr-only">${testerCode ? COURSE_NAME : "The Buddha’s Words, by Heart"}: ${esc(place.name)}</h1>
 						<div data-lp-field></div>`}
 			</div>
 		`;
@@ -2355,11 +2386,11 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 		const tabs: Record<CourseTab, string> = { passages: "Passages", words: "Words", grammar: "Grammar" };
 		const sheet = document.createElement("section");
 		sheet.className = "lp-story lp-menu lp-sheet lp-course";
-		sheet.setAttribute("aria-label", `Learn by Heart: ${tabs[courseTab]}`);
+		sheet.setAttribute("aria-label", `${COURSE_NAME}: ${tabs[courseTab]}`);
 		sheet.innerHTML = `
 			<header>
 				<div class="lp-course-head">
-					<h2 tabindex="-1">Learn by Heart</h2>
+					<h2 tabindex="-1">${COURSE_NAME}</h2>
 					<p>${esc(placeLine())}</p>
 				</div>
 				<div class="lp-seg" role="group" aria-label="The course">
@@ -2373,7 +2404,7 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 			</div>
 			<footer>
 				<div>
-					<a class="lp-link lp-link-out" href="/learn" target="_blank" rel="noopener">About the course <span aria-hidden="true">↗</span><span class="lp-sr-only">, opens in a new tab</span></a>
+					${testerCode ? "" : `<a class="lp-link lp-link-out" href="/learn" target="_blank" rel="noopener">About the course <span aria-hidden="true">↗</span><span class="lp-sr-only">, opens in a new tab</span></a>`}
 					${syncPillMarkup()}
 				</div>
 				${renderFontSizeControls()}
@@ -4342,7 +4373,7 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 	});
 
 	// Progress from the separate try-out page joins the one record here.
-	try {
+	if (!testerCode) try {
 		const imported = importTryout(progress, localStorage.getItem(TRYOUT_KEY));
 		if (imported !== progress) progress = saveLocalLearnPaliProgress(imported);
 		const grove = importTryoutGrove(progress, localStorage.getItem(TRYOUT_GROVE_KEY));
@@ -4391,7 +4422,7 @@ const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 	}
 	tellIfNotSaved();
 	const betaBox = document.getElementById("learn-beta");
-	if (betaBox && !showsDrafts) {
+	if (betaBox) {
 		noteForBeta = startBeta(betaBox, () => ({ session, guideId: activeGuideId, words: wordRound?.right ?? null }));
 	}
 	watchOtherTabs(() => progress, (next) => {

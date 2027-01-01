@@ -1,7 +1,8 @@
 /**
  * What the beta test records about a tester who agreed to it. The page sends one
  * record for each visit, and sends the whole of it again as it grows.
- * Nothing that a tester writes or says in an answer is in it.
+ * Nothing that a tester writes or says in an answer is in it. Their progress in the
+ * course is kept beside it, as an account would keep it.
  */
 import { sanitizeDayKey } from "../learningActivity";
 
@@ -62,6 +63,8 @@ export type Tester = {
 	until: number | null;
 	leftAt: number | null;
 	deleteAfter: number;
+	/** One for each time it was asked, oldest first. */
+	ratings?: Rating[];
 };
 
 const most = { runs: 60, seeds: 30, guides: 40, errors: 10 };
@@ -74,7 +77,48 @@ const count = (raw: unknown, limit: number) =>
 const list = (raw: unknown, limit: number): unknown[] => (Array.isArray(raw) ? raw.slice(-limit) : []);
 const ids = (raw: unknown, limit: number) => list(raw, limit).map(idIn).filter((id): id is string => id !== null);
 
-export const isCode = (raw: unknown): raw is string => typeof raw === "string" && /^[\w-]{12}$/.test(raw);
+/** Letters and digits that are hard to mix up, in three groups: k7qm-x2vb-9tzd. */
+export const CODE_LETTERS = "23456789abcdefghjkmnpqrstuvwxyz";
+const CODE = /^[2-9a-hjkmnp-z]{4}(-[2-9a-hjkmnp-z]{4}){2}$/;
+export const isCode = (raw: unknown): raw is string => typeof raw === "string" && CODE.test(raw);
+
+/** The code in what someone typed or pasted, which may be the whole link. */
+export function codeIn(raw: unknown): string | null {
+	if (typeof raw !== "string") return null;
+	const last = raw.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop() ?? "";
+	const code = last.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^(.{4})(.{4})(.{4})$/, "$1-$2-$3");
+	return isCode(code) ? code : null;
+}
+
+/** When a rating is asked for: about day 3, about day 7, and at the end. 0 is one given before that. */
+export type Slot = 0 | 1 | 2 | 3;
+const ASKED_FROM = [3, 7, 12];
+export const MOST_NOTE = 2000;
+
+/** "How likely are you to recommend this course?", from 0 to 10. Null when the person chose not to say. */
+export type Rating = { slot: Slot; score: number | null; note: string; at: number };
+
+export function slotAt({ joinedAt, leftAt, until }: Tester, now: number): Slot {
+	if (joinedAt === null) return 0;
+	if (leftAt !== null || (until !== null && now >= until)) return 3;
+	return ASKED_FROM.filter((day) => now - joinedAt >= day * DAY).length as Slot;
+}
+
+export const ratingNow = (tester: Tester, now: number): Rating | undefined =>
+	tester.ratings?.find(({ slot }) => slot === slotAt(tester, now));
+
+/** Each time is asked once, also when the answer was "Not now". */
+export const isRatingDue = (tester: Tester, now: number): boolean => slotAt(tester, now) > 0 && !ratingNow(tester, now);
+
+/** Null when it isn't a whole number from 0 to 10. */
+export function scoreIn(raw: unknown): number | null {
+	const score = typeof raw === "string" && /^\d{1,2}$/.test(raw) ? Number(raw) : raw;
+	return typeof score === "number" && Number.isInteger(score) && score >= 0 && score <= 10 ? score : null;
+}
+
+/** The net promoter score: the share of 9s and 10s less the share of 0 to 6, from -100 to 100. */
+export const netPromoters = (scores: number[]): number | null =>
+	scores.length ? Math.round((100 * (scores.filter((score) => score >= 9).length - scores.filter((score) => score <= 6).length)) / scores.length) : null;
 
 function runIn(raw: unknown, last: number): Run | null {
 	if (!isRecord(raw) || !MODES.includes(raw.mode as Mode)) return null;

@@ -1,0 +1,150 @@
+---
+/**
+ * The beta test of the course. It opens only to someone who was invited and has agreed
+ * to being recorded: until then the course isn't on the page at all. The code stays in
+ * the address, so a bookmark, or "open in browser" from another app, still knows who it is.
+ */
+export const prerender = false;
+import Layout from "../../layouts/Layout.astro";
+import Course from "../learn/by-heart.astro";
+import "../../styles/learn-pali.css";
+import { KEEP_DAYS, codeIn, isRatingDue, isTesting, ratingNow, scoreIn, type Tester } from "../../utils/learnPali/betaRecord";
+import { join, rate, remove, testerOf } from "../../utils/learnPali/betaServer";
+
+const COOKIE = "course_test";
+const now = Date.now();
+const { url, cookies, request } = Astro;
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+// Pages that the course links to don't need the code either.
+Astro.response.headers.set("Referrer-Policy", "origin");
+
+const asked = Astro.params.code;
+const code = codeIn(asked ?? cookies.get(COOKIE)?.value);
+let tester: Tester | null = code ? await testerOf(code) : null;
+let isWrong = Boolean(asked) && !tester;
+let isSent = false;
+
+const remember = ({ code, deleteAfter }: Tester) =>
+	cookies.set(COOKIE, code, {
+		path: "/pilot",
+		httpOnly: true,
+		secure: url.protocol === "https:",
+		sameSite: "lax",
+		maxAge: Math.max(0, Math.round((deleteAfter - now) / 1000)),
+	});
+
+if (request.method === "POST") {
+	const form = await request.formData();
+	const action = form.get("action");
+	if (action === "open") {
+		const typed = codeIn(form.get("code"));
+		if (typed && (await testerOf(typed))) return Astro.redirect(`/pilot/${typed}`, 303);
+		isWrong = true;
+	} else if (tester) {
+		if (action === "join") {
+			await join(tester.code, now);
+			return Astro.redirect(`/pilot/${tester.code}`, 303);
+		}
+		if (action === "delete") {
+			await remove(tester.code);
+			cookies.delete(COOKIE, { path: "/pilot" });
+			return Astro.redirect("/pilot?deleted", 303);
+		}
+		const score = scoreIn(form.get("score"));
+		if (action === "rate" && score !== null) {
+			tester = await rate(tester.code, score, String(form.get("note") ?? ""), now);
+			isSent = true;
+		}
+	}
+} else if (tester && asked !== tester.code) {
+	// Without the code, or with it written another way.
+	return Astro.redirect(`/pilot/${tester.code}${url.search}`, 302);
+}
+
+const isOpen = tester !== null && isTesting(tester, now);
+if (tester?.joinedAt) remember(tester);
+const rating = tester ? ratingNow(tester, now) : undefined;
+const hasLeft = tester?.leftAt != null && tester.until !== null && now < tester.until;
+const isDeleted = url.searchParams.has("deleted") && !tester;
+---
+
+{isOpen && tester ? (
+	<Course
+		tester={{
+			code: tester.code,
+			until: tester.until!,
+			isRatingDue: isRatingDue(tester, now),
+			score: rating?.score ?? null,
+			note: rating?.note ?? "",
+		}}
+	/>
+) : (
+	<Layout
+		title=""
+		description=""
+		seoTitle="Learning Pali: early test"
+		robots="noindex, nofollow"
+		canonicalPath="/pilot"
+		showAuth={false}
+		showSearch={false}
+		navbarSection="Learning Pali"
+	>
+		<div class="learn-pali lp-beta is-card not-prose">
+			{!tester ? (
+				<>
+					<h1>{isDeleted ? "Your records are deleted" : "This course is being tested"}</h1>
+					<p>{isDeleted ? "Your progress in the test is deleted too. Thank you for your help." : "It’s open to people we have invited. If you’re one of them, enter your code or paste your link."}</p>
+					{!isDeleted && (
+						<form method="post" action="/pilot">
+							<input type="hidden" name="action" value="open" />
+							<label for="lp-code">Your code</label>
+							<input type="text" id="lp-code" name="code" required maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx" />
+							{isWrong && <p role="alert">That code isn’t in use. Please check it, or ask us for a new one.</p>}
+							<p class="lp-beta-row"><button class="lp-btn lp-btn-small lp-btn-primary">Open the course</button></p>
+						</form>
+					)}
+				</>
+			) : tester.joinedAt === null ? (
+				<>
+					<h1>Help test this course</h1>
+					<p>You’re invited to a two-week test of a course for learning Pali. We’d like to find out whether it is useful to people, so taking part means agreeing that we record how you use it:</p>
+					<ul>
+						<li>the days you open it, and how long you are active</li>
+						<li>the lessons and recalls you start and finish, and how your answers go: right, with a hint, or wrong</li>
+						<li>errors on the page, and whether you use a phone, a tablet or a computer</li>
+					</ul>
+					<p>We’ll also ask a few times how likely you are to recommend it. You can skip that.</p>
+					<p>We don’t record what you type or say in an answer. Your progress is saved with your invitation, so that you can go on from any device. That includes what you write when the course asks for your own words.</p>
+					<p>All of it is kept under the name you were invited by, and isn’t public. It’s deleted {KEEP_DAYS} days after your test ends. You can stop, or delete it, at any time.</p>
+					<p>The test is for people aged 18 or over. <a href="/privacy#course-test">Privacy</a></p>
+					<form method="post"><input type="hidden" name="action" value="join" /><p class="lp-beta-row"><button class="lp-btn lp-btn-small lp-btn-primary">Agree and start</button></p></form>
+					<p>If you’d rather not be recorded, you can close this page. Nothing has been recorded.</p>
+				</>
+			) : (
+				<>
+					<h1>{hasLeft ? "You’ve stopped testing" : "The test has ended"}</h1>
+					<p role="status">{isSent ? "Thank you. Your answer is saved, and you can still change it here." : "Thank you for your help. One last question, if you’d like to answer it:"}</p>
+					<form method="post">
+						<input type="hidden" name="action" value="rate" />
+						<fieldset class="lp-rate">
+							<legend>How likely are you to recommend this course to a friend?</legend>
+							<div>{Array.from({ length: 11 }, (_, score) => <label><input type="radio" name="score" value={score} checked={rating?.score === score} required /><span>{score}</span></label>)}</div>
+							<p class="lp-rate-ends"><span>Not at all likely</span><span>Extremely likely</span></p>
+						</fieldset>
+						<label for="lp-note">How useful was it to you? What should be different? (optional)</label>
+						<textarea id="lp-note" name="note" rows="5" maxlength="2000" set:text={rating?.note ?? ""} />
+						<p class="lp-beta-row"><button class="lp-btn lp-btn-small lp-btn-primary">{rating?.score != null ? "Save" : "Send"}</button></p>
+					</form>
+					{hasLeft && <form method="post"><input type="hidden" name="action" value="join" /><p class="lp-beta-row"><button class="lp-btn lp-btn-small">Go on testing, and be recorded again</button></p></form>}
+					<form method="post"><input type="hidden" name="action" value="delete" /><p class="lp-beta-row"><button class="lp-btn lp-btn-small">Delete my records and progress</button></p></form>
+				</>
+			)}
+		</div>
+		<script is:inline slot="head">
+			window.webAnalyticsBeforeSend = window.speedInsightsBeforeSend = (event) =>
+				Object.assign(event, { url: event.url.replace(/\/pilot\/[^?#]*/, "/pilot") });
+		</script>
+	</Layout>
+)}

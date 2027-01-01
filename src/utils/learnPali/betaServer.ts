@@ -1,19 +1,25 @@
-/** Where the beta test's invitations and visits are kept. */
-import { randomBytes } from "node:crypto";
+/** Where the beta test's invitations are kept, each with its visits, its ratings and the tester's progress. */
+import { randomInt } from "node:crypto";
+import { FieldValue } from "firebase-admin/firestore";
 import { db, isFirebaseInitialized } from "../../service/firebase/server";
-import { BETA_DAYS, DAY, KEEP_DAYS, UNUSED_DAYS, isTesting, type Tester, type Visit } from "./betaRecord";
+import { BETA_DAYS, CODE_LETTERS, DAY, KEEP_DAYS, MOST_NOTE, UNUSED_DAYS, isTesting, slotAt, type Tester, type Visit } from "./betaRecord";
 import { recordName } from "./liveData";
+import { sanitizeLearnPaliProgress, type LearnPaliProgress } from "./progress";
+import { progressToStore } from "./progressStore";
 
-type Kept = { tester: Tester; visits: Map<string, Visit> };
+type Kept = { tester: Tester; visits: Map<string, Visit>; progress: unknown };
 /** Without a database, as on a local copy of the site. */
 const memory = new Map<string, Kept>();
 
 const store = () => (isFirebaseInitialized && db ? db : null);
 const testers = () => store()!.collection(recordName("courseBeta"));
 
+const newCode = () =>
+	[0, 1, 2].map(() => Array.from({ length: 4 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("")).join("-");
+
 export async function invite(name: string, now = Date.now()): Promise<Tester> {
 	const tester: Tester = {
-		code: randomBytes(9).toString("base64url"),
+		code: newCode(),
 		name,
 		createdAt: now,
 		joinedAt: null,
@@ -22,7 +28,7 @@ export async function invite(name: string, now = Date.now()): Promise<Tester> {
 		deleteAfter: now + UNUSED_DAYS * DAY,
 	};
 	if (store()) await testers().doc(tester.code).create(tester);
-	else memory.set(tester.code, { tester, visits: new Map() });
+	else memory.set(tester.code, { tester, visits: new Map(), progress: null });
 	return tester;
 }
 
@@ -74,6 +80,47 @@ export async function saveVisit(code: string, visit: Visit, now = Date.now()): P
 		if (!tester.exists || !isTesting(tester.data() as Tester, now)) return false;
 		if (((before.data() as Visit | undefined)?.seq ?? 0) < visit.seq) tx.set(at, visit);
 		return true;
+	});
+}
+
+/** A tester may change what they said until the next time it is asked. Without a score, they chose not to say. */
+export const rate = (code: string, score: number | null, note = "", now = Date.now()) =>
+	change(code, (tester) => {
+		if (tester.joinedAt === null) return {};
+		const slot = slotAt(tester, now);
+		const others = (tester.ratings ?? []).filter((rating) => rating.slot !== slot);
+		return { ratings: [...others, { slot, score, note: note.trim().slice(0, MOST_NOTE), at: now }] };
+	});
+
+/* ---------- a tester's progress, kept as an account would keep it ---------- */
+
+const progressRef = (code: string) => testers().doc(code).collection("progress").doc("learnPali");
+
+/** Undefined when this person isn't in the test now. Null when nothing is saved yet. */
+export async function testerProgress(code: string, now = Date.now()): Promise<LearnPaliProgress | null | undefined> {
+	const tester = await testerOf(code);
+	if (!tester || !isTesting(tester, now)) return undefined;
+	const raw = store() ? (await progressRef(code).get()).data()?.progress : memory.get(code)?.progress;
+	return raw ? sanitizeLearnPaliProgress(raw, now) : null;
+}
+
+/** Like an account's: merged in one step. Undefined when they aren't testing, null when it is too large. */
+export async function mergeTesterProgress(code: string, incoming: unknown, now = Date.now()): Promise<LearnPaliProgress | null | undefined> {
+	const base = store();
+	if (!base) {
+		const kept = memory.get(code);
+		if (!kept || !isTesting(kept.tester, now)) return undefined;
+		const stored = progressToStore(incoming, kept.progress, now);
+		if (stored) kept.progress = stored;
+		return stored;
+	}
+	const at = progressRef(code);
+	return base.runTransaction(async (tx) => {
+		const [tester, before] = await tx.getAll(testers().doc(code), at);
+		if (!tester.exists || !isTesting(tester.data() as Tester, now)) return undefined;
+		const stored = progressToStore(incoming, (before.data() as { progress?: unknown } | undefined)?.progress, now);
+		if (stored) tx.set(at, { progress: stored, updatedAt: FieldValue.serverTimestamp() });
+		return stored;
 	});
 }
 

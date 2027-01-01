@@ -1,20 +1,16 @@
-/** The beta test on the course page: the invitation, and the recording after someone agrees to it. */
-import { isCode, type Visit } from "./betaRecord";
+/**
+ * The beta test on a tester's copy of the course: the recording, the rating and the way out.
+ * The server sends this page only to someone who has agreed to it, at /pilot.
+ */
+import type { Visit } from "./betaRecord";
+import { savedPrefix } from "./tester";
 import { addTime, follow, goesOn, newVisit, type Shown } from "./betaVisit";
 
 const API = "/api/learning/beta";
-const KEY = "learn-beta-v1";
-const VISIT_KEY = "learn-beta-visit-v1";
-const UNSENT_KEY = "learn-beta-unsent-v1";
+const VISIT_KEY = `${savedPrefix}visit-v1`;
+const UNSENT_KEY = `${savedPrefix}unsent-v1`;
 const LOOK_MS = 5_000;
 const SEND_MS = 60_000;
-
-type Kept = {
-	code: string;
-	/** Undefined until the person chooses. Without a yes, nothing is recorded. */
-	agreed?: boolean;
-	until?: number | null;
-};
 
 function read<T>(store: () => Storage, key: string): T | null {
 	try {
@@ -39,29 +35,24 @@ const deviceKind = (): Visit["device"] =>
 
 const dateOf = (at: number) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "long" });
 
-/** Starts the beta on this page, if this browser was invited. Gives back what to call whenever the page has changed. */
+/** Gives back what to call whenever the page has changed. */
 export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
-	const url = new URL(location.href);
-	const linked = url.searchParams.get("beta");
-	if (linked !== null) {
-		// The link is personal, so it doesn't stay in the address that someone may share.
-		url.searchParams.delete("beta");
-		history.replaceState(history.state, "", url);
-	}
-	let kept = read<Kept>(device, KEY);
-	if (isCode(linked) && (kept?.code !== linked || !kept.agreed)) kept = { code: linked };
-	if (!kept || !isCode(kept.code)) return () => {};
-	const me = kept;
-	const keep = () => write(device, KEY, me);
+	const { code, until: untilText, ask, version = "" } = box.dataset;
+	const until = Number(untilText);
+	if (!code || !until) return () => {};
+	let said = { score: box.dataset.score ?? "", note: box.dataset.note ?? "" };
 
 	let stop: (() => void) | null = null;
 	let look = () => {};
+
+	/** The server then shows what comes after the test. */
+	const leavePage = () => location.assign(`/pilot/${code}`);
 
 	const post = (body: Record<string, unknown>, isLast = false) =>
 		fetch(API, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ code: me.code, ...body }),
+			body: JSON.stringify({ code, ...body }),
 			keepalive: isLast,
 		});
 
@@ -75,33 +66,35 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 		box.hidden = false;
 	}
 
-	function showInvitation(): void {
+	function showLine(thanks = ""): void {
 		draw(`
-			<h2>Help test this course</h2>
-			<p>You’re invited to a two-week test. Taking part means agreeing that we record how you use the course, to see what works and what doesn’t:</p>
-			<ul>
-				<li>the days you open it, and how long you are active</li>
-				<li>the lessons and recalls you start and finish, and how your answers go: right, with a hint, or wrong</li>
-				<li>errors on the page, and whether you use a phone, a tablet or a computer</li>
-			</ul>
-			<p>We don’t record what you type or say in an answer. The records are kept under the name you were invited by, and aren’t public. They’re deleted 60 days after your test ends, and you can stop or delete them sooner.</p>
-			<p>The test is for people aged 18 or over. The course works the same if you don’t join. <a href="/privacy#course-test">Privacy</a></p>
-			<p class="lp-beta-row">${button("join", "Agree and join")}${button("decline", "No thanks")}</p>
-			<p class="lp-beta-said" role="status"></p>`);
+			<p role="status">${thanks || `You’re testing this course until ${dateOf(until)}.`}</p>
+			<p class="lp-beta-row"><button type="button" data-beta="ask">Rate the course</button><button type="button" data-report-issue-open>Report an error (public)</button><button type="button" data-beta="options">Stop</button></p>`, false);
 	}
 
-	function showLine(said = ""): void {
-		const over = !me.until || Date.now() >= me.until;
+	function showRating(): void {
+		const scores = Array.from({ length: 11 }, (_, score) => `<label><input type="radio" name="score" value="${score}" ${said.score === String(score) ? "checked" : ""} required /><span>${score}</span></label>`);
 		draw(`
-			<p role="status">${said || (over ? "The test has ended. Thank you for your help." : `You’re testing this course until ${dateOf(me.until!)}.`)}</p>
-			<p class="lp-beta-row"><button type="button" data-report-issue-open>Give feedback (public)</button><button type="button" data-beta="${over ? "hide" : "options"}">${over ? "Close" : "Stop"}</button></p>`, false);
+			<form>
+				<fieldset class="lp-rate">
+					<legend>How likely are you to recommend this course to a friend?</legend>
+					<div>${scores.join("")}</div>
+					<p class="lp-rate-ends"><span>Not at all likely</span><span>Extremely likely</span></p>
+				</fieldset>
+				<label for="lp-rate-note">Anything you’d like to add? (optional)</label>
+				<textarea id="lp-rate-note" name="note" rows="3" maxlength="2000"></textarea>
+				<p>Only we see this. You can change it later.</p>
+				<p class="lp-beta-row"><button class="lp-btn lp-btn-small lp-btn-primary">Send</button>${button("skip", "Not now")}</p>
+				<p class="lp-beta-said" role="status"></p>
+			</form>`);
+		box.querySelector("textarea")!.value = said.note;
 	}
 
 	const showOptions = () =>
 		draw(`
 			<h2>Stop testing?</h2>
-			<p>Your progress in the course stays either way.</p>
-			<p class="lp-beta-row">${button("leave", "Stop recording")}${button("delete", "Stop, and delete my records")}${button("back", "Go on testing")}</p>
+			<p>The course then closes for you, because this test only works with recording. You can come back until ${dateOf(until)}, unless you delete your records.</p>
+			<p class="lp-beta-row">${button("leave", "Stop testing")}${button("delete", "Stop, and delete my records and progress")}${button("back", "Go on testing")}</p>
 			<p class="lp-beta-said" role="status"></p>`);
 
 	const say = (text: string) => {
@@ -109,12 +102,12 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 		if (line) line.textContent = text;
 	};
 
-	/* ---------- recording, only after a yes ---------- */
+	/* ---------- recording ---------- */
 
 	function record(): void {
-		if (stop || !me.agreed || !me.until || Date.now() >= me.until) return;
+		if (stop) return;
 		const before = read<Visit>(tab, VISIT_KEY);
-		const visit = before && goesOn(before, Date.now()) ? before : newVisit(Date.now(), { device: deviceKind(), version: box.dataset.version ?? "" });
+		const visit = before && goesOn(before, Date.now()) ? before : newVisit(Date.now(), { device: deviceKind(), version });
 		const unsent = read<Record<string, Visit>>(device, UNSENT_KEY) ?? {};
 		const see = follow(visit);
 		let lookedAt = Date.now();
@@ -137,13 +130,9 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 			const { seq } = one;
 			const response = await post({ action: "visit", visit: one }, isLast);
 			if (response.status === 410 || response.status === 404) {
-				end();
 				// Stopped on another device, deleted, or over.
-				if (Date.now() < (me.until ?? 0)) {
-					me.agreed = false;
-					box.hidden = true;
-				} else showLine();
-				keep();
+				end();
+				leavePage();
 				return;
 			}
 			// A visit the server can't take will not fit later either.
@@ -169,11 +158,10 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 
 		const tick = () => {
 			const now = Date.now();
-			if (now >= (me.until ?? 0)) {
-				void send().finally(() => {
-					if (stop) end();
-					showLine();
-				});
+			// Nobody is taken out of a lesson halfway.
+			if (now >= until && !shown().session) {
+				end();
+				leavePage();
 				return;
 			}
 			// After a long break, the next look begins a new visit.
@@ -209,7 +197,7 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 			write(tab, VISIT_KEY, visit);
 			void send(true);
 		}, { signal });
-		const failed = (what: unknown, where = "") => {
+		const noteError = (what: unknown, where = "") => {
 			const message = `${what instanceof Error ? `${what.name}: ${what.message}` : String(what)}${where}`.slice(0, 300);
 			if (visit.errors.length >= 10 || visit.errors.includes(message)) return;
 			visit.errors.push(message);
@@ -218,9 +206,9 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 		window.addEventListener("error", (event) => {
 			// Browsers report this when a resize takes two frames. Nothing is wrong then.
 			if (event.message?.startsWith("ResizeObserver loop")) return;
-			failed(event.error ?? event.message, event.filename ? ` (${event.filename.split("/").pop()}:${event.lineno})` : "");
+			noteError(event.error ?? event.message, event.filename ? ` (${event.filename.split("/").pop()}:${event.lineno})` : "");
 		}, { signal });
-		window.addEventListener("unhandledrejection", ({ reason }) => failed(reason), { signal });
+		window.addEventListener("unhandledrejection", ({ reason }) => noteError(reason), { signal });
 
 		stop = end;
 		// What an earlier visit couldn't send.
@@ -231,34 +219,37 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 
 	/* ---------- what the person does ---------- */
 
+	const failed = "That didn’t work. Please try again.";
+
+	async function rate(score: number | null, note = ""): Promise<void> {
+		const response = await post({ action: "rate", score, note }).catch(() => null);
+		if (!response?.ok) return say(failed);
+		if (score !== null) said = { score: String(score), note };
+		showLine(score === null ? "" : "Thank you. That helps us see whether the course is useful.");
+	}
+
 	async function act(action: string): Promise<void> {
+		if (action === "ask") return showRating();
 		if (action === "options") return showOptions();
 		if (action === "back") return showLine();
-		if (action === "hide" || action === "decline") {
-			if (action === "decline") me.agreed = false;
-			else me.code = "";
-			keep();
-			box.hidden = true;
-			return;
-		}
+		// Someone who already answered keeps what they said.
+		if (action === "skip") return said.score ? showLine() : rate(null);
 		const response = await post({ action }).catch(() => null);
 		// An invitation that is gone has nothing left to stop or delete.
-		if (!response || (!response.ok && !(response.status === 404 && action !== "join"))) {
-			say(response?.status === 404 ? "This invitation isn’t in use any more." : "That didn’t work. Please try again.");
-			return;
-		}
-		if (action === "join") {
-			me.agreed = true;
-			me.until = ((await response.json()) as { until: number }).until;
-			keep();
-			showLine(Date.now() < me.until ? `Thank you. You’re testing this course until ${dateOf(me.until)}.` : "");
-			record();
-			return;
-		}
+		if (!response || (!response.ok && response.status !== 404)) return say(failed);
 		stop?.();
-		me.agreed = false;
-		keep();
-		draw(`<p role="status">${action === "delete" ? "Your records are deleted." : "Recording has stopped."} Thank you for your help.</p>`, false);
+		if (action === "delete") {
+			for (const store of [device, tab]) {
+				try {
+					for (const key of Object.keys(store())) if (key.startsWith(savedPrefix)) store().removeItem(key);
+				} catch {
+					/* Storage is blocked, so nothing was saved. */
+				}
+			}
+			location.assign("/pilot?deleted");
+			return;
+		}
+		leavePage();
 	}
 
 	box.addEventListener("click", (event) => {
@@ -267,19 +258,14 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 		pressed.disabled = true;
 		void act(pressed.dataset.beta).finally(() => (pressed.disabled = false));
 	});
+	box.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const form = new FormData(event.target as HTMLFormElement);
+		void rate(Number(form.get("score")), String(form.get("note") ?? "").trim());
+	});
 
-	if (me.agreed) {
-		showLine();
-		record();
-	} else if (me.agreed === undefined) {
-		// Only an invitation that is in use is shown.
-		void fetch(`${API}?code=${encodeURIComponent(me.code)}`)
-			.then((response) => {
-				if (!response.ok) return;
-				keep();
-				showInvitation();
-			})
-			.catch(() => undefined);
-	}
+	if (ask !== undefined) showRating();
+	else showLine();
+	record();
 	return () => look();
 }

@@ -1,5 +1,6 @@
 import { combineProgress } from "./combine";
 import { recordEarned } from "./earned";
+import { savedPrefix, testerHeaders } from "./tester";
 import { isPlain, type Extra } from "./unrecognized";
 import {
 	mergeLearnPaliProgress,
@@ -7,7 +8,7 @@ import {
 	type LearnPaliProgress,
 } from "./progress";
 
-export const LEARN_PALI_PROGRESS_KEY = "learn-pali-progress-v1";
+export const LEARN_PALI_PROGRESS_KEY = `${savedPrefix}progress-v1`;
 export const LEARN_PALI_API = "/api/learning/learn-pali";
 
 function storage(): Storage | null {
@@ -24,7 +25,7 @@ function storage(): Storage | null {
  * one of them has saved since, in an old tab or after a rollback, what it dropped
  * comes back from here. It also stands in for a save that is damaged.
  */
-export const COPY_KEY = "learn-pali-progress-copy-v1";
+export const COPY_KEY = `${savedPrefix}progress-copy-v1`;
 
 /** The saved text as this page last read or wrote it. Another text means that another tab saved. */
 let seenText: string | null = null;
@@ -32,7 +33,7 @@ let seenText: string | null = null;
 let seenAs: string | null = null;
 
 /** Saved text that nothing can be read from is kept here, beside the progress, and never written over. */
-export const DAMAGED_KEYS = [1, 2, 3].map((number) => `learn-pali-damaged-${number}`);
+export const DAMAGED_KEYS = [1, 2, 3].map((number) => `${savedPrefix}damaged-${number}`);
 
 /** What was saved, or null when the text is damaged. */
 function rawIn(text: string): Extra | null {
@@ -233,7 +234,7 @@ async function sync(
 		return { signedIn, synced: false, error: true };
 	};
 	try {
-		const data = await readPayload(await fetch(LEARN_PALI_API, { credentials: "same-origin" }));
+		const data = await readPayload(await fetch(LEARN_PALI_API, { credentials: "same-origin", headers: testerHeaders() }));
 		if (!data?.success || !data.signedIn) return { signedIn: false, synced: false };
 		remote = recordIn(data);
 
@@ -244,7 +245,7 @@ async function sync(
 			const response = await fetch(LEARN_PALI_API, {
 				method: "POST",
 				credentials: "same-origin",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", ...testerHeaders() },
 				body: JSON.stringify({ progress: joined() }),
 			});
 			if (response.status === 413) return { ...failed(true), isTooLarge: true };

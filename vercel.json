@@ -3,7 +3,7 @@
 	"installCommand": "git config --global url.\"https://github.com/\".insteadOf \"ssh://git@github.com/\" && yarn install",
 	"routes": [
 		{
-			"src": "^/learn(?:/.*)?$",
+			"src": "^/(?:learn|pilot)(?:/.*)?$",
 			"has": [
 				{
 					"type": "header",
