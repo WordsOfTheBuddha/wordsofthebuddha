@@ -1,0 +1,196 @@
+---
+export const prerender = false;
+import Layout from "../../layouts/Layout.astro";
+import { getSeed } from "../../data/learnPali";
+import { verifyUser } from "../../middleware/auth";
+import { isFirebaseInitialized } from "../../service/firebase/server";
+import { isAskAdminEmail } from "../../utils/aiAskAdmin";
+import { BETA_DAYS, DAY, isTesting, netPromoters, summaryOf, type Run, type Tester } from "../../utils/learnPali/betaRecord";
+import { clearOld, invite, remove, results } from "../../utils/learnPali/betaServer";
+import { isTrialServer } from "../../utils/learnPali/liveData";
+
+// A local copy without a database has only made-up testers, in memory.
+const isLocal = import.meta.env.DEV && !isFirebaseInitialized;
+if (!isLocal) {
+	const user = await verifyUser(Astro.cookies.get("__session")?.value, { cookies: Astro.cookies });
+	if (!user) return Astro.redirect(`/signin?returnTo=${encodeURIComponent("/admin/beta")}`);
+	if (!user.emailVerified || !isAskAdminEmail(user.email)) return new Response("Forbidden", { status: 403 });
+}
+
+if (Astro.request.method === "POST") {
+	const form = await Astro.request.formData();
+	const name = String(form.get("name") ?? "").trim().slice(0, 60);
+	const gone = String(form.get("delete") ?? "");
+	if (gone) await remove(gone);
+	else if (name) await invite(name);
+	return Astro.redirect("/admin/beta", 303);
+}
+
+await clearOld().catch((error) => console.error("[admin/beta] could not clear old records:", error));
+const now = Date.now();
+const people = (await results()).map((one) => ({ ...one, sum: summaryOf(one.visits) }));
+const joined = people.filter(({ tester }) => tester.joinedAt !== null);
+const cameBack = joined.filter(({ sum }) => sum.byDay.size > 1);
+
+/** Without the times someone chose not to say. */
+const ratingsOf = ({ ratings = [] }: Tester) => ratings.flatMap(({ score, ...rest }) => (score === null ? [] : [{ ...rest, score }])).sort((a, b) => a.at - b.at);
+const latest = people.flatMap(({ tester }) => ratingsOf(tester).slice(-1).map(({ score }) => score)).sort((a, b) => b - a);
+const ASKED = ["Before it was asked", "Around day 3", "Around day 7", "At the end"];
+
+const minutes = (seconds: number) => (seconds > 0 && seconds < 60 ? "under 1 min" : `${Math.round(seconds / 60)} min`);
+const date = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const nameOf = (id: string) => getSeed(id)?.title ?? id;
+const KINDS: Record<Run["mode"], string> = { lesson: "Lesson", review: "Recall", practise: "Practice", recite: "Recital", tasks: "Truths and tasks", quest: "Quest", reading: "Longer reading" };
+const whatOf = (run: Run) => [KINDS[run.mode], run.seeds.length > 2 ? `${run.seeds.length} passages` : run.seeds.map(nameOf).join(", ")].filter(Boolean).join(": ");
+const whereOf = (run: Run) => (run.isDone ? "finished" : run.question ? `stopped at question ${run.question} of ${run.of}` : "stopped before the first question");
+
+/** The fourteen days from joining, by the day on the tester's own clock where there is one. */
+const daysOf = ({ tester, sum }: (typeof people)[number]) => {
+	const first = [...sum.byDay.keys()].sort()[0] ?? new Date(tester.joinedAt!).toISOString().slice(0, 10);
+	return Array.from({ length: BETA_DAYS + 1 }, (_, index) => {
+		const day = new Date(Date.parse(`${first}T12:00:00Z`) + index * DAY).toISOString().slice(0, 10);
+		return { day, seconds: sum.byDay.get(day) ?? 0, isAhead: Date.parse(`${day}T00:00:00Z`) > now };
+	});
+};
+const status = ({ tester }: (typeof people)[number]) =>
+	tester.joinedAt === null ? "Not joined yet"
+	: tester.leftAt !== null ? `Stopped ${date(tester.leftAt)}`
+	: isTesting(tester, now) ? `Testing until ${date(tester.until!)}`
+	: `Ended ${date(tester.until!)}`;
+---
+
+<Layout title="" seoTitle="Course test" robots="noindex, nofollow" showAuth={true} showSearch={false}>
+	<div class="bt">
+		<h1>Course test</h1>
+		{isTrialServer() && <p class="bt-quiet">This is a trial version. These testers are kept apart from the live site’s.</p>}
+		<p>
+			{joined.length
+				? `${joined.length} of ${people.length} invited ${people.length === 1 ? "person has" : "people have"} joined. ${cameBack.length} came back on another day.`
+				: "Nobody has joined yet. Add a person, then send them their link."}
+		</p>
+
+		{latest.length > 0 && (
+			<p>
+				How likely they are to recommend it, from 0 to 10, by each person’s latest answer: {latest.join(", ")}.
+				Net promoter score: {netPromoters(latest)}. <span class="bt-quiet">With so few people, one answer changes it a lot.</span>
+			</p>
+		)}
+
+		<form method="post" class="bt-add">
+			<label for="bt-name">Name for a new tester <span class="bt-quiet">(only you see it)</span></label>
+			<div><input id="bt-name" name="name" maxlength="60" required /><button>Add tester</button></div>
+		</form>
+
+		{people.map((person) => {
+			const { tester, visits, sum } = person;
+			const link = `${Astro.url.origin}/pilot/${tester.code}`;
+			const recalled = sum.recalled.right + sum.recalled.hinted + sum.recalled.missed;
+			return (
+				<section class="bt-person">
+					<header>
+						<h2>{tester.name}</h2>
+						<span>{status(person)}</span>
+					</header>
+					{tester.joinedAt === null ? (
+						<p class="bt-link"><input readonly value={link} aria-label={`Link for ${tester.name}`} /><button type="button" data-copy={link}>Copy link</button></p>
+					) : (
+						<>
+							<ol class="bt-days" aria-label="Days">
+								{daysOf(person).map(({ day, seconds, isAhead }) => (
+									<li class:list={[seconds > 0 && "is-used", seconds >= 600 && "is-long", isAhead && "is-ahead"]} title={`${date(Date.parse(day))}: ${seconds ? minutes(seconds) : isAhead ? "to come" : "not opened"}`}>
+										<span class="sr-only">{date(Date.parse(day))}: {seconds ? minutes(seconds) : isAhead ? "to come" : "not opened"}</span>
+									</li>
+								))}
+							</ol>
+							<dl>
+								<div><dt>Days opened</dt><dd>{sum.byDay.size}</dd></div>
+								<div><dt>Days practised</dt><dd>{sum.practised}</dd></div>
+								<div><dt>Active time</dt><dd>{minutes(sum.activeSeconds)}</dd></div>
+								<div><dt>Rounds finished</dt><dd>{sum.done} of {sum.started}</dd></div>
+								<div><dt>Recall answers right</dt><dd>{recalled ? `${sum.recalled.right} of ${recalled}` : "none yet"}</dd></div>
+								<div><dt>Last seen</dt><dd>{sum.seenAt ? date(sum.seenAt) : "not yet"}</dd></div>
+							</dl>
+							{ratingsOf(tester).map(({ slot, score, note, at }) => (
+								<div class="bt-rating">
+									<p><strong>{score} of 10</strong> <span class="bt-quiet">{ASKED[slot]}, {date(at)}</span></p>
+									{note && <p class="bt-note">{note}</p>}
+								</div>
+							))}
+							{sum.errors.length > 0 && (
+								<details><summary>{sum.errors.length} page {sum.errors.length === 1 ? "error" : "errors"}</summary><ul>{sum.errors.map((error) => <li class="bt-error">{error}</li>)}</ul></details>
+							)}
+							<details>
+								<summary>{visits.length} {visits.length === 1 ? "visit" : "visits"}</summary>
+								<ul>
+									{[...visits].sort((a, b) => b.startedAt - a.startedAt).map((visit) => (
+										<li>
+											{date(Date.parse(visit.day))}, {minutes(visit.activeSeconds)}, {visit.device}, version {visit.version}
+											<ul>
+												{visit.runs.map((run) => <li>{whatOf(run)}, {whereOf(run)}. {run.right} right, {run.hinted} with a hint, {run.missed} wrong</li>)}
+												{visit.words.right + visit.words.missed > 0 && <li>Words: {visit.words.right} right, {visit.words.missed} wrong</li>}
+												{visit.guides.length > 0 && <li>Grammar guides opened: {visit.guides.length}</li>}
+											</ul>
+										</li>
+									))}
+								</ul>
+							</details>
+							<details><summary>Link</summary><p class="bt-link"><input readonly value={link} aria-label={`Link for ${tester.name}`} /><button type="button" data-copy={link}>Copy link</button></p></details>
+						</>
+					)}
+					<form method="post" data-sure={`Delete ${tester.name}, with everything recorded?`}>
+						<input type="hidden" name="delete" value={tester.code} />
+						<button class="bt-delete">Delete</button>
+						<span class="bt-quiet">Deletes itself on {date(tester.deleteAfter)}</span>
+					</form>
+				</section>
+			);
+		})}
+	</div>
+</Layout>
+
+<script>
+	document.addEventListener("click", async (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-copy]");
+		if (!button) return;
+		try {
+			await navigator.clipboard.writeText(button.dataset.copy ?? "");
+			button.textContent = "Copied";
+		} catch {
+			button.previousElementSibling instanceof HTMLInputElement && button.previousElementSibling.select();
+		}
+	});
+	for (const form of document.querySelectorAll<HTMLFormElement>("[data-sure]")) {
+		form.addEventListener("submit", (event) => {
+			if (!window.confirm(form.dataset.sure)) event.preventDefault();
+		});
+	}
+</script>
+
+<style>
+	.bt { max-width: 46rem; margin: 0 auto; padding: 1rem; line-height: 1.5; }
+	.bt h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+	.bt h2 { font-size: 1.1rem; margin: 0; }
+	.bt-quiet { opacity: 0.7; font-size: 0.875rem; }
+	.bt button { padding: 0.4rem 0.8rem; border: 1px solid currentColor; border-radius: 6px; }
+	.bt input:not([type="hidden"]) { flex: 1; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid rgb(128 128 128 / 0.5); border-radius: 6px; background: transparent; }
+	.bt-add { margin: 1.25rem 0; }
+	.bt-add div, .bt-link { display: flex; gap: 0.5rem; margin: 0.35rem 0; }
+	.bt-person { padding: 1rem 0; border-top: 1px solid rgb(128 128 128 / 0.35); }
+	.bt-person header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+	.bt-person > * + * { margin-top: 0.75rem; }
+	.bt-days { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+	.bt-days li { width: 1.4rem; height: 1.4rem; border: 1px solid rgb(128 128 128 / 0.6); border-radius: 4px; }
+	.bt-days .is-used { background: #8db79a; border-color: #8db79a; }
+	.bt-days .is-long { background: #2f6b46; border-color: #2f6b46; }
+	.bt-days .is-ahead { border-style: dashed; opacity: 0.5; }
+	.bt dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem 1rem; }
+	.bt dt { font-size: 0.8125rem; opacity: 0.7; }
+	.bt dd { margin: 0; padding: 0; font-weight: 600; }
+	.bt-rating { padding-left: 0.75rem; border-left: 3px solid #8db79a; }
+	.bt-rating p { margin: 0; }
+	.bt-note { white-space: pre-line; overflow-wrap: anywhere; }
+	.bt-error { overflow-wrap: anywhere; font-family: monospace; }
+	.bt details ul { padding-left: 1.2rem; list-style: disc; font-size: 0.9375rem; }
+	.bt summary { cursor: pointer; }
+	.bt .bt-delete { margin-right: 0.6rem; padding: 0.2rem 0.6rem; font-size: 0.875rem; }
+</style>

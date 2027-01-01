@@ -433,10 +433,10 @@ self.addEventListener("fetch", (event) => {
 	}
 
 	// Padadīpa's plain forms, and their short address, go straight to the network. A sent note must never
-	// be answered with a saved copy of the empty form.
+	// be answered with a saved copy of the empty form. Neither must the course's test, which opens only to testers.
 	if (
 		url.origin === self.location.origin &&
-		/^\/(pd|padadipa\/(report|ask))\/?$/.test(url.pathname)
+		/^\/(pd|padadipa\/(report|ask)|pilot(\/.*)?)\/?$/.test(url.pathname)
 	) {
 		return;
 	}

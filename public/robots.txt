@@ -68,6 +68,7 @@ User-agent: FirecrawlAgent
 User-agent: Google-Extended
 User-agent: Applebot-Extended
 Disallow: /learn
+Disallow: /pilot
 Disallow: /api/
 Disallow: /.well-known/
 Disallow: /profile

@@ -1,0 +1,13 @@
+---
+/**
+ * /learn/by-heart, where the course is tried out first. It is the same course as /pilot,
+ * which other people test. Built files take the name of their page, and /pilot loads some
+ * of these too, so this file isn't named after its address.
+ */
+export const prerender = true;
+import PaliCourse from "../../components/course/PaliCourse.astro";
+
+export const getStaticPaths = () => [{ params: { course: "by-heart" } }];
+---
+
+<PaliCourse />

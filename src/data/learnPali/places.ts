@@ -1,3 +1,4 @@
+import { savedPrefix } from "../../utils/learnPali/tester";
 import { GAYA_EVENTS, GAYA_PLACE } from "./gayaPlace";
 import { KESAMUTTA_EVENTS, KESAMUTTA_PLACE } from "./kesamuttaPlace";
 /** Something that happened at a place, as the suttas tell it. */
@@ -235,7 +236,7 @@ export const showsDrafts =
 	new URLSearchParams(location.search).has("groves");
 
 /** The name something is saved under. A trial of the drafts leaves what the learner's own grove saved alone. */
-export const savedAs = (name: string): string => `learn-pali-${showsDrafts ? "trial-" : ""}${name}`;
+export const savedAs = (name: string): string => `${savedPrefix}${showsDrafts ? "trial-" : ""}${name}`;
 
 /** The places a learner can come to. In development the drafts open as they will for visitors. */
 export const PLACES = WRITTEN_PLACES.filter(({ draft }) => !draft || isDev);

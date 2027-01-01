@@ -39,6 +39,7 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 	"/learn",
 	"/learn/by-heart",
 	"/learn/vinaya",
+	"/pilot",
 	"/design-system",
 	"/404",
 ]);
@@ -53,7 +54,9 @@ export function hideBreadcrumbsForPath(path: string): boolean {
 	if (
 		normalized.startsWith("/ask/") ||
 		normalized.startsWith("/research/") ||
-		normalized.startsWith("/shared-ask/")
+		normalized.startsWith("/shared-ask/") ||
+		// The tester's code follows.
+		normalized.startsWith("/pilot/")
 	) {
 		return true;
 	}
