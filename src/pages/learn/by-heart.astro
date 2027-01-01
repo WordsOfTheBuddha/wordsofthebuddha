@@ -2,6 +2,7 @@
 export const prerender = true;
 import Layout from "../../layouts/Layout.astro";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
+import "../../styles/learn-reader.css";
 import "../../styles/learn-pali.css";
 ---
 
@@ -55,6 +56,7 @@ import "../../styles/learn-pali.css";
 		LongReading,
 	} from "../../data/learnPali/types";
 	import { localDayKey } from "../../utils/learningActivity";
+	import { paliWordsHtml as renderClickablePali } from "../../utils/paliWords";
 	import { QUESTS } from "../../data/learnPali/quests";
 	import { openTerms, termsOfGuide, type GrammarTerm } from "../../data/learnPali/grammarTerms";
 	import { GROVE_SUMMARIES, type GroveSummary } from "../../data/learnPali/groveSummaries";
@@ -548,20 +550,6 @@ import "../../styles/learn-pali.css";
 			changed = true;
 		}
 		if (changed) persistProgress(next);
-	}
-
-	function renderClickablePali(text: string): string {
-		// Reuse the site's BottomDrawer dictionary lookup (DPD + PED + prev/next).
-		return text
-			.split(/([\p{L}\p{M}]+)/u)
-			.map((part) => {
-				if (!part) return "";
-				if (/^[\p{L}\p{M}]+$/u.test(part)) {
-					return `<span class="pali-word">${esc(part)}</span>`;
-				}
-				return esc(part);
-			})
-			.join("");
 	}
 
 	function renderGrammarPhrase(

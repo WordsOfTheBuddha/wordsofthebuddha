@@ -16,7 +16,10 @@ import type {
 	Step,
 } from "../../data/learnVinaya/types";
 import { canDictate, createDictation, type Dictation } from "../learnPali/dictation";
+import { MAX_FONT_SIZE_STEP, clampFontSizeStep, fontSizePercent, fontSizeScale } from "../learnPali/fontSize";
+import { readerParagraph } from "../learnPali/readerParagraph";
 import type { Passage } from "./passages";
+import { paliOf } from "./words";
 import {
 	FLOW,
 	LESSONS,
@@ -110,9 +113,10 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 	}
 
 	const view = el("div", { className: "lv-view" });
+	const veil = el("div", { className: "lv-veil", hidden: true });
 	const sheet = el("dialog", { className: "lv-sheet" });
 	sheet.setAttribute("aria-labelledby", "lv-sheet-title");
-	root.replaceChildren(view, sheet);
+	root.replaceChildren(view, veil, sheet);
 
 	/* ---------- speaking an answer ---------- */
 
@@ -152,7 +156,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 
 	function show(...children: Child[]): void {
 		hush();
-		if (sheet.open) sheet.close();
+		closeSheet();
 		const bar =
 			testing &&
 			el(
@@ -172,41 +176,92 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 				"div",
 				{ className: "lv-sheet-bar" },
 				el("h2", { id: "lv-sheet-title", textContent: title }),
-				link("Close", () => sheet.close()),
+				link("Close", closeSheet),
 			),
 			el("div", { className: "lv-sheet-body" }, ...children),
 		);
-		if (!sheet.open) sheet.showModal();
+		if (!sheet.open) {
+			opener = document.activeElement as HTMLElement | null;
+			// Not showModal(): the dictionary drawer has to open above the sheet.
+			sheet.show();
+			veil.hidden = false;
+			view.inert = true;
+			// The drawer's Previous and Next skip the words under the sheet.
+			view.setAttribute("aria-hidden", "true");
+		}
 		sheet.scrollTop = 0;
 	}
-	sheet.addEventListener("click", (event) => {
-		if (event.target === sheet) sheet.close();
+	let opener: HTMLElement | null = null;
+	function closeSheet(): void {
+		if (!sheet.open) return;
+		sheet.close();
+		veil.hidden = true;
+		view.inert = false;
+		view.removeAttribute("aria-hidden");
+		opener?.focus({ preventScroll: true });
+	}
+	veil.addEventListener("click", closeSheet);
+	// The drawer, when it is open, takes Escape before this does.
+	document.addEventListener("keydown", ({ key }) => {
+		if (key === "Escape") closeSheet();
 	});
 
 	/* ---------- passages ---------- */
 
-	function showPali(on: boolean): void {
-		root.classList.toggle("lv-with-pali", on);
-		root.querySelectorAll(".lv-pali-toggle").forEach((toggle) => {
-			toggle.textContent = on ? "Hide the Pāli" : "Show the Pāli";
-		});
+	/** Pāli on or off and the size of the text, for every passage on the page. */
+	function applyReading(): void {
+		root.classList.toggle("has-pali", progress.pali);
+		root.style.setProperty("--lp-font-scale", String(fontSizeScale(progress.size)));
+		root.querySelectorAll(".lv-pali-toggle").forEach((toggle) => toggle.setAttribute("aria-pressed", String(progress.pali)));
+		root.querySelectorAll<HTMLButtonElement>(".lp-font-btn").forEach(labelSize);
 	}
-	function paliToggle(): HTMLButtonElement {
-		const toggle = link(progress.pali ? "Hide the Pāli" : "Show the Pāli", () => {
-			progress.pali = !progress.pali;
-			save();
-			showPali(progress.pali);
-		});
-		toggle.classList.add("lv-pali-toggle");
-		return toggle;
+	function labelSize(change: HTMLButtonElement): void {
+		const isLarger = change.dataset.action === "font-increase";
+		change.disabled = progress.size === (isLarger ? MAX_FONT_SIZE_STEP : 0);
+		change.setAttribute("aria-label", `${isLarger ? "Larger" : "Smaller"} text (now ${fontSizePercent(progress.size)}%)`);
+	}
+	function readingControls(): HTMLElement {
+		const pali = button(
+			"Pāli",
+			() => {
+				progress.pali = !progress.pali;
+				save();
+				applyReading();
+			},
+			"lv-pali-toggle",
+		);
+		pali.setAttribute("aria-pressed", String(progress.pali));
+		const size = (action: "font-decrease" | "font-increase", sign: string, by: 1 | -1) => {
+			const change = button(
+				sign,
+				() => {
+					progress.size = clampFontSizeStep(progress.size + by);
+					save();
+					applyReading();
+				},
+				"lp-font-btn",
+			);
+			change.dataset.action = action;
+			labelSize(change);
+			return change;
+		};
+		const sizes = el("div", { className: "lp-font-controls" }, size("font-decrease", "A−", -1), size("font-increase", "A+", 1));
+		sizes.setAttribute("role", "group");
+		sizes.setAttribute("aria-label", "Text size");
+		return el("div", { className: "lv-reading" }, sizes, pali);
 	}
 
-	const paragraph = (id: string, at: number, marked = false) =>
+	/** Paragraphs of a passage, as Learn by Heart shows a discourse. Every Pāli word can be looked up. */
+	const paragraphs = (id: string, ats: number[], marked = -1) =>
 		el(
 			"div",
-			{ className: marked ? "lv-paragraph lv-marked" : "lv-paragraph" },
-			el("blockquote", { textContent: passage(id).english[at] }),
-			el("p", { className: "lv-pali", lang: "pi", textContent: passage(id).pali[at] }),
+			{ className: "lp-reader-paragraphs" },
+			...ats.map((at) => {
+				const { english, pali } = passage(id);
+				const one = readerParagraph({ pali: pali[at], english: [english[at]] }, paliOf(passage(id), at));
+				if (at === marked) one.className = "lv-marked";
+				return one;
+			}),
 		);
 
 	const kindOf = ({ site }: Passage) => (site ? "this site’s translation" : "draft translation");
@@ -216,8 +271,8 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 		const kind = kindOf(passage(id));
 		openSheet(
 			`${ref}, ${title}`,
-			el("div", { className: "lv-from" }, el("span", { textContent: kind[0].toUpperCase() + kind.slice(1) }), paliToggle()),
-			...english.map((_, at) => paragraph(id, at, at === marked)),
+			el("div", { className: "lv-from" }, el("span", { textContent: kind[0].toUpperCase() + kind.slice(1) }), readingControls()),
+			paragraphs(id, [...english.keys()], marked),
 			note && text(note, "lv-small"),
 			el("a", {
 				className: "lv-link",
@@ -246,7 +301,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 			{ className: "lv-from" },
 			el("span", { textContent: `From ${passage(id).ref}, ${kindOf(passage(id))}.${more}` }),
 			!isWhole && link("Read the parts left out", () => openPassage(id)),
-			paliToggle(),
+			readingControls(),
 		);
 	}
 
@@ -261,7 +316,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 			}),
 		step.caption && text(step.caption, "lv-small"),
 		step.lead && text(step.lead),
-		...(step.from ? step.from[1].map((at) => paragraph(step.from![0], at)) : []),
+		step.from && paragraphs(...step.from),
 		step.list &&
 			el(
 				"ul",
@@ -329,7 +384,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 						? "You remembered this on a later day."
 						: "It turns green when you remember it on a later day.",
 				}),
-				paliToggle(),
+				readingControls(),
 			),
 			...lesson.steps.flatMap((step): Child[] =>
 				step.kind === "read" ? [el("h3", { textContent: step.heading }), ...readBody(step)] : [],
@@ -611,7 +666,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 			link("Return to where you were", back),
 			text(`Looking back: page ${at + 1} of ${upTo}`, "lv-small"),
 			title,
-			...(step.kind === "read" ? [...readBody(step), step.from && paliToggle()] : pastQuestion(step, key, waiting.includes(at))),
+			...(step.kind === "read" ? [...readBody(step), step.from && readingControls()] : pastQuestion(step, key, waiting.includes(at))),
 			el(
 				"div",
 				{ className: "lv-pair" },
@@ -754,8 +809,8 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 
 	/** Goes straight to a lesson. What comes before it counts as finished, and what comes after as not begun. */
 	function jump(part: Playable): void {
-		const { own, pali } = progress;
-		progress = { ...progressBefore(part.id), own, pali };
+		const { own, pali, size } = progress;
+		progress = { ...progressBefore(part.id), own, pali, size };
 		play(part, 0);
 	}
 
@@ -968,7 +1023,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 						button("Yes, clear everything", () => {
 							progress = fresh();
 							save();
-							showPali(false);
+							applyReading();
 							home();
 						}),
 						quiet("Keep it", first),
@@ -979,6 +1034,6 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 		return wrap;
 	}
 
-	showPali(progress.pali);
+	applyReading();
 	home();
 }

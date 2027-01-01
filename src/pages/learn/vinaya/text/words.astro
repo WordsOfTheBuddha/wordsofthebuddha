@@ -1,0 +1,53 @@
+---
+/** The sense of each Pāli word in the drafts, to check beside them. Hidden, like the course. */
+export const prerender = true;
+import Layout from "../../../../layouts/Layout.astro";
+import { PASSAGES } from "../../../../utils/learnVinaya/passageFiles";
+import { sensesByPassage } from "../../../../utils/learnVinaya/words";
+import "../../../../styles/learn-reader.css";
+import "../../../../styles/learn-vinaya.css";
+
+const groups = sensesByPassage(PASSAGES).filter(({ rows }) => rows.length);
+const count = groups.reduce((sum, { rows }) => sum + rows.length, 0);
+---
+
+<Layout
+	title=""
+	description=""
+	seoTitle="Vinaya: word senses (draft)"
+	robots="noindex, nofollow"
+	fullWidthSlot={true}
+	showAuth={true}
+	navbarSection="Learn Vinaya"
+	navbarSectionHref="/learn/vinaya"
+>
+	<div class="learn-vinaya">
+		<div class="lv-page">
+			<h1>Vinaya: word senses</h1>
+			<p>These {count.toLocaleString("en-US")} short senses open when a Pāli word is tapped in the lessons. They follow the English beside them, and haven’t been checked yet. Each is listed once, under the first passage that uses it.</p>
+			{
+				groups.map(({ passage, rows }) => (
+					<details>
+						<summary>
+							{passage.ref}, {passage.title} ({rows.length})
+						</summary>
+						<p>
+							<a class="lv-link" href={passage.site ? `/${passage.site}` : `/learn/vinaya/text/${passage.id}`}>
+								Read the passage
+							</a>
+						</p>
+						<ul class="lv-list">
+							{rows.map(([form, { here, parts, word }]) => (
+								<li>
+									<b lang="pi">{form}</b>: {here}
+									{(parts || word) && <small>{[parts, word && `from ${word}`].filter(Boolean).join(", ")}</small>}
+								</li>
+							))}
+						</ul>
+					</details>
+				))
+			}
+			<p><a class="lv-link" href="/learn/vinaya/text">All drafts</a></p>
+		</div>
+	</div>
+</Layout>
