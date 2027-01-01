@@ -12,7 +12,7 @@ logger.info("[Firebase-Server] Starting initialization");
 
 // Helper to get env vars with fallback to import.meta.env
 const getEnvVar = (key: string): string | undefined => {
-	return process.env[key] || import.meta.env[key];
+	return process.env[key] || import.meta.env?.[key];
 };
 
 const projectId = getEnvVar("FIREBASE_PROJECT_ID");

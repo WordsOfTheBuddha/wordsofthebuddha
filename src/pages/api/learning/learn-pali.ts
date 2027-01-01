@@ -5,6 +5,7 @@ import {
 	loadUserLearnPaliProgress,
 	mergeUserLearnPaliProgress,
 } from "../../../utils/learnPali/progressServer";
+import { clearOld } from "../../../utils/learnPali/betaServer";
 
 function json(data: unknown, status = 200): Response {
 	return new Response(JSON.stringify(data), {
@@ -14,6 +15,8 @@ function json(data: unknown, status = 200): Response {
 }
 
 export const GET: APIRoute = async ({ cookies }) => {
+	// The course asks this on every visit, so the beta test's old records go on time.
+	await clearOld().catch((error) => console.error("[beta] could not clear old records:", error));
 	const session = cookies.get("__session")?.value;
 	const user = await verifyUser(session, { cookies }).catch(() => null);
 	if (!user) {

@@ -3,13 +3,14 @@ import type { UserRecord } from "firebase-admin/auth";
 import { db, isFirebaseInitialized } from "../../service/firebase/server";
 import { sanitizeLearnPaliProgress, type LearnPaliProgress } from "./progress";
 import { progressToStore } from "./progressStore";
+import { recordName } from "./liveData";
 
 function learnPaliRef(uid: string) {
 	return db!
 		.collection("users")
 		.doc(uid)
 		.collection("activity")
-		.doc("learnPali");
+		.doc(recordName("learnPali"));
 }
 
 export async function loadUserLearnPaliProgress(

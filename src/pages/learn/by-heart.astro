@@ -3,6 +3,9 @@ export const prerender = true;
 import Layout from "../../layouts/Layout.astro";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
 import "../../styles/learn-pali.css";
+
+/** Noted with what testers record, so that it is known which version they used. */
+const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "local";
 ---
 
 <Layout
@@ -20,6 +23,7 @@ import "../../styles/learn-pali.css";
 	reportIssue="manual"
 >
 	<ReportIssueLink corner />
+	<section class="learn-pali lp-beta" id="learn-beta" aria-label="Course test" data-version={version} hidden></section>
 	<div class="learn-pali" id="learn-pali-app">
 		<div class="lp-stack">
 			<p class="lp-notice" role="status" aria-live="polite" id="lp-boot-note">
@@ -199,6 +203,7 @@ import "../../styles/learn-pali.css";
 		type LearnedPassages,
 		type WordQuestion,
 	} from "../../utils/learnPali/vocabulary";
+	import { startBeta } from "../../utils/learnPali/betaTest";
 	import { greeting } from "../../utils/learnPali/greeting";
 	import { keepPlace, keptPlace } from "../../utils/learnPali/keptPlace";
 	import { readNavAuthCache } from "../../utils/navAuthClient";
@@ -3131,6 +3136,9 @@ import "../../styles/learn-pali.css";
 		if (speaking) root?.querySelector("[data-speak]")?.replaceWith(speaking.element);
 	}
 
+	/** Tells the beta test that the page changed. It does nothing for anyone who hasn't joined. */
+	let noteForBeta = () => {};
+
 	/** What was on screen last. The same page drawn again stays where the learner had scrolled to. */
 	let shownPage = "";
 
@@ -3170,6 +3178,7 @@ import "../../styles/learn-pali.css";
 			if (input) input.focus({ preventScroll: true });
 		}
 		rememberPlace();
+		noteForBeta();
 	}
 
 	/* ---------- the place to come back to after a reload ---------- */
@@ -4381,6 +4390,10 @@ import "../../styles/learn-pali.css";
 		openField().say(`${hello}. ${next}`.trim());
 	}
 	tellIfNotSaved();
+	const betaBox = document.getElementById("learn-beta");
+	if (betaBox && !showsDrafts) {
+		noteForBeta = startBeta(betaBox, () => ({ session, guideId: activeGuideId, words: wordRound?.right ?? null }));
+	}
 	watchOtherTabs(() => progress, (next) => {
 		progress = next;
 		redraw();
