@@ -12,6 +12,12 @@
 	--lv-wrong: #fbe5dc;
 	--lv-held: #2f6b3c;
 	--lv-waits: #f2b632;
+	--lp-font-scale: 1;
+	--lp-paper: var(--lv-page);
+	--lp-ink: var(--lv-ink);
+	--lp-border: var(--lv-line);
+	--lp-accent: #2f6b46;
+	--lp-accent-soft: rgba(47, 107, 70, 0.12);
 	width: 100%;
 	color: var(--lv-ink);
 	font-size: 1rem;
@@ -28,6 +34,8 @@ html.dark .learn-vinaya {
 	--lv-note: #3a2f12;
 	--lv-right: #1f3a27;
 	--lv-wrong: #46261b;
+	--lp-accent: #7fbf93;
+	--lp-accent-soft: rgba(127, 191, 147, 0.14);
 }
 
 .learn-vinaya *,
@@ -282,29 +290,37 @@ html.dark .learn-vinaya {
 	margin: 0;
 }
 
-/* Passages. */
-.learn-vinaya blockquote {
-	margin: 0 0 0.875rem;
-	padding: 0;
-	border: 0;
-	font: 400 1.19rem/1.5 Spectral, "Gentium Plus", Georgia, serif;
-}
-.learn-vinaya .lv-paragraph {
+/* Passages, drawn with learn-reader.css. */
+.learn-vinaya .lp-reader-paragraphs {
 	margin: 0 0 1.125rem;
+	font-size: calc(1.04rem * var(--lp-font-scale));
 }
-.learn-vinaya .lv-paragraph blockquote {
+.learn-vinaya .lp-reader-paragraphs :is(p, h3) {
 	margin: 0;
 }
-.learn-vinaya .lv-pali {
-	display: none;
-	margin: 0.375rem 0 0;
-	padding-inline-start: 0.875rem;
-	border-inline-start: 2px solid var(--lv-line);
-	color: var(--lv-soft);
-	font: 400 1.06rem/1.5 Spectral, "Gentium Plus", Georgia, serif;
+.learn-vinaya .lv-reading {
+	display: inline-flex;
+	gap: 0.5rem;
+	align-items: center;
+	margin-block: 0.25rem;
 }
-.learn-vinaya.lv-with-pali .lv-pali {
-	display: block;
+.learn-vinaya .lv-reading button {
+	min-width: 2.5rem;
+	height: 2.5rem;
+	cursor: pointer;
+}
+.learn-vinaya .lv-pali-toggle {
+	padding: 0 0.875rem;
+	border: 1px solid var(--lv-line);
+	border-radius: 999px;
+	background: none;
+	color: var(--lv-ink);
+	font-weight: 600;
+}
+.learn-vinaya .lv-pali-toggle[aria-pressed="true"] {
+	border-color: var(--lp-accent);
+	background: var(--lp-accent-soft);
+	color: var(--lp-accent);
 }
 .learn-vinaya .lv-marked {
 	margin-inline: -0.875rem;
@@ -417,12 +433,21 @@ html.dark .learn-vinaya {
 	cursor: default;
 }
 
-/* The sheet over the page. */
+/* The sheet over the page, and under the dictionary drawer (z-index 9999). */
+.learn-vinaya .lv-veil {
+	position: fixed;
+	inset: 0;
+	z-index: 9000;
+	background: rgba(8, 16, 11, 0.6);
+}
 .learn-vinaya .lv-sheet {
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 9001;
 	width: min(42.5rem, 100%);
 	max-width: 100%;
 	max-height: 88vh;
-	margin: auto auto 0;
+	margin: 0 auto;
 	padding: 0;
 	overflow: auto;
 	overscroll-behavior: contain;
@@ -431,8 +456,9 @@ html.dark .learn-vinaya {
 	background: var(--lv-page);
 	color: var(--lv-ink);
 }
-.learn-vinaya .lv-sheet::backdrop {
-	background: rgba(8, 16, 11, 0.6);
+/* Room to scroll the last lines above the open drawer. */
+body:has(> .bottom-popover[aria-hidden="false"]) .learn-vinaya :is(.lv-page, .lv-sheet-body) {
+	padding-bottom: 45vh;
 }
 .learn-vinaya .lv-sheet-bar {
 	position: sticky;
@@ -454,6 +480,8 @@ html.dark .learn-vinaya {
 }
 @media (min-width: 760px) {
 	.learn-vinaya .lv-sheet {
+		inset: 0;
+		height: fit-content;
 		margin: auto;
 		border-radius: 1rem;
 	}

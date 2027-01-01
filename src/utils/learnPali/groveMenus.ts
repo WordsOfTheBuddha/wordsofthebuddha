@@ -1,6 +1,7 @@
 /** The menus over the grove: what to recall, what to plant, and what else can come. */
 import type { ThingId, TreeKind } from "./groveState";
 import { paintItemPicture } from "./groveThings";
+import { button, make } from "./make";
 
 export type PassageChoice = {
 	id: string;
@@ -74,25 +75,7 @@ export type MenuEvents = {
 	suttaHref: (suttaId: string) => string;
 };
 
-type Child = Node | string;
-
-export function make<K extends keyof HTMLElementTagNameMap>(
-	tag: K,
-	className: string,
-	...children: Child[]
-): HTMLElementTagNameMap[K] {
-	const node = document.createElement(tag);
-	if (className) node.className = className;
-	node.append(...children);
-	return node;
-}
-
-export function button(label: Child | Child[], className: string, onClick: () => void): HTMLButtonElement {
-	const node = make("button", className, ...(Array.isArray(label) ? label : [label]));
-	node.type = "button";
-	node.addEventListener("click", onClick);
-	return node;
-}
+export { make, button } from "./make";
 
 const ICONS = {
 	map: "M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13m6-10.5v13",

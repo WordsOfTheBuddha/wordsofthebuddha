@@ -1516,11 +1516,27 @@ import "../styles/padadipa.css";
 			pd!.open(look, !!opts.nested);
 			if (enableNavigation) addNavigationControls();
 		};
-		const own = pd?.find(shown || word, opts.el);
+		// A page can carry its own sense of a word, and name the word it is
+		const said = pd?.saidOnPage(opts.el) ?? null;
+		const sought = said?.word ?? (shown || word);
+		const from = said?.word ? undefined : opts.el;
+		const own = pd?.find(sought, from);
 		if (own) return open(own);
-		const written = await pd?.findWritten(shown || word, opts.el);
+		const written = await pd?.findWritten(sought, from);
 		if (stale()) return;
 		if (written) return open(written);
+		if (pd && said) {
+			const entry = await pd.findSaid(sought, said, from);
+			if (stale()) return;
+			if (entry) return open(entry);
+			if (enableNavigation) {
+				dictionaryLookupStack.length = 0;
+				currentStep = null;
+			}
+			pd.openSaid(shown, said, !!opts.nested);
+			if (enableNavigation) addNavigationControls();
+			return;
+		}
 
 		let data: any;
 		if (pd) {

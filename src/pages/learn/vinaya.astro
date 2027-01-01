@@ -6,6 +6,7 @@
 export const prerender = true;
 import Layout from "../../layouts/Layout.astro";
 import { PASSAGES } from "../../utils/learnVinaya/passageFiles";
+import "../../styles/learn-reader.css";
 import "../../styles/learn-vinaya.css";
 
 const passages = JSON.stringify(PASSAGES).replace(/</g, "\\u003c");

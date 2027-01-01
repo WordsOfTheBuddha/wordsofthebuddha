@@ -1,7 +1,8 @@
 /** Reads a discourse inside the grove, open at the part where something happened. */
 import type { PlaceEvent } from "../../data/learnPali/places";
 import { button, closeButton, make } from "./groveMenus";
-import type { Reading, ReadingParagraph } from "./reading";
+import type { Reading } from "./reading";
+import { readerParagraph } from "./readerParagraph";
 
 type ReaderEvents = {
 	back: () => void;
@@ -25,31 +26,6 @@ function load(id: string): Promise<Reading> {
 
 /** Kept from one discourse to the next. */
 let withPali = false;
-
-function paragraph({ heading, pali, english }: ReadingParagraph): HTMLElement {
-	const inPali = make("p", "lp-reader-pali", pali);
-	inPali.lang = "pi";
-	const said = make(heading ? "h3" : "p", "lp-reader-text");
-	const note = make("p", "lp-reader-note");
-	note.setAttribute("role", "status");
-	let open: HTMLButtonElement | null = null;
-	for (const run of english) {
-		if (typeof run === "string") {
-			said.append(run);
-			continue;
-		}
-		const [term, meaning] = run;
-		const word = button(term, "lp-reader-word", () => {
-			open?.setAttribute("aria-expanded", "false");
-			open = open === word ? null : word;
-			open?.setAttribute("aria-expanded", "true");
-			note.replaceChildren(...(open ? [make("b", "", `${term}:`), ` ${meaning}`] : []));
-		});
-		word.setAttribute("aria-expanded", "false");
-		said.append(word);
-	}
-	return make("div", "", said, note, ...(pali ? [inPali] : []));
-}
 
 export function readerPanel(event: PlaceEvent, events: ReaderEvents): HTMLElement {
 	const panel = make("section", "lp-story lp-reader");
@@ -82,16 +58,16 @@ export function readerPanel(event: PlaceEvent, events: ReaderEvents): HTMLElemen
 		about.textContent = [event.label, reading.paliTitle].filter(Boolean).join(" · ");
 		const all = reading.paragraphs;
 		const [from, to] = event.part ?? [1, all.length];
-		const text = make("div", "lp-reader-paragraphs", ...all.slice(from - 1, to).map(paragraph));
+		const text = make("div", "lp-reader-paragraphs", ...all.slice(from - 1, to).map((one) => readerParagraph(one)));
 		const before = button("Show what comes before", "lp-btn lp-btn-small", () => {
 			const height = body.scrollHeight;
-			text.prepend(...all.slice(0, from - 1).map(paragraph));
+			text.prepend(...all.slice(0, from - 1).map((one) => readerParagraph(one)));
 			before.remove();
 			body.scrollTop += body.scrollHeight - height;
 			title.focus({ preventScroll: true });
 		});
 		const after = button("Read on", "lp-btn lp-btn-small", () => {
-			const next = all.slice(to).map(paragraph);
+			const next = all.slice(to).map((one) => readerParagraph(one));
 			text.append(...next);
 			after.remove();
 			next[0].tabIndex = -1;

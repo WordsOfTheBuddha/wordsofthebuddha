@@ -10,8 +10,9 @@ import { askForm, reportForm, type AskOn } from "./forms";
 import { restoreScroll } from "../restoreScroll";
 import { createSearch } from "./search";
 import { ASK_REPORT, askLine, esc, nothingFound, titleRow } from "./views";
-import { baseForm, createWords, sourceOf, type Source } from "./words";
+import { baseForm, coversFirstMeaning, createWords, sourceOf, type Source } from "./words";
 import { createHere, type Pick } from "./here";
+import { pageWordView, readPageWord, type PageWord } from "./pageWord";
 import type { WordRow } from "./wordFiles";
 
 /** One view the drawer can come back to. */
@@ -68,6 +69,8 @@ export function createPadadipa(host: DrawerHost) {
 	let current: WordView | null = null;
 	/** The last DPD, PED or no-meaning view, for its "Add this word?". */
 	let missing: AskOn | null = null;
+	/** The word on show, when the page alone says what it means. */
+	let onPage = "";
 	let fields = 0;
 
 	/** The words of the paragraph a word stands in, and its place among them. */
@@ -87,6 +90,25 @@ export function createPadadipa(host: DrawerHost) {
 	const findIn = (from: Entries, word: string, el?: Element | null) =>
 		from.find(word, ...around(el));
 
+	/** An entry with the meaning the page gives the word, without asking DPD for it. */
+	async function findSaid(word: string, { here }: PageWord, el?: Element | null): Promise<Opened | null> {
+		const found = await findMore(word, undefined, el);
+		// Another word can be spelled the same.
+		return found && coversFirstMeaning(found.entry, [{ meaning: here }]) ? found : null;
+	}
+
+	/** What the page says of a word, where we have no entry for it. */
+	function openSaid(head: string, word: PageWord, nested: boolean) {
+		const restore = () => {
+			current = null;
+			onPage = head;
+			missing = { word: head, where: "" };
+			host.show(pageWordView(head, word, host.backLabel()));
+		};
+		host.enter({ label: head, restore }, nested);
+		restore();
+	}
+
 	/** What this paragraph's glosses, or our rules, say a word means in it. */
 	const pickAt = (el?: Element | null): Promise<Pick | null> =>
 		Promise.race([
@@ -97,6 +119,12 @@ export function createPadadipa(host: DrawerHost) {
 
 	/** The look with the meaning its own paragraph gives the word. */
 	async function settle<T extends Look>(look: T, el?: Element | null): Promise<T> {
+		// The page can say it itself, as the drafts of the Vinaya do.
+		const said = readPageWord(el);
+		if (said) {
+			const head = el!.textContent ?? look.head;
+			return { ...look, head, form: formKey(head), note: said.here };
+		}
 		const senses = look.entry.s ?? [];
 		if (senses.length < 2 || (look.sense >= 0 && !look.elsewhere)) return look;
 		const pick = await pickAt(el);
@@ -466,6 +494,7 @@ export function createPadadipa(host: DrawerHost) {
 			if (act === "back") host.back();
 			else if (act === "report") report();
 			else if (act === "ask" && missing) openAsk(missing);
+			else if (act === "page-dictionaries") host.dictionaries(onPage.toLowerCase());
 			else if (act === "dictionaries" && current)
 				host.dictionaries(current.look.id);
 			else if ((act === "more" || act === "less") && current) {
@@ -501,6 +530,9 @@ export function createPadadipa(host: DrawerHost) {
 	}
 
 	return {
+		saidOnPage: readPageWord,
+		findSaid,
+		openSaid,
 		find,
 		settle,
 		findByLemma: (word: string, definitions: { lemma?: string }[]) =>
