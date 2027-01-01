@@ -45,11 +45,11 @@ export const KESAMUTTA_SEEDS: LearnPaliSeed[] = [
 				id: "right-to-doubt-who",
 				kind: "tap",
 				skill: "form",
-				prompt: "Tap the word that calls the people he is speaking to.",
+				prompt: "Tap the name of the people he is speaking to.",
 				words: ["Alañhi", "vo,", "kālāmā,", "kaṅkhituṁ", "alaṁ", "vicikicchituṁ"],
 				correct: [2],
 				hints: ["It stands between commas, as bhikkhave does."],
-				explanation: "Kālāmā is “Kālāmas!”. You can lift it out, and the sentence still stands.",
+				explanation: "Kālāmā is “O Kālāmas”, the name of the people he is speaking to. The sentence is complete without it.",
 				grammarRuleIds: ["calling-someone"],
 			},
 			{

@@ -830,12 +830,12 @@ export const READING_QUESTIONS: Record<string, ReadingQuestion[]> = {
 			prompt: "Vo is a small word for “you”, when there are several. What does it do in alañhi vo, kālāmā, kaṅkhituṁ?",
 			options: [
 				{ id: "a", text: "It says for whom doubting is fitting" },
-				{ id: "b", text: "It calls out to them", why: "Kālāmā does that." },
+				{ id: "b", text: "It is the name of the people he is speaking to", why: "That is kālāmā, “O Kālāmas”. Vo is “for you”." },
 				{ id: "c", text: "It says who made them doubt", why: "The teachers did that, and they are not in this line." },
 			],
 			correct: "a",
 			hints: ["“It is fitting …”: for whom?"],
-			explanation: "Alaṁ vo: “fitting for you”. Vo names the same people as kālāmā, but it has a job in the sentence, and kālāmā is only a call.",
+			explanation: "Alaṁ vo: “fitting for you”. Vo names the same people as kālāmā, but the sentence needs vo to say for whom it is fitting. Kālāmā, “O Kālāmas”, only names who is being spoken to, and the sentence is complete without it.",
 			grammarRuleIds: ["calling-someone"],
 		},
 		{

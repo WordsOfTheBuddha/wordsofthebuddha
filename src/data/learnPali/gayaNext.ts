@@ -699,7 +699,7 @@ export const GAYA_NEXT: Record<string, NextSteps> = {
 						},
 					],
 					correct: "a",
-					hints: ["The other passage calls out “ānanda”."],
+					hints: ["In the other passage, the person spoken to is ānanda."],
 					explanation: "Bhante is what Ānanda calls him, and ānanda is what he calls Ānanda.",
 					grammarRuleIds: ["calling-someone"],
 				},

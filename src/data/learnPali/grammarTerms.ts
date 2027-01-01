@@ -33,7 +33,7 @@ export const GRAMMAR_TERMS: GrammarTermTable[] = [
 			{ plain: "of", forms: "-assa, -ānaṁ, -āya", term: "genitive", paliTerm: "chaṭṭhī", pali: "dukkhassa", english: "of suffering", guides: ["case-endings", "one-ending-several-jobs"] },
 			{ plain: "in, on, among", forms: "-e, -esu", term: "locative", paliTerm: "sattamī", pali: "loke", english: "in the world", guides: ["case-endings", "in-on-when"] },
 			{ plain: "when it happens", forms: "-smiṁ, -e", term: "locative absolute", pali: "vimuttasmiṁ", english: "when it is released", guides: ["in-on-when"] },
-			{ plain: "calling someone", forms: "bhikkhave, ānanda", term: "vocative", paliTerm: "ālapana", pali: "bhikkhave", english: "bhikkhus!", guides: ["speaking-to"] },
+			{ plain: "the person spoken to", forms: "bhikkhave, ānanda", term: "vocative", paliTerm: "ālapana", pali: "bhikkhave", english: "bhikkhus!", guides: ["speaking-to"] },
 		],
 	},
 	{

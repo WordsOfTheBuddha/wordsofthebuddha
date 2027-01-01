@@ -125,7 +125,7 @@ export const GROVE_GUIDES: LearnPaliGrammarGuide[] = [
 						text: "-e: in, or on",
 						why: "In words like loke, “in the world”, -e does say “in”. In pointing words like ime, sabbe and te, as subjects, it says that there are several.",
 					},
-					{ id: "c", text: "-e: calling someone" },
+					{ id: "c", text: "-e: the person being spoken to" },
 				],
 				correct: "a",
 				explanation:

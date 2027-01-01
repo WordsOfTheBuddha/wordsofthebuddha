@@ -1400,12 +1400,12 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 		title: "Speaking to someone: you, do, do not",
 		paliTerm: "Ālapana · Pañcamī",
 		summary:
-			"Most discourses are spoken to someone. Pali has a form for calling a person, words for “you”, and verb endings that tell someone to do something. The word mā says “do not”.",
+			"Most discourses are spoken to someone. Pali has a form for the name or title of the person spoken to, as in “O Kālāmas”, words for “you”, and verb endings that tell someone to do something. The word mā says “do not”.",
 		rules: [
 			{
 				id: "calling-someone",
 				pattern: "bhikkhave, ānanda",
-				role: "Calling someone by name or title",
+				role: "The name or title of the person being spoken to",
 				phrase: {
 					segments: [
 						{ text: "Rūpaṁ, " },
@@ -1519,11 +1519,11 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 				options: [
 					{ id: "a", text: "It is the subject of the sentence" },
 					{ id: "b", text: "It says who form belongs to" },
-					{ id: "c", text: "It calls to the people being taught" },
+					{ id: "c", text: "It names the people he is speaking to" },
 				],
 				correct: "c",
 				explanation:
-					"Bhikkhave means “bhikkhus!”. It can stand almost anywhere in a sentence, and the sentence is complete without it.",
+					"Bhikkhave means “O bhikkhus”, the people he is speaking to. It can stand almost anywhere in a sentence, and the sentence is complete without it.",
 			},
 			{
 				id: "telling-many",
@@ -1559,10 +1559,10 @@ export const GRAMMAR_GUIDES: LearnPaliGrammarGuide[] = [
 			{
 				id: "sort-calls",
 				kind: "sort",
-				prompt: "Does the word call someone, or tell them to do something?",
-				groups: ["Calls someone", "Tells them to do something"],
+				prompt: "Does the word name the person being spoken to, or tell them to do something?",
+				groups: ["Names who is spoken to", "Tells them to do something"],
 				cards: [["bhikkhave", 0], ["odahatha, lend an ear", 1], ["ānanda", 0], ["viharatha, dwell", 1]],
-				explanation: "Bhikkhave and ānanda only call. Odahatha and viharatha end in -tha, “do this”.",
+				explanation: "Bhikkhave, “O bhikkhus”, and ānanda, “O Ānanda”, name who is being spoken to. Odahatha and viharatha end in -tha, “do this”.",
 			},
 		],
 	},

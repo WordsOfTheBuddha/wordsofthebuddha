@@ -504,7 +504,7 @@ export const KESAMUTTA_NEXT: Record<string, NextSteps> = {
 					id: "second-assurance-read-call",
 					kind: "tap",
 					skill: "form",
-					prompt: "Tap the two words that call the Buddha.",
+					prompt: "They are speaking to the Buddha. Tap the two titles they use for him.",
 					words: ["Evametaṁ,", "bhagavā,", "evametaṁ,", "sugata"],
 					correct: [1, 3],
 					hints: ["They stand between commas."],
@@ -549,24 +549,24 @@ export const KESAMUTTA_OPENINGS: Record<string, GuideOpening[]> = {
 	"right-to-doubt": [
 		{
 			guide: "speaking-to",
-			title: "He turns to them",
+			title: "He speaks to them by name",
 			line: "Alañhi vo, kālāmā, kaṅkhituṁ",
 			focus: ["vo,", "kālāmā,"],
 			text:
-				"The Kālāmas have asked a question, and he answers them directly. Two words show it. Kālāmā calls them by name, and vo says “for you”. In Pali you can hear who is being spoken to, even with your eyes shut.",
+				"The Kālāmas have asked a question, and he answers them directly. Two words show it. Kālāmā, “O Kālāmas”, is the name of the people he is speaking to. Vo is “for you”, and says for whom it is fitting to be perplexed.",
 			ask: {
 				id: "right-to-doubt:opening:speaking-to",
 				kind: "single",
 				skill: "form",
-				prompt: "Take out the word that only calls them. What is left?",
+				prompt: "Kālāmā, “O Kālāmas”, is the name of the people he is speaking to. Leave that name out. Which words still say “It is fitting for you to be perplexed”?",
 				options: [
 					{ id: "a", text: "Alañhi vo kaṅkhituṁ" },
-					{ id: "b", text: "Vo, kālāmā, kaṅkhituṁ" },
-					{ id: "c", text: "Alañhi kālāmā kaṅkhituṁ", why: "That takes out vo, “for you”, which the sentence needs. Kālāmā is the one that only calls them." },
+					{ id: "b", text: "Vo, kālāmā, kaṅkhituṁ", why: "That leaves out alañhi, which says “it is fitting”. The name kālāmā is still there." },
+					{ id: "c", text: "Alañhi kālāmā kaṅkhituṁ", why: "That leaves out vo, “for you”, and keeps the name. Without vo, the line no longer says for whom it is fitting. Kālāmā, “O Kālāmas”, is the word to leave out." },
 				],
 				correct: "a",
-				hints: ["It stands between two commas."],
-				explanation: "“It is fitting for you to be perplexed.” Kālāmā can go, because it only turns to them.",
+				hints: ["The name stands between two commas. Keep all the other words."],
+				explanation: "Alañhi vo kaṅkhituṁ: “It is fitting for you to be perplexed.” Kālāmā, “O Kālāmas”, tells us who is being spoken to. The sentence is complete without it.",
 				grammarRuleIds: ["calling-someone"],
 			},
 		},
@@ -632,7 +632,7 @@ export const KESAMUTTA_OPENINGS: Record<string, GuideOpening[]> = {
 				words: ["Taṁ", "kiṁ", "maññatha,", "kālāmā"],
 				correct: [1],
 				hints: ["Words that ask begin with k-. But one of the two here is a name."],
-				explanation: "Kiṁ is “what?”. Kālāmā also begins with k-, but it only calls them.",
+				explanation: "Kiṁ is “what?”. Kālāmā also begins with k-, but it is the name of the people he is asking: “O Kālāmas”.",
 				grammarRuleIds: ["what-kim"],
 			},
 		},
@@ -691,7 +691,7 @@ export const KESAMUTTA_OPENINGS: Record<string, GuideOpening[]> = {
 			line: "Yadā tumhe, kālāmā, attanāva jāneyyātha",
 			focus: ["tumhe,", "kālāmā,", "jāneyyātha"],
 			text:
-				"Three words in this short line point to the same people. Tumhe is “you”, kālāmā calls them, and the -tha of jāneyyātha says “you” once more. After a list of what not to rely on, he puts the knowing with them.",
+				"Three words in this short line point to the same people. Tumhe is “you”, kālāmā is their name, “O Kālāmas”, and the -tha of jāneyyātha says “you” once more. After a list of what not to rely on, he puts the knowing with them.",
 			ask: {
 				id: "know-for-yourselves:opening:speaking-to",
 				kind: "single",
