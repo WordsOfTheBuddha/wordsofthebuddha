@@ -7,6 +7,7 @@ import matter from "gray-matter";
 import { splitPaliTerms } from "./extractTooltipPaliTerms";
 import { GLOSS_RE, resolveGlossForDisplay } from "./glossDisplay";
 import { automationKeyForText } from "./encyclopediaKey";
+import { memoizeText } from "./memoizeText";
 import { findHeadwordNorm } from "./encyclopediaHeadwords";
 import type {
 	EncyclopediaEntry,
@@ -613,19 +614,30 @@ export function normalizePaliSurface(value: string): string {
 	return value.normalize("NFC").toLowerCase().replace(/ṃ/g, "ṁ");
 }
 
-export function paliSurfaceTokens(text: string): string[] {
-	return normalizePaliSurface(text)
-		.split(/[^\p{L}]+/u)
-		.filter((token) => token.length >= 2);
-}
+export const paliSurfaceTokens: (text: string) => readonly string[] = memoizeText(
+	(text) =>
+		normalizePaliSurface(text)
+			.split(/[^\p{L}]+/u)
+			.filter((token) => token.length >= 2),
+);
 
-function paliLemmaParts(surface: string): string[] {
-	return normalizePaliSurface(surface)
-		.replace(/\s*\+\s*/g, " ")
-		.trim()
-		.split(/\s+/)
-		.filter(Boolean);
-}
+const paliLemmaParts: (surface: string) => readonly string[] = memoizeText(
+	(surface) =>
+		normalizePaliSurface(surface)
+			.replace(/\s*\+\s*/g, " ")
+			.trim()
+			.split(/\s+/)
+			.filter(Boolean),
+);
+
+/**
+ * Letters every match of a lemma contains: the stem, less the short `a` that
+ * sandhi can swallow. Checking for them first rules out nearly every token.
+ */
+const lemmaCore = memoizeText((lemma) => {
+	const stem = lemma.replace(PALI_FINAL_VOWEL, "");
+	return lemma.startsWith("a") ? stem.slice(1) : stem;
+});
 
 function wholeWordHasLemma(token: string, lemma: string): boolean {
 	if (token === lemma) return true;
@@ -712,7 +724,10 @@ function compoundHasLemma(token: string, lemma: string): boolean {
 }
 
 function tokenHasLemma(token: string, lemma: string): boolean {
-	return wholeWordHasLemma(token, lemma) || compoundHasLemma(token, lemma);
+	return (
+		token.includes(lemmaCore(lemma)) &&
+		(wholeWordHasLemma(token, lemma) || compoundHasLemma(token, lemma))
+	);
 }
 
 export function paliTokensHaveLemma(
@@ -733,6 +748,47 @@ export function paliTokensHaveLemma(
 	return parts.every((part) =>
 		tokens.some((token) => tokenHasLemma(token, part)),
 	);
+}
+
+/**
+ * `paliTokensHaveLemma` for many forms over the same texts: each distinct token
+ * is tried once per form, however many texts it occurs in. The function
+ * returned gives the positions in `texts`, in order, where a form occurs.
+ */
+export function paliLemmaFinder(
+	texts: readonly string[],
+): (surface: string) => number[] {
+	const haystacks = texts.map(normalizePaliSurface);
+	const textsByToken = new Map<string, number[]>();
+	texts.forEach((text, at) => {
+		for (const token of new Set(paliSurfaceTokens(text))) {
+			const list = textsByToken.get(token);
+			if (list) list.push(at);
+			else textsByToken.set(token, [at]);
+		}
+	});
+	const withLemma = memoizeText((lemma) => {
+		const found = new Set<number>();
+		for (const [token, list] of textsByToken) {
+			if (tokenHasLemma(token, lemma)) for (const at of list) found.add(at);
+		}
+		return found;
+	});
+	return (surface) => {
+		const parts = paliLemmaParts(surface);
+		if (parts.length === 0) return [];
+		if (parts.length === 1) return [...withLemma(parts[0]!)].sort((a, b) => a - b);
+		const compact = parts.join("");
+		const phrase = parts.join(" ");
+		return haystacks.flatMap((haystack, at) =>
+			haystack.includes(phrase) ||
+			haystack.includes(compact) ||
+			withLemma(compact).has(at) ||
+			parts.every((part) => withLemma(part).has(at))
+				? [at]
+				: [],
+		);
+	};
 }
 
 /**

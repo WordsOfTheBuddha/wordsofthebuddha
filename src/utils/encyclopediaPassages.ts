@@ -10,6 +10,7 @@ import {
 } from "./discourseParagraphIndex";
 import { replaceGlossMarkup } from "./glossDisplay";
 import { collectionRank, discourseCollection } from "./encyclopedia";
+import { memoizeText } from "./memoizeText";
 import type { EncyclopediaPassage } from "../types/encyclopedia";
 
 /** Longest English passage shown whole. A longer paragraph is clipped. */
@@ -63,8 +64,8 @@ export interface PassageBuild {
 	matched: boolean;
 }
 
-function plainMarkdown(text: string): string {
-	return text
+const plainMarkdown = memoizeText((text) =>
+	text
 		.replace(/<[^>]+>/g, "")
 		.replace(/\[\^[^\]]+\]/g, "")
 		.replace(/\^\[[^\]]*\]\^/g, "")
@@ -74,8 +75,8 @@ function plainMarkdown(text: string): string {
 		.replace(/\\$/gm, "")
 		.replace(/[ \t]+/g, " ")
 		.replace(/ ?\n ?/g, "\n")
-		.trim();
-}
+		.trim(),
+);
 
 /**
  * Numbered English paragraphs keyed by raw block index. Pāli is attached only
@@ -139,14 +140,17 @@ const PALI_IDAM_KHO_PANA_RE = /\bida[\u1e41\u1e43]\s+kho\s+pana\b/iu;
 
 /** Pāli vuccati forms ("is called") and idaṁ kho pana mark definitions. */
 export function hasPaliDefinition(pali: string | null | undefined): boolean {
-	if (!pali) return false;
-	return /\bvucca\p{L}*/iu.test(pali) || PALI_IDAM_KHO_PANA_RE.test(pali);
+	return Boolean(pali) && paliTextDefines(pali!);
 }
 
+const paliTextDefines = memoizeText(
+	(pali) => /\bvucca\p{L}*/iu.test(pali) || PALI_IDAM_KHO_PANA_RE.test(pali),
+);
+
 /** Gloss markup stripped to the readable English, for definition and mark cues. */
-export function definitionSignalText(english: string): string {
-	return plainMarkdown(replaceGlossMarkup(english, (term) => term));
-}
+export const definitionSignalText = memoizeText((english) =>
+	plainMarkdown(replaceGlossMarkup(english, (term) => term)),
+);
 
 const CLAUSE_BREAK = /(?<=[.?!…;][”’"')\]]*)\s+/u;
 
@@ -304,9 +308,9 @@ function compactWhitespace(text: string): string {
 	return text.replace(/\s+/g, " ").trim();
 }
 
-function foldMatch(text: string): string {
-	return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-}
+const foldMatch = memoizeText((text) =>
+	text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(),
+);
 
 function tooltipMatchesTarget(
 	tooltip: string,
@@ -329,11 +333,17 @@ function tooltipMatchesTarget(
 	return false;
 }
 
-function cleanLabels(labels: readonly string[] | undefined): string[] {
+function cleanLabels(labels: readonly string[] | undefined): readonly string[] {
+	if (!labels?.length) return [];
+	return cleanJoinedLabels(
+		labels.filter((label) => typeof label === "string").join("\u0000"),
+	);
+}
+
+const cleanJoinedLabels = memoizeText((joined): readonly string[] => {
 	const seen = new Set<string>();
 	const cleaned: string[] = [];
-	for (const raw of labels ?? []) {
-		if (typeof raw !== "string") continue;
+	for (const raw of joined.split("\u0000")) {
 		const label = compactWhitespace(raw)
 			.replace(/^\[[^\]]*\]\s*/u, "")
 			.trim();
@@ -344,17 +354,20 @@ function cleanLabels(labels: readonly string[] | undefined): string[] {
 		cleaned.push(label);
 	}
 	return cleaned.sort((a, b) => b.length - a.length);
-}
+});
 
 function escapeRegex(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const labelPattern = memoizeText(
+	(label) => new RegExp(escapeRegex(label), "giu"),
+);
+
 function labelRanges(text: string, labels: readonly string[]): Array<[number, number]> {
 	const hits: Array<[number, number]> = [];
 	for (const label of cleanLabels(labels)) {
-		const re = new RegExp(escapeRegex(label), "giu");
-		for (const match of text.matchAll(re)) {
+		for (const match of text.matchAll(labelPattern(label))) {
 			const start = match.index ?? 0;
 			const end = start + match[0].length;
 			const before = text[start - 1] ?? "";
@@ -410,7 +423,7 @@ function markBlock(
 			paliMatched: false,
 		};
 	}
-	const plain = plainMarkdown(replaceGlossMarkup(block.english, (term) => term));
+	const plain = definitionSignalText(block.english);
 	const ranges = labelRanges(plain, target.labels ?? []);
 	const marks = markAll ? ranges : ranges.slice(0, 1);
 	const paliMatched = Boolean(
@@ -531,7 +544,7 @@ export function surfacePassage(
 	paliHasSurface: (pali: string) => boolean,
 	source: { id: string; title: string },
 ): EncyclopediaPassage | null {
-	const text = plainMarkdown(replaceGlossMarkup(block.english, (term) => term));
+	const text = definitionSignalText(block.english);
 	const at = text.toLowerCase().indexOf(surface.toLowerCase());
 	const bounded =
 		at >= 0 &&
@@ -672,25 +685,44 @@ export function isDirectDefinitionalPassage(
 	return Boolean(text && DIRECT_DEFINITION_RE.test(text));
 }
 
+const hasEnglishDefinition = memoizeText((english) => {
+	const text = definitionSignalText(english).trim();
+	return DIRECT_DEFINITION_RE.test(text) || QUESTION_DEFINITION_RE.test(text);
+});
+
 /** A definition-style signal: "what is…", "is called…", "consists of…". */
 export function isDefinitionalPassage(
 	english: string,
 	pali?: string | null,
 ): boolean {
-	if (hasPaliDefinition(pali)) return true;
-	const text = definitionSignalText(english).trim();
-	if (!text) return false;
-	return (
-		DIRECT_DEFINITION_RE.test(text) || QUESTION_DEFINITION_RE.test(text)
-	);
+	return hasPaliDefinition(pali) || hasEnglishDefinition(english);
 }
 
-function sentenceChunks(text: string): string[] {
-	return text
+const sentenceChunks = memoizeText((text): readonly string[] =>
+	text
 		.split(/(?<=[.?!…;][”’"')\]]*)\s+/u)
 		.map((sentence) => sentence.trim())
-		.filter(Boolean);
-}
+		.filter(Boolean),
+);
+
+/** Every cue the sentence checks for a target look for. */
+const ENGLISH_CUE_RE =
+	/\b(?:is|are)\s+(?:called|known as|termed|defined as|referred to as)\b|\bis\s+the\s+noble\s+truth\s+of\b|\b(?:means|refers to|consists of)\b/iu;
+
+/** The sentences that could define something, whatever the target is. */
+const cueSentences = memoizeText((text) =>
+	sentenceChunks(text).filter(
+		(sentence) =>
+			ENGLISH_CUE_RE.test(sentence) || QUESTION_DEFINITION_RE.test(sentence),
+	),
+);
+
+/** "It is said" and "is spoken of": reported speech, not a definition. */
+const isReportative = memoizeText(
+	(text) =>
+		/\b(?:it|this|that)\s+(?:is|was)\s+said\b/iu.test(text) ||
+		/\b(?:is|was|are|were)\b[^.!?]{0,40}\bspoken\s+of\b/iu.test(text),
+);
 
 function isQuestionSentence(sentence: string): boolean {
 	return /\?[”’"')\]]*$/u.test(sentence.trim());
@@ -888,7 +920,7 @@ function paliDefinesTarget(
 	>,
 ): boolean {
 	const hasTerm = target.paliHasStandaloneTerm ?? target.paliHasTerm;
-	if (!pali || !hasTerm) return false;
+	if (!hasTerm || !hasPaliDefinition(pali) || !pali) return false;
 	for (const sentence of sentenceChunks(pali)) {
 		for (const match of sentence.matchAll(/\bvucca\p{L}*/giu)) {
 			const at = match.index ?? 0;
@@ -939,7 +971,7 @@ export function definitionalSignalsForTarget(
 	let questionDefinitional = false;
 	let englishMisdirectsTarget = false;
 	const plain = definitionSignalText(english);
-	for (const sentence of sentenceChunks(plain)) {
+	for (const sentence of cueSentences(plain)) {
 		const direct = englishDirectDefinitionForTarget(sentence, target);
 		if (direct.matched) {
 			directDefinitional = true;
@@ -955,9 +987,7 @@ export function definitionalSignalsForTarget(
 	}
 	// "‘Nibbāna,’ it is said" renders vuccati as reportative speech, not a
 	// definition; trust the English when it explicitly says so.
-	const englishReportative =
-		/\b(?:it|this|that)\s+(?:is|was)\s+said\b/iu.test(plain) ||
-		/\b(?:is|was|are|were)\b[^.!?]{0,40}\bspoken\s+of\b/iu.test(plain);
+	const englishReportative = isReportative(plain);
 	if (
 		!directDefinitional &&
 		!englishMisdirectsTarget &&
@@ -1102,8 +1132,12 @@ function compareRanked(
 	return canonicalCompare(a, b);
 }
 
+const wordsOfText = memoizeText(
+	(text) => new Set(text.toLowerCase().match(/\p{L}+/gu) ?? []),
+);
+
 function passageWords(passage: EncyclopediaPassage): Set<string> {
-	return new Set(passage.english.toLowerCase().match(/\p{L}+/gu) ?? []);
+	return wordsOfText(passage.english);
 }
 
 /** Jaccard overlap of two passages' word sets. */

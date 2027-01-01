@@ -27,6 +27,7 @@ import { relatedWords } from "../data/encyclopediaVariants";
 import { getAllTopics } from "./loadTopics";
 import { toChicagoTitleCase } from "./toChicagoTitleCase";
 import { replaceGlossMarkup } from "./glossDisplay";
+import { memoizeText } from "./memoizeText";
 import { writeGzipCompanion } from "./gzipJsonFile";
 import {
 	headwordNorms,
@@ -52,7 +53,7 @@ import {
 	paliSurfaceTokens,
 	paliTextHasDefiniendumLemma,
 	paliTextHasLemma,
-	paliTokensHaveLemma,
+	paliLemmaFinder,
 	paliTokensLemmaCount,
 	type GlossHit,
 	senseGroups,
@@ -579,16 +580,18 @@ function attachPaliOccurrences(
 		}
 	}
 	const hits = new Map<string, EncyclopediaOccurrence[]>();
-	for (const norm of needles.keys()) hits.set(norm, []);
-	for (const file of paliFiles) {
-		const tokens = paliSurfaceTokens(file.body);
-		for (const [norm, surface] of needles) {
-			if (!paliTokensHaveLemma(tokens, file.body, surface)) continue;
-			hits.get(norm)?.push({
-				id: file.id,
-				title: titles.get(file.id) || file.title || file.id,
-			});
-		}
+	const textsWith = paliLemmaFinder(paliFiles.map((file) => file.body));
+	for (const [norm, surface] of needles) {
+		hits.set(
+			norm,
+			textsWith(surface).map((at) => {
+				const file = paliFiles[at]!;
+				return {
+					id: file.id,
+					title: titles.get(file.id) || file.title || file.id,
+				};
+			}),
+		);
 	}
 	for (const link of links) {
 		if (link.source !== "quality" && link.source !== "topic") continue;
@@ -1210,6 +1213,8 @@ function shortlistDiscourseIds(
 	return [...extras, ...occurrences].slice(0, limit).map((row) => row.id);
 }
 
+const lowerCase = memoizeText((text) => text.toLowerCase());
+
 function shortlistSurfaceCandidates(
 	entry: EncyclopediaEntry,
 	ctx: TermContext,
@@ -1261,7 +1266,7 @@ function shortlistSurfaceCandidates(
 			const key = `${id}:${block.paragraph}`;
 			if (seenKeys.has(key)) continue;
 			if (requireEnglish) {
-				const lower = block.english.toLowerCase();
+				const lower = lowerCase(block.english);
 				if (!quickLabels.some((label) => lower.includes(label))) continue;
 			}
 			const passage = termPassage(block, ctx.target, source, {

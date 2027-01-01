@@ -6,7 +6,7 @@
 	"scripts": {
 		"watch-routes": "tsx --trace-deprecation src/utils/contentWatcher.mjs --watch",
 		"watch:images": "node src/utils/copyContentImages.mjs --watch",
-		"predev": "node src/utils/copyContentImages.mjs && node scripts/copy-mermaid-vendor.mjs && tsx --trace-deprecation src/utils/contentWatcher.mjs && node --trace-deprecation src/utils/updateTimestamps.mjs && tsx src/utils/updateDiscourseAdditions.ts && tsx src/utils/generateContentCounts.ts && tsx src/utils/validateCatalog.ts && tsx src/utils/generateCollectionReferenceIndex.ts && tsx src/utils/generateCollectionAvailability.ts && tsx src/utils/generateTopicMappings.ts && tsx src/utils/generateQualityMappings.ts && tsx src/utils/generateSimileMappings.ts && tsx src/utils/generatePersonMappings.ts && tsx src/utils/generateCategorySearchIndex.ts && tsx src/utils/generateSearchIndex.ts && tsx src/utils/generateReferenceSearchIndex.ts && tsx src/utils/generateAiDiscourseCatalog.ts && tsx src/utils/generateDiscourseSuggestIndex.ts && tsx src/utils/generateSuggestionsIndex.ts && tsx src/utils/generateEncyclopedia.ts && tsx src/utils/generateWordAddresses.ts && tsx src/utils/generateEntryPages.ts && tsx src/utils/generateEntryIndex.ts && tsx src/utils/generateEmbedData.ts && tsx src/utils/generatePadadipaEntries.ts && tsx src/utils/generateOfflineManifest.ts && tsx src/utils/generateTranslationMemory.ts && node scripts/generate-audio-status.mjs && node scripts/generate-audio-titles.mjs && node scripts/generate-playlists.mjs",
+		"predev": "node scripts/run-generators.mjs",
 		"gen:qualities": "tsx src/utils/generateQualityMappings.ts",
 		"gen:similes": "tsx src/utils/generateSimileMappings.ts",
 		"tag:ref-characters": "tsx src/utils/referenceCharacterTag.ts",
