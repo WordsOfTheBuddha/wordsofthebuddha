@@ -1215,6 +1215,19 @@ html.lp-focus-mode .report-issue-cta--corner {
 	scrollbar-width: thin;
 }
 
+/* It takes the focus so that it is read aloud, not because it can be pressed. */
+.lp-step-kicker[data-looking-back]:focus {
+	outline: none;
+}
+
+/* An earlier step, read again: the page around it does the scrolling. */
+.lp-session-body .lp-session-body {
+	flex: none;
+	overflow: visible;
+	padding: 0;
+	mask-image: none;
+}
+
 .lp-session-footer {
 	flex: 0 0 auto;
 	display: flex;
