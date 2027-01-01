@@ -1,5 +1,6 @@
 /** The map of the places where the Buddha taught, drawn like the groves. */
 import { COMING_PLACES, type LearnPaliPlace } from "../../data/learnPali/places";
+import { button, make } from "./groveMenus";
 import { SPRITE, oval, rng, treeSprite, type Ctx } from "./groveTrees";
 
 /** A phone gets a taller map, so that the names have room. */
@@ -75,6 +76,8 @@ export type MapPlace = {
 	begun: boolean;
 	/** What opens it, while the learner can't go there yet. */
 	closed?: string;
+	/** Said before the learner sets out, where going there closes another grove for now. */
+	asks?: string;
 	/** The grove that the learner came from. */
 	isHere: boolean;
 };
@@ -86,19 +89,21 @@ export function mountMap(
 	/** Said until a place is tapped. */
 	line: string,
 	onOpen: (id: string) => void,
+	/** Shows the groves to choose from side by side. */
+	onCompare: () => void,
 ): void {
 	const canvas = document.createElement("canvas");
-	const height = matchMedia("(max-width: 700px)").matches ? SIZE.tall : SIZE.wide;
-	canvas.width = SIZE.width * 2;
-	canvas.height = height * 2;
+	let height = matchMedia("(max-width: 700px)").matches ? SIZE.tall : SIZE.wide;
 	canvas.setAttribute("aria-hidden", "true");
 	const g = canvas.getContext("2d");
 	const paint = () => {
 		if (!g) return;
-		g.setTransform(2, 0, 0, 2, 0, 0);
+		const sharp = Math.max(1, Math.min(2, (canvas.clientWidth * Math.min(2, devicePixelRatio || 1)) / SIZE.width));
+		canvas.width = SIZE.width * sharp;
+		canvas.height = height * sharp;
+		g.setTransform(sharp, 0, 0, sharp, 0, 0);
 		paintLand(g, height, document.documentElement.classList.contains("dark"));
 	};
-	paint();
 	const themes = new MutationObserver(() => (canvas.isConnected ? paint() : themes.disconnect()));
 	themes.observe(document.documentElement, { attributeFilter: ["class"] });
 
@@ -106,57 +111,93 @@ export function mountMap(
 	about.className = "lp-map-about";
 	about.textContent = line;
 	about.setAttribute("role", "status");
+	/** The choice takes the place of the line, and the line comes back when another place is tapped. */
+	let said: HTMLElement = about;
+	const say = (next: HTMLElement) => {
+		said.replaceWith(next);
+		said = next;
+	};
+	const tell = (text: string) => {
+		about.textContent = text;
+		say(about);
+	};
+	const ask = ({ id, name }: LearnPaliPlace, text: string) => {
+		const title = make("h2", "", `Walk to ${name}?`);
+		title.tabIndex = -1;
+		say(
+			make(
+				"section",
+				"lp-map-about lp-map-choice",
+				title,
+				make("p", "", text),
+				make(
+					"div",
+					"",
+					button(`Choose ${name}`, "lp-btn lp-btn-primary", () => onOpen(id)),
+					button("Compare them", "lp-btn", onCompare),
+				),
+			),
+		);
+		title.focus({ preventScroll: true });
+		said.scrollIntoView({ block: "nearest" });
+	};
 	const list = document.createElement("ul");
 	const add = (name: string, note: string, at: readonly [number, number], onClick: () => void, nudge = [0, 0]) => {
 		const item = document.createElement("li");
-		const button = document.createElement("button");
+		const sign = button([make("strong", "", name), make("small", "", note)], "", onClick);
 		const [x, y] = onMap(at);
 		item.style.left = `${(x / SIZE.width) * 100}%`;
 		item.style.top = `${(y / SIZE.wide) * 100}%`;
 		item.style.margin = `${nudge[1]}px 0 0 ${nudge[0]}px`;
-		button.type = "button";
-		const title = document.createElement("strong");
-		title.textContent = name;
-		const small = document.createElement("small");
-		small.textContent = note;
-		button.append(title, small);
-		button.addEventListener("click", onClick);
-		item.append(button);
+		item.append(sign);
 		list.append(item);
-		return { item, button };
+		return { item, sign };
 	};
-	for (const { place, note, waits, begun, closed, isHere } of open) {
+	for (const { place, note, waits, begun, closed, asks, isHere } of open) {
 		const go = () => {
-			if (closed) about.textContent = `${place.name}: ${closed}`;
+			if (closed) tell(`${place.name}: ${closed}`);
+			else if (asks) ask(place, asks);
 			else onOpen(place.id);
 		};
-		const { item, button } = add(place.name, note, place.at, go, place.nudge);
+		const { item, sign } = add(place.name, note, place.at, go, place.nudge);
 		if (closed) {
 			item.className = "is-next";
 			continue;
 		}
 		item.className = begun ? "is-open" : "is-open is-new";
-		if (isHere) button.setAttribute("aria-current", "location");
+		if (isHere) sign.setAttribute("aria-current", "location");
 		if (waits) {
 			const line = document.createElement("small");
 			line.className = "lp-map-waits";
 			line.textContent = waits;
-			button.append(line);
+			sign.append(line);
 		}
 		if (!begun) continue;
 		const picture = document.createElement("canvas");
 		picture.width = SPRITE.width / 3;
 		picture.height = SPRITE.height / 3;
 		picture.getContext("2d")?.drawImage(treeSprite("mango", { size: 3, fruit: "fruit", broken: false }), 0, 0, picture.width, picture.height);
-		button.prepend(picture);
+		sign.prepend(picture);
 	}
 	for (const { name, about: line, at, nudge } of COMING_PLACES) {
 		add(name, "Coming soon", at, () => {
-			about.textContent = `${name}, coming soon: ${line}`;
+			tell(`${name}, coming soon: ${line}`);
 		}, nudge);
 	}
 	const frame = document.createElement("div");
 	frame.className = "lp-map";
 	frame.append(canvas, list);
 	box.replaceChildren(frame, about);
+	/** Over the whole screen the map has the shape of the screen. */
+	const fit = () => {
+		const { clientWidth, clientHeight } = frame;
+		if (clientWidth && clientHeight) height = Math.round((SIZE.width * clientHeight) / clientWidth);
+	};
+	fit();
+	paint();
+	new ResizeObserver(() => {
+		const before = height;
+		fit();
+		if (Math.abs(height - before) > 4) paint();
+	}).observe(frame);
 }

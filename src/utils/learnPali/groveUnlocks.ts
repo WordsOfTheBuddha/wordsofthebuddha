@@ -1,6 +1,6 @@
 /** What the grove can still become: the rules in unlocks.json, answered from the learner's progress. */
 import { GRAMMAR_GUIDES, getGrammarGuide, getSeed, grammarGuidesForSeed } from "../../data/learnPali";
-import { PLACES, WRITTEN_PLACES, placeOfSeed, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
+import { PLACES, WRITTEN_PLACES, calledOf, placeOfSeed, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import type {
 	GuideOpening,
 	LearnPaliGrammarGuide,
@@ -10,11 +10,12 @@ import type {
 import { GROUNDWORK } from "../../data/learnPali/groundwork";
 import { OPENINGS } from "../../data/learnPali/openings";
 import { QUESTS } from "../../data/learnPali/quests";
+import { ROAD_MEETINGS } from "../../data/learnPali/roadMeetings";
 import rules from "../../data/learnPali/unlocks.json";
 import { localDayKey } from "../learningActivity";
 import { areTasksDone } from "./groveGate";
 import { beginning, landAt, type Land } from "./groveRules";
-import { CLEARINGS, TREE_KINDS, thingOf } from "./groveState";
+import { CLEARINGS, TREE_KINDS, thingOf, type GroveState } from "./groveState";
 import { EVERGREEN, growthOf } from "./growth";
 import { dayNumber } from "./memory";
 import { isLearned, isSeedDue, type LearnPaliProgress, type SeedProgress } from "./progress";
@@ -290,13 +291,57 @@ export function groveItems(progress: LearnPaliProgress, place: LearnPaliPlace, n
 
 const openerOf = (placeId: string) => UNLOCKS.items.find(({ opens }) => opens === placeId);
 
+/**
+ * Whether the learner chose this grove. Before the choice was written down, whoever planted there or
+ * heard the story on the road to it had been there, and keeps it.
+ */
+function hasTaken({ grove }: LearnPaliProgress, place: LearnPaliPlace): boolean {
+	return (
+		grove.roads[place.id] !== undefined ||
+		beginning(grove, place).begun ||
+		ROAD_MEETINGS.some(({ id, main, road }) => main && road?.includes(place.id) && grove.met[id] !== undefined)
+	);
+}
+
+/** The other groves that the same quest opens. */
+function besides({ id }: LearnPaliPlace): LearnPaliPlace[] {
+	const before = questBefore(id);
+	return before ? PLACES.filter((other) => other.id !== id && questBefore(other.id) === before) : [];
+}
+
+/**
+ * Where a road divides, the learner takes one way at a time. This is the grove they chose, while
+ * another still waits for its quest to be done.
+ */
+export function waitsBehind(progress: LearnPaliProgress, place: LearnPaliPlace): LearnPaliPlace | undefined {
+	if (hasTaken(progress, place)) return undefined;
+	return besides(place).find((other) => hasTaken(progress, other) && progress.grove.quests[other.id] === undefined);
+}
+
+/** The grove whose quest let this one open, where the learner had chosen another one first. */
+export function openedAfter(progress: LearnPaliProgress, place: LearnPaliPlace): LearnPaliPlace | undefined {
+	return besides(place).find((other) => hasTaken(progress, other) && progress.grove.quests[other.id] !== undefined);
+}
+
+/** The groves that close for now once the learner sets out for this one. */
+export function closedBy(progress: LearnPaliProgress, place: LearnPaliPlace, now: number): LearnPaliPlace[] {
+	if (hasTaken(progress, place) || progress.grove.quests[place.id] !== undefined) return [];
+	return besides(place).filter((other) => !hasTaken(progress, other) && isPlaceOpen(progress, other, now));
+}
+
+/** Writes down that the learner set out for a grove. The first time counts. */
+export const takeRoadTo = (grove: GroveState, placeId: string, now: number): GroveState =>
+	grove.roads[placeId] !== undefined || !openerOf(placeId)?.needs.length
+		? grove
+		: { ...grove, roads: { ...grove.roads, [placeId]: now } };
+
 /** Whether the learner can go to a place. One where they have begun stays open. */
 export function isPlaceOpen(progress: LearnPaliProgress, place: LearnPaliPlace, now: number): boolean {
 	const rule = openerOf(place.id);
 	return (
 		!rule ||
 		beginning(progress.grove, place).begun ||
-		unlockState(UNLOCKS, rule, groveFacts(progress, now), place.id).state === "open"
+		(!waitsBehind(progress, place) && unlockState(UNLOCKS, rule, groveFacts(progress, now), place.id).state === "open")
 	);
 }
 
@@ -338,7 +383,10 @@ export function passageWaits(progress: LearnPaliProgress, seedId: string, now: n
 	const rule = UNLOCKS.items.find(({ status, passages }) => status !== "idea" && passages?.includes(seedId));
 	const place = placeOfSeed(seedId);
 	const placeId = place?.id;
-	if (place && !isPlaceOpen(progress, place, now)) return { ...waits, learn: [], how: howToOpen(place.id) };
+	if (place && !isPlaceOpen(progress, place, now)) {
+		const first = waitsBehind(progress, place);
+		return { ...waits, learn: [], how: first ? `Finish the quest of ${calledOf(first)}.` : howToOpen(place.id) };
+	}
 	let open = true;
 	if (rule && placeId) {
 		const { state, progress: needs } = unlockState(UNLOCKS, rule, groveFacts(progress, now), placeId);

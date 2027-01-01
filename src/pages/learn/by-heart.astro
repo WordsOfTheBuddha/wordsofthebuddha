@@ -167,6 +167,10 @@ import "../../styles/learn-pali.css";
 		passageWaits,
 		questState,
 		roadsFrom,
+		closedBy,
+		openedAfter,
+		takeRoadTo,
+		waitsBehind,
 		roadsToCome,
 		tasksState,
 		unlocked,
@@ -208,6 +212,8 @@ import "../../styles/learn-pali.css";
 	import { paintView } from "../../utils/learnPali/groveGround";
 	import { mountMap } from "../../utils/learnPali/groveMap";
 	import { RoadWalk } from "../../utils/learnPali/groveRoad";
+	import { readyTrees } from "../../utils/learnPali/groveRoadside";
+	import { leaveFull } from "../../utils/learnPali/fullView";
 	import { mainMeeting, meetingOn } from "../../utils/learnPali/roadChoice";
 	import { COMING_PLACES, PLACES, calledOf, placeOfSeed, savedAs, showsDrafts, type LearnPaliPlace } from "../../data/learnPali/places";
 
@@ -766,6 +772,8 @@ import "../../styles/learn-pali.css";
 	/** Goes to another grove. Whoever calls it draws the page again. */
 	function enterPlace(next: LearnPaliPlace): void {
 		if (next === place) return;
+		// Being there is the choice of its road, however the learner came.
+		saveGrove(takeRoadTo(progress.grove, next.id, Date.now()));
 		place = next;
 		placeSeeds = seedsOf(next);
 		quest = QUESTS[next.id];
@@ -1218,9 +1226,9 @@ import "../../styles/learn-pali.css";
 	const openedRoads = () => roadsFrom(progress, Date.now()).filter((entry) => entry !== place && questBefore(entry.id));
 
 	function noteRoads(state: "told" | "looked"): void {
-		const news = openedRoads().filter(({ id }) => !roadsTold[id] || (state === "looked" && roadsTold[id] === "told"));
+		const news = openedRoads().map(newsOf).filter((name) => !roadsTold[name] || (state === "looked" && roadsTold[name] === "told"));
 		if (!news.length) return;
-		for (const { id } of news) roadsTold[id] = state;
+		for (const name of news) roadsTold[name] = state;
 		try {
 			if (!(showsDrafts && stageAsked())) localStorage.setItem(ROADS_KEY, JSON.stringify(roadsTold));
 		} catch {
@@ -1228,19 +1236,37 @@ import "../../styles/learn-pali.css";
 		}
 	}
 
+	/** Groves that opened together, one of which the learner chooses. */
+	const isChoice = (roads: LearnPaliPlace[]) => roads.length > 1 && roads.every((entry) => closedBy(progress, entry, Date.now()).length);
+
+	/** Said wherever there are two roads, before the learner takes one. */
+	const chooseOne = (roads: LearnPaliPlace[]) =>
+		isChoice(roads) ? " Choose the one you want to learn in first. The other opens once you have finished the quest there." : "";
+
+	/** What closes for now when the learner sets out for this grove. */
+	function closesLine(entry: LearnPaliPlace): string {
+		const others = closedBy(progress, entry, Date.now()).map(calledOf);
+		return others.length
+			? `One new grove opens at a time. If you choose ${calledOf(entry)}, ${listed(others)} ${others.length > 1 ? "stay" : "stays"} closed until you have finished the quest of ${calledOf(entry)}.`
+			: "";
+	}
+
+	/** A grove that opened later, after another one's quest, is news again. */
+	const newsOf = (entry: LearnPaliPlace) => `${entry.id}${openedAfter(progress, entry) ? "/after" : ""}`;
+
 	const areOpen = (roads: LearnPaliPlace[]) => `${listed(roads.map(({ name }) => name))} ${roads.length > 1 ? "are" : "is"} open to you now`;
 
 	/** Told over the grove, also when a grove opened long after its quest was done. */
 	function roadNews(): Pick<FieldView, "news" | "mapNews"> {
 		const roads = openedRoads();
-		const fresh = roads.filter(({ id }) => !roadsTold[id]);
-		const unseen = roads.filter(({ id }) => roadsTold[id] !== "looked");
-		const from = PLACES.find(({ id }) => id === questBefore(fresh[0]?.id ?? ""));
+		const fresh = roads.filter((entry) => !roadsTold[newsOf(entry)]);
+		const unseen = roads.filter((entry) => roadsTold[newsOf(entry)] !== "looked");
+		const from = fresh.length ? (openedAfter(progress, fresh[0]) ?? PLACES.find(({ id }) => id === questBefore(fresh[0].id))) : undefined;
 		return {
 			news: fresh.length && from
 				? {
 						title: areOpen(fresh),
-						text: `You finished the quest of ${calledOf(from)}, and the road goes on from there.${fresh.length > 1 ? " Take either one. The other stays open." : ""}`,
+						text: `You finished the quest of ${calledOf(from)}, and the road goes on from there.${chooseOne(fresh)}`,
 					}
 				: undefined,
 			mapNews: unseen.length ? `${areOpen(unseen)}.` : undefined,
@@ -1390,11 +1416,12 @@ import "../../styles/learn-pali.css";
 	let walk: RoadWalk | null = null;
 
 	/** What opens a place, and how far the learner has come with the quest that does. */
-	function waitFor({ id }: LearnPaliPlace, now: number): string {
-		const from = PLACES.find((entry) => entry.id === questBefore(id));
+	function waitFor(entry: LearnPaliPlace, now: number): string {
+		const first = waitsBehind(progress, entry);
+		const from = first ?? PLACES.find(({ id }) => id === questBefore(entry.id));
 		const state = from && questState(progress, from.id, now);
-		if (!from || !state) return howToOpen(id);
-		const how = `Finish the quest of ${calledOf(from)}, “${QUESTS[from.id].title}”.`;
+		if (!from || !state) return howToOpen(entry.id);
+		const how = `${first ? `One new grove opens at a time, and you chose ${calledOf(first)}. ` : ""}Finish the quest of ${calledOf(from)}, “${QUESTS[from.id].title}”.`;
 		return state.own < state.of
 			? `${how} The quest opens once you have explained its ${state.of} passages in your own words. So far you have explained ${state.own || "none"}.`
 			: how;
@@ -1412,16 +1439,17 @@ import "../../styles/learn-pali.css";
 			const closed = isPlaceOpen(progress, entry, now) ? undefined : waitFor(entry, now);
 			const note = closed ? "Not open yet" : growing ? `${growing} of ${entry.seedIds.length} trees` : "Open";
 			const waits = closed ? "" : whatWaits(waitingIn(entry, now)).join(", ");
-			return { place: entry, note, waits, begun: growing > 0 || entry === PLACES[0], closed, isHere: entry === place };
+			const asks = closed ? undefined : closesLine(entry);
+			return { place: entry, note, waits, begun: growing > 0 || entry === PLACES[0], closed, asks, isHere: entry === place };
 		});
 		const next = places.filter(({ closed }) => closed);
 		const about = roads.length
-			? `${areOpen(roads)}.`
+			? `${areOpen(roads)}.${chooseOne(roads)}`
 			: next.length ? `${listed(next.map(({ place: { name } }) => name))}: ${next[0].closed}` : "The other groves are coming soon.";
 		mountMap(slot, places, about, (id) => {
 			// Choosing a grove here is the choice of a road. The fork only comes before the map.
 			goToPlace(id);
-		});
+		}, () => showPlaces("fork"));
 	}
 
 	function goToPlace(id: string): void {
@@ -1435,7 +1463,7 @@ import "../../styles/learn-pali.css";
 		const from = place;
 		const { met } = progress.grove;
 		const isFirst = Boolean(mainMeeting(from.id, next.id, met));
-		const meeting = meetingOn(from.id, next.id, met, progress.seeds);
+		const meeting = meetingOn(from.id, next.id, progress.grove, progress.seeds);
 		enterPlace(next);
 		session = null;
 		activeGuideId = null;
@@ -1450,6 +1478,10 @@ import "../../styles/learn-pali.css";
 			knows: (id) => Boolean(progress.seeds[id] && isLearned(progress.seeds[id])),
 			met: () => {
 				if (meeting) saveGrove({ ...progress.grove, met: { ...progress.grove.met, [meeting.id]: Date.now() } });
+			},
+			isAgain: Boolean(meeting && progress.grove.missed[meeting.id]),
+			missed: () => {
+				if (meeting) saveGrove({ ...progress.grove, missed: { ...progress.grove.missed, [meeting.id]: Date.now() } });
 			},
 			arrive: () => {
 				walk = null;
@@ -1474,7 +1506,11 @@ import "../../styles/learn-pali.css";
 		const roads = roadsFrom(progress, Date.now());
 		const [first, second] = roads;
 		const several = Boolean(second);
-		const cards = roads.map(({ id, name, road, planned, seedIds }) => `
+		const cards = roads.map((entry) => {
+			const { id, name, road, planned, seedIds } = entry;
+			const others = closedBy(progress, entry, Date.now()).map(calledOf);
+			const closes = others.length ? `${listed(others)} ${others.length > 1 ? "open" : "opens"} after its quest` : "";
+			return `
 			<li class="lp-road">
 				<canvas data-lp-view="${esc(id)}" width="720" height="300" aria-hidden="true"></canvas>
 				<div>
@@ -1484,13 +1520,17 @@ import "../../styles/learn-pali.css";
 						<p>${esc(road.themes)}.</p>
 						<p class="lp-road-line"><span lang="pi">${esc(road.pali)}</span> “${esc(road.english)}”</p>` : ""}
 					<p class="lp-road-length">${Math.max(planned, seedIds.length)} passages</p>
-					<button type="button" class="lp-btn lp-btn-primary" data-action="take-road" data-place-id="${esc(id)}">Go to ${esc(name)}</button>
+					${closes ? `<p class="lp-road-closes">${esc(closes)}</p>` : ""}
+					<button type="button" class="lp-btn lp-btn-primary" data-action="take-road" data-place-id="${esc(id)}">${closes ? "Choose" : "Go to"} ${esc(name)}</button>
 				</div>
-			</li>`).join("");
+			</li>`;
+		}).join("");
 		return `
 			<div class="lp-map-page lp-fork">
 				<h1 tabindex="-1" data-map-title>${several ? "The road divides" : `The road leads to ${esc(first?.name ?? "")}`}</h1>
-				<p>${several ? "Take the one that asks your question. The other road stays open, and" : "It stays open for you, and"} you can come back to ${esc(calledOf(place))} whenever you like.</p>
+				<p>${isChoice(roads)
+					? `One new grove opens at a time, so that you can learn it well. Choose the one that asks your question. The other opens once you have finished the quest there. You can come back to ${esc(calledOf(place))} whenever you like.`
+					: `${several ? "Take the one that asks your question. The other road stays open, and" : "It stays open for you, and"} you can come back to ${esc(calledOf(place))} whenever you like.`}</p>
 				<ul>${cards}</ul>
 				${closeButton("show-grove")}
 			</div>`;
@@ -1921,7 +1961,7 @@ import "../../styles/learn-pali.css";
 					? {
 							eyebrow: "The road",
 							heading: roads.length > 1 ? "The road divides" : `The road leads to ${roads[0].name}`,
-							text: `The road from your grove leads to ${roads.map(({ name }) => esc(name)).join(" and ")}.${roads.length > 1 ? " Take either one. The other stays open." : ""}`,
+							text: `The road from your grove leads to ${roads.map(({ name }) => esc(name)).join(" and ")}.${chooseOne(roads)}`,
 							button: { action: "see-roads", seed: "", label: "See where it leads" },
 						}
 				: log.done
@@ -3105,6 +3145,11 @@ import "../../styles/learn-pali.css";
 		mountPlaces();
 		mountRoad();
 		paintViews();
+		const places = root.querySelector(".lp-map-page");
+		if (places) {
+			places.append(leaveFull());
+			readyTrees();
+		}
 		mountSpeaking();
 		root.querySelectorAll<HTMLCanvasElement>("canvas[data-tree-kind]").forEach((canvas) => {
 			paintTreePicture(canvas, canvas.dataset.treeKind as TreeKind);
@@ -3483,7 +3528,7 @@ import "../../styles/learn-pali.css";
 					${roads.length ? `
 						<section class="lp-roads-open">
 							<h3>${esc(areOpen(roads))}</h3>
-							<p>The road goes on from ${esc(calledOf(place))}.${roads.length > 1 ? " Take either one. The other stays open." : ""}</p>
+							<p>The road goes on from ${esc(calledOf(place))}.${chooseOne(roads)}</p>
 							<button type="button" class="lp-btn" data-action="see-roads">See where it leads</button>
 						</section>` : ""}
 					${coming.length ? `<p>${esc(`From here the road will lead on to ${listed(coming.map(({ name }) => name))}. ${coming.length > 1 ? "They are" : "It is"} not open yet. Your grove will tell you when ${coming.length > 1 ? "they are" : "it is"}.`)}</p>` : ""}
@@ -4301,7 +4346,10 @@ import "../../styles/learn-pali.css";
 	}
 
 	const askedGrove = showsDrafts && new URLSearchParams(window.location.search).get("grove");
-	if (askedGrove && PLACES.some(({ id }) => id === askedGrove)) localStorage.setItem(PLACE_KEY, askedGrove);
+	if (askedGrove && PLACES.some(({ id }) => id === askedGrove)) {
+		saveGrove(takeRoadTo(progress.grove, askedGrove, Date.now()));
+		localStorage.setItem(PLACE_KEY, askedGrove);
+	}
 	returnToGrove();
 	let isBack = false;
 	try {

@@ -11,7 +11,7 @@ import { onMap } from "./groveMap";
 import { atStage } from "./groveStages";
 import { trialFrom } from "./groveTrial";
 import { beginGrove, beginning, placeThing, plant } from "./groveRules";
-import { THINGS, TREE_KINDS, emptyGrove } from "./groveState";
+import { THINGS, TREE_KINDS, emptyGrove, mergeGroves, sanitizeGrove, type GroveState } from "./groveState";
 import {
 	coreOf,
 	UNLOCKS,
@@ -26,6 +26,10 @@ import {
 	passageWaits,
 	questState,
 	roadsFrom,
+	closedBy,
+	openedAfter,
+	takeRoadTo,
+	waitsBehind,
 	roadsToCome,
 	tasksState,
 	unlocked,
@@ -453,6 +457,45 @@ test("the next groves open with the quest of the Deer Park, and stay open", () =
 		assert.ok(next.road, next.id);
 	}
 	for (const next of roadsFrom(quest, NOW)) assert.ok(!next.draft);
+});
+
+test("where the road divides, the learner takes one way, and the other opens with the quest there", () => {
+	const [kesamutta, gaya] = ["kesamutta", "gaya"].map((id) => WRITTEN_PLACES.find((entry) => entry.id === id) as (typeof WRITTEN_PLACES)[number]);
+	const withGrove = (grove: Partial<GroveState>): LearnPaliProgress => ({
+		...knowing(CORE_SEEDS),
+		grove: { ...emptyGrove(), quests: { "deer-park": NOW - DAY_MS }, ...grove },
+	});
+	const open = (progress: LearnPaliProgress) => [kesamutta, gaya].filter((entry) => isPlaceOpen(progress, entry, NOW)).map(({ id }) => id);
+	const before = withGrove({});
+	assert.deepEqual(open(before), ["kesamutta", "gaya"]);
+	assert.deepEqual(closedBy(before, kesamutta, NOW).map(({ id }) => id), ["gaya"], "said before the choice");
+	assert.deepEqual(closedBy(base, kesamutta, NOW), [], "nothing is open yet");
+
+	const chosen = { ...before, grove: takeRoadTo(before.grove, "kesamutta", NOW) };
+	assert.deepEqual(open(chosen), ["kesamutta"]);
+	assert.equal(waitsBehind(chosen, gaya)?.id, "kesamutta");
+	assert.deepEqual(closedBy(chosen, kesamutta, NOW), [], "the choice is made only once");
+	assert.match(passageWaits(chosen, gaya.seedIds[0], NOW)?.how ?? "", /Kesamutta/);
+	assert.ok(isPlaceOpen(chosen, place, NOW), "the Deer Park is always open");
+
+	const done = { ...chosen, grove: { ...chosen.grove, quests: { ...chosen.grove.quests, kesamutta: NOW } } };
+	assert.deepEqual(open(done), ["kesamutta", "gaya"]);
+	assert.equal(openedAfter(done, gaya)?.id, "kesamutta");
+	assert.deepEqual(closedBy(done, gaya, NOW), []);
+
+	// Whoever was in both before there was a choice keeps both.
+	const tree = (id: string) => ({ [id]: { x: 1, y: 1, at: NOW, kind: "mango" as const } });
+	const both = { ...tree(kesamutta.seedIds[0]), ...tree(gaya.seedIds[0]) };
+	assert.deepEqual(open(withGrove({ trees: both })), ["kesamutta", "gaya"]);
+	assert.deepEqual(open(withGrove({ met: { "ox-and-dog": 1, "thirty-friends": 1 } })), ["kesamutta", "gaya"]);
+	assert.deepEqual(open(withGrove({ trees: tree(gaya.seedIds[0]) })), ["gaya"]);
+	assert.deepEqual(open(withGrove({ trees: both, roads: { kesamutta: 1 } })), ["kesamutta", "gaya"], "what was begun never closes");
+
+	assert.equal(takeRoadTo(chosen.grove, "kesamutta", NOW + 5), chosen.grove);
+	assert.equal(takeRoadTo(before.grove, "deer-park", NOW), before.grove);
+	const known = { seed: () => true, place: (id: string) => id !== "nowhere", learnedIn: () => 0, saidAt: undefined };
+	assert.deepEqual(sanitizeGrove({ ...emptyGrove(), roads: { kesamutta: 5, nowhere: 5, gaya: "x" } }, known).roads, { kesamutta: 5 });
+	assert.deepEqual(mergeGroves(chosen.grove, { ...emptyGrove(), roads: { kesamutta: 3 } }).roads, { kesamutta: 3 });
 });
 
 test("a part with a guide of its own opens with it, and falls back to nothing when there is none", () => {

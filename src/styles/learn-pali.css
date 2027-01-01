@@ -1692,21 +1692,54 @@ html.lp-focus-mode .report-issue-cta--corner {
 	font-size: calc(1rem * var(--lp-font-scale, 1));
 }
 
-.lp-field.is-full {
+/* Over the whole page: the grove, and the map and the road that lead from it */
+html.lp-full :is(.lp-field, .lp-map-page) {
 	position: fixed;
 	inset: 0;
 	z-index: 1000;
 	width: 100%;
+	max-width: none;
 	height: 100dvh;
+	margin: 0;
 	border-radius: 0;
 }
 
-html:has(.lp-field.is-full) {
+html.lp-full:has(:is(.lp-field, .lp-map-page)) {
 	overflow: hidden;
 }
 
-html:has(.lp-field.is-full) nav:not(.lp-bar) {
+html.lp-full:has(:is(.lp-field, .lp-map-page)) nav:not(.lp-bar) {
 	visibility: hidden;
+}
+
+html.lp-full .lp-map-page {
+	display: flex;
+	flex-direction: column;
+	overflow: auto;
+	background: var(--lp-paper);
+}
+
+html.lp-full .lp-fork {
+	padding: 1.4rem max(1rem, calc(50% - 35rem)) 2rem;
+}
+
+html.lp-full [data-lp-map] {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+/* The map is drawn again at the shape it has here. */
+html.lp-full .lp-map {
+	flex: 1;
+	min-height: 0;
+	aspect-ratio: auto;
+	border-radius: 0;
+}
+
+html:not(.lp-full) .lp-leave-full {
+	display: none;
 }
 
 .lp-field-scene {
@@ -3778,6 +3811,34 @@ html.dark .lp-grove-lantern-glow {
 	display: none;
 }
 
+/* Choosing one of two groves, before setting out */
+.learn-pali .lp-map-choice {
+	z-index: 2;
+	padding: 1rem 1.15rem 1.1rem;
+}
+
+.lp-map-choice h2 {
+	margin: 0 0 0.3rem;
+	font-size: 1.2em;
+	font-weight: 600;
+	line-height: 1.2;
+	outline: none;
+}
+
+.lp-map-choice p {
+	margin: 0 0 0.8rem;
+}
+
+.lp-map-choice > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.lp-map-choice .lp-btn {
+	min-height: 44px;
+}
+
 /* Over the grove: the map, and what happened here */
 .lp-field-tools {
 	position: absolute;
@@ -5175,7 +5236,8 @@ html.dark .lp-grove-lantern-glow {
 	font-style: italic;
 }
 
-.lp-road-length {
+.lp-road-length,
+.lp-road-closes {
 	color: var(--lp-muted);
 	font-size: 0.9em;
 }
@@ -5188,7 +5250,14 @@ html.dark .lp-grove-lantern-glow {
 	position: absolute;
 	top: 14px;
 	right: 14px;
+	z-index: 2;
 	background: var(--lp-card);
+}
+
+.lp-map-page > .lp-leave-full {
+	right: 66px;
+	width: 2.35rem;
+	height: 2.35rem;
 }
 
 /* The bar stays in what is left of the grove beside a menu. */
@@ -5340,6 +5409,12 @@ html.dark .lp-grove-lantern-glow {
 	line-height: 1.4;
 }
 
+.lp-walk > .lp-leave-full {
+	position: absolute;
+	top: 12px;
+	right: 14px;
+}
+
 .lp-walk-skip {
 	position: absolute;
 	top: 12px;
@@ -5473,7 +5548,7 @@ html.dark .lp-grove-lantern-glow {
 	background: var(--lp-card);
 }
 
-.lp-walk.is-story .lp-walk-sign {
+.lp-walk.is-story :is(.lp-walk-sign, .lp-leave-full) {
 	visibility: hidden;
 }
 

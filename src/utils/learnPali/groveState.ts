@@ -92,6 +92,10 @@ export type GroveState = {
 	wild: Record<string, Placed[]>;
 	/** By meeting id: when the learner met them on the road between two groves. */
 	met: Record<string, number>;
+	/** By meeting id: when a question asked there was last answered wrongly. It is asked again on a later walk. */
+	missed: Record<string, number>;
+	/** By place id: when the learner first set out for it. Where a road divides, one grove opens at a time. */
+	roads: Record<string, number>;
 	/** When the learner last looked in on the grove. */
 	seenAt: number;
 };
@@ -124,6 +128,8 @@ export const emptyGrove = (): GroveState => ({
 	gates: {},
 	wild: {},
 	met: {},
+	missed: {},
+	roads: {},
 	seenAt: 0,
 });
 
@@ -234,6 +240,7 @@ export function GROVE_SHAPE(known: { seed: (id: string) => boolean; place: (id: 
 			quests: byPlace(),
 			gates: byPlace({ fields: { open: null, at: null } }),
 			wild: byPlace(),
+			roads: byPlace(),
 		},
 	};
 }
@@ -302,7 +309,10 @@ export function sanitizeGrove(
 		const kept = flowers.flatMap((flower) => sanitizePlaced(flower) ?? []);
 		if (kept.length) grove.wild[placeId] = mergeWild(kept);
 	}
-	for (const [id, at] of entriesOf(data.met).slice(0, MET_MOST)) if (MET_NAME.test(id) && isTime(at)) grove.met[id] = at;
+	for (const name of ["met", "missed"] as const) {
+		for (const [id, at] of entriesOf(data[name]).slice(0, MET_MOST)) if (MET_NAME.test(id) && isTime(at)) grove[name][id] = at;
+	}
+	for (const [placeId, at] of entriesOf(data.roads)) if (known.place(placeId) && isTime(at)) grove.roads[placeId] = at;
 	if (!data.things) {
 		// Before groves had more in them, seats, images and wheels were kept apart.
 		for (const [placeId, seat] of entriesOf(data.seats)) {
@@ -374,6 +384,8 @@ export function mergeGroves(a: GroveState, b: GroveState): GroveState {
 		quests: mergeWith(a.quests, b.quests, Math.min),
 		kept: mergeWith(a.kept, b.kept, Math.min),
 		met: mergeWith(a.met, b.met, Math.min),
+		missed: mergeWith(a.missed, b.missed, Math.max),
+		roads: mergeWith(a.roads, b.roads, Math.min),
 		gates: mergeGates(a.gates, b.gates),
 		wild: Object.fromEntries(
 			[...new Set([...Object.keys(a.wild), ...Object.keys(b.wild)])].map((id) => [

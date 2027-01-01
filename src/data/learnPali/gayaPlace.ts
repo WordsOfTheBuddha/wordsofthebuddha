@@ -152,5 +152,5 @@ export const GAYA_CARD = {
 	pali: "sabbaṁ, bhikkhave, ādittaṁ",
 	english: "All is blazing, bhikkhus",
 	passages: 18,
-	other: "The other road stays open.",
+	other: "The other road opens after its quest.",
 };

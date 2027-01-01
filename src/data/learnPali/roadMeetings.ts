@@ -24,7 +24,8 @@ export type RoadPicture =
 	| "steps" | "wheel" | "sideroad"
 	| "freed" | "wander" | "alone"
 	| "leave" | "sariputta" | "west" | "heap" | "change"
-	| "wanderers" | "path";
+	| "wanderers" | "path"
+	| "asks" | "fan" | "flame" | "embers" | "journey" | "elephant" | "boulder" | "ascetics" | "bathing" | "banyan";
 
 /** One picture of a story, with some words of ours, a line from the discourse, and some more words. */
 export type RoadScene = {
@@ -37,7 +38,7 @@ export type RoadScene = {
 };
 
 /** How the people look who sit or stand there. */
-export type RoadFolk = "company" | "pair" | "wanderers" | "merchants" | "upaka" | "bhikkhu" | "bhikkhus" | "headman";
+export type RoadFolk = "company" | "pair" | "wanderers" | "wanderer" | "brahmin" | "traveller" | "bathers" | "merchants" | "upaka" | "bhikkhu" | "bhikkhus" | "headman";
 
 export type RoadAnswer = { text: string; right?: true };
 
@@ -45,6 +46,8 @@ export type RoadMeeting = {
 	id: string;
 	/** The two ends of its road, in any order. Left out, it can happen on every road. */
 	road?: readonly [string, string];
+	/** It happens on every road that begins or ends at this place. */
+	near?: string;
 	/** What happens on the first walk of its road. */
 	main?: true;
 	/** Passages the learner has learned before it can happen. */
@@ -55,7 +58,10 @@ export type RoadMeeting = {
 	source: RoadSource;
 	/** The first card. */
 	opens: { title: string; text?: string; quote?: string; after?: string };
-	/** What they ask the learner first. A wrong answer is no mistake: the discourse's own answer follows. */
+	/**
+	 * What they ask the learner first. A wrong answer is no mistake: the discourse's own answer follows,
+	 * and the question comes back on a later walk.
+	 */
 	answers?: readonly RoadAnswer[];
 	/** Their story, looking back. */
 	story: readonly RoadScene[];
@@ -259,6 +265,342 @@ export const ROAD_MEETINGS: readonly RoadMeeting[] = [
 				text: "Jambukhādaka asked that next. There is, said Sāriputta, and named the Noble Eightfold Path. The wanderer was glad:",
 				quote: "Auspicious, friend, is the path, auspicious is the way for the realization of this Nibbāna.",
 				pali: PATH,
+			},
+		],
+	},
+	{
+		id: "wanderers-root",
+		knows: ["desire-the-root"],
+		folk: "wanderers",
+		sign: "Three wanderers of another sect stop you",
+		source: from("an10.58", "AN 10.58"),
+		opens: {
+			title: "The wanderers ask about the root of things",
+			quote: "In what, friends, are all phenomena rooted?",
+			after: "What do you tell them?",
+		},
+		answers: [{ text: "In the will of a god" }, { text: "In desire", right: true }, { text: "In nothing at all" }],
+		story: [
+			{
+				picture: "root",
+				title: "",
+				text: "The Buddha told the bhikkhus what to say when wanderers ask this:",
+				quote: "Friends, all phenomena are rooted in desire.",
+				after: "You know a line much like it: desire is the root of suffering.",
+				pali: { words: [["chando", "desire"], ["mūlaṁ", "root"]] },
+			},
+			{
+				picture: "arahant",
+				title: "And where does it all end?",
+				text: "The wanderers might ask ten questions of this kind, the Buddha said. The answer to the last one is:",
+				quote: "Nibbāna is the culmination of all phenomena.",
+			},
+		],
+	},
+	{
+		id: "fuel-of-rebirth",
+		knows: ["craving-arising"],
+		folk: "wanderer",
+		sign: "A wanderer looks up from his fire, and asks you to stay a moment",
+		source: from("sn44.9", "SN 44.9"),
+		opens: {
+			title: "A wanderer asks about a flame",
+			text: "When the wind carries a flame far away, the wind is its fuel, he says. But what is the fuel when a being has laid down this body and is not yet reborn in another? What do you say?",
+		},
+		answers: [{ text: "The wind" }, { text: "Craving", right: true }, { text: "The old body" }],
+		story: [
+			{
+				picture: "flame",
+				title: "",
+				text: "The wanderer Vacchagotta asked the Buddha the same, and was told that craving is the fuel then. The Buddha said:",
+				quote: "Just as a fire burns dependent on fuel, not without fuel, even so, Vaccha, I declare rebirth for one with fuel, not for one without fuel.",
+				after: "The second truth says it too: craving leads to rebirth.",
+				pali: { words: [["taṇhā", "craving"], ["ponobbhavikā", "leading to rebirth"]] },
+			},
+		],
+	},
+	{
+		id: "end-of-the-world",
+		knows: ["cessation-truth", "eightfold-path"],
+		folk: "traveller",
+		sign: "A man with dusty feet catches up with you",
+		source: from("an4.45", "AN 4.45"),
+		opens: {
+			title: "On the way to the end of the world",
+			text: "He wants to walk to the end of the world, he says, where nobody is born, grows old or dies. Can one get there by walking? What do you tell him?",
+		},
+		answers: [{ text: "Yes, if one walks far enough" }, { text: "No, not by walking", right: true }, { text: "Yes, but only with great powers" }],
+		story: [
+			{
+				picture: "journey",
+				title: "",
+				text: "A seer named Rohitassa had tried it, in an earlier life. His stride seemed to reach from one ocean to the other, and he travelled for a hundred years:",
+				quote: "yet I died along the way without having reached the end of the world.",
+			},
+			{
+				picture: "path",
+				title: "Nearer than he thought",
+				text: "He told this to the Buddha, who said where the end of the world is found:",
+				quote: "It is, friend, in just this fathom-long body endowed with perception and mind that I declare the world, the arising of the world, the cessation of the world, and the way of practice leading to the cessation of the world.",
+				after: "It has the same four steps as the four truths.",
+				pali: { words: [["samudaya", "arising"], ["nirodha", "cessation"], ["paṭipadā", "the way of practice"]] },
+			},
+		],
+	},
+	{
+		id: "nibbana-seen",
+		knows: ["nibbana-you-can-see"],
+		folk: "brahmin",
+		sign: "A brahmin in white is waiting under a tree",
+		source: from("an3.55", "AN 3.55"),
+		opens: {
+			title: "A brahmin asks what can be seen",
+			text: "People speak of “directly visible Nibbāna”, he says. When can someone see it for themselves? What do you tell him?",
+		},
+		answers: [{ text: "Only after death" }, { text: "When a god reveals it" }, { text: "When passion, aversion and delusion are abandoned", right: true }],
+		story: [
+			{
+				picture: "headman",
+				title: "",
+				text: "The brahmin Jāṇussoṇi asked the Buddha the same. Someone overcome by passion brings affliction on themselves and on others, the Buddha said.",
+				quote: "When passion is abandoned, they do not intend for their own affliction, nor for the affliction of another, nor for the affliction of both; nor do they experience mental suffering and displeasure. In this way too, brahmin, Nibbāna is directly visible.",
+				after: "He said the same of aversion and of delusion.",
+				pali: { words: [["sandiṭṭhikaṁ", "directly visible"], ["nibbānaṁ", "Nibbāna"]] },
+			},
+		],
+	},
+	{
+		id: "nothing-is-acceptable",
+		knows: ["right-to-doubt"],
+		folk: "wanderer",
+		sign: "A wanderer shakes his head before you have said a word",
+		source: from("mn74", "MN 74"),
+		opens: {
+			title: "“Nothing is acceptable to me”",
+			text: "That is his view, the wanderer tells you. Whatever anyone teaches, nothing is acceptable to him. What do you ask him?",
+		},
+		answers: [{ text: "Is that view acceptable to you?", right: true }, { text: "Which teacher told you so?" }, { text: "Shall I show you a better view?" }],
+		story: [
+			{
+				picture: "fan",
+				title: "",
+				text: "The wanderer Dīghanakha came to the Buddha with this view. The Buddha asked:",
+				quote: "This view of yours, Aggivessana: ‘Nothing is acceptable to me’—is this view also not acceptable to you?",
+				after: "They went on to talk about views, the body and feelings. Sāriputta stood behind the Buddha with a fan, and his mind was freed as he listened. Dīghanakha saw for himself:",
+				pali: {
+					line: "yaṁ kiñci samudayadhammaṁ sabbaṁ taṁ nirodhadhamman",
+					seed: "what-kondanna-saw",
+					words: [["samudaya", "arising"], ["nirodha", "cessation"]],
+				},
+			},
+		],
+	},
+	{
+		id: "one-side-of-the-elephant",
+		knows: ["what-not-to-go-by"],
+		folk: "wanderers",
+		sign: "Three wanderers are quarrelling beside the road",
+		source: from("ud6.4", "Ud 6.4"),
+		opens: {
+			title: "Each says that only he is right",
+			text: "The world is eternal, says one. It is not, says the next. Each of them says that only his view is true and every other is wrong. They ask you whom you believe.",
+		},
+		answers: [{ text: "The one whose scriptures say so" }, { text: "The one with the best-known teacher" }, { text: "Each of you may have seen only one side", right: true }],
+		story: [
+			{
+				picture: "elephant",
+				title: "",
+				text: "A king once had an elephant shown to people who were blind from birth, a different part to each group. Then he asked them what an elephant is like. Those who were shown the foot said:",
+				quote: "An elephant, your majesty, is just like a pillar.",
+				after: "Those who were shown the ear said that it is like a winnowing basket. In the end they fought with their fists.",
+			},
+			{
+				picture: "wanderers",
+				title: "So it is with views",
+				text: "The Buddha told this story about ascetics and brahmins who are attached to their views:",
+				quote: "they quarrel and dispute, like people seeing only one aspect.",
+				after: "The Kālāmas were told not to go by scriptures, or by who the teacher is. Both can show one side only.",
+			},
+		],
+	},
+	{
+		id: "is-it-all-from-the-past",
+		knows: ["know-for-yourselves"],
+		folk: "wanderer",
+		sign: "A wanderer is resting in the shade, and waves you over",
+		source: from("sn36.21", "SN 36.21"),
+		opens: {
+			title: "Is it all because of the past?",
+			text: "Some teachers say that whatever anyone feels, pleasant or painful, is due to what they did in the past. Is that so, he asks. What do you say?",
+		},
+		answers: [{ text: "Yes, every feeling is" }, { text: "No, not every feeling", right: true }, { text: "No, feelings have no cause" }],
+		story: [
+			{
+				picture: "change",
+				title: "",
+				text: "The wanderer Sīvaka asked the Buddha the same. Feelings have eight causes, he was told. Some come from the body, from a change of season or from improper care. The result of kamma is only one of the eight.",
+				quote: "This can be known for oneself, Sīvaka",
+				after: "The Buddha asked the Kālāmas to judge in the same way: by what they know for themselves.",
+				pali: { words: [["attanāva", "for yourselves"], ["jāneyyātha", "when you know"]] },
+			},
+		],
+	},
+	{
+		id: "ending-aversion",
+		knows: ["heart-without-borders"],
+		folk: "wanderers",
+		sign: "Three wanderers of another sect stop you",
+		source: from("an3.68", "AN 3.68"),
+		opens: {
+			title: "The wanderers ask about aversion",
+			quote: "But what, friends, is the cause, what is the reason why unarisen aversion does not arise, and arisen aversion is abandoned?",
+			after: "What do you tell them?",
+		},
+		answers: [{ text: "Winning every argument" }, { text: "Keeping away from people" }, { text: "A heart set free by loving-kindness", right: true }],
+		story: [
+			{
+				picture: "wanderers",
+				title: "",
+				text: "The Buddha told the bhikkhus to answer: the liberation of mind through loving-kindness.",
+				quote: "For one attending radically to the liberation of mind through loving-kindness, unarisen aversion does not arise, and arisen aversion is abandoned.",
+				after: "The Kālāmas were taught to fill every direction with it.",
+				pali: { words: [["mettā", "loving-kindness"], ["cetas", "mind, heart"]] },
+			},
+		],
+	},
+	{
+		id: "praying-for-a-boulder",
+		knows: ["first-assurance"],
+		folk: "headman",
+		sign: "The headman of a village walks beside you for a while",
+		source: from("sn42.6", "SN 42.6"),
+		opens: {
+			title: "Can prayers lift someone up?",
+			text: "Suppose a man has lived by killing and stealing, he says. When he dies, a great crowd prays that he may go to a heavenly world. Will he get there? What do you say?",
+		},
+		answers: [{ text: "Yes, if enough people pray" }, { text: "No, it depends on what he did", right: true }, { text: "Yes, if the right priest leads them" }],
+		story: [
+			{
+				picture: "boulder",
+				title: "",
+				text: "The headman Asibandhakaputta talked about this with the Buddha. Suppose someone throws a boulder into deep water, the Buddha said, and a crowd stands around it and prays:",
+				quote: "Rise up, good boulder! Float up, good boulder! Float to the shore, good boulder!",
+				after: "It will not rise. And when a pot of oil breaks in the water, the oil comes up, even if a crowd prays for it to sink. It is the same with good and bad deeds.",
+				pali: { words: [["kamma", "deeds"], ["phalaṁ", "fruit"]] },
+			},
+		],
+	},
+	{
+		id: "are-they-arahants",
+		knows: ["known-by-living-together"],
+		folk: "traveller",
+		sign: "A man is looking after some ascetics who have just gone by",
+		source: from("sn3.11", "SN 3.11"),
+		opens: {
+			title: "Are they arahants?",
+			text: "They looked so holy, he says, with their long hair and the few things they carry. Surely they are arahants? What do you tell him?",
+		},
+		answers: [{ text: "Yes, one can see it in their faces" }, { text: "No arahant has long hair" }, { text: "One would have to live with them for a long time to know", right: true }],
+		story: [
+			{
+				picture: "ascetics",
+				title: "",
+				text: "King Pasenadi once bowed to such ascetics, and told the Buddha that there were arahants among them. The Buddha answered:",
+				quote: "Through living together, great king, ethical conduct can be known. But that is only known over a long time, not a short time",
+				after: "The king was impressed. Then he admitted that the men were his own spies, on their way home from the countryside.",
+				pali: { words: [["saṁvāsena", "by living together"], ["sīlaṁ", "virtue"]] },
+			},
+		],
+	},
+	{
+		id: "greed-you-can-see",
+		knows: ["greed-seen-within"],
+		folk: "wanderer",
+		sign: "A wanderer walks beside you, deep in thought",
+		source: from("an6.47", "AN 6.47"),
+		opens: {
+			title: "What can I see of it now?",
+			text: "The Dhamma is said to be directly visible, he says. What of it could he see for himself, here on this road? What do you tell him?",
+		},
+		answers: [{ text: "The heavens above" }, { text: "Whether there is greed in him now", right: true }, { text: "His former lives" }],
+		story: [
+			{
+				picture: "asks",
+				title: "",
+				text: "The wanderer Sīvaka asked the Buddha how the Dhamma is directly visible. The Buddha asked him a question back:",
+				quote: "when greed is present within you, do you discern, ‘There is greed within me,’ and when greed is not present within you, do you discern, ‘There is no greed within me’?",
+				after: "Yes, said Sīvaka. In that way the Dhamma can be seen, the Buddha told him, and the same goes for aversion and delusion.",
+				pali: { words: [["lobho", "greed"], ["ajjhattaṁ", "within"]] },
+			},
+		],
+	},
+	{
+		id: "bathing-in-winter",
+		near: "gaya",
+		knows: ["not-clean-by-water"],
+		folk: "bathers",
+		sign: "Two ascetics with matted hair stand there, wet and shivering",
+		source: from("ud1.9", "Ud 1.9"),
+		opens: {
+			title: "What makes someone pure?",
+			text: "All through the winter night they have bathed in the river at Gayā, they say, to become pure. They ask what you think makes someone pure.",
+		},
+		answers: [{ text: "Bathing in the river" }, { text: "Truth and Dhamma", right: true }, { text: "Making fire offerings" }],
+		story: [
+			{
+				picture: "bathing",
+				title: "",
+				text: "The Buddha saw many ascetics do this on winter nights, when snow was falling. He said:",
+				quote: "Not by water is one purified, many people bathe here; but in whom there is truth and Dhamma, he is pure, he is a sage.",
+				pali: { line: "saccañca dhammo ca", seed: "not-clean-by-water", words: [["saccaṁ", "truth"], ["sucī", "pure"]] },
+			},
+		],
+	},
+	{
+		id: "where-passion-starts",
+		near: "gaya",
+		knows: ["where-they-spring-from"],
+		folk: "wanderer",
+		sign: "A wanderer on his way to Gayā has a question for you",
+		source: from("snp2.5", "Snp 2.5"),
+		opens: {
+			title: "A spirit’s question",
+			text: "Near Gayā, he says, a spirit named Sūciloma once threatened the Buddha and wanted an answer to this:",
+			quote: "What is the source of passion and hatred?",
+			after: "What do you think the answer was?",
+		},
+		answers: [{ text: "They arise from oneself", right: true }, { text: "Other people cause them" }, { text: "Spirits send them" }],
+		story: [
+			{
+				picture: "banyan",
+				title: "",
+				text: "The Buddha was not afraid, and answered him. Passion and hatred have their source right here. They are:",
+				quote: "Born of fondness, arisen from oneself, like the trunk-born shoots of a banyan tree",
+				after: "And whoever understands where they come from can dispel them.",
+				pali: { words: [["rāgo", "passion"], ["doso", "hatred"]] },
+			},
+		],
+	},
+	{
+		id: "where-the-fire-went",
+		knows: ["turning-away"],
+		folk: "wanderer",
+		sign: "A wanderer sits beside a fire that has gone out",
+		source: from("mn72", "MN 72"),
+		opens: {
+			title: "Where did the fire go?",
+			quote: "That fire in front of you that has been extinguished, to which direction has it gone from here, to the east, the south, the west, or the north?",
+			after: "What do you say?",
+		},
+		answers: [{ text: "To the west, with the sun" }, { text: "Up into the sky" }, { text: "In no direction, for its fuel is used up", right: true }],
+		story: [
+			{
+				picture: "embers",
+				title: "",
+				text: "The Buddha asked the wanderer Vacchagotta this. Vacchagotta said that no direction applies:",
+				quote: "With the exhaustion of that, and with no other fuel being provided, being without fuel, it is simply reckoned as extinguished.",
+				after: "Vacchagotta had wanted to know where someone whose mind is liberated is reborn. The Buddha was showing him that this question does not apply either.",
+				pali: { words: [["vimuccati", "is released"]] },
 			},
 		],
 	},
