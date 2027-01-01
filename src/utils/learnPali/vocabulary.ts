@@ -85,6 +85,14 @@ export function wallOf(placeId: string): WallPlace[] {
 	return [];
 }
 
+const homes = new Map<string, string>();
+
+/** The grove that asks a word: the one whose wall it is in. A word that is in no wall is asked in the first grove. */
+export function homeOfWord(wordId: string): string {
+	if (!homes.size) for (const { id } of PLACES) for (const one of wallOf(id)) homes.set(one.wordId, id);
+	return homes.get(wordId) ?? PLACES[0].id;
+}
+
 /** The places of the wall as they lie: words with a stone in the order those came, then the rest as they are met. */
 export function wallInOrder(placeId: string, saved: VocabularyProgress, met: Map<string, number>): WallPlace[] {
 	const rank = ({ wordId }: WallPlace) =>
@@ -472,13 +480,18 @@ export function askWord(
 	return all[asked % all.length];
 }
 
-/** The next questions. Words asked today are out, so ask for a round once and keep it while it lasts. */
+/**
+ * The next questions of a grove, or of the whole course without one. Words asked today are out,
+ * so ask for a round once and keep it while it lasts.
+ */
 export function todaysRound(
 	learned: LearnedPassages,
 	saved: VocabularyProgress,
 	now: number,
+	placeId?: string,
 ): WordQuestion[] {
 	return dueWords(learned, saved, now)
+		.filter((id) => !placeId || homeOfWord(id) === placeId)
 		.slice(0, ROUND_SIZE)
 		.flatMap((id) => askWord(id, learned, saved, now) ?? []);
 }
@@ -489,9 +502,10 @@ export function wordsWaiting(
 	learned: LearnedPassages,
 	saved: VocabularyProgress,
 	now: number,
+	placeId?: string,
 ): number {
 	const left = round ? round.questions.length - round.right.length : 0;
-	return left || todaysRound(learned, saved, now).length;
+	return left || todaysRound(learned, saved, now, placeId).length;
 }
 
 /** The first answer to a word on a day. A second on the same day changes nothing. After a hint, a word comes back sooner. */

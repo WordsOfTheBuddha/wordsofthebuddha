@@ -4,6 +4,8 @@ import { litMenu, type GroveMenus, type MenuName } from "./groveMenus";
 
 const passage = { id: "a", title: "A", note: "" };
 const menus = ({ due = 0, words = 0, going = 0, ready = 0 } = {}): GroveMenus => ({
+	elsewhere: () => null,
+	elsewhere: () => null,
 	due: Array.from({ length: due }, () => passage),
 	known: [],
 	words,

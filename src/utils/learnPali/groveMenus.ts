@@ -42,6 +42,8 @@ export type GroveMenus = {
 	known: { id: string; title: string; note: string }[];
 	/** How many words to practise today. */
 	words: number;
+	/** What waits in the other groves, and the way there, or null when nothing does. */
+	elsewhere: () => HTMLElement | null;
 	/** What to say when nothing is due. */
 	rest: string;
 	/** How the grove is doing, in one line. */
@@ -222,7 +224,7 @@ function panel(title: string, about: string, events: MenuEvents, onBack?: () => 
 }
 
 /** Which passages to recall now: one of them, or all of them mixed. */
-export function recallPanel({ due }: GroveMenus, events: MenuEvents): HTMLElement {
+export function recallPanel({ due, elsewhere }: GroveMenus, events: MenuEvents): HTMLElement {
 	const { node, body } = panel("What will you recall?", "Each one you say from memory gets water.", events);
 	body.append(
 		make(
@@ -236,6 +238,7 @@ export function recallPanel({ due }: GroveMenus, events: MenuEvents): HTMLElemen
 				),
 			),
 		),
+		elsewhere() ?? "",
 	);
 	node.append(
 		make(
@@ -250,8 +253,10 @@ export function recallPanel({ due }: GroveMenus, events: MenuEvents): HTMLElemen
 }
 
 /** Nothing is due, so here is what the learner may practise all the same. */
-export function practicePanel({ known, rest }: GroveMenus, events: MenuEvents): HTMLElement {
-	const { node, body } = panel("Practise from memory", rest, events);
+export function practicePanel({ known, rest, elsewhere }: GroveMenus, events: MenuEvents): HTMLElement {
+	const { node, body } = panel(known.length ? "Practise from memory" : "Nothing to recall here", rest, events);
+	body.append(elsewhere() ?? "");
+	if (!known.length) return node;
 	body.append(
 		make("p", "", "You can say any of these again. It’s practice, so nothing in your grove changes."),
 		make(

@@ -146,6 +146,8 @@ export type FieldView = {
 	news?: Message;
 	/** Said on the map button while the learner has not looked at where the road leads now. */
 	mapNews?: string;
+	/** How many things to do wait in the other groves. */
+	waitsElsewhere: number;
 	/** What a thing here is, for its card. `other` is the second thing to do with it. */
 	about: (id: string) => { title: string; text: string; action?: string; other?: string };
 };
@@ -564,7 +566,13 @@ export class GroveField {
 			`What happened here, ${told} of ${view.told.length} parts discovered${view.menus.coming ? ", with more to come" : ""}`,
 		);
 		this.mapTool.classList.toggle("has-news", Boolean(view.mapNews));
-		this.mapTool.setAttribute("aria-label", `Map of the groves${view.mapNews ? `. ${view.mapNews}` : ""}`);
+		const waits = view.waitsElsewhere;
+		this.mapTool.setAttribute(
+			"aria-label",
+			`Map of the groves${view.mapNews ? `. ${view.mapNews}` : ""}${waits ? `. ${waits} waiting in other groves` : ""}`,
+		);
+		this.mapTool.querySelector("b")?.remove();
+		if (waits) this.mapTool.append(make("b", "", String(waits)));
 		if (first) this.lookAt(this.firstLook());
 		if (view.news) this.status.textContent = `${view.news.title}. ${view.news.text}`;
 		const hurt = view.trees.find((tree) => tree.before);
@@ -701,10 +709,10 @@ export class GroveField {
 
 	/** Open a menu, on one of its items if given. */
 	openMenu(menu: MenuName, item?: string): void {
-		const { due, known, rest } = (this.view as FieldView).menus;
+		const { due, known, rest, elsewhere } = (this.view as FieldView).menus;
 		// One passage needs no choosing.
 		if (menu === "recall" && due.length === 1) return this.events.recall([due[0].id]);
-		if (menu === "recall" && !due.length && !known.length) {
+		if (menu === "recall" && !due.length && !known.length && !elsewhere()) {
 			this.open = null;
 			return this.say(rest);
 		}

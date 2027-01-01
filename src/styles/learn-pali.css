@@ -3733,6 +3733,11 @@ html.dark .lp-grove-lantern-glow {
 	font-size: 0.82em;
 }
 
+.lp-map .lp-map-waits {
+	color: var(--lp-ink);
+	font-weight: 600;
+}
+
 .lp-map li:not(.is-open) strong {
 	font-weight: 500;
 	color: var(--lp-muted);
@@ -3886,6 +3891,23 @@ html.dark .lp-grove-lantern-glow {
 	color: var(--lp-accent);
 }
 
+/* How much waits in the other groves. Quieter than the counts of this one. */
+.lp-field-map b {
+	position: absolute;
+	top: -3px;
+	right: -5px;
+	min-width: 1.3rem;
+	padding: 0 0.3rem;
+	border: 1px solid var(--lp-border);
+	border-radius: 99px;
+	background: var(--lp-card);
+	color: var(--lp-ink);
+	font-size: 0.75em;
+	font-weight: 600;
+	line-height: 1.25rem;
+	text-align: center;
+}
+
 /* Another grove opened, and the learner has not looked yet */
 .lp-field-map {
 	position: relative;
@@ -3895,7 +3917,7 @@ html.dark .lp-grove-lantern-glow {
 	content: "";
 	position: absolute;
 	top: 1px;
-	right: 1px;
+	left: 1px;
 	width: 13px;
 	height: 13px;
 	border: 2px solid var(--lp-card);
@@ -4756,6 +4778,28 @@ html.dark .lp-grove-lantern-glow {
 .lp-now-words .lp-btn {
 	flex: none;
 	margin: 0;
+}
+
+/* What waits in the other groves */
+.lp-elsewhere {
+	display: grid;
+	gap: 0.9rem;
+	margin: 1rem 0;
+	padding: 0.85rem 1.1rem 1rem;
+	border: 1px solid var(--lp-border);
+	border-radius: 16px;
+}
+
+.lp-elsewhere > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.lp-elsewhere p {
+	flex: 1 0 100%;
+	margin: 0;
+	line-height: 1.45;
 }
 
 /* The practice of words */

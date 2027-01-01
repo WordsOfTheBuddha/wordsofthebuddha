@@ -81,7 +81,6 @@ import "../../styles/learn-pali.css";
 		applyReading,
 		applyReviewOutcome,
 		clampFontSizeStep,
-		dueSeedIds,
 		fontSizePercent,
 		fontSizeScale,
 		canRecall,
@@ -181,6 +180,7 @@ import "../../styles/learn-pali.css";
 		answerWord,
 		STONE_RULES,
 		dueWords,
+		homeOfWord,
 		lineOfWord,
 		formsIn,
 		getWord,
@@ -309,6 +309,8 @@ import "../../styles/learn-pali.css";
 	/** Today's practice of words. It is asked for once and kept, since answered words drop out. */
 	type WordRound = {
 		day: string;
+		/** The grove whose words it asks. */
+		placeId: string;
 		questions: WordQuestion[];
 		cursor: number;
 		ask: Ask;
@@ -887,6 +889,7 @@ import "../../styles/learn-pali.css";
 			lessons: placeSeeds.map((seed) => ({ id: seed.id, title: seed.title, learned: Boolean(seeds[seed.id] && isLearned(seeds[seed.id])) })),
 			menus: groveMenus(trees, items, open, now),
 			...roadNews(),
+			waitsElsewhere: waitingElsewhere(now).reduce((sum, { all }) => sum + all, 0),
 			about: (id) => aboutThing(items, id),
 		};
 	}
@@ -918,9 +921,68 @@ import "../../styles/learn-pali.css";
 		});
 	}
 
+	/** The passages a grove asks for. The first one has those that belong to no grove yet. */
+	const seedsIn = (entry: LearnPaliPlace): LearnPaliSeed[] =>
+		entry === PLACES[0] ? [...seedsOf(entry), ...SEEDS.filter(({ id }) => !placeOfSeed(id))] : seedsOf(entry);
+
+	const dueIn = (entry: LearnPaliPlace, now: number): string[] =>
+		seedsIn(entry).flatMap(({ id }) => (progress.seeds[id] && isSeedDue(progress.seeds[id], now) ? [id] : []));
+
+	type Waiting = { entry: LearnPaliPlace; recall: number; words: number; lessons: number; trees: number; all: number };
+
+	/** What can be done today in a grove: the recalls, the words, the lessons to go on with and the trees to plant. */
+	function waitingIn(entry: LearnPaliPlace, now: number): Waiting {
+		const due = new Set(dueIn(entry, now));
+		let lessons = 0;
+		let trees = 0;
+		for (const seed of seedsOf(entry)) {
+			const sp = progress.seeds[seed.id];
+			const planted = Boolean(progress.grove.trees[seed.id]);
+			if (due.has(seed.id) || (!sp && !planted)) continue;
+			if (!planted && sp && isLearned(sp)) {
+				trees += 1;
+				continue;
+			}
+			const step = nextStep(seed, sp, now);
+			if (step?.open && !step.inDays) lessons += 1;
+		}
+		const words = wordsLeft(now, entry.id);
+		return { entry, recall: due.size, words, lessons, trees, all: due.size + words + lessons + trees };
+	}
+
+	const waitingElsewhere = (now: number): Waiting[] =>
+		placesBeyond().filter((entry) => isPlaceOpen(progress, entry, now)).map((entry) => waitingIn(entry, now)).filter(({ all }) => all);
+
+	const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+	const whatWaits = ({ recall, words, lessons, trees }: Waiting): string[] => [
+		...(recall ? [counted(recall, "recall")] : []),
+		...(words ? [counted(words, "word")] : []),
+		...(lessons ? [counted(lessons, "lesson")] : []),
+		...(trees ? [`${counted(trees, "tree")} to plant`] : []),
+	];
+
+	/** Such as “2 recalls and 10 words are waiting in the Deer Park”. */
+	const waitingLine = (one: Waiting): string =>
+		`${listed(whatWaits(one))} ${one.all === 1 ? "is" : "are"} waiting in ${calledOf(one.entry)}`;
+
+	/** One line for each other grove where something waits, and the way there. */
+	function renderElsewhere(now: number): string {
+		const waiting = waitingElsewhere(now);
+		if (!waiting.length) return "";
+		return `
+			<section class="lp-elsewhere" aria-label="In your other groves">
+				${waiting.map((one) => `
+					<div>
+						<p>${esc(waitingLine(one))}.</p>
+						<button type="button" class="lp-btn lp-btn-small" data-action="take-road" data-place-id="${esc(one.entry.id)}">Walk to ${esc(calledOf(one.entry))}</button>
+					</div>`).join("")}
+			</section>`.trim();
+	}
+
 	function groveMenus(trees: FieldTree[], items: GroveItem[], open: Unlocked, now: number): GroveMenus {
 		const { seeds } = progress;
-		const [resting] = questLog(progress, SEEDS, now).later;
+		const [resting] = questLog(progress, seedsIn(place), now).later;
 		const passages = placeSeeds.flatMap((seed): PassageChoice[] => {
 			const sp = seeds[seed.id];
 			const tree = trees.find(({ id }) => id === seed.id);
@@ -943,14 +1005,14 @@ import "../../styles/learn-pali.css";
 		const fresh = known.filter(({ id }) => seeds[id].recalls > 0 && !isSeedDue(seeds[id], now)).length;
 		const evergreen = trees.filter(({ state }) => state.evergreen).length;
 		return {
-			// What is due in the other groves is recalled from here too, after what is due here.
-			due: [...placeSeeds, ...SEEDS.filter((seed) => !placeSeeds.includes(seed))]
-				.filter(({ id }) => seeds[id] && isSeedDue(seeds[id], now))
-				.map((seed) => {
-					const home = placeOfSeed(seed.id);
-					const from = home && home !== place ? `${home.name}, ` : "";
-					return { id: seed.id, title: seed.title, note: `${from}${seed.passageLabel}. ${GROWTH[growthOf(seed, seeds[seed.id])]}.` };
-				}),
+			due: dueIn(place, now)
+				.flatMap((id) => getSeed(id) ?? [])
+				.map((seed) => ({ id: seed.id, title: seed.title, note: `${seed.passageLabel}. ${GROWTH[growthOf(seed, seeds[seed.id])]}.` })),
+			elsewhere: () => {
+				const box = document.createElement("div");
+				box.innerHTML = renderElsewhere(now);
+				return box.firstElementChild as HTMLElement | null;
+			},
 			known: known.map((seed) => ({
 				id: seed.id,
 				title: seed.title,
@@ -1349,7 +1411,8 @@ import "../../styles/learn-pali.css";
 			const growing = entry.seedIds.filter((id) => progress.grove.trees[id]).length;
 			const closed = isPlaceOpen(progress, entry, now) ? undefined : waitFor(entry, now);
 			const note = closed ? "Not open yet" : growing ? `${growing} of ${entry.seedIds.length} trees` : "Open";
-			return { place: entry, note, begun: growing > 0 || entry === PLACES[0], closed, isHere: entry === place };
+			const waits = closed ? "" : whatWaits(waitingIn(entry, now)).join(", ");
+			return { place: entry, note, waits, begun: growing > 0 || entry === PLACES[0], closed, isHere: entry === place };
 		});
 		const next = places.filter(({ closed }) => closed);
 		const about = roads.length
@@ -1511,13 +1574,17 @@ import "../../styles/learn-pali.css";
 	const openRound = (now: number) =>
 		wordRound && wordRound.day === localDayKey(new Date(now)) && wordRound.cursor < wordRound.questions.length ? wordRound : null;
 
-	/** How many words are ready to practise now: the rest of this round, or the next one. */
-	const wordsLeft = (now: number): number => wordsWaiting(openRound(now), learnedPassages(), progress.vocabulary, now);
+	/** How many words of a grove are ready to practise now: the rest of its round, or the next one. */
+	const wordsLeft = (now: number, placeId = place.id): number => {
+		const round = openRound(now);
+		return wordsWaiting(round?.placeId === placeId ? round : null, learnedPassages(), progress.vocabulary, now, placeId);
+	};
 
 	/** After a finished round, the next one, if more words wait. */
 	function leaveFinishedRound(): void {
 		const now = Date.now();
-		if (!wordRound || openRound(now) || !wordsLeft(now)) return;
+		if (!wordRound || openRound(now)) return;
+		if (wordRound.placeId === place.id && !wordsLeft(now)) return;
 		layStones(wordRound);
 		wordRound = null;
 	}
@@ -1525,9 +1592,11 @@ import "../../styles/learn-pali.css";
 	function wordsPanel(): HTMLElement | null {
 		const now = Date.now();
 		const day = localDayKey(new Date(now));
-		if (wordRound?.day !== day) {
-			const questions = todaysRound(learnedPassages(), progress.vocabulary, now);
-			wordRound = questions.length ? { day, questions, cursor: 0, ask: newAsk(questions[0].item), hinted: false, right: [], laid: [], lost: [], unseen: [] } : null;
+		const placeId = place.id;
+		// In another grove a new round begins. The words that were answered are out of it.
+		if (wordRound?.day !== day || wordRound.placeId !== placeId) {
+			const questions = todaysRound(learnedPassages(), progress.vocabulary, now, placeId);
+			wordRound = questions.length ? { day, placeId, questions, cursor: 0, ask: newAsk(questions[0].item), hinted: false, right: [], laid: [], lost: [], unseen: [] } : null;
 		}
 		if (!wordRound) {
 			courseTab = "words";
@@ -1612,7 +1681,9 @@ import "../../styles/learn-pali.css";
 		return panel;
 	}
 
-	function renderWordsDone({ questions, right, laid }: WordRound): string {
+	function renderWordsDone({ questions, right, laid: all, placeId }: WordRound): string {
+		const wall = new Set(wallOf(placeId).map(({ wordId }) => wordId));
+		const laid = all.filter((id) => wall.has(id));
 		const known = right.filter(Boolean).length;
 		const total = questions.length;
 		const stones = laid.length === 1 ? "one new stone" : `${laid.length} new stones`;
@@ -1621,7 +1692,8 @@ import "../../styles/learn-pali.css";
 			<h3 class="lp-word-ask">${known === total ? `${total === 1 ? "The word" : `All ${total} words`} came back to you` : known ? `${known} of ${total} words came back to you` : "These words need a little more time"}</h3>
 			${laid.length
 				? `<p>${isWallFinished(progress.vocabulary, place.id) ? wallDoneText() : `Your wall has ${stones}.`}</p>`
-				: known < total ? "<p>They come again tomorrow.</p>" : ""}`;
+				: known < total ? "<p>They come again tomorrow.</p>" : ""}
+			${renderElsewhere(Date.now())}`;
 	}
 
 	/** Draws the practice again, with the same thing in focus. */
@@ -1758,7 +1830,8 @@ import "../../styles/learn-pali.css";
 		return `
 			${wordsLeft(now)
 				? renderWordsCard(now)
-				: "<p>You have practised all the words that were ready. Each comes back on its own day, and new ones come with your next passage.</p>"}
+				: "<p>You have practised all the words that were ready in this grove. Each comes back on its own day, and new ones come with your next passage.</p>"}
+			${renderElsewhere(now)}
 			<p><b>You know ${known} of the ${met.length} words you have met.</b></p>
 			${renderWallLine()}
 			<p class="lp-word-key">${Object.entries(WORD_STATES).map(([state, label]) => `<span class="is-${state}">${capital(label)}</span>`).join("")}</p>
@@ -1784,7 +1857,12 @@ import "../../styles/learn-pali.css";
 			: `${label.charAt(0).toLowerCase()}${label.slice(1)}, for “${seed.title}”`;
 	}
 
-	/** What to do now, and every passage of the course. */
+	const recallableHere = (now: number): string[] => {
+		const here = new Set(seedsIn(place).map(({ id }) => id));
+		return recallable(progress, now).filter((id) => here.has(id));
+	};
+
+	/** What to do now in this grove, and every passage of the course. */
 	function renderPassages(now: number): string {
 		const here = place.seedIds.flatMap((id) => getSeed(id) ?? []);
 		const core = coreOf(place.id);
@@ -1793,8 +1871,8 @@ import "../../styles/learn-pali.css";
 		const beyond = placesBeyond().map((entry) => ({ entry, seeds: seedsOf(entry) }));
 		const elsewhere = SEEDS.filter(({ id }) => !placeOfSeed(id));
 		const inOrder = [...truths, ...others, ...beyond.flatMap(({ seeds }) => seeds), ...elsewhere];
-		const next = inOrder.find((seed) => !progress.seeds[seed.id] && !passageWaits(progress, seed.id, now));
-		const log = questLog(progress, SEEDS, now);
+		const next = here.find((seed) => !progress.seeds[seed.id] && !passageWaits(progress, seed.id, now));
+		const log = questLog(progress, seedsIn(place), now);
 		const { due, ready, resting } = {
 			due: log.today.find((quest) => quest.kind === "recall"),
 			ready: log.today.find((quest) => quest.kind === "learn"),
@@ -1805,7 +1883,7 @@ import "../../styles/learn-pali.css";
 				? `A passage from ${esc(next.passageLabel)}, learned in ${next.parts.length} short parts. Today, the first part.`
 				: `Read a passage from ${esc(next.passageLabel)} in Pāli and English, then try ${next.items.length} questions.`
 			: "";
-		const early = recallable(progress, now).length > 0;
+		const early = recallableHere(now).length > 0;
 		// One thing to do: what is due, then what is open, then something new.
 		const connects = questOpen(now) && quest;
 		const matches = tasksOpen() && quest;
@@ -1859,7 +1937,7 @@ import "../../styles/learn-pali.css";
 						}
 					: next
 						? {
-								eyebrow: `Passage ${inOrder.indexOf(next) + 1} of ${inOrder.length}`,
+								eyebrow: `Passage ${here.indexOf(next) + 1} of ${here.length}`,
 								heading: next.title,
 								text: newPassage,
 								button: { action: "start-lesson", seed: next.id, label: "Begin" },
@@ -1867,7 +1945,7 @@ import "../../styles/learn-pali.css";
 						: {
 								eyebrow: "All is well",
 								heading: "Nothing is due today",
-								text: log.later.length ? `Next, ${dayLabel(log.later[0].inDays)}: ${esc(questLine(log.later[0]))}.` : "Every passage is learned.",
+								text: log.later.length ? `Next, ${dayLabel(log.later[0].inDays)}: ${esc(questLine(log.later[0]))}.` : "Every passage of this grove is learned.",
 								button: early ? { action: "start-practice-all", seed: "", label: "Recall early" } : null,
 							};
 		const focusIds = due ? due.seeds.map((seed) => seed.id) : main.button?.seed ? [main.button.seed] : [];
@@ -1908,6 +1986,7 @@ import "../../styles/learn-pali.css";
 				${main.button ? `<button type="button" class="lp-btn lp-btn-primary" data-action="${main.button.action}" ${main.button.seed ? `data-seed-id="${esc(main.button.seed)}"` : ""}>${main.button.label}</button>` : ""}
 			</div>
 			${wordsLeft(now) ? renderWordsCard(now) : ""}
+			${renderElsewhere(now)}
 			${filter}
 			${list}
 		`;
@@ -2878,7 +2957,7 @@ import "../../styles/learn-pali.css";
 			state.mode === "lesson" && placeOfSeed(state.seedIds[0]) && !progress.grove.trees[state.seedIds[0]]
 				? state.seedIds[0]
 				: null;
-		const inGrove = state.seedIds.some((id) => progress.grove.trees[id]);
+		const inGrove = state.seedIds.some((id) => progress.grove.trees[id] && place.seedIds.includes(id));
 
 		return `
 			<div class="lp-summary">
@@ -2903,6 +2982,7 @@ import "../../styles/learn-pali.css";
 						</section>` : ""}
 
 					<div class="lp-result-grid">${cards}</div>
+					${stepSeed ? "" : renderElsewhere(now)}
 					${renderGrammarSuggestions({ context: "summary" })}
 				</div>
 
@@ -4000,13 +4080,13 @@ import "../../styles/learn-pali.css";
 		}
 
 		if (action === "start-due-review") {
-			const ids = dueSeedIds(progress, Date.now());
+			const ids = dueIn(place, Date.now());
 			startReview(ids, ids.length === 1 ? (getSeed(ids[0])?.title ?? "") : "Mixed recall");
 			return;
 		}
 
 		if (action === "start-practice-all") {
-			startReview(recallable(progress, Date.now()), "Early recall");
+			startReview(recallableHere(Date.now()), "Early recall");
 			return;
 		}
 
@@ -4238,11 +4318,12 @@ import "../../styles/learn-pali.css";
 	if (!isBack) render();
 	if (!isBack && !initialGuideId && !isGreeted) {
 		const account = readNavAuthCache();
-		const due = dueSeedIds(progress, Date.now()).length;
+		const due = dueIn(place, Date.now()).length;
+		const [beyond] = waitingElsewhere(Date.now());
 		const hello = greeting(Date.now(), account?.signedIn ? account.displayName : undefined);
 		const next = due
 			? `${due === 1 ? "One passage is" : `${due} passages are`} ready to recall.`
-			: Object.keys(progress.seeds).length ? "" : "";
+			: beyond && !wordsLeft(Date.now()) ? `${waitingLine(beyond)}.` : "";
 		openField().say(`${hello}. ${next}`.trim());
 	}
 	tellIfNotSaved();

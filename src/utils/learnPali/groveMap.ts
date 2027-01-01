@@ -69,6 +69,8 @@ export function paintLand(g: Ctx, height: number, dark: boolean): void {
 export type MapPlace = {
 	place: LearnPaliPlace;
 	note: string;
+	/** What waits there today, such as “2 recalls, 10 words”. */
+	waits?: string;
 	/** Something grows there. */
 	begun: boolean;
 	/** What opens it, while the learner can't go there yet. */
@@ -123,7 +125,7 @@ export function mountMap(
 		list.append(item);
 		return { item, button };
 	};
-	for (const { place, note, begun, closed, isHere } of open) {
+	for (const { place, note, waits, begun, closed, isHere } of open) {
 		const go = () => {
 			if (closed) about.textContent = `${place.name}: ${closed}`;
 			else onOpen(place.id);
@@ -135,6 +137,12 @@ export function mountMap(
 		}
 		item.className = begun ? "is-open" : "is-open is-new";
 		if (isHere) button.setAttribute("aria-current", "location");
+		if (waits) {
+			const line = document.createElement("small");
+			line.className = "lp-map-waits";
+			line.textContent = waits;
+			button.append(line);
+		}
 		if (!begun) continue;
 		const picture = document.createElement("canvas");
 		picture.width = SPRITE.width / 3;

@@ -99,6 +99,31 @@ test("words can be asked as soon as their passage is learned, ten at a time and 
 	assert.ok(todaysRound(learned, saved, day(9)).length > 0);
 });
 
+test("a grove asks only for the words of its own wall, and every word is asked in one grove", () => {
+	const [first, next] = PLACES;
+	const learned = Object.fromEntries([...first.seedIds.slice(0, 8), next.seedIds[0], "metta-verse"].map((id) => [id, START]));
+	const now = START + 1000;
+	const inWall = (placeId: string) => new Set(wallOf(placeId).map(({ wordId }) => wordId));
+	const askedIn = (placeId: string) => {
+		let saved: VocabularyProgress = {};
+		const asked: string[] = [];
+		for (let round = todaysRound(learned, saved, now, placeId); round.length; round = todaysRound(learned, saved, now, placeId)) {
+			assert.equal(wordsWaiting(null, learned, saved, now, placeId), round.length);
+			for (const { wordId } of round) {
+				saved = answerWord(saved, learned, wordId, true, now);
+				asked.push(wordId);
+			}
+		}
+		return asked;
+	};
+	const there = askedIn(next.id);
+	assert.ok(there.length > 1 && there.every((id) => inWall(next.id).has(id)));
+	assert.ok(askedIn(first.id).every((id) => !inWall(next.id).has(id)));
+	const all = PLACES.flatMap(({ id }) => askedIn(id));
+	assert.equal(new Set(all).size, all.length);
+	assert.deepEqual(new Set(all), new Set(metWords(learned).keys()));
+});
+
 test("the words that wait are the rest of the round, and then the next round", () => {
 	const learned = { "craving-arising": START };
 	const now = START + 1000;
