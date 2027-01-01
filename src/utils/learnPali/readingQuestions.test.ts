@@ -21,6 +21,8 @@ test("every line is in its sutta, word for word", () => {
 
 test("reading questions are whole, and belong to their passage", () => {
 	const rules = new Set(GRAMMAR_GUIDES.flatMap((guide) => guide.rules.map(({ id }) => id)));
+	// A question on an ending with several jobs may point to the guide on them, also when the passage doesn’t open it.
+	const jobs = new Set(GRAMMAR_GUIDES.find(({ id }) => id === "one-ending-several-jobs")?.rules.map(({ id }) => id));
 	const ids = new Set<string>();
 	for (const [seedId, questions] of Object.entries(READING_QUESTIONS)) {
 		const seed = PASSAGES.find(({ id }) => id === seedId);
@@ -29,7 +31,7 @@ test("reading questions are whole, and belong to their passage", () => {
 			assert.ok(item.id.startsWith(`${seedId}-`) && !ids.has(item.id), item.id);
 			ids.add(item.id);
 			assert.ok(item.hints.length && item.explanation, item.id);
-			for (const rule of item.grammarRuleIds) assert.ok(rules.has(rule) && seed.grammarRuleIds.includes(rule), `${item.id}: ${rule}`);
+			for (const rule of item.grammarRuleIds) assert.ok(rules.has(rule) && (seed.grammarRuleIds.includes(rule) || (item.asks === "same-ending" && jobs.has(rule))), `${item.id}: ${rule}`);
 			if (item.kind === "single") {
 				assert.ok(item.options.some(({ id }) => id === item.correct), item.id);
 				for (const { id, why } of item.options) assert.equal(Boolean(why), id !== item.correct, `${item.id}: ${id}`);

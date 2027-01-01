@@ -1132,7 +1132,7 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 				words: ["Cattāri", "ariyasaccāni,", "sammappaññāya", "passati."],
 				correct: [3],
 				hints: ["It ends in -ti."],
-				explanation: "Passati is “sees”. Sammappaññāya is “with right wisdom”, and the four truths are what is seen.",
+				explanation: "Passati is “sees”. Sammappaññāya is “with right wisdom”, and the four truths are what the person sees.",
 				grammarRuleIds: ["verb-present-singular"],
 			},
 			{
@@ -1141,14 +1141,14 @@ export const DEER_PARK_SEEDS: LearnPaliSeed[] = [
 				skill: "form",
 				prompt: "In “The noble eightfold path” you learned ariyo aṭṭhaṅgiko maggo, “the noble eightfold path”, with -o. This verse has ariyaṁ … maggaṁ, with -aṁ. Why is the ending different?",
 				options: [
-					{ id: "a", text: "Here someone sees the path, and what is seen takes -aṁ" },
+					{ id: "a", text: "Here the path is the object, the thing that someone sees, and the object takes -aṁ" },
 					{ id: "b", text: "Here there is more than one path", why: "Maggaṁ is still one path. Several paths would be maggā or magge." },
 					{ id: "c", text: "The verse has made a mistake" },
 				],
 				correct: "a",
 				focus: ["Ariyaṁ", "maggaṁ"],
 				hints: ["“This is the noble eightfold path”: there, the path is what the sentence is about."],
-				explanation: "In “this is the noble eightfold path”, the path is the subject: maggo. In this verse a person sees the path, passati, so it is maggaṁ. Ariyo and aṭṭhaṅgiko describe the path, and so they change with it.",
+				explanation: "In “this is the noble eightfold path”, the path is the subject, what the sentence is about: maggo. In this verse the subject is yo, the person, and the verb is passati, “sees”. The path is what that person sees, so it is the object: maggaṁ. Grammar books call this form the accusative. Ariyo and aṭṭhaṅgiko describe the path, so they change with it, to ariyaṁ and aṭṭhaṅgikaṁ.",
 				grammarRuleIds: ["case-accusative"],
 			},
 			{
