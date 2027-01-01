@@ -1356,8 +1356,7 @@ import "../../styles/learn-pali.css";
 			? `${areOpen(roads)}.`
 			: next.length ? `${listed(next.map(({ place: { name } }) => name))}: ${next[0].closed}` : "The other groves are coming soon.";
 		mountMap(slot, places, about, (id) => {
-			// Where nobody has begun, the choice of roads comes first.
-			if (roads.length > 1 && roads.some((entry) => entry.id === id)) return showPlaces("fork");
+			// Choosing a grove here is the choice of a road. The fork only comes before the map.
 			goToPlace(id);
 		});
 	}
@@ -1384,6 +1383,8 @@ import "../../styles/learn-pali.css";
 			to: next,
 			meeting,
 			isFirst,
+			canSkip: showsDrafts,
+			knows: (id) => Boolean(progress.seeds[id] && isLearned(progress.seeds[id])),
 			met: () => {
 				if (meeting) saveGrove({ ...progress.grove, met: { ...progress.grove.met, [meeting.id]: Date.now() } });
 			},

@@ -1,11 +1,12 @@
 /** The walk from one grove to another: a moment on the map, then the road, and perhaps someone on it. */
 import { calledOf, type LearnPaliPlace } from "../../data/learnPali/places";
-import { QUIET_LINES, type RoadMeeting, type RoadSource, type RoadWords } from "../../data/learnPali/roadMeetings";
+import { QUIET_LINES, type RoadAnswer, type RoadMeeting, type RoadPali, type RoadScene, type RoadSource } from "../../data/learnPali/roadMeetings";
 import { FOLK, LEARNER, drawPerson } from "./groveFolk";
 import { paintGround } from "./groveGround";
 import { onMap, paintLand } from "./groveMap";
 import { button, make } from "./groveMenus";
 import { FIELD, type TreeKind } from "./groveState";
+import { paintPicture } from "./roadPictures";
 import { SPRITE, oval, rng, treeSprite, type Ctx } from "./groveTrees";
 
 type RoadOptions = {
@@ -14,7 +15,11 @@ type RoadOptions = {
 	meeting: RoadMeeting | null;
 	/** The first walk on a road is longer than those after it. */
 	isFirst: boolean;
-	/** They have met. */
+	/** Only to try things out: visitors walk the whole way. */
+	canSkip: boolean;
+	/** Whether the learner has learned a passage. */
+	knows: (seedId: string) => boolean;
+	/** Their story was heard to the end. */
 	met: () => void;
 	arrive: () => void;
 	suttaHref: (suttaId: string) => string;
@@ -113,7 +118,6 @@ export class RoadWalk {
 	private readonly canvas = make("canvas", "");
 	private readonly sign = make("p", "lp-walk-sign");
 	private readonly card = make("div", "lp-walk-card");
-	private readonly skip: HTMLButtonElement;
 	private readonly dark = document.documentElement.classList.contains("dark");
 	private readonly isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 	private readonly isWest: boolean;
@@ -131,6 +135,8 @@ export class RoadWalk {
 	/** The room above the card and its width, in pixels. */
 	private free = 0;
 	private beside = 0;
+	/** What the first picture after a question is called. */
+	private heard = "";
 	private last = 0;
 	private frame = 0;
 	private isOver = false;
@@ -143,18 +149,19 @@ export class RoadWalk {
 		this.canvas.setAttribute("aria-hidden", "true");
 		this.sign.setAttribute("role", "status");
 		this.card.hidden = true;
-		this.skip = button("Skip the walk", "lp-btn lp-walk-skip", () => this.arrive());
-		this.el = make("section", `lp-field lp-walk${this.isWest ? " is-westward" : ""}`, this.canvas, this.sign, this.skip, this.card);
+		const skip = options.canSkip ? [button("Skip the walk", "lp-btn lp-walk-skip", () => this.arrive())] : [];
+		this.el = make("section", `lp-field lp-walk${this.isWest ? " is-westward" : ""}`, this.canvas, this.sign, ...skip, this.card);
+		this.el.tabIndex = -1;
 		this.el.setAttribute("aria-label", `The walk to ${calledOf(to)}`);
 		this.el.addEventListener("keydown", ({ key }) => {
-			if (key === "Escape") this.arrive();
+			if (key === "Escape" && options.canSkip) this.arrive();
 		});
 	}
 
 	begin(): void {
 		this.el.style.setProperty("--lp-field-top", `${Math.round(this.el.getBoundingClientRect().top + scrollY)}px`);
 		this.sign.textContent = `You leave ${calledOf(this.options.from)}`;
-		this.skip.focus({ preventScroll: true });
+		this.el.focus({ preventScroll: true });
 		this.map = paintMap(this.dark);
 		this.frame = requestAnimationFrame((now) => {
 			this.last = now;
@@ -216,28 +223,119 @@ export class RoadWalk {
 		this.x = STOPS;
 		this.el.classList.add("is-met");
 		this.sign.textContent = meeting.sign;
-		this.options.met();
-		const { words, more, answers } = meeting;
-		const goOn = button("Walk on", "lp-btn", () => this.walkOn());
-		const stay = (title = more.title) => {
-			const on = button("Walk on", "lp-btn lp-btn-primary", () => this.walkOn());
-			this.show({ ...more, title }, on);
-		};
-		if (!answers) return this.show(words, button("Stay a while", "lp-btn lp-btn-primary", () => stay()), goOn);
+		const { opens, answers, source, main } = meeting;
+		const said = [
+			...this.words(opens),
+			make("p", "", ...(opens.after ? [`${opens.after} `] : []), this.source(source)),
+		];
+		if (answers) {
+			this.show(opens.title, said, ...this.choices(answers, (right) => {
+				this.scene(meeting, 0, right ? "The same answer was given then" : "Another answer was given then");
+			}));
+			return;
+		}
 		this.show(
-			words,
-			...answers.map(({ text, right }) =>
-				button(text, "lp-btn", () => stay(right ? "The same answer was given then" : "Another answer was given then")),
-			),
+			opens.title,
+			said,
+			button("Hear the story", "lp-btn lp-btn-primary", () => this.scene(meeting, 0)),
+			// Whoever walks on may meet them again.
+			...(main ? [] : [button("Walk on", "lp-btn", () => this.walkOn())]),
 		);
+	}
+
+	private choices(answers: readonly RoadAnswer[], onChoice: (right: boolean) => void): HTMLButtonElement[] {
+		return answers.map(({ text, right }) => button(text, "lp-btn", () => onChoice(Boolean(right))));
+	}
+
+	/** One picture of their story, with the way back and on. */
+	private scene(meeting: RoadMeeting, at: number, title?: string): void {
+		const { story, gap, source } = meeting;
+		const { picture, ...scene } = story[at];
+		const canvas = make("canvas", "lp-walk-picture");
+		canvas.setAttribute("aria-hidden", "true");
+		paintPicture(canvas, picture, this.dark);
+		const isLast = at === story.length - 1;
+		const heading = scene.title || title || this.heard;
+		if (title) this.heard = title;
+		this.el.classList.add("is-story");
+		this.show(
+			heading,
+			[...this.words(scene), ...(scene.after ? [make("p", "", scene.after)] : []), ...this.pali(scene.pali), make("p", "", this.source(source))],
+			...(at ? [button("Back", "lp-btn", () => this.scene(meeting, at - 1))] : []),
+			isLast && !gap ? this.goesOn() : button("Next", "lp-btn lp-btn-primary", () => (isLast ? this.gap(meeting) : this.scene(meeting, at + 1))),
+		);
+		this.card.prepend(canvas);
+		if (story.length > 1) {
+			const count = make("span", "lp-walk-count", `${at + 1} of ${story.length}`);
+			this.card.lastElementChild?.append(count);
+		}
+	}
+
+	/** One word of a line the learner knows is left out. Whatever is chosen, the whole line follows. */
+	private gap({ gap, story, source, ...rest }: RoadMeeting): void {
+		if (!gap) return;
+		const missing = gap.answers.find(({ right }) => right)?.text ?? "";
+		const line = (word: string | HTMLElement) => {
+			const all = make("p", "lp-walk-pali", `${gap.before} `, word, ` ${gap.after}`);
+			all.lang = "pi";
+			return all;
+		};
+		const hole = make("span", "lp-walk-gap");
+		hole.append(make("span", "lp-sr-only", "missing word"));
+		const choices = this.choices(gap.answers, (right) => {
+			this.show(
+				right ? "Yes, that is the word" : `The word is ${missing}`,
+				[line(make("strong", "", missing)), make("p", "", `“${gap.meaning}”`), make("p", "", this.source(source))],
+				this.goesOn(),
+			);
+		});
+		for (const choice of choices) choice.lang = "pi";
+		this.show(
+			gap.title,
+			[make("p", "", gap.text), line(hole)],
+			...choices,
+			button("Back", "lp-btn lp-walk-back", () => this.scene({ gap, story, source, ...rest }, story.length - 1)),
+		);
+	}
+
+	/** The way on, once everything was heard. */
+	private goesOn(): HTMLButtonElement {
+		return button("Walk on", "lp-btn lp-btn-primary", () => {
+			this.options.met();
+			this.walkOn();
+		});
+	}
+
+	/** A line that isn't learned yet is left out, and its key words are shown alone. */
+	private pali(pali?: RoadPali): HTMLElement[] {
+		if (!pali) return [];
+		const { line, seed, words = [] } = pali;
+		const isKnown = Boolean(seed && this.options.knows(seed));
+		const shown: HTMLElement[] = [];
+		if (line && (!seed || isKnown)) {
+			const whole = make("p", "lp-walk-pali", line);
+			whole.lang = "pi";
+			shown.push(whole);
+			if (isKnown) shown.push(make("p", "lp-walk-known", "You know this line by heart."));
+		}
+		if (words.length) {
+			const list = make("ul", "lp-walk-words");
+			for (const [word, meaning] of words) {
+				const term = make("i", "", word);
+				term.lang = "pi";
+				list.append(make("li", "", term, ` ${meaning}`));
+			}
+			shown.push(list);
+		}
+		return shown;
 	}
 
 	private walkOn(): void {
 		this.card.hidden = true;
-		this.el.classList.remove("is-met");
+		this.el.classList.remove("is-met", "is-story");
 		this.view = "road";
 		this.sign.textContent = `On the road to ${calledOf(this.options.to)}`;
-		this.skip.focus({ preventScroll: true });
+		this.el.focus({ preventScroll: true });
 	}
 
 	private source({ suttaId, label }: RoadSource): HTMLAnchorElement {
@@ -248,19 +346,14 @@ export class RoadWalk {
 		return link;
 	}
 
-	private show({ title, text, quote, pali, after, source }: RoadWords, ...buttons: HTMLButtonElement[]): void {
+	private words({ text, quote }: Pick<RoadScene, "text" | "quote">): HTMLElement[] {
+		return [...(text ? [make("p", "", text)] : []), ...(quote ? [make("p", "lp-walk-quote", `“${quote}”`)] : [])];
+	}
+
+	private show(title: string, said: HTMLElement[], ...buttons: HTMLButtonElement[]): void {
 		const heading = make("h2", "", title);
 		heading.tabIndex = -1;
-		const inPali = pali ? make("p", "", make("i", "", pali)) : null;
-		if (inPali) inPali.lang = "pi";
-		this.card.replaceChildren(
-			heading,
-			...(text ? [make("p", "", text)] : []),
-			...(quote ? [make("p", "lp-walk-quote", `“${quote}”`)] : []),
-			...(inPali ? [inPali] : []),
-			make("p", "", ...(after ? [`${after} `] : []), this.source(source)),
-			make("div", "", ...buttons),
-		);
+		this.card.replaceChildren(heading, ...said, make("div", "", ...buttons));
 		this.card.hidden = false;
 		this.card.scrollTop = 0;
 		heading.focus({ preventScroll: true });
@@ -326,7 +419,7 @@ export class RoadWalk {
 		const isSmall = width < 800;
 		// While someone is met, the view moves so that the card covers nobody. On a small screen it also takes in more.
 		const near = height / 640;
-		if (!this.card.hidden) [this.free, this.beside] = [this.card.offsetTop, this.card.offsetWidth];
+		if (!this.card.hidden && !this.el.classList.contains("is-story")) [this.free, this.beside] = [this.card.offsetTop, this.card.offsetWidth];
 		const far = Math.min(near, width / GROUP);
 		const scale = isSmall ? near + (far - near) * this.turned : near;
 		const wide = width / scale;

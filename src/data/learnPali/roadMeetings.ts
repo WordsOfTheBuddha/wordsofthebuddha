@@ -2,11 +2,44 @@
 
 export type RoadSource = { suttaId: string; label: string };
 
-/** What a card on the road says: some words of ours, a line from the discourse, and some more words. */
-export type RoadWords = { title: string; text?: string; quote?: string; after?: string; pali?: string; source: RoadSource };
+/**
+ * Pāli in a story. A line the learner has learned is shown with its meaning. Before that, only its
+ * key words are, so that nothing is asked of the learner that the course has not prepared.
+ */
+export type RoadPali = {
+	line?: string;
+	/** The passage of the course that has this line. */
+	seed?: string;
+	words?: readonly (readonly [pali: string, english: string])[];
+	/** How many of the words are not in the course before this. */
+	isNew?: number;
+};
 
-/** How the people look who stand there. */
-export type RoadFolk = "friends" | "austere" | "wanderers" | "merchants" | "upaka" | "bhikkhu" | "bhikkhus" | "headman";
+/** What a picture of a story shows. The Buddha is never drawn: there is an empty seat under a tree, or footprints. */
+export type RoadPicture =
+	| "beasts" | "ask" | "curled" | "weep" | "faith" | "kamma" | "ways" | "arahant"
+	| "outing" | "search" | "listen" | "cloth" | "forth"
+	| "headman" | "town" | "root" | "son"
+	| "merchants" | "bowls" | "refuge"
+	| "steps" | "wheel" | "sideroad"
+	| "freed" | "wander" | "alone"
+	| "leave" | "sariputta" | "west" | "heap" | "change"
+	| "wanderers" | "path";
+
+/** One picture of a story, with some words of ours, a line from the discourse, and some more words. */
+export type RoadScene = {
+	picture: RoadPicture;
+	title: string;
+	text?: string;
+	quote?: string;
+	after?: string;
+	pali?: RoadPali;
+};
+
+/** How the people look who sit or stand there. */
+export type RoadFolk = "company" | "pair" | "wanderers" | "merchants" | "upaka" | "bhikkhu" | "bhikkhus" | "headman";
+
+export type RoadAnswer = { text: string; right?: true };
 
 export type RoadMeeting = {
 	id: string;
@@ -19,111 +52,215 @@ export type RoadMeeting = {
 	folk: RoadFolk;
 	/** Said as they come into sight. */
 	sign: string;
-	words: RoadWords;
-	/** What they ask the learner. A wrong answer is no mistake: the discourse's own answer follows. */
-	answers?: readonly { text: string; right?: true }[];
-	/** Read on, if the learner stays. After a question, this is the answer. */
-	more: RoadWords;
+	source: RoadSource;
+	/** The first card. */
+	opens: { title: string; text?: string; quote?: string; after?: string };
+	/** What they ask the learner first. A wrong answer is no mistake: the discourse's own answer follows. */
+	answers?: readonly RoadAnswer[];
+	/** Their story, looking back. */
+	story: readonly RoadScene[];
+	/** A line the learner knows, with one word left out, at the end of the story. */
+	gap?: { title: string; text: string; before: string; after: string; answers: readonly RoadAnswer[]; meaning: string; seed: string };
 };
 
 const from = (suttaId: string, label: string): RoadSource => ({ suttaId, label });
+
+/** All of these words are in the first four passages of the Deer Park. */
+const FOUR = [["dukkhaṁ", "suffering"], ["samudayaṁ", "arising"], ["nirodhaṁ", "cessation"], ["maggaṁ", "the path"]] as const;
+const PATH: RoadPali = { line: "ariyo aṭṭhaṅgiko maggo", seed: "eightfold-path", words: [["maggo", "path"]] };
 
 export const ROAD_MEETINGS: readonly RoadMeeting[] = [
 	{
 		id: "thirty-friends",
 		road: ["deer-park", "gaya"],
 		main: true,
-		folk: "friends",
-		sign: "There are people in the grove by the road",
-		words: {
-			title: "Thirty friends in a grove",
-			text: "A woman who came with them took their things and ran away, and they went searching for her. Then they met the Buddha, and he asked them:",
-			quote: "Which is better for you: that you search for the woman, or that you search for yourselves?",
-			source: from("kd1.11", "Kd 1.11"),
+		folk: "company",
+		sign: "A company of bhikkhus is sitting in the grove by the road",
+		source: from("kd1.11", "Kd 1.11"),
+		opens: {
+			title: "The thirty friends",
+			text: "About thirty bhikkhus sit here in silence. They were friends long before they went forth. In a grove like this one, a search for something else brought them to the Buddha.",
 		},
-		more: {
-			title: "They sat down to listen",
-			text: "They chose to search for themselves. He taught them step by step, and they saw:",
-			quote: "Whatever is subject to arising is all subject to cessation.",
-			pali: "yaṁ kiñci samudayadhammaṁ sabbaṁ taṁ nirodhadhamman",
-			source: from("kd1.11", "Kd 1.11"),
-		},
+		story: [
+			{
+				picture: "outing",
+				title: "A day in the grove",
+				text: "The friends were amusing themselves in a grove with their wives. One of them had no wife, so a courtesan had been brought for him. While nobody was paying attention, she took their things and ran away.",
+			},
+			{
+				picture: "search",
+				title: "Have you seen a woman?",
+				text: "Looking for her all over the grove, they found the Buddha sitting at the foot of a tree, and asked him. He asked them:",
+				quote: "Which is better for you: that you search for the woman, or that you search for yourselves?",
+				after: "It was better, they said, to search for themselves.",
+			},
+			{
+				picture: "listen",
+				title: "They sat down to listen",
+				text: "He began with giving, virtue and the heavens, then the danger in sensual pleasures and the benefit of renunciation. When their minds were ready, he taught them what you learned in the Deer Park:",
+				pali: { line: "dukkhaṁ samudayaṁ nirodhaṁ maggaṁ", words: FOUR },
+			},
+			{
+				picture: "cloth",
+				title: "Like a clean cloth",
+				text: "A clean cloth takes up dye well. In the same way, while they sat there, they saw for themselves:",
+				quote: "Whatever is subject to arising is all subject to cessation.",
+				after: "Koṇḍañña had seen the same in the Deer Park.",
+				pali: {
+					line: "yaṁ kiñci samudayadhammaṁ sabbaṁ taṁ nirodhadhamman",
+					seed: "what-kondanna-saw",
+					words: [["samudaya", "arising"], ["nirodha", "cessation"]],
+				},
+			},
+			{
+				picture: "forth",
+				title: "They gave up the search",
+				text: "They had gone beyond doubt, and asked to go forth. The Buddha said:",
+				quote: "Come, bhikkhus. The Dhamma is well proclaimed. Live the spiritual life for the complete ending of suffering.",
+			},
+		],
 	},
 	{
 		id: "ox-and-dog",
 		road: ["deer-park", "kesamutta"],
 		main: true,
-		folk: "austere",
-		sign: "Two ascetics are resting by the road",
-		words: {
-			title: "Two who live like animals",
-			text: "Puṇṇa has vowed to live like an ox, and Seniya like a dog. Seniya eats his food from the bare ground. Puṇṇa asked the Buddha where that leads. The Buddha said:",
-			quote: "Enough, Puṇṇa, let it be. Do not ask me this.",
-			source: from("mn57", "MN 57"),
+		folk: "pair",
+		sign: "Two men are sitting quietly under a tree",
+		source: from("mn57", "MN 57"),
+		opens: {
+			title: "Seniya and Puṇṇa",
+			text: "One is a bhikkhu and the other a lay follower. They sit so calmly that nobody would guess how they once lived. Their story goes back a long way.",
 		},
-		more: {
-			title: "He asked three times",
-			text: "Then the Buddha told him: living like a dog leads to the company of dogs, however hard it is to do. Seniya wept. He had practised it for a long time. He gave it up and went forth under the Buddha.",
-			quote: "And venerable Seniya became one of the Arahants.",
-			source: from("mn57", "MN 57"),
-		},
+		story: [
+			{
+				picture: "beasts",
+				title: "How they lived",
+				text: "Seniya had taken up the dog-duty. He went naked, curled up like a dog, and ate food placed on the bare ground. Puṇṇa had taken up the ox-duty and lived like an ox. Both had practised this for a long time.",
+			},
+			{
+				picture: "ask",
+				title: "Puṇṇa asks about Seniya",
+				text: "They went to the Buddha. Seniya does what is hard to do, Puṇṇa said. Where will it lead him? The Buddha did not want to say:",
+				quote: "Enough, Puṇṇa, let it be. Do not ask me this.",
+				after: "Puṇṇa asked a second time, and a third.",
+			},
+			{
+				picture: "curled",
+				title: "The answer",
+				text: "Someone who fully trains to be like a dog, in conduct and in mind, is reborn among dogs. To believe that this makes one a god is wrong view. So:",
+				quote: "when the dog-duty succeeds, it leads to the company of dogs; when it fails, it leads to hell.",
+				after: "Micchādiṭṭhi is the opposite of sammādiṭṭhi, the first factor of the path.",
+				pali: { words: [["micchādiṭṭhi", "wrong view"], ["sammādiṭṭhi", "right view"]], isNew: 1 },
+			},
+			{
+				picture: "weep",
+				title: "Both of them weep",
+				text: "Seniya wept.",
+				quote: "I am not weeping because of what the Blessed One said to me, but because I have long taken up and fully practiced this dog-duty.",
+				after: "Then he asked where the ox-duty would lead Puṇṇa. It leads to the company of oxen, or to hell. Puṇṇa wept too.",
+			},
+			{
+				picture: "faith",
+				title: "Puṇṇa asks for help",
+				text: "Puṇṇa did not defend his practice, and he did not leave. He had faith, he said, that:",
+				quote: "the Blessed One is capable of teaching the Dhamma in such a way that I may abandon this ox-duty",
+				after: "And so that Seniya may abandon the dog-duty.",
+			},
+			{
+				picture: "kamma",
+				title: "Four kinds of kamma",
+				text: "Dark deeds do harm and have dark results. Bright deeds do no harm and have bright results. Some deeds are both. The fourth kind is neither: it is the intention to abandon the other three, and it leads to the wearing away of kamma.",
+				quote: "Beings are the heirs of their kamma.",
+				after: "What they did would shape what they became. That was true of the dog-duty, and also of what they did next.",
+				pali: { line: "kammadāyādā sattā", words: [["kamma", "deeds"]], isNew: 1 },
+			},
+			{
+				picture: "ways",
+				title: "What each of them chose",
+				text: "Puṇṇa went for refuge, and asked to be remembered as a lay follower for life. Seniya asked to go forth. Those who came from another sect first lived on probation for four months. Seniya said:",
+				quote: "then I will live on probation for four years.",
+			},
+			{
+				picture: "arahant",
+				title: "What became of Seniya",
+				text: "He went forth, and lived alone, secluded and diligent. Not long after, he knew for himself:",
+				quote: "Birth is exhausted, the spiritual life has been lived, what had to be done has been done, there is no more coming to any state of existence.",
+				after: "The man who had lived like a dog was now one of the arahants.",
+			},
+		],
 	},
 	{
 		id: "wanderers-purpose",
 		knows: ["dukkha-in-brief"],
 		folk: "wanderers",
 		sign: "Three wanderers of another sect stop you",
-		words: {
+		source: from("sn45.5", "SN 45.5"),
+		opens: {
 			title: "The wanderers have a question",
 			quote: "For what purpose, friends, is the spiritual life lived under the ascetic Gotama?",
 			after: "What do you tell them?",
-			source: from("sn45.5", "SN 45.5"),
 		},
 		answers: [{ text: "To win debates" }, { text: "To fully understand suffering", right: true }, { text: "To be reborn as a god" }],
-		more: {
-			title: "",
-			text: "The bhikkhus were asked the same. This is what they said, and the Buddha told them they had answered well:",
-			quote: "It is, friends, for the purpose of complete comprehension of suffering that the spiritual life is lived under the Blessed One.",
-			source: from("sn45.5", "SN 45.5"),
-		},
+		story: [
+			{
+				picture: "wanderers",
+				title: "",
+				text: "Some bhikkhus were asked the same. This is what they said, and the Buddha told them that they had answered well:",
+				quote: "It is, friends, for the purpose of complete comprehension of suffering that the spiritual life is lived under the Blessed One.",
+				after: "To comprehend it is the task that goes with the first truth.",
+				pali: { words: [["dukkha", "suffering"], ["pariññeyyaṁ", "to be fully comprehended"]] },
+			},
+		],
 	},
 	{
 		id: "wanderers-path",
 		knows: ["dukkha-in-brief", "eightfold-path"],
 		folk: "wanderers",
 		sign: "Three wanderers of another sect stop you",
-		words: {
+		source: from("sn45.5", "SN 45.5"),
+		opens: {
 			title: "The wanderers ask about suffering",
 			quote: "But, friends, is there a path, is there a way of practice for the complete comprehension of this suffering?",
 			after: "What do you tell them?",
-			source: from("sn45.5", "SN 45.5"),
 		},
 		answers: [{ text: "The Noble Eightfold Path", right: true }, { text: "Hurting the body until it ends" }, { text: "There is no way" }],
-		more: {
-			title: "",
-			text: "The Buddha told the bhikkhus what to say when they are asked this:",
-			quote: "Indeed, friends, there is a path, there is a way of practice for the complete comprehension of this suffering.",
-			after: "It is the Noble Eightfold Path.",
-			source: from("sn45.5", "SN 45.5"),
-		},
+		story: [
+			{
+				picture: "path",
+				title: "",
+				text: "The Buddha told the bhikkhus what to say when they are asked this:",
+				quote: "Indeed, friends, there is a path, there is a way of practice for the complete comprehension of this suffering.",
+				after: "It is the Noble Eightfold Path.",
+				pali: PATH,
+			},
+		],
 	},
 	{
 		id: "wanderers-nibbana",
-		knows: ["cessation-truth"],
+		knows: ["cessation-truth", "eightfold-path"],
 		folk: "wanderers",
 		sign: "Wanderers are talking by the road, and one turns to you",
-		words: {
+		source: from("sn38.1", "SN 38.1"),
+		opens: {
 			title: "A wanderer asks about Nibbāna",
 			text: "People keep saying the word “Nibbāna”, he says. But what is it? The wanderer Jambukhādaka once asked Sāriputta the same. What do you tell him?",
-			source: from("sn38.1", "SN 38.1"),
 		},
 		answers: [{ text: "A heaven far above" }, { text: "The end of passion, aversion and delusion", right: true }, { text: "A deep sleep" }],
-		more: {
-			title: "",
-			text: "Sāriputta’s answer was:",
-			quote: "Friend, the wearing away of passion, the wearing away of aversion, the wearing away of delusion—this is called Nibbāna.",
-			source: from("sn38.1", "SN 38.1"),
-		},
+		story: [
+			{
+				picture: "sariputta",
+				title: "",
+				text: "Sāriputta’s answer was:",
+				quote: "Friend, the wearing away of passion, the wearing away of aversion, the wearing away of delusion—this is called Nibbāna.",
+			},
+			{
+				picture: "path",
+				title: "Is there a way to it?",
+				text: "Jambukhādaka asked that next. There is, said Sāriputta, and named the Noble Eightfold Path. The wanderer was glad:",
+				quote: "Auspicious, friend, is the path, auspicious is the way for the realization of this Nibbāna.",
+				pali: PATH,
+			},
+		],
 	},
 	{
 		id: "tapussa-bhallika",
@@ -131,18 +268,32 @@ export const ROAD_MEETINGS: readonly RoadMeeting[] = [
 		knows: ["safe-refuge"],
 		folk: "merchants",
 		sign: "Two merchants are resting by the road",
-		words: {
+		source: from("kd1.4", "Kd 1.4"),
+		opens: {
 			title: "Two merchants from Ukkala",
-			text: "Tapussa and Bhallika were travelling near Uruvelā when they heard that someone newly awakened was sitting under a tree there. They took him barley meal and a honey ball.",
-			source: from("kd1.4", "Kd 1.4"),
+			text: "Tapussa and Bhallika have travelled this road before. On that journey they gave someone a meal, and it changed their lives.",
 		},
-		more: {
-			title: "What they did then",
-			text: "When he had eaten, they said:",
-			quote: "We, venerable sir, go for refuge to the Blessed One and to the Dhamma.",
-			after: "They were the first lay disciples in the world.",
-			source: from("kd1.4", "Kd 1.4"),
-		},
+		story: [
+			{
+				picture: "merchants",
+				title: "News on the road",
+				text: "A deity who had been their relative told them that someone who had just attained full awakening was sitting at the foot of a tree nearby. Serve him with barley meal and a honey ball, the deity said:",
+				quote: "That will be for your welfare and happiness for a long time.",
+			},
+			{
+				picture: "bowls",
+				title: "A bowl for the meal",
+				text: "The Buddha had no bowl, and Tathāgatas do not take food in their hands. The Four Great Kings knew his thought, and brought four stone bowls from the four directions. So he could accept the meal, and he ate.",
+			},
+			{
+				picture: "refuge",
+				title: "The first two",
+				text: "When he had eaten, they bowed down and said:",
+				quote: "We, venerable sir, go for refuge to the Blessed One and to the Dhamma.",
+				after: "There was no Saṅgha yet to go to. They were the first lay disciples in the world.",
+				pali: { words: [["saraṇaṁ", "refuge"], ["dhammañca", "and the Dhamma"]] },
+			},
+		],
 	},
 	{
 		id: "upaka",
@@ -150,69 +301,151 @@ export const ROAD_MEETINGS: readonly RoadMeeting[] = [
 		knows: ["the-deathless"],
 		folk: "upaka",
 		sign: "Someone comes the other way, shaking his head",
-		words: {
+		source: from("kd1.6", "Kd 1.6"),
+		opens: {
 			title: "Upaka the Ājīvaka",
-			text: "Upaka met someone near Gayā whose faculties were clear, and asked him who his teacher was. He was told:",
-			quote: "I have no teacher, and one like me does not exist",
-			source: from("kd1.6", "Kd 1.6"),
+			text: "He met someone on the road near Gayā, he tells you, and still doesn’t know what to make of it.",
 		},
-		more: {
-			title: "He took a side road",
-			text: "Upaka said “Perhaps so, friend,” shook his head and left. He had met the Buddha, who was on his way to the Deer Park to teach for the first time.",
-			source: from("kd1.6", "Kd 1.6"),
-		},
+		story: [
+			{
+				picture: "steps",
+				title: "Someone with a clear face",
+				text: "Upaka saw a stranger walking whose faculties were clear, and whose complexion was pure and bright. He asked:",
+				quote: "Who is your teacher, friend? For whom have you gone forth? Whose Dhamma do you follow?",
+			},
+			{
+				picture: "wheel",
+				title: "No teacher",
+				text: "It was the Buddha, newly awakened, on his way to the Deer Park to teach for the first time. He told Upaka:",
+				quote: "I have no teacher, and one like me does not exist",
+				after: "In a blind world, he said, he would beat the drum of the deathless. You know the word from what he told the five.",
+				pali: { words: [["amata", "the deathless"]] },
+			},
+			{
+				picture: "sideroad",
+				title: "Perhaps so, friend",
+				text: "Upaka said “Perhaps so, friend,” shook his head, and left by a side road. The Buddha walked on to the Deer Park. The five there doubted him too, but they stayed and listened.",
+			},
+		],
 	},
 	{
 		id: "one-of-sixty",
 		knows: ["maras-snare"],
 		folk: "bhikkhu",
 		sign: "A bhikkhu comes along the road, calm, with eyes cast down",
-		words: {
+		source: from("kd1.8", "Kd 1.8"),
+		opens: {
 			title: "A bhikkhu, walking alone",
-			text: "He is one of the first sixty whom the Buddha sent out to teach:",
-			quote: "Wander, bhikkhus, for the welfare of the many, for the happiness of the many, out of compassion for the world",
-			source: from("kd1.8", "Kd 1.8"),
+			text: "He is one of the first sixty whom the Buddha sent out to teach. He stops for a moment, and tells you how it began.",
 		},
-		more: {
-			title: "Why they went alone",
-			text: "“Do not go two together,” the Buddha said, so that more people would hear them.",
-			quote: "There are beings with little dust in their eyes who are suffering loss from not hearing the Dhamma.",
-			source: from("kd1.8", "Kd 1.8"),
-		},
+		story: [
+			{
+				picture: "freed",
+				title: "Freed from the snares",
+				text: "There were sixty of them, and all were free. The Buddha told them:",
+				quote: "You too, bhikkhus, are freed from all snares, those that are divine and those that are human.",
+				after: "You know these words from Māra’s snare.",
+				pali: { words: [["mutta", "freed"], ["pāsa", "snare"]] },
+			},
+			{
+				picture: "wander",
+				title: "For the good of many",
+				text: "Being free, they had something to give:",
+				quote: "Wander, bhikkhus, for the welfare of the many, for the happiness of the many, out of compassion for the world",
+			},
+			{
+				picture: "alone",
+				title: "Why he walks alone",
+				text: "“Do not go two together,” the Buddha said. By going alone, they would reach more people.",
+				quote: "There are beings with little dust in their eyes who are suffering loss from not hearing the Dhamma.",
+				after: "Then the bhikkhu lowers his eyes again, ready to go on.",
+			},
+		],
 	},
 	{
 		id: "bound-for-the-west",
-		knows: ["craving-arising"],
+		knows: ["dukkha-in-brief", "craving-arising"],
 		folk: "bhikkhus",
 		sign: "Two bhikkhus with a long way to go",
-		words: {
+		source: from("sn22.2", "SN 22.2"),
+		opens: {
 			title: "Bhikkhus bound for the west",
-			text: "Before they left, Sāriputta told them that wise people in far countries would question them:",
-			quote: "What does your Teacher teach? What does he proclaim?",
-			source: from("sn22.2", "SN 22.2"),
+			text: "They are going to live in the western lands, where few have heard of the Buddha. They know what they will say when people ask.",
 		},
-		more: {
-			title: "What Sāriputta told them to say",
-			quote: "Friends, our Teacher teaches the removal of desire and attachment.",
-			source: from("sn22.2", "SN 22.2"),
-		},
+		story: [
+			{
+				picture: "leave",
+				title: "Before they left",
+				text: "They told the Buddha of their plan. He asked if they had taken leave of Sāriputta, who is wise and helps his companions. They had not, so they went to find him in a clump of golden shower trees.",
+			},
+			{
+				picture: "west",
+				title: "What they will be asked",
+				text: "Wise people in far countries will question you, Sāriputta said:",
+				quote: "What does your Teacher teach? What does he proclaim?",
+				after: "He told them what to answer: “Friends, our Teacher teaches the removal of desire and attachment.”",
+			},
+			{
+				picture: "heap",
+				title: "Attachment to what?",
+				text: "People will ask that next, he said. It is attachment",
+				quote: "toward form, toward feeling, toward perception, toward intentional constructs, and toward consciousness.",
+				after: "These are the five aggregates of the first truth.",
+				pali: { words: [["pañca", "five"], ["khandhā", "aggregates"]] },
+			},
+			{
+				picture: "change",
+				title: "And why?",
+				text: "All five of them change. When they do, sorrow and despair arise in someone who still craves them, and don’t arise in someone who is free from craving.",
+				pali: { words: [["taṇhā", "craving"]] },
+			},
+		],
 	},
 	{
 		id: "bhadraka",
 		knows: ["desire-the-root"],
 		folk: "headman",
 		sign: "A man is waiting, and looks down the road",
-		words: {
+		source: from("sn42.11", "SN 42.11"),
+		opens: {
 			title: "A father waiting for news",
 			text: "Bhadraka is the headman of a village. Every morning he sends someone to ask how his son Ciravāsī is. Until that man returns, he stays anxious:",
 			quote: "I hope nothing afflicts the boy Ciravāsī!",
-			source: from("sn42.11", "SN 42.11"),
 		},
-		more: {
-			title: "What he heard from the Buddha",
-			quote: "Whatever suffering arises, all of it arises rooted in desire, based on desire. For desire is the root of suffering.",
-			after: "You know this one from the Deer Park.",
-			source: from("sn42.11", "SN 42.11"),
+		story: [
+			{
+				picture: "headman",
+				title: "What he asked the Buddha",
+				text: "He wanted to know how suffering arises and passes away. The Buddha did not speak of the past or the future, because that could leave him in doubt. He asked about the people of Bhadraka’s own town.",
+			},
+			{
+				picture: "town",
+				title: "Some people, and not others",
+				text: "If some of them were executed, imprisoned, fined or blamed, it would bring him sorrow. With others it would not. What makes the difference? Bhadraka saw it himself:",
+				quote: "it is because I have desire and attachment toward those people of Uruvelakappa",
+			},
+			{
+				picture: "root",
+				title: "The same for all suffering",
+				text: "What you see here, the Buddha said, holds for the past and the future too:",
+				quote: "Whatever suffering arises, all of it arises rooted in desire, based on desire. For desire is the root of suffering.",
+			},
+			{
+				picture: "son",
+				title: "Then he thought of his son",
+				text: "If harm came to Ciravāsī, he said:",
+				quote: "my very life might be altered",
+				after: "It was the same with the boy’s mother. Before he had seen her or heard of her, he had no desire or affection for her. It arose after that, and with it the sorrow he would feel if she came to harm.",
+			},
+		],
+		gap: {
+			title: "The line you both know",
+			text: "Bhadraka says it to himself while he waits. Which word is missing?",
+			before: "Chando hi",
+			after: "dukkhassa",
+			answers: [{ text: "maggo" }, { text: "mūlaṁ", right: true }, { text: "nirodho" }],
+			meaning: "for desire is the root of suffering",
+			seed: "desire-the-root",
 		},
 	},
 ];

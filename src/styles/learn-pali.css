@@ -5361,9 +5361,101 @@ html.dark .lp-grove-lantern-glow {
 	min-height: 44px;
 }
 
-/* On a phone the button to skip has the first row. */
+.lp-walk:focus {
+	outline: none;
+}
+
+/* Their story, in pictures */
+.lp-walk.is-story .lp-walk-card {
+	inset: 16px 16px auto;
+	width: auto;
+	max-width: 40rem;
+	max-height: calc(100% - 32px);
+	margin: 0 auto;
+}
+
+.lp-walk.is-story > canvas {
+	filter: brightness(0.7) saturate(0.7);
+}
+
+.lp-walk-card .lp-walk-picture {
+	position: static;
+	display: block;
+	width: calc(100% + 2.5rem);
+	height: auto;
+	aspect-ratio: 2;
+	max-height: 30vh;
+	object-fit: cover;
+	object-position: 50% 85%;
+	margin: -1.1rem -1.25rem 0.9rem;
+}
+
+.lp-walk-card .lp-walk-pali {
+	margin-bottom: 0.3rem;
+	font-size: 1.15em;
+	font-style: italic;
+}
+
+.lp-walk-card .lp-walk-known {
+	color: var(--lp-muted);
+	font-size: 0.9em;
+}
+
+.lp-walk-card .lp-walk-words {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 1.2rem;
+	margin: 0 0 0.6rem;
+	padding: 0;
+	list-style: none;
+}
+
+.lp-walk-gap {
+	display: inline-block;
+	width: 4.5em;
+	border-bottom: 2px solid currentColor;
+}
+
+.lp-walk-card > div {
+	align-items: center;
+}
+
+/* The way on stays in sight below a long scene. */
+.lp-walk.is-story .lp-walk-card > div {
+	position: sticky;
+	bottom: -1.1rem;
+	margin: 0 -1.25rem -1.1rem;
+	padding: 0.6rem 1.25rem 1.1rem;
+	background: var(--lp-card);
+}
+
+.lp-walk.is-story .lp-walk-sign {
+	visibility: hidden;
+}
+
+.lp-walk-words i {
+	color: var(--lp-ink);
+	font-weight: 600;
+}
+
+.lp-walk-words li {
+	color: var(--lp-muted);
+}
+
+.lp-walk-count {
+	margin-left: auto;
+	color: var(--lp-muted);
+	font-size: 0.9em;
+}
+
+.lp-walk-card .lp-walk-back {
+	flex-basis: 100%;
+	max-width: max-content;
+}
+
+/* On a phone the button to skip has the first row, where there is one. */
 @media (max-width: 640px) {
-	.lp-walk-sign {
+	.lp-walk-sign:has(~ .lp-walk-skip) {
 		top: 68px;
 	}
 
