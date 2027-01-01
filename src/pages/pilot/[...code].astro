@@ -6,7 +6,7 @@
  */
 export const prerender = false;
 import Layout from "../../layouts/Layout.astro";
-import Course from "../learn/by-heart.astro";
+import Course from "../../components/course/PaliCourse.astro";
 import "../../styles/learn-pali.css";
 import { KEEP_DAYS, codeIn, isRatingDue, isTesting, ratingNow, scoreIn, type Tester } from "../../utils/learnPali/betaRecord";
 import { join, rate, remove, testerOf } from "../../utils/learnPali/betaServer";
