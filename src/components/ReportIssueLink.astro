@@ -10,6 +10,8 @@ interface Props {
 	corner?: boolean;
 	/** At the foot of a discourse, on the same line as the last-updated date. */
 	atFoot?: boolean;
+	/** Say beside the link that reports are public. */
+	saysPublic?: boolean;
 }
 
 const {
@@ -17,6 +19,7 @@ const {
 	inCard = false,
 	corner = false,
 	atFoot = false,
+	saysPublic = false,
 } = Astro.props;
 ---
 
@@ -30,6 +33,6 @@ const {
 	]}
 >
 	<button type="button" class="report-issue-cta__button" data-report-issue-open>
-		Spot an error? Report it
+		Spot an error? Report it{saysPublic && " (public)"}
 	</button>
 </p>

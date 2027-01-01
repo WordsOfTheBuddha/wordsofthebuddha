@@ -69,7 +69,7 @@ export function startBeta(box: HTMLElement, shown: () => Shown): () => void {
 	function showLine(thanks = ""): void {
 		draw(`
 			<p role="status">${thanks || `You’re testing this course until ${dateOf(until)}.`}</p>
-			<p class="lp-beta-row"><button type="button" data-beta="ask">Rate the course</button><button type="button" data-report-issue-open>Report an error (public)</button><button type="button" data-beta="options">Stop</button></p>`, false);
+			<p class="lp-beta-row"><button type="button" data-beta="ask">Rate the course</button><button type="button" data-beta="options">Stop</button></p>`, false);
 	}
 
 	function showRating(): void {

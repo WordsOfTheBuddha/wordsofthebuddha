@@ -1,6 +1,7 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import ReportIssueLink from "../../components/ReportIssueLink.astro";
+import { COURSE_NAME, COURSE_TAGLINE } from "../../utils/learnPali/tester";
 import "../../styles/learn-reader.css";
 import "../../styles/learn-pali.css";
 
@@ -20,19 +21,19 @@ const { tester } = Astro.props;
 <Layout
 	title=""
 	description=""
-	seoTitle={tester ? "Learning Pali: early test" : "The Buddha’s Words, by Heart — Learn Pali through the discourses"}
+	seoTitle={`${COURSE_NAME} ${COURSE_TAGLINE}`}
 	canonicalPath={tester ? "/pilot" : null}
-	seoDescription="Learn Pali through short, authentic passages from the discourses. Practice meaning, form, and recall with gentle spaced growth, and hints."
+	seoDescription="Learn short passages of the Buddha’s discourses by heart, in Pali and with their meaning, and recall them over time."
 	robots="noindex, nofollow"
 	fullWidthSlot={true}
 	showAuth={true}
 	showSearch={false}
-	navbarSection={tester ? "Learning Pali" : "Learn by Heart"}
+	navbarSection={COURSE_NAME}
 	navbarSectionHref={tester ? null : "/learn"}
 	favicon="/images/learn-pali/favicon"
 	reportIssue="manual"
 >
-	<ReportIssueLink corner />
+	<ReportIssueLink corner saysPublic />
 	{tester && (
 		<>
 		<section
@@ -235,7 +236,7 @@ const { tester } = Astro.props;
 		type WordQuestion,
 	} from "../../utils/learnPali/vocabulary";
 	import { startBeta } from "../../utils/learnPali/betaTest";
-	import { COURSE_NAME, testerCode } from "../../utils/learnPali/tester";
+	import { COURSE_NAME, COURSE_TAGLINE, testerCode } from "../../utils/learnPali/tester";
 	import { greeting } from "../../utils/learnPali/greeting";
 	import { keepPlace, keptPlace } from "../../utils/learnPali/keptPlace";
 	import { readNavAuthCache } from "../../utils/navAuthClient";
@@ -2284,7 +2285,7 @@ const { tester } = Astro.props;
 	 * link sits beside the close button, so on a phone it takes no line of its own.
 	 */
 	const sessionTools = (close: "exit-session" | "close-guide") =>
-		`<div class="lp-session-tools">${renderFontSizeControls()}<button type="button" class="report-issue-cta__button lp-session-report print:hidden" data-report-issue-open>Spot an error? Report it</button>${closeButton(close)}</div>`;
+		`<div class="lp-session-tools">${renderFontSizeControls()}<button type="button" class="report-issue-cta__button lp-session-report print:hidden" data-report-issue-open>Spot an error? Report it (public)</button>${closeButton(close)}</div>`;
 
 	function renderFocusedGuideView(guide: LearnPaliGrammarGuide): string {
 		const at = GRAMMAR_GUIDES.findIndex((item) => item.id === guide.id);
@@ -2340,7 +2341,7 @@ const { tester } = Astro.props;
 						<div class="lp-map-page"><div data-lp-map></div>${closeButton("show-grove")}</div>`
 					: groveShows === "fork" ? renderFork()
 					: groveShows === "road" && walk ? `<h1 class="lp-sr-only">On the road to ${esc(calledOf(place))}</h1><div data-lp-walk></div>`
-					: `<h1 class="lp-sr-only">${testerCode ? COURSE_NAME : "The Buddha’s Words, by Heart"}: ${esc(place.name)}</h1>
+					: `<h1 class="lp-sr-only">${COURSE_NAME}: ${esc(place.name)}</h1>
 						<div data-lp-field></div>`}
 			</div>
 		`;
@@ -2377,7 +2378,7 @@ const { tester } = Astro.props;
 		sheet.innerHTML = `
 			<header>
 				<div class="lp-course-head">
-					<h2 tabindex="-1">${COURSE_NAME}</h2>
+					<h2 tabindex="-1">${COURSE_NAME} <small>${COURSE_TAGLINE}</small></h2>
 					<p>${esc(placeLine())}</p>
 				</div>
 				<div class="lp-seg" role="group" aria-label="The course">
@@ -3056,7 +3057,7 @@ const { tester } = Astro.props;
 				</div>
 
 				<div class="lp-session-footer">
-					<button type="button" class="lp-btn ${toPlant || inGrove ? "" : "lp-btn-primary"}" data-action="exit-session">${toPlant ? "Later" : "Back to Learn Pāli"}</button>
+					<button type="button" class="lp-btn ${toPlant || inGrove ? "" : "lp-btn-primary"}" data-action="exit-session">${toPlant ? "Later" : "Back to the course"}</button>
 					${toPlant
 						? `<button type="button" class="lp-btn lp-btn-primary" data-action="plant-tree" data-seed-id="${esc(toPlant)}">Plant it in the grove →</button>`
 						: inGrove

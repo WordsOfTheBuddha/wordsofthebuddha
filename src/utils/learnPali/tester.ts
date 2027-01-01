@@ -14,4 +14,6 @@ export const savedPrefix = testerCode ? `learn-pali-tester-${testerCode}-` : "le
 export const TESTER_HEADER = "x-course-tester";
 export const testerHeaders = (): Record<string, string> => (testerCode ? { [TESTER_HEADER]: testerCode } : {});
 
-export const COURSE_NAME = testerCode ? "Learning Pali" : "Learn by Heart";
+export const COURSE_NAME = "Learn by Heart";
+/** Goes on from the name, as one sentence. */
+export const COURSE_TAGLINE = "the Dhamma that leads to awakening";
