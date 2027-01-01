@@ -7,11 +7,18 @@ import {
 	canonicalAnswer,
 	compareLine,
 	differenceOf,
+	endingChange,
 	endingSlip,
+	ENOUGH,
 	isItemCorrect,
+	isLightWord,
+	isNotWord,
+	judgeLine,
 	letterSlip,
 	orderPieces,
+	turningPiece,
 	type Difference,
+	type MarkedWord,
 } from "./normalize";
 import { MAX_WORDS } from "./progress";
 
@@ -338,6 +345,25 @@ function slipNote(answer: string, typed: string): string {
 	}
 }
 
+/** What the ending that was typed says, and what the line needs. An ending with several jobs is left to the explanation. */
+function endingNote(answer: string, typed: string): string {
+	const change = endingChange(answer, typed);
+	if (!change) return endingSlip(answer, typed) ? "Only the ending differs, and it changes the word’s job." : "";
+	const { answer: right, typed: wrong } = change;
+	return `Only the ending differs. Yours, ${wrong.shown}, ${wrong.says}. This line needs ${right.shown}${right.many ? "" : `, which ${right.says}`}.`;
+}
+
+/** What a small piece at the front does to a word. */
+const TURNS: Record<string, string> = {
+	"a-": "A- at the front of a word mostly says “not”, so it can turn the meaning around.",
+	"an-": "An- at the front of a word mostly says “not”, so it can turn the meaning around.",
+	na: "One of them has na, “not”, in it, so they say opposite things.",
+	"vi-": "Vi- at the front can turn a word around.",
+	"du-": "Su- at the front says “good” or “well”, and du- says “bad” or “badly”.",
+	"micchā-": "Sammā is “right”, and micchā is “wrong”.",
+};
+const turningNote = (answer: string, typed: string) => TURNS[turningPiece(answer, typed) ?? ""] ?? "";
+
 /** Names the letters that differ, when they are few enough to help. */
 function differenceNote({ answer, typed }: Difference): string {
 	if ((!answer && !typed) || Math.max(answer.length, typed.length) > 4) return "";
@@ -364,29 +390,54 @@ function recallAnswer(item: Extract<LearnPaliItem, { kind: "recall" }>, typed: s
 		const why =
 			mark.status === "near"
 				? slipNote(mark.word, typed)
-				: endingSlip(mark.word, typed)
-					? "Only the ending differs, and it changes the word’s job."
-					: differenceNote(differs);
+				: turningNote(mark.word, typed) || endingNote(mark.word, typed) || differenceNote(differs);
 		const lit = (start: string, middle: string, end: string) =>
 			`${esc(start)}${middle ? `<span class="lp-differs">${esc(middle)}</span>` : ""}${esc(end)}`;
 		return [
 			`<li><strong lang="pi">${lit(differs.start, differs.answer, differs.end)}</strong> <span>Your answer has <span lang="pi">${lit(differs.typedStart, differs.typed, differs.typedEnd)}</span>. ${esc(why)}</span></li>`,
 		];
 	});
-	const missed = marks
-		.filter(({ status }) => status === "missed")
-		.map(({ word }) => word.replace(/[^\p{L}\p{M}]/gu, ""));
-	const extra = marks.filter(({ status }) => status === "extra").map(({ word }) => word.replace(/[^\p{L}\p{M}]/gu, ""));
+	const lettersOf = ({ word }: MarkedWord) => word.replace(/[^\p{L}\p{M}]/gu, "");
+	const missed = marks.filter(({ status }) => status === "missed");
+	const added = marks.filter(({ status }) => status === "extra");
+	const light = [...new Set(added.filter(({ word }) => isLightWord(word)).map(lettersOf))];
+	const extra = added.filter(({ word }) => !isLightWord(word));
+	const pali = (words: string[], between: string) => `<span lang="pi">${esc(words.join(between))}</span>`;
 	return [
 		line(words.join(" ")),
 		notes.length ? `<ul class="lp-answer-pairs">${notes.join("")}</ul>` : "",
-		missed.length ? `<p>Left out: <span lang="pi">${esc(missed.join(", "))}</span></p>` : "",
-		extra.length ? `<p>Not in this passage: <span lang="pi">${esc(extra.join(" "))}</span></p>` : "",
+		missed.length ? `<p>Left out: ${pali(missed.map(lettersOf), ", ")}</p>` : "",
+		extra.length ? `<p>Not in this line: ${pali(extra.map(lettersOf), " ")}</p>` : "",
+		turnNote(marks),
+		light.length
+			? `<p>You added ${pali(light, ", ")}, which this line doesn’t have. ${light.length > 1 ? "Small words like these hardly change" : "A small word like this hardly changes"} what it says, so ${light.length > 1 ? "they don’t" : "it doesn’t"} count against you.</p>`
+			: "",
 		marks.some(({ status }) => status === "beyond")
 			? "<p>Your answer has more of the passage than this part. That’s fine, and only this part is marked.</p>"
 			: "",
 	].join("");
 }
+
+/** Why a line that is nearly all there is still not right. */
+function turnNote(marks: MarkedWord[]): string {
+	const not = marks.find(({ status, word }) => (status === "missed" || status === "extra") && isNotWord(word));
+	if (not) return `<p>A word that says “not” turns the meaning around, so the line isn’t right ${not.status === "missed" ? "without" : "with"} it.</p>`;
+	// Already said beside the word.
+	if (marks.some(({ status, word, typed }) => status === "wrong" && turningNote(word, typed ?? ""))) return "";
+	const { right, slips, lost } = judgeLine(marks);
+	const asked = marks.filter(({ status }) => status !== "beyond" && status !== "extra").length;
+	if (right || !lost || (asked - slips) / asked <= ENOUGH) return "";
+	return marks.some(({ status }) => status === "wrong" || status === "extra")
+		? "<p>The rest is right, but another word there changes what the line says.</p>"
+		: "<p>The rest is right, but that is one of the line’s main words, so the line needs it.</p>";
+}
+
+/** True when a line counts as right though a word or two aren't as the passage has them. */
+export const isNearlyAll = (item: LearnPaliItem, selection: Selection): boolean => {
+	if (item.kind !== "recall") return false;
+	const { right, slips } = judgeLine(compareLine(item.line, textOf(selection), item.passage));
+	return right && slips > 0;
+};
 
 /** The line a question is about. Its English is shown for a line that is new. */
 export type AskedLine = { pali: string; english?: string };
@@ -399,9 +450,7 @@ export function answerLine(item: LearnPaliItem, selection: Selection, about?: As
 			const answer = canonicalAnswer(item) ?? "";
 			const slip = isItemCorrect(item, typed)
 				? slipNote(answer, typed)
-				: endingSlip(answer, typed)
-					? "Only the ending differs. It changes the word’s job in the sentence."
-					: "";
+				: turningNote(answer, typed) || endingNote(answer, typed);
 			return `${line(`${esc(item.before)}<mark>${esc(answer)}</mark>${esc(item.after)}`)}${slip ? `<p>${esc(slip)}</p>` : ""}`;
 		}
 		case "order":

@@ -146,5 +146,5 @@ export const KESAMUTTA_CARD = {
 	pali: "attanāva jāneyyātha",
 	english: "when you know for yourselves",
 	passages: 20,
-	other: "The other road stays open.",
+	other: "The other road opens after its quest.",
 };

@@ -886,7 +886,7 @@ export const GAYA_SEEDS: LearnPaliSeed[] = [
 				id: "the-empty-world-what",
 				kind: "multi",
 				skill: "context",
-				prompt: "Empty of what? Choose what he says.",
+				prompt: "The Buddha says what two things the world is empty of. Which two?",
 				options: [
 					{
 						id: "a",

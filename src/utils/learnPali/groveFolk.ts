@@ -131,6 +131,13 @@ export const FOLK: Record<RoadFolk, Standing[]> = {
 		staff: i === 1,
 		left: true,
 	})),
+	wanderer: [{ x: 6, y: -14, cloth: "#d2b98c", left: true, pose: "sit" }],
+	brahmin: [{ x: 6, y: -12, cloth: "#fbf7ea", left: true }],
+	traveller: [{ x: 0, y: -4, cloth: "#a9b665", staff: true, left: true }],
+	bathers: [
+		{ x: -14, y: -10, cloth: "#9fb4b8", edge: "#6f868b", long: true, left: true },
+		{ x: 58, y: -24, cloth: "#8ea6ab", edge: "#6f868b", long: true, left: true },
+	],
 	merchants: [
 		{ x: -10, y: -20, cloth: "#c9574a", staff: true, left: true },
 		{ x: 75, y: -6, cloth: "#6f9fb0", left: true },

@@ -1,3 +1,4 @@
+import { knowWords } from "../../utils/learnPali/normalize";
 import { BADGES } from "./badges";
 import { FIELD_DUKKHA, FIELDS, PATH_FIELDS } from "./fields";
 import { GRAMMAR_GUIDES as ALL_GUIDES } from "./grammar";
@@ -55,6 +56,15 @@ export {
 	THEMES,
 };
 export type * from "./types";
+
+// Typed in place of each other, two words of the course are never a slip of the finger.
+knowWords(
+	SEEDS.flatMap((seed) => [
+		seed.pali,
+		seed.newLine?.pali ?? "",
+		...seed.items.flatMap((item) => (item.kind === "cloze" ? [item.display, ...(item.wordBank ?? [])] : [])),
+	]),
+);
 
 const seedById = new Map(SEEDS.map((seed) => [seed.id, seed]));
 const themeById = new Map(THEMES.map((theme) => [theme.id, theme]));

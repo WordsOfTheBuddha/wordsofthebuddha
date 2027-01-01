@@ -1,6 +1,7 @@
 /** The grove as a wide field: drag to look around, tap to open a tree or to plant. */
 import { calledOf, savedAs, type LearnPaliPlace, type PlaceEvent } from "../../data/learnPali/places";
 import { getSeed } from "../../data/learnPali";
+import { isFull, onFull, turnFull } from "./fullView";
 import { FlowerVisitor, Herd, Raid, SneakingElephant } from "./groveAnimals";
 import { drawHoofprints } from "./groveCattle";
 import { Herons } from "./groveHerons";
@@ -429,7 +430,7 @@ export class GroveField {
 		this.mini.height = Math.round((208 * FIELD.height) / (FIELD.right - FIELD.left));
 		this.mini.setAttribute("aria-hidden", "true");
 		this.status.setAttribute("role", "status");
-		this.fullTool = button("", "", () => this.fill(!this.isFull));
+		this.fullTool = button("", "", () => turnFull(!isFull()));
 		const zoom = make("div", "lp-field-zoom", this.soundTool, this.fullTool, this.zoomIn, this.zoomOut);
 		for (const [node, name] of [
 			[this.zoomIn, "Zoom in"],
@@ -448,13 +449,11 @@ export class GroveField {
 		this.mapTool = map;
 		this.storyTool = button(icon("info"), "lp-field-tool lp-field-info", () => this.tell(-1));
 		this.storyTool.title = "What happened here";
-		this.fill(false);
+		onFull(() => this.showFull());
+		this.showFull();
 		this.showSound();
 		// Browsers let a page sound only once it was pressed, so a learner who had it on hears it from the first press.
 		for (const press of ["pointerup", "keydown"]) this.el.addEventListener(press, () => this.sound.wake());
-		document.addEventListener("fullscreenchange", () => {
-			if (!document.fullscreenElement && this.isFull) this.fill(false);
-		});
 		this.tools.append(course, map, this.storyTool);
 		new ResizeObserver(() => this.resize()).observe(this.el);
 		new MutationObserver(() => this.draw()).observe(document.documentElement, {
@@ -760,19 +759,11 @@ export class GroveField {
 			}));
 	}
 
-	private get isFull(): boolean {
-		return this.el.classList.contains("is-full");
-	}
-
-	/** The grove over the whole page, and over the whole screen where the browser allows it. */
-	private fill(full: boolean): void {
-		const label = full ? "Leave full screen" : "Full screen";
-		this.el.classList.toggle("is-full", full);
-		this.fullTool.replaceChildren(icon(full ? "small" : "full"));
+	private showFull(): void {
+		const label = isFull() ? "Leave full screen" : "Full screen";
+		this.fullTool.replaceChildren(icon(isFull() ? "small" : "full"));
 		this.fullTool.title = label;
 		this.fullTool.setAttribute("aria-label", label);
-		if (full) document.documentElement.requestFullscreen?.().catch(() => {});
-		else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 	}
 
 	/* ---------- camera ---------- */
@@ -2549,7 +2540,7 @@ export class GroveField {
 			"wheel",
 			(event) => {
 				// A pinch on a trackpad arrives as a wheel with Ctrl. A plain wheel scrolls the page, if there is one.
-				if (!event.ctrlKey && !this.isFull) return;
+				if (!event.ctrlKey && !isFull()) return;
 				event.preventDefault();
 				const turn = event.deltaY * (event.deltaMode ? 16 : 1);
 				const { offsetX: x, offsetY: y } = event;

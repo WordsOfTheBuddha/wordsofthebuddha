@@ -459,6 +459,91 @@ export function paintView(canvas: HTMLCanvasElement, scene: Scene, dark: boolean
 		?.drawImage(land, from, 20 * SHARP, wide, (wide * height) / width, 0, 0, width, height);
 }
 
+/** Land that rises and falls, from there down to the foot of the field. */
+function roll(g: Ctx, base: number, height: number, length: number, shift: number, color: string): void {
+	g.fillStyle = color;
+	g.beginPath();
+	g.moveTo(FIELD.left, FIELD.height);
+	for (let x = FIELD.left; x <= FIELD.right; x += 20) {
+		g.lineTo(x, base + Math.sin(x / length + shift) * height);
+	}
+	g.lineTo(FIELD.right, FIELD.height);
+	g.fill();
+}
+
+/** The sky, what lies at its foot, and the land before anything grows on it. */
+function paintBehind(g: Ctx, { scene, ripe, dark, now }: Pick<GroundLook, "scene" | "ripe" | "dark" | "now">): void {
+	const theme = dark ? "dark" : "light";
+	const hour = hourOf(now);
+	const sky = SKIES[theme][hour];
+	const land = LAND[theme];
+	const air = g.createLinearGradient(0, 0, 0, 300);
+	air.addColorStop(0, sky.top);
+	air.addColorStop(1, sky.low);
+	g.fillStyle = air;
+	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
+	if (hour === "night") {
+		drawStars(g, { from: 20, height: 170, count: 150, seed: 77, size: 1.2 }, dark, now);
+		paintHalo(g, now);
+		drawMoon(g, now, ...orbAt(now), MOON, sky.orb);
+	} else {
+		dot(g, ...orbAt(now), 44, sky.orb);
+	}
+	const isRiver = scene === "ridge";
+	if (!isRiver) roll(g, 192, 26, 190, 1, land.far);
+	paintHorizon(g, scene, { dark, ripe });
+	if (isRiver) roll(g, 266, 7, 230, 2.6, land.near);
+	else roll(g, 270, 24, 230, 2.6, land.near);
+}
+
+/** How far a bush reaches to either side of where it stands. */
+const BUSH_WIDE = 70;
+
+/**
+ * The wild land of a place between two points, as `paintGround` paints it before anything is cleared.
+ * It stops after every few bushes, so that whoever asks can let the page move on in between.
+ */
+export function* paintWildLand(
+	scene: Scene,
+	dark: boolean,
+	now: number,
+	[from, to]: readonly [number, number],
+	sharp: number,
+): Generator<undefined, HTMLCanvasElement> {
+	const sheet = () => {
+		const canvas = document.createElement("canvas");
+		canvas.width = Math.round((to - from) * sharp);
+		canvas.height = Math.round(FIELD.height * sharp);
+		const g = canvas.getContext("2d");
+		g?.scale(sharp, sharp);
+		g?.translate(-from, 0);
+		return { canvas, g };
+	};
+	const { canvas, g } = sheet();
+	if (!g) return canvas;
+	paintBehind(g, { scene, dark, now });
+	yield;
+	// The dark falls on the bushes alone, so then they are painted apart.
+	const apart = dark ? sheet() : null;
+	const on = apart?.g ?? g;
+	const bushes = wildBushes().filter(({ x }) => x > from - BUSH_WIDE && x < to + BUSH_WIDE);
+	for (const [i, bush] of bushes.entries()) {
+		drawScrub(on, bush.x, bush.y, bush.kind, bushScale(bush), 0);
+		if (i % 3 === 2) yield;
+	}
+	if (apart?.g) {
+		apart.g.globalCompositeOperation = "source-atop";
+		apart.g.fillStyle = "rgba(16,40,38,.5)";
+		apart.g.fillRect(from, 0, to - from, FIELD.height);
+		g.drawImage(apart.canvas, from, 0, to - from, FIELD.height);
+		apart.canvas.width = apart.canvas.height = 0;
+	}
+	const hour = hourOf(now);
+	tintAll(g, SKIES[dark ? "dark" : "light"][hour].tint);
+	if (hour === "night") paintMoonlight(g, dark, now);
+	return canvas;
+}
+
 export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasElement {
 	const { scene, ripe, begun, way, road, stream, pool, green, wild, eaten, dark, now } = options;
 	const canvas = document.createElement("canvas");
@@ -473,35 +558,8 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	const sky = SKIES[theme][hour];
 	const land = scene ? { ...LAND[theme], grass: SCENE_GRASS[scene][theme] } : LAND[theme];
 	const [cx, cy, rx, ry] = cleared;
-
-	const air = g.createLinearGradient(0, 0, 0, 300);
-	air.addColorStop(0, sky.top);
-	air.addColorStop(1, sky.low);
-	g.fillStyle = air;
-	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
-	if (hour === "night") {
-		drawStars(g, { from: 20, height: 170, count: 150, seed: 77, size: 1.2 }, dark, now);
-		paintHalo(g, now);
-		drawMoon(g, now, ...orbAt(now), MOON, sky.orb);
-	} else {
-		dot(g, ...orbAt(now), 44, sky.orb);
-	}
-
-	const roll = (base: number, height: number, length: number, shift: number, color: string) => {
-		g.fillStyle = color;
-		g.beginPath();
-		g.moveTo(FIELD.left, FIELD.height);
-		for (let x = FIELD.left; x <= FIELD.right; x += 20) {
-			g.lineTo(x, base + Math.sin(x / length + shift) * height);
-		}
-		g.lineTo(FIELD.right, FIELD.height);
-		g.fill();
-	};
 	const isRiver = scene === "ridge";
-	if (!isRiver) roll(192, 26, 190, 1, land.far);
-	paintHorizon(g, scene, { dark, ripe });
-	if (isRiver) roll(266, 7, 230, 2.6, land.near);
-	else roll(270, 24, 230, 2.6, land.near);
+	paintBehind(g, options);
 	if (!begun) {
 		paintBushes(g, wildBushes(), dark, () => 0);
 		tintAll(g, sky.tint);
@@ -517,8 +575,8 @@ export function paintGround(cleared: Land, options: GroundLook): HTMLCanvasEleme
 	g.clip();
 	g.fillStyle = land.grass[0];
 	g.fillRect(FIELD.left, 0, WIDTH, FIELD.height);
-	roll(478, 20, 210, 0.4, land.grass[1]);
-	roll(665, 20, 240, 2, land.grass[2]);
+	roll(g, 478, 20, 210, 0.4, land.grass[1]);
+	roll(g, 665, 20, 240, 2, land.grass[2]);
 
 	const random = rng(9);
 	const course = (width: number, color: string) => {

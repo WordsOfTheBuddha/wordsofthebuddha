@@ -4,6 +4,7 @@
  */
 import type { RoadPicture } from "../../data/learnPali/roadMeetings";
 import { LEARNER, ROBE, drawPerson, type Look } from "./groveFolk";
+import { drawElephant } from "./groveElephant";
 import { drawThing } from "./groveThings";
 import type { TreeKind } from "./groveState";
 import { SPRITE, oval, rng, treeSprite, type Ctx } from "./groveTrees";
@@ -181,6 +182,51 @@ function deeds(g: Ctx): void {
 	});
 }
 
+/** Grass and sticks, with a flame or only smoke. */
+function fire(g: Ctx, x: number, y: number, burns: boolean): void {
+	oval(g, x, y + 4, 50, 9, "rgba(40,30,20,.3)");
+	g.strokeStyle = burns ? "#6b4a2d" : "#4b433c";
+	g.lineCap = "round";
+	g.lineWidth = 8;
+	g.stroke(new Path2D(`M${x - 38} ${y + 2} L${x + 26} ${y - 12} M${x + 38} ${y + 2} L${x - 26} ${y - 12} M${x - 20} ${y + 5} H${x + 22}`));
+	if (!burns) {
+		g.strokeStyle = "rgba(225,222,214,.6)";
+		g.lineWidth = 7;
+		g.stroke(new Path2D(`M${x} ${y - 20} q-16 -24 0 -46 t0 -46 t4 -34`));
+		return;
+	}
+	const glow = g.createRadialGradient(x, y - 30, 6, x, y - 30, 120);
+	glow.addColorStop(0, "rgba(255,190,90,.55)");
+	glow.addColorStop(1, "rgba(255,190,90,0)");
+	g.fillStyle = glow;
+	g.fillRect(x - 120, y - 150, 240, 240);
+	// The wind leans on it, and carries some of it away.
+	for (const [color, size] of [["#e8702a", 1], ["#f7a63c", 0.68], ["#ffe08a", 0.36]] as const) {
+		g.fillStyle = color;
+		g.fill(new Path2D(`M${x - 26 * size} ${y - 6} Q${x - 34 * size} ${y - 44 * size} ${x + 6 * size} ${y - 60 * size} Q${x + 22 * size} ${y - 76 * size} ${x + 52 * size} ${y - 88 * size} Q${x + 30 * size} ${y - 52 * size} ${x + 30 * size} ${y - 30 * size} Q${x + 30 * size} ${y - 12} ${x + 16 * size} ${y - 6} Z`));
+	}
+	for (const [dx, dy, r] of [[84, 104, 7], [124, 122, 5], [166, 132, 3.5]]) oval(g, x + dx, y - dy, r * 1.7, r, "#f7a63c", -0.4);
+}
+
+/** A stretch of water across the picture. */
+function water(g: Ctx, top: number, dark: boolean): void {
+	const [low, high, shine] = dark ? ["#2f6d7c", "#3f8492", "#7fb6bf"] : ["#69adbd", "#86c0cc", "#dcf0f1"];
+	const fall = g.createLinearGradient(0, top, 0, PICTURE.height);
+	fall.addColorStop(0, high);
+	fall.addColorStop(1, low);
+	g.fillStyle = fall;
+	g.fillRect(0, top, PICTURE.width, PICTURE.height - top);
+	const random = rng(17);
+	g.strokeStyle = shine;
+	g.lineCap = "round";
+	g.lineWidth = 2;
+	for (let i = 0; i < 26; i++) {
+		const [x, y] = [random() * PICTURE.width, top + 8 + random() * (PICTURE.height - top - 12)];
+		g.stroke(new Path2D(`M${x} ${y} h${14 + random() * 26}`));
+	}
+}
+
+const WANDERER: Look = { cloth: "#d2b98c" };
 type Paint = (g: Ctx, dark: boolean) => void;
 type Picture = { time?: Time; paint: Paint };
 
@@ -414,6 +460,81 @@ const PICTURES: Record<RoadPicture, Picture> = {
 			oval(g, 339 + Math.sin(i * 1.4) * 6, 308 - part * 116, 40 - part * 32, 9 - part * 7, dark ? "#b8a57c" : "#fff4d6");
 		}
 		people(g, [{ ...LEARNER, x: 170, y: 288 }]);
+	} },
+	asks: { paint: (g) => {
+		seat(g);
+		people(g, [{ ...WANDERER, pose: "sit", x: 320, size: 1.3 }]);
+	} },
+	fan: { paint: (g) => {
+		seat(g, 430);
+		people(g, [{ ...WANDERER, pose: "sit", x: 270, size: 1.3 }, { ...ROBE, left: true, x: 530, y: 262, size: 1.15 }]);
+		g.strokeStyle = "#7a4a22";
+		g.lineWidth = 3;
+		g.stroke(new Path2D("M518 214 L494 180"));
+		oval(g, 488, 168, 15, 19, "#dcbf7a", -0.5);
+	} },
+	flame: { time: "dusk", paint: (g) => {
+		fire(g, 330, 276, true);
+		people(g, [{ ...WANDERER, pose: "sit", x: 170, y: 276, size: 1.35 }]);
+	} },
+	embers: { time: "night", paint: (g) => {
+		fire(g, 350, 276, false);
+		people(g, [{ ...WANDERER, pose: "sit", x: 190, y: 276, size: 1.35 }]);
+	} },
+	journey: { time: "dusk", paint: (g, dark) => {
+		tree(g, "palm", 560, 222, 0.42);
+		road(g, dark);
+		people(g, [{ cloth: "#a9b665", staff: true, x: 300, y: 282, size: 1.35, walks: 0.8 }]);
+	} },
+	elephant: { paint: (g) => {
+		drawElephant(g, 330, 276, { size: 1.18 });
+		people(g, [
+			{ cloth: CLOTHS[0], x: 128, y: 284, size: 1.05 },
+			{ cloth: CLOTHS[1], x: 262, y: 292, size: 1.05 },
+			{ cloth: CLOTHS[3], x: 404, y: 292, size: 1.05, left: true },
+			{ cloth: CLOTHS[4], x: 500, y: 282, size: 1.05, left: true },
+		]);
+	} },
+	boulder: { paint: (g, dark) => {
+		people(g, crowd(10, 70, 104, (i) => ({ cloth: CLOTHS[i % 6], pose: "bow", left: i % 5 > 2 })).map((one) => ({ ...one, y: (one.y ?? 0) - 42 })));
+		water(g, 240, dark);
+		g.globalAlpha = 0.55;
+		oval(g, 330, 298, 56, 24, "#5d6a6b");
+		oval(g, 322, 290, 38, 12, "#7c8a8a");
+		g.globalAlpha = 1;
+		g.strokeStyle = "#dcf0f1";
+		g.lineWidth = 2;
+		for (const wide of [54, 88, 122]) {
+			g.beginPath();
+			g.ellipse(330, 262, wide, wide / 6, 0, 0, Math.PI * 2);
+			g.stroke();
+		}
+	} },
+	ascetics: { paint: (g, dark) => {
+		road(g, dark);
+		people(g, [
+			...[0, 1, 2, 3].map((i): Person => ({ cloth: ["#d9c7a0", "#b8a07a", "#cbb38a", "#c2a98a"][i], long: true, staff: i % 2 === 0, x: 360 + i * 66, y: 276 + (i % 2) * 8, walks: 0.8 + i })),
+			{ cloth: "#c9574a", edge: "#e2b23c", pose: "bow", x: 150, y: 270, size: 1.3 },
+		]);
+	} },
+	bathing: { time: "night", paint: (g, dark) => {
+		people(g, [{ cloth: "#9fb4b8", long: true, x: 560, y: 236, left: true }]);
+		const inWater = [[130, 290], [250, 300], [380, 286]];
+		people(g, inWater.map(([x, y], i): Person => ({ cloth: "#9a6a48", edge: "#6f4527", long: true, x, y, size: 1.15, left: i === 2 })));
+		// The river hides them from the waist down.
+		g.save();
+		g.beginPath();
+		g.rect(0, 244, PICTURE.width, 80);
+		g.clip();
+		water(g, 244, dark);
+		g.fillStyle = "rgba(24,34,60,.45)";
+		g.fillRect(0, 244, PICTURE.width, 80);
+		g.restore();
+		const random = rng(29);
+		for (let i = 0; i < 70; i++) oval(g, random() * PICTURE.width, random() * PICTURE.height, 2, 2, "rgba(255,255,255,.75)");
+	} },
+	banyan: { paint: (g) => {
+		tree(g, "banyan", 320, 272, 0.86);
 	} },
 };
 

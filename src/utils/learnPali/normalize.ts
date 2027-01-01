@@ -1,4 +1,5 @@
 import type { LearnPaliItem, OrderItem } from "../../data/learnPali/types";
+import { endingsOf } from "./endings";
 
 const QUOTE_MAP: Record<string, string> = {
 	"\u2018": "'",
@@ -104,7 +105,7 @@ export function isItemCorrect(
 	if (typeof response !== "string") return false;
 	if (item.kind === "own") return response.trim().length > 0;
 	if (item.kind === "recall") {
-		return isLineRecalled(compareLine(item.line, response, item.passage));
+		return judgeLine(compareLine(item.line, response, item.passage)).right;
 	}
 	const typed = normalizePaliAnswer(response, options);
 	if (!typed) return false;
@@ -116,16 +117,27 @@ export function isItemCorrect(
 	if (!letters) return false;
 	if (!options.strict && item.answers.some((answer) => foldWord(answer) === letters)) return true;
 	// Another word from the bank is a different answer, not a slip.
-	const isOtherWord = item.wordBank?.some((word) => foldWord(word) === letters);
+	const isInBank = item.wordBank?.some((word) => foldWord(word) === letters);
 	return (
 		!options.strict &&
-		!isOtherWord &&
+		!isInBank &&
 		item.answers.some((answer) => isNearMiss(answer, response))
 	);
 }
 
-const foldWord = (text: string) =>
-	normalizePaliAnswer(text.replace(/[^\p{L}\p{M}]+/gu, ""));
+/** Lining up a long line folds the same words thousands of times. */
+const folded = new Map<string, string>();
+
+/** A word down to its letters: no marks, capitals, spaces or punctuation. */
+export function foldWord(text: string): string {
+	let letters = folded.get(text);
+	if (letters === undefined) {
+		letters = normalizePaliAnswer(text.replace(/[^\p{L}\p{M}]+/gu, ""));
+		if (folded.size > 5000) folded.clear();
+		folded.set(text, letters);
+	}
+	return letters;
+}
 
 const wordsOf = (line: string) =>
 	line.split(/[\s\p{Pd}\u2212]+/u).filter((word) => foldWord(word));
@@ -189,20 +201,61 @@ export function differenceOf(answer: string, typed: string): Difference {
 	return { start, answer: right, typed: wrong, end, typedStart, typedEnd };
 }
 
-/** One wrong letter that leaves the ending alone still counts as recalled. */
+/** Words that begin with a-, ā- or anu- without its being a “not”. */
+const NOT_A_NEGATION = /^(?:ā|a(?:riy|dh|bh|ha[mṁṃ]|hu|nu(?!tt|pp|p[aā]d)))/u;
+
+/**
+ * The piece at the front that turns one of two words into the other: atthi and
+ * natthi, kusalā and akusalā, sukhaṁ and dukkhaṁ. Null when there is none.
+ */
+export function turningPiece(one: string, other: string): string | null {
+	const pairs = [[one, other], [other, one]] as const;
+	for (const [short, long] of pairs) {
+		const a = foldWord(short);
+		const b = foldWord(long);
+		if (a.length < 3 || b.length < 4) continue;
+		const isNot = !NOT_A_NEGATION.test(long.toLowerCase().normalize("NFC"));
+		if (isNot && (b === `a${a}` || b === `a${a[0]}${a}`)) return "a-";
+		if (isNot && /^[aeiou]/.test(a) && b === `an${a}`) return "an-";
+		if (/^[aeo]/.test(a) && b === `n${a}`) return "na";
+		if (b === `na${a}`) return "na";
+		if (b === `vi${a}`) return "vi-";
+		if (a.startsWith("su") && (b === `du${a.slice(2)}` || b === `du${a[2]}${a.slice(2)}`)) return "du-";
+		// Sāvajjā, “with fault”, and anavajjā.
+		if (a.startsWith("sa") && b === `an${a.slice(1)}`) return "an-";
+		if (a.startsWith("sampa") && b === `vippa${a.slice(5)}`) return "vi-";
+		if (a.startsWith("samma") && b === `miccha${a.slice(5)}`) return "micchā-";
+	}
+	return null;
+}
+
+/** The words of the course, as letters. Typed for one another they are other words, however alike: soko and loko, rāgo and cāgo. */
+const courseWords = new Set<string>();
+
+/** Called by the course with its passages and word banks, so that nothing here has to load them. */
+export function knowWords(texts: Iterable<string>): void {
+	for (const text of texts) for (const word of wordsOf(text)) courseWords.add(foldWord(word));
+}
+
+/** Verses also have dukhaṁ for dukkhaṁ. */
+const spelling = (word: string) => foldWord(word).replace("dukkh", "dukh");
+const isOtherWord = (answer: string, typed: string) =>
+	courseWords.has(foldWord(typed)) && spelling(answer) !== spelling(typed);
+
+/** One wrong letter that leaves the ending alone still counts as recalled, unless it makes another word or turns the meaning around. */
 export function isNearMiss(answer: string, typed: string): boolean {
 	const a = foldWord(answer);
 	return (
 		a.length >= 4 &&
 		letterSlip(answer, typed) !== null &&
+		turningPiece(answer, typed) === null &&
+		!isOtherWord(answer, typed) &&
 		endingOf(a) === endingOf(foldWord(typed))
 	);
 }
 
-/** Loosely alike: enough to show the two words side by side. */
-function isAttemptAt(answer: string, typed: string): boolean {
-	const a = foldWord(answer);
-	const b = foldWord(typed);
+/** How many letters to change, add or take away to make one word of the other. */
+function lettersApart(a: string, b: string): number {
 	let row = Array.from({ length: b.length + 1 }, (_, index) => index);
 	for (let i = 1; i <= a.length; i++) {
 		const next = [i];
@@ -215,8 +268,37 @@ function isAttemptAt(answer: string, typed: string): boolean {
 		}
 		row = next;
 	}
-	return row[b.length] <= Math.max(a.length, b.length) / 2;
+	return row[b.length];
 }
+
+/** Loosely alike: enough to show the two words side by side. */
+function isAttemptAt(answer: string, typed: string): boolean {
+	const a = foldWord(answer);
+	const b = foldWord(typed);
+	return lettersApart(a, b) <= Math.max(a.length, b.length) / 2;
+}
+
+/**
+ * Small words that move the talk along and that English mostly leaves out. One
+ * too many never makes a line wrong. Ca, vā, pi, eva and nu aren't here: each of
+ * them says something.
+ */
+const LIGHT_WORDS = new Set(["kho", "pana", "khopana", "hi", "ve", "have", "vata", "su", "khalu", "nama"]);
+export const isLightWord = (word: string) => LIGHT_WORDS.has(foldWord(word));
+
+/**
+ * Words that a line can lose and still say the same: the ones above, those that
+ * join or press, and the names of the people spoken to. In a long line one left
+ * out is a slip. Every other word is a main word, and a line isn't right without it.
+ */
+const SMALL_WORDS = new Set([...LIGHT_WORDS, "ca", "va", "pi", "eva", "bhikkhave", "bhante", "ananda", "kalama", "bahiya"]);
+export const isSmallWord = (word: string) => SMALL_WORDS.has(foldWord(word));
+
+/** Words that say “not”, and those with a “not” run into them. */
+const NOT_WORDS = new Set([
+	"na", "no", "ma", "neva", "natthi", "nahi", "napi", "naham", "netam", "nesohamasmi", "nevidha", "naparam", "nayidam",
+]);
+export const isNotWord = (word: string) => NOT_WORDS.has(foldWord(word));
 
 export type MarkedWord = {
 	/** The word as the passage has it, or as typed when it is extra. */
@@ -285,7 +367,7 @@ export function compareLine(line: string, typed: string, passage = line): Marked
 				if (isAsked(i)) add(1, 1, 0, [{ word: want[i], status: "missed" }]);
 				else add(0, 1, 0, []);
 			}
-			if (j < got.length) add(1, 0, 1, [{ word: got[j], status: "extra" }]);
+			if (j < got.length) add(isLightWord(got[j]) ? 0.5 : 1, 0, 1, [{ word: got[j], status: "extra" }]);
 			table[i][j] = steps.reduce((best, step) => (step.cost < best.cost ? step : best));
 		}
 	}
@@ -300,9 +382,42 @@ export function compareLine(line: string, typed: string, passage = line): Marked
 	return out;
 }
 
-/** True when every word asked for was recalled and nothing foreign was added. */
-export function isLineRecalled(marks: MarkedWord[]): boolean {
-	return marks.every(({ status }) => status === "ok" || status === "near" || status === "beyond");
+/** More of a line than this has to be right, main words or not. So one word may be off in eleven, and two in twenty-one. */
+export const ENOUGH = 0.9;
+
+/** The two endings of one word, and what each says, or null when that can't be told. */
+export const endingChange = (answer: string, typed: string) => endingsOf(foldWord(answer), foldWord(typed), answer);
+
+/** Still the same word, with another ending or misspelt. */
+const isSameWord = (answer: string, typed: string) =>
+	turningPiece(answer, typed) === null &&
+	(endingChange(answer, typed) !== null ||
+		// Cetasā for cetaso has another ending, and yato for yathā is another word.
+		(endingSlip(answer, typed) &&
+			(!isOtherWord(answer, typed) || foldWord(answer).slice(0, 5) === foldWord(typed).slice(0, 5))) ||
+		(foldWord(answer).length >= 6 && !isOtherWord(answer, typed) && lettersApart(foldWord(answer), foldWord(typed)) <= 2));
+
+export type LineVerdict = {
+	right: boolean;
+	/** Words that were left out, added or not as the passage has them. A right line can have a few. */
+	slips: number;
+	/** A main word is missing or another stands in for it, or a “not” came or went. No share of right words makes up for that. */
+	lost: boolean;
+};
+
+/** Whether enough of a line was recalled, with every main word in it and nothing that turns it around. */
+export function judgeLine(marks: MarkedWord[]): LineVerdict {
+	const counted = marks.filter(({ status, word }) => status !== "beyond" && !(status === "extra" && isLightWord(word)));
+	const asked = counted
+		.filter(({ status }) => status !== "extra")
+		.reduce((sum, { word }) => sum + wordsOf(word).length, 0);
+	const slips = counted.filter(({ status }) => status !== "ok" && status !== "near").length;
+	const lost = counted.some(({ status, word, typed = "" }, at) => {
+		if (status === "wrong") return !isSameWord(word, typed);
+		if (status === "missed") return !isSmallWord(word) || counted[at + 1]?.status === "extra";
+		return status === "extra" && (isNotWord(word) || counted[at + 1]?.status === "missed");
+	});
+	return { right: slips === 0 || (!lost && (asked - slips) / asked > ENOUGH), slips, lost };
 }
 
 /** True when the word is right except for its ending, so feedback can say so. */
