@@ -315,12 +315,11 @@ export function createViews(
 			senses.length === 1 &&
 			bare(name) === bare(lead.lead) &&
 			bare(gloss) === bare(lead.gist);
-		const others = [
-			...senses
-				.filter((_, k) => k !== lead.sense)
-				.map((x): Sense => (twice(x) ? ["", "", x[2], x[3]] : x)),
-			...(entry.m ?? []).map(([title, place]): Sense => [title, "", place]),
-		];
+		const others = senses
+			.filter((_, k) => k !== lead.sense)
+			.map((x): Sense => (twice(x) ? ["", "", x[2], x[3]] : x));
+		// What a discourse says of the word is not one more sense of it.
+		const context = (entry.m ?? []).map(([title, place]): Sense => [title, "", place]);
 		const does = entries.grammarOf(look);
 		const name = entries.nameOf(look);
 		const about: [string, string][] = [
@@ -347,6 +346,7 @@ export function createViews(
 						${top}
 						${settled && entry.sum && !entry.from ? `<section><h3>In general</h3><p>${esc(entry.sum)}</p></section>` : ""}
 						${others.length ? `<section><h3>${lead.sense >= 0 ? "Other senses" : senses.length > 1 ? "Senses" : "In the discourses"}</h3>${others.map(row).join("")}</section>` : ""}
+						${context.length ? `<section><h3>In context</h3>${context.map(row).join("")}</section>` : ""}
 					</div>
 					<div class="pd-side">
 						${entry.r?.length ? `<section><h3>Related words</h3>${entry.r.map(relatedRow).join("")}</section>` : ""}
@@ -381,15 +381,16 @@ export function createViews(
 			},
 			{
 				title: "Senses and examples",
-				items: [
-					...(entry.s ?? []).map(([title, gloss, at], k, all) => {
-						const part = shown(title, gloss, at);
-						return k === look.sense && all.length > 1
-							? { ...part, name: `${part.name} (${hereLabel(look).toLowerCase()})` }
-							: part;
-					}),
-					...(entry.m ?? []).map(([title, at]) => shown(title, "", at)),
-				],
+				items: (entry.s ?? []).map(([title, gloss, at], k, all) => {
+					const part = shown(title, gloss, at);
+					return k === look.sense && all.length > 1
+						? { ...part, name: `${part.name} (${hereLabel(look).toLowerCase()})` }
+						: part;
+				}),
+			},
+			{
+				title: "In context",
+				items: (entry.m ?? []).map(([title, at]) => shown(title, "", at)),
 			},
 			{
 				title: "Related words",

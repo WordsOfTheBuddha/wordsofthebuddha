@@ -107,7 +107,7 @@
 			["Arahant", "arahant", "^a worthy one, a fully awakened being$"],
 			["Arahant", "arahants"]
 		],
-		"atta": [["Self", "self", "^soul"]],
+		"atta": [["Self", "self", "^soul"], ["Taken up, grasped", "taken up|taking up|grasping"]],
 		"brāhmaṇa": [
 			["Sage", "sage"],
 			["Brahmin", "brahmins|brahmin", "^(?:priest|men of|man of)"]
