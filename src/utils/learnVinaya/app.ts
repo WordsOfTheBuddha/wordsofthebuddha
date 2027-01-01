@@ -3,7 +3,7 @@
  * with this script. Everything is drawn into one element, and progress stays in this
  * browser.
  */
-import { PLAN, SECTIONS } from "../../data/learnVinaya/lessons";
+import { MIXED, PLAN, SECTIONS } from "../../data/learnVinaya/lessons";
 import type {
 	Lesson,
 	MixedQuestion,
@@ -18,6 +18,7 @@ import type {
 import { canDictate, createDictation, type Dictation } from "../learnPali/dictation";
 import type { Passage } from "./passages";
 import {
+	FLOW,
 	LESSONS,
 	PROGRESS_KEY,
 	answerReview,
@@ -67,15 +68,20 @@ const box = (kind: "right" | "wrong" | "note", ...children: Child[]) =>
 const fold = (title: string, ...children: Child[]) =>
 	el("details", {}, el("summary", { textContent: title }), ...children);
 
-/** `/learn/vinaya?section=4` tries out a section, with its own copy of the progress. */
-export function sectionToTry(address: string): number {
-	const section = Number(new URLSearchParams(address).get("section"));
-	return Number.isInteger(section) && section > 1 && section <= SECTIONS.length ? section : 0;
+/** A testing link: where it starts, and the name of its own copy of the progress. */
+export type Testing = { section: number; savedAs: string };
+
+/** `?test` opens the testing menu, and `?section=4` starts at section 4 with the menu at hand. */
+export function testingFrom(address: string): Testing | null {
+	const query = new URLSearchParams(address);
+	const section = Number(query.get("section"));
+	if (Number.isInteger(section) && section > 0 && section <= SECTIONS.length) return { section, savedAs: `section-${section}` };
+	return query.has("test") ? { section: 1, savedAs: "test" } : null;
 }
 
-export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying = 0): void {
-	const savedAs = trying ? `${PROGRESS_KEY}-section-${trying}` : PROGRESS_KEY;
-	const fresh = () => (trying ? progressBefore(trying) : newProgress());
+export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing: Testing | null = null): void {
+	const savedAs = testing ? `${PROGRESS_KEY}-${testing.savedAs}` : PROGRESS_KEY;
+	const fresh = () => (testing ? progressBefore(SECTIONS[testing.section - 1].lessons[0].id) : newProgress());
 	const passageOf = new Map(passages.map((passage) => [passage.id, passage]));
 	const passage = (id: string): Passage => {
 		const found = passageOf.get(id);
@@ -147,7 +153,15 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying 
 	function show(...children: Child[]): void {
 		hush();
 		if (sheet.open) sheet.close();
-		view.replaceChildren(el("div", { className: "lv-page" }, ...children));
+		const bar =
+			testing &&
+			el(
+				"div",
+				{ className: "lv-from" },
+				el("span", { textContent: "Testing. Your own progress isn’t touched." }),
+				link("Testing menu", openTests),
+			);
+		view.replaceChildren(el("div", { className: "lv-page" }, bar, ...children));
 		window.scrollTo(0, 0);
 		view.querySelector("h1")?.focus({ preventScroll: true });
 	}
@@ -736,6 +750,55 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying 
 		);
 	}
 
+	/* ---------- the testing menu, for a testing link only ---------- */
+
+	/** Goes straight to a lesson. What comes before it counts as finished, and what comes after as not begun. */
+	function jump(part: Playable): void {
+		const { own, pali } = progress;
+		progress = { ...progressBefore(part.id), own, pali };
+		play(part, 0);
+	}
+
+	/** Counts these parts as finished, on top of what already is. */
+	function passAll(parts: Playable[]): void {
+		for (const { id } of parts) progress.done[id] ??= 1;
+		progress.current = null;
+		save();
+	}
+
+	function openTests(): void {
+		const throughSection = (section: Section) => FLOW.slice(0, FLOW.indexOf(section.lookBack) + 1);
+		const choice = (label: string, onclick: () => void) => el("div", {}, link(label, onclick));
+		openSheet(
+			"Testing menu",
+			text("Start anywhere. What comes before counts as finished. Starting at a lesson clears the testing progress from there on."),
+			...SECTIONS.map((section, i) =>
+				fold(
+					`${i + 1}. ${section.title}`,
+					...section.lessons.map((lesson) => choice(`${numberOf(lesson)}. ${lesson.title}`, () => jump(lesson))),
+					choice(`Look back: ${section.lookBack.title}`, () => jump(section.lookBack)),
+					choice("The new cases of later days, now", () => {
+						passAll(throughSection(section));
+						for (const { id } of section.lessons) {
+							progress.reviews[id] = { level: 0, seen: progress.reviews[id]?.seen ?? 0, due: 1 };
+						}
+						save();
+						review(section.lessons, home);
+					}),
+					choice(`The longer answer: ${section.essay.title}`, () => {
+						passAll(throughSection(section));
+						essay(section);
+					}),
+				),
+			),
+			choice(`All ${MIXED.length} questions across the sections`, () => {
+				passAll(FLOW);
+				mixed(pickMixed(progress, MIXED.length));
+			}),
+			el("a", { className: "lv-link", href: "/learn/vinaya", textContent: "Leave testing, and go to your own progress" }),
+		);
+	}
+
 	/* ---------- the start page ---------- */
 
 	function home(): void {
@@ -766,12 +829,6 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying 
 				: [heading(`All ${IN_WORDS[SECTIONS.length]} sections are finished`), text("People will still come back with new cases.")];
 
 		show(
-			trying > 0 &&
-				box(
-					"note",
-					text(`You’re trying out section ${trying}. The sections before it count as finished, and your own progress isn’t touched.`),
-					el("a", { className: "lv-link", href: "/learn/vinaya", textContent: "Go to your own progress" }),
-				),
 			...top,
 			readyMixed(progress).length > 2 && quiet("Mix the sections: 5 questions", () => mixed(pickMixed(progress, 5))),
 			fold(
@@ -858,7 +915,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying 
 		const books = new Set(passages.map(({ ref }) => ref.split(":")[0]).filter((ref) => /^(Kd|Pj|Ss|Np|Pc) /.test(ref)));
 		const chapters = [...books].filter((ref) => ref.startsWith("Kd")).length;
 		const rules = books.size - chapters;
-		const planned = PLAN.reduce((sum, [, count]) => sum + count, 0);
+		const planned = PLAN.reduce((sum, { lessons }) => sum + lessons, 0);
 		const finished = ({ lessons }: Section) => lessons.filter(({ id }) => progress.done[id]).length;
 		const learned = SECTIONS.reduce((sum, section) => sum + finished(section), 0);
 		const bar = (label: string, max: number, value: number) => {
@@ -872,16 +929,21 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying 
 			bar("Lessons finished, out of the whole plan", planned, learned),
 			fold(
 				"All twelve sections",
-				...PLAN.map(([title, count], i) => {
+				...PLAN.map(({ title, lessons, rounds, story }, i) => {
 					const section = SECTIONS[i];
+					const built = section?.lessons.length ?? 0;
+					const extras = [
+						rounds && `${rounds} short ${rounds === 1 ? "round" : "rounds"} on the rules`,
+						story && "a picture story",
+					].filter(Boolean);
+					const state = section ? `${finished(section)} of ${lessons} lessons finished` : `${lessons} lessons, not built yet`;
+					const toCome = [built && built < lessons && `${lessons - built} more lessons`, ...extras].filter(Boolean);
 					return el(
 						"div",
 						{ className: "lv-planned" },
 						el("b", { textContent: `${i + 1}. ${title}` }),
-						el("small", {
-							textContent: section ? `${finished(section)} of ${count} finished` : `${count} lessons, not built yet`,
-						}),
-						bar(title, count, section ? finished(section) : 0),
+						el("small", { textContent: toCome.length ? `${state}. Also planned: ${toCome.join(", ")}` : state }),
+						bar(title, lessons, section ? finished(section) : 0),
 					);
 				}),
 			),
@@ -890,7 +952,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying 
 				text(
 					`So far the lessons draw on parts of ${chapters} of the 22 chapters on life in the Saṅgha (the Khandhakas), and on ${rules} of the 227 rules for bhikkhus.`,
 				),
-				text("The whole plan reaches all 22 chapters and the story of the nuns’ community. It teaches the rules that the stories need. About 100 of the 227 would be listed with their stories, without a lesson of their own."),
+				text("The whole plan reaches all 22 chapters and the story of the nuns’ community. Each of the 227 rules is met at least once, in a lesson or in a short round of rules on one subject."),
 				text("It leaves out long tables of combinations, most of the nuns’ own rules, the Parivāra (a later book of lists and questions), and commentaries and today’s practice."),
 			),
 		];

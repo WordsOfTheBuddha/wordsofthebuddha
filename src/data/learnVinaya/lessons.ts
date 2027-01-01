@@ -751,17 +751,17 @@ export const MIXED: MixedQuestion[] = [
 ];
 
 /** The whole plan, to show how far the lessons reach. */
-export const PLAN: [title: string, lessons: number][] = [
-	["How people join", 6],
-	["A place to stay", 4],
-	["Four things never to do", 8],
-	["Candidates, novices and teachers", 9],
-	["The observance day", 9],
-	["After the rains", 8],
-	["Food, medicine and money", 11],
-	["The monastery day by day", 10],
-	["Acting as a Saṅgha", 5],
-	["Trouble and repair", 11],
-	["The nuns’ community", 8],
-	["Keeping it going", 8],
+export const PLAN: { title: string; lessons: number; rounds?: number; story?: true }[] = [
+	{ title: "How people join", lessons: 6 },
+	{ title: "A place to stay", lessons: 5 },
+	{ title: "Four things never to do", lessons: 8 },
+	{ title: "Candidates, novices and teachers", lessons: 11, rounds: 1 },
+	{ title: "The observance day", lessons: 9 },
+	{ title: "After the rains", lessons: 8, rounds: 4 },
+	{ title: "Food, medicine and money", lessons: 13, rounds: 2 },
+	{ title: "The monastery day by day", lessons: 12, rounds: 5 },
+	{ title: "Acting as a Saṅgha", lessons: 5, rounds: 1 },
+	{ title: "Trouble and repair", lessons: 13, rounds: 2, story: true },
+	{ title: "The nuns’ community", lessons: 8, rounds: 1 },
+	{ title: "Keeping it going", lessons: 4, story: true },
 ];

@@ -121,7 +121,10 @@ test("ids are used once, and what they point to exists", () => {
 	for (const { later } of LESSONS) if (later) assert.ok(lessons.has(later.lesson));
 	for (const { needs } of MIXED) for (const id of needs) assert.ok(lessons.has(id), id);
 	assert.equal(new Set(MIXED.map(({ id }) => id)).size, MIXED.length);
-	SECTIONS.forEach(({ title, lessons: { length } }, i) => assert.deepEqual(PLAN[i], [title, length]));
+	SECTIONS.forEach(({ title, lessons }, i) => {
+		assert.equal(PLAN[i].title, title);
+		assert.ok(lessons.length <= PLAN[i].lessons);
+	});
 });
 
 test("a finished lesson comes back after 1, 3 and 7 days, and then rests", () => {
