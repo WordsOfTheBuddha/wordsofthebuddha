@@ -65,6 +65,8 @@ export type Section = {
 	about: string;
 	/** What the picture shows before the first lesson. */
 	start: string;
+	/** `place` and 6: place-6.webp before the first lesson, place-7.webp after it, and so on. */
+	picture: [name: string, first: number];
 	lessons: Lesson[];
 	lookBack: LookBack;
 	essay: Essay;

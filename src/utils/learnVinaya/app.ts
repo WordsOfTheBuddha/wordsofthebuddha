@@ -29,6 +29,7 @@ import {
 	newProgress,
 	nextPart,
 	pickMixed,
+	progressBefore,
 	readProgress,
 	readyMixed,
 	shuffled,
@@ -66,7 +67,15 @@ const box = (kind: "right" | "wrong" | "note", ...children: Child[]) =>
 const fold = (title: string, ...children: Child[]) =>
 	el("details", {}, el("summary", { textContent: title }), ...children);
 
-export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
+/** `/learn/vinaya?section=4` tries out a section, with its own copy of the progress. */
+export function sectionToTry(address: string): number {
+	const section = Number(new URLSearchParams(address).get("section"));
+	return Number.isInteger(section) && section > 1 && section <= SECTIONS.length ? section : 0;
+}
+
+export function startLearnVinaya(root: HTMLElement, passages: Passage[], trying = 0): void {
+	const savedAs = trying ? `${PROGRESS_KEY}-section-${trying}` : PROGRESS_KEY;
+	const fresh = () => (trying ? progressBefore(trying) : newProgress());
 	const passageOf = new Map(passages.map((passage) => [passage.id, passage]));
 	const passage = (id: string): Passage => {
 		const found = passageOf.get(id);
@@ -78,15 +87,16 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 	/* ---------- saving ---------- */
 
 	let savedHere = true;
-	let progress = newProgress();
+	let progress = fresh();
 	try {
-		progress = readProgress(localStorage.getItem(PROGRESS_KEY));
+		const saved = localStorage.getItem(savedAs);
+		if (saved) progress = readProgress(saved);
 	} catch {
 		savedHere = false;
 	}
 	function save(): void {
 		try {
-			localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+			localStorage.setItem(savedAs, JSON.stringify(progress));
 			savedHere = true;
 		} catch {
 			savedHere = false;
@@ -254,7 +264,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		const open = lessons.findIndex(({ id }) => !isPassed(progress, id));
 		const count = open < 0 ? lessons.length : open;
 		const picture = el("img", {
-			src: `${IMAGES}/place-${LESSONS.indexOf(lessons[0]) + count}.webp`,
+			src: `${IMAGES}/${section.picture[0]}-${section.picture[1] + count}.webp`,
 			width: 810,
 			height: 648,
 			alt: count ? lessons.slice(0, count).map(({ gain }) => gain).join(" ") : section.start,
@@ -756,6 +766,12 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 				: [heading(`All ${IN_WORDS[SECTIONS.length]} sections are finished`), text("People will still come back with new cases.")];
 
 		show(
+			trying > 0 &&
+				box(
+					"note",
+					text(`You’re trying out section ${trying}. The sections before it count as finished, and your own progress isn’t touched.`),
+					el("a", { className: "lv-link", href: "/learn/vinaya", textContent: "Go to your own progress" }),
+				),
 			...top,
 			readyMixed(progress).length > 2 && quiet("Mix the sections: 5 questions", () => mixed(pickMixed(progress, 5))),
 			fold(
@@ -783,7 +799,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		const up = nextPart(progress);
 		const learned = lessons.filter(({ id }) => progress.done[id]).length;
 		const held = lessons.filter(({ id }) => isHeld(progress, id)).length;
-		const hasStarted = section === SECTIONS[0] || lessons.some(({ id }) => isPassed(progress, id));
+		const hasStarted = lessons.some((lesson) => lesson === up || isPassed(progress, lesson.id));
 
 		const row = (mark: string, title: string, note: string, isOpen: boolean, state: string, onclick: () => void) => {
 			const item = button("", onclick, `lv-option lv-row${isOpen ? "" : " lv-locked"}`);
@@ -888,7 +904,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 					wrap.replaceChildren(
 						text("This clears your progress and answers in this browser."),
 						button("Yes, clear everything", () => {
-							progress = newProgress();
+							progress = fresh();
 							save();
 							showPali(false);
 							home();

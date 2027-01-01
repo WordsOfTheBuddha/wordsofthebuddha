@@ -8,9 +8,11 @@
 - `src/data/learnVinaya/lessons.ts`: the sections, their lessons and review cases, the questions across the sections, and the plan (`PLAN`).
 - `src/utils/learnVinaya/progress.ts`: what is saved, and when a ruling comes back (after 1, 3 and 7 days; the next day when it is missed).
 - `src/utils/learnVinaya/app.ts`: the page itself.
-- `public/images/learn-vinaya/`: `story-n.webp` opens lesson n. `place-n.webp` is the place once n lessons are finished.
+- `public/images/learn-vinaya/`: `story-n.webp` opens lesson n. `place-n.webp` and `yard-n.webp` are the places, as each section’s `picture` says.
 
 The passages stand outside `src/content/en` on purpose. Search, suggestions, the sitemap, counts and the AI catalogue are all built from that folder, so none of them can show a draft.
+
+`/learn/vinaya?section=4` opens section 4 with the earlier sections counted as finished. It keeps its own progress.
 
 ## Checking a draft
 

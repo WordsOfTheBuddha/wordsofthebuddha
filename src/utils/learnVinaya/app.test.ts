@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { MIXED, SECTIONS } from "../../data/learnVinaya/lessons";
 import type { Question, Step } from "../../data/learnVinaya/types";
-import { startLearnVinaya } from "./app";
+import { sectionToTry, startLearnVinaya } from "./app";
 import { parsePassage } from "./passages";
 import { FLOW, LESSONS, PROGRESS_KEY, dayAfter, isLesson, type Playable } from "./progress";
 
@@ -15,7 +15,7 @@ const PASSAGES = readdirSync(FOLDER).map((file) =>
 );
 const passage = (id: string) => PASSAGES.find((each) => each.id === id)!;
 
-function open(now: number, saved: string | null = null) {
+function open(now: number, saved: string | null = null, trying = 0) {
 	const { window } = new JSDOM('<div class="learn-vinaya" id="root"></div>', { url: "https://example.test/learn/vinaya" });
 	window.scrollTo = () => {};
 	window.HTMLDialogElement.prototype.showModal = function () {
@@ -30,7 +30,7 @@ function open(now: number, saved: string | null = null) {
 	Date.now = () => now;
 
 	const root = window.document.getElementById("root")!;
-	startLearnVinaya(root, PASSAGES);
+	startLearnVinaya(root, PASSAGES, trying);
 	const page = () => root.querySelector<HTMLElement>(".lv-page:not([hidden])")!;
 	const buttons = (within: Element = page()) => [...within.querySelectorAll("button")];
 	return {
@@ -178,6 +178,15 @@ test("a lesson left midway goes on from there", () => {
 	at = open(START, at.saved());
 	at.tap("Go on with: ");
 	assert.equal(at.title(), FLOW[0].steps[1].heading);
+});
+
+test("a section can be tried out without touching the learner’s own progress", () => {
+	assert.equal(sectionToTry("?section=2"), 2);
+	for (const none of ["", "?section=1", "?section=99", "?section=x"]) assert.equal(sectionToTry(none), 0);
+	const at = open(START, null, 2);
+	assert.equal(at.root.querySelectorAll(".lv-scene").length, 2);
+	at.tap(`Start: ${SECTIONS[1].lessons[0].title}`);
+	assert.equal(at.saved(), null);
 });
 
 test("the Pāli opens everywhere at once, and stays open", () => {

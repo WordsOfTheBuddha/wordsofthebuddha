@@ -38,6 +38,15 @@ export const newProgress = (): VinayaProgress => ({
 	pali: false,
 });
 
+/** For trying out a section: everything before it counts as finished, and nothing waits. */
+export function progressBefore(section: number): VinayaProgress {
+	const progress = newProgress();
+	for (const { lessons, lookBack } of SECTIONS.slice(0, section - 1)) {
+		for (const { id } of [...lessons, lookBack]) progress.done[id] = 1;
+	}
+	return progress;
+}
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
