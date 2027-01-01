@@ -76,7 +76,9 @@ test("every passage, paragraph and picture that a lesson names is there", () => 
 	}
 	for (const { see } of questions) if (see) check(...see);
 	for (const { essay } of SECTIONS) for (const { see } of essay.points) check(...see);
-	for (let i = 0; i <= LESSONS.length; i++) assert.ok(existsSync(`public/images/learn-vinaya/place-${i}.webp`), `place ${i}`);
+	for (const { picture: [name, first], lessons } of SECTIONS) {
+		for (let i = first; i <= first + lessons.length; i++) assert.ok(existsSync(`public/images/learn-vinaya/${name}-${i}.webp`), `${name} ${i}`);
+	}
 });
 
 test("every question can be answered, and says why", () => {
