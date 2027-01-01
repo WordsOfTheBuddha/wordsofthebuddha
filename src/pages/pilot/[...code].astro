@@ -9,6 +9,7 @@ import Layout from "../../layouts/Layout.astro";
 import Course from "../../components/course/PaliCourse.astro";
 import "../../styles/learn-pali.css";
 import { KEEP_DAYS, codeIn, isRatingDue, isTesting, ratingNow, scoreIn, type Tester } from "../../utils/learnPali/betaRecord";
+import { COURSE_NAME, COURSE_TAGLINE } from "../../utils/learnPali/tester";
 import { join, rate, remove, testerOf } from "../../utils/learnPali/betaServer";
 
 const COOKIE = "course_test";
@@ -84,14 +85,15 @@ const isDeleted = url.searchParams.has("deleted") && !tester;
 	<Layout
 		title=""
 		description=""
-		seoTitle="Learning Pali: early test"
+		seoTitle={`${COURSE_NAME} ${COURSE_TAGLINE}`}
 		robots="noindex, nofollow"
 		canonicalPath="/pilot"
 		showAuth={false}
 		showSearch={false}
-		navbarSection="Learning Pali"
+		navbarSection={COURSE_NAME}
 	>
 		<div class="learn-pali lp-beta is-card not-prose">
+			<p class="lp-course-name"><strong>{COURSE_NAME}</strong> {COURSE_TAGLINE}</p>
 			{!tester ? (
 				<>
 					<h1>{isDeleted ? "Your records are deleted" : "This course is being tested"}</h1>
@@ -109,7 +111,7 @@ const isDeleted = url.searchParams.has("deleted") && !tester;
 			) : tester.joinedAt === null ? (
 				<>
 					<h1>Help test this course</h1>
-					<p>You’re invited to a two-week test of a course for learning Pali. We’d like to find out whether it is useful to people, so taking part means agreeing that we record how you use it:</p>
+					<p>You’re invited to a two-week test of this course, in which you learn the Buddha’s words by heart, in Pali and with their meaning. We’d like to find out whether it is useful to people, so taking part means agreeing that we record how you use it:</p>
 					<ul>
 						<li>the days you open it, and how long you are active</li>
 						<li>the lessons and recalls you start and finish, and how your answers go: right, with a hint, or wrong</li>

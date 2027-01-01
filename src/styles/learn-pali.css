@@ -1207,7 +1207,7 @@ html.lp-focus-mode .report-issue-cta--corner {
 	min-width: 0;
 	margin: 0 0 0 auto;
 	text-align: right;
-	/* If a narrow phone needs two lines, it reads "Spot an error? / Report it". */
+	/* If a narrow phone needs two lines, it reads "Spot an error? / Report it (public)". */
 	text-wrap: balance;
 }
 
@@ -4655,6 +4655,13 @@ html.dark .lp-grove-lantern-glow {
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 }
 
+/* The tagline, which goes on from the course's name. */
+.lp-course-head h2 small {
+	display: block;
+	font-size: 0.8em;
+	font-weight: 400;
+}
+
 .lp-sheet .lp-notice {
 	min-height: 0;
 }
@@ -5507,6 +5514,17 @@ html.lp-focus-mode .lp-beta {
 .lp-beta h2 {
 	margin: 0;
 	font-size: 1.1rem;
+}
+
+.lp-course-name {
+	color: var(--lp-muted);
+}
+
+.lp-course-name strong {
+	display: block;
+	color: var(--lp-ink);
+	font-size: 1.35rem;
+	line-height: 1.3;
 }
 
 .lp-beta ul {
