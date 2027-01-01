@@ -38,13 +38,10 @@ export const newProgress = (): VinayaProgress => ({
 	pali: false,
 });
 
-/** For trying out a section: everything before it counts as finished, and nothing waits. */
-export function progressBefore(section: number): VinayaProgress {
-	const progress = newProgress();
-	for (const { lessons, lookBack } of SECTIONS.slice(0, section - 1)) {
-		for (const { id } of [...lessons, lookBack]) progress.done[id] = 1;
-	}
-	return progress;
+/** For testing: every part before this one counts as finished, and nothing waits. */
+export function progressBefore(id: string): VinayaProgress {
+	const before = FLOW.slice(0, FLOW.findIndex((part) => part.id === id));
+	return { ...newProgress(), done: Object.fromEntries(before.map((part) => [part.id, 1])) };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

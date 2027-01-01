@@ -12,7 +12,12 @@
 
 The passages stand outside `src/content/en` on purpose. Search, suggestions, the sitemap, counts and the AI catalogue are all built from that folder, so none of them can show a draft.
 
-`/learn/vinaya?section=4` opens section 4 with the earlier sections counted as finished. It keeps its own progress.
+## Testing
+
+- `/learn/vinaya?test` adds a testing menu to every page of the course. It goes straight to any lesson, look-back, longer answer or later-day case, and to all the questions across the sections.
+- `/learn/vinaya?section=4` starts at section 4, with the same menu. Any built section works.
+
+Each of these links keeps its own progress in the browser, apart from the learner's. Without one of them, the menu isn't on the page.
 
 ## Checking a draft
 
