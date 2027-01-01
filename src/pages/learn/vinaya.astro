@@ -6,6 +6,7 @@
 export const prerender = true;
 import Layout from "../../layouts/Layout.astro";
 import { PASSAGES } from "../../utils/learnVinaya/passageFiles";
+import "../../styles/learn-reader.css";
 import "../../styles/learn-vinaya.css";
 
 const passages = JSON.stringify(PASSAGES).replace(/</g, "\\u003c");
@@ -29,9 +30,9 @@ const passages = JSON.stringify(PASSAGES).replace(/</g, "\\u003c");
 </Layout>
 
 <script>
-	import { startLearnVinaya } from "../../utils/learnVinaya/app";
+	import { startLearnVinaya, testingFrom } from "../../utils/learnVinaya/app";
 
 	const root = document.getElementById("learn-vinaya");
 	const passages = document.getElementById("learn-vinaya-passages")?.textContent;
-	if (root && passages) startLearnVinaya(root, JSON.parse(passages));
+	if (root && passages) startLearnVinaya(root, JSON.parse(passages), testingFrom(location.search));
 </script>

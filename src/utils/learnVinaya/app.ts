@@ -3,7 +3,7 @@
  * with this script. Everything is drawn into one element, and progress stays in this
  * browser.
  */
-import { PLAN, SECTIONS } from "../../data/learnVinaya/lessons";
+import { MIXED, PLAN, SECTIONS } from "../../data/learnVinaya/lessons";
 import type {
 	Lesson,
 	MixedQuestion,
@@ -16,8 +16,12 @@ import type {
 	Step,
 } from "../../data/learnVinaya/types";
 import { canDictate, createDictation, type Dictation } from "../learnPali/dictation";
+import { MAX_FONT_SIZE_STEP, clampFontSizeStep, fontSizePercent, fontSizeScale } from "../learnPali/fontSize";
+import { readerParagraph } from "../learnPali/readerParagraph";
 import type { Passage } from "./passages";
+import { paliOf } from "./words";
 import {
+	FLOW,
 	LESSONS,
 	PROGRESS_KEY,
 	answerReview,
@@ -29,6 +33,7 @@ import {
 	newProgress,
 	nextPart,
 	pickMixed,
+	progressBefore,
 	readProgress,
 	readyMixed,
 	shuffled,
@@ -66,7 +71,20 @@ const box = (kind: "right" | "wrong" | "note", ...children: Child[]) =>
 const fold = (title: string, ...children: Child[]) =>
 	el("details", {}, el("summary", { textContent: title }), ...children);
 
-export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
+/** A testing link: where it starts, and the name of its own copy of the progress. */
+export type Testing = { section: number; savedAs: string };
+
+/** `?test` opens the testing menu, and `?section=4` starts at section 4 with the menu at hand. */
+export function testingFrom(address: string): Testing | null {
+	const query = new URLSearchParams(address);
+	const section = Number(query.get("section"));
+	if (Number.isInteger(section) && section > 0 && section <= SECTIONS.length) return { section, savedAs: `section-${section}` };
+	return query.has("test") ? { section: 1, savedAs: "test" } : null;
+}
+
+export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing: Testing | null = null): void {
+	const savedAs = testing ? `${PROGRESS_KEY}-${testing.savedAs}` : PROGRESS_KEY;
+	const fresh = () => (testing ? progressBefore(SECTIONS[testing.section - 1].lessons[0].id) : newProgress());
 	const passageOf = new Map(passages.map((passage) => [passage.id, passage]));
 	const passage = (id: string): Passage => {
 		const found = passageOf.get(id);
@@ -78,15 +96,16 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 	/* ---------- saving ---------- */
 
 	let savedHere = true;
-	let progress = newProgress();
+	let progress = fresh();
 	try {
-		progress = readProgress(localStorage.getItem(PROGRESS_KEY));
+		const saved = localStorage.getItem(savedAs);
+		if (saved) progress = readProgress(saved);
 	} catch {
 		savedHere = false;
 	}
 	function save(): void {
 		try {
-			localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+			localStorage.setItem(savedAs, JSON.stringify(progress));
 			savedHere = true;
 		} catch {
 			savedHere = false;
@@ -94,9 +113,10 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 	}
 
 	const view = el("div", { className: "lv-view" });
+	const veil = el("div", { className: "lv-veil", hidden: true });
 	const sheet = el("dialog", { className: "lv-sheet" });
 	sheet.setAttribute("aria-labelledby", "lv-sheet-title");
-	root.replaceChildren(view, sheet);
+	root.replaceChildren(view, veil, sheet);
 
 	/* ---------- speaking an answer ---------- */
 
@@ -136,8 +156,16 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 
 	function show(...children: Child[]): void {
 		hush();
-		if (sheet.open) sheet.close();
-		view.replaceChildren(el("div", { className: "lv-page" }, ...children));
+		closeSheet();
+		const bar =
+			testing &&
+			el(
+				"div",
+				{ className: "lv-from" },
+				el("span", { textContent: "Testing. Your own progress isn’t touched." }),
+				link("Testing menu", openTests),
+			);
+		view.replaceChildren(el("div", { className: "lv-page" }, bar, ...children));
 		window.scrollTo(0, 0);
 		view.querySelector("h1")?.focus({ preventScroll: true });
 	}
@@ -148,41 +176,92 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 				"div",
 				{ className: "lv-sheet-bar" },
 				el("h2", { id: "lv-sheet-title", textContent: title }),
-				link("Close", () => sheet.close()),
+				link("Close", closeSheet),
 			),
 			el("div", { className: "lv-sheet-body" }, ...children),
 		);
-		if (!sheet.open) sheet.showModal();
+		if (!sheet.open) {
+			opener = document.activeElement as HTMLElement | null;
+			// Not showModal(): the dictionary drawer has to open above the sheet.
+			sheet.show();
+			veil.hidden = false;
+			view.inert = true;
+			// The drawer's Previous and Next skip the words under the sheet.
+			view.setAttribute("aria-hidden", "true");
+		}
 		sheet.scrollTop = 0;
 	}
-	sheet.addEventListener("click", (event) => {
-		if (event.target === sheet) sheet.close();
+	let opener: HTMLElement | null = null;
+	function closeSheet(): void {
+		if (!sheet.open) return;
+		sheet.close();
+		veil.hidden = true;
+		view.inert = false;
+		view.removeAttribute("aria-hidden");
+		opener?.focus({ preventScroll: true });
+	}
+	veil.addEventListener("click", closeSheet);
+	// The drawer, when it is open, takes Escape before this does.
+	document.addEventListener("keydown", ({ key }) => {
+		if (key === "Escape") closeSheet();
 	});
 
 	/* ---------- passages ---------- */
 
-	function showPali(on: boolean): void {
-		root.classList.toggle("lv-with-pali", on);
-		root.querySelectorAll(".lv-pali-toggle").forEach((toggle) => {
-			toggle.textContent = on ? "Hide the Pāli" : "Show the Pāli";
-		});
+	/** Pāli on or off and the size of the text, for every passage on the page. */
+	function applyReading(): void {
+		root.classList.toggle("has-pali", progress.pali);
+		root.style.setProperty("--lp-font-scale", String(fontSizeScale(progress.size)));
+		root.querySelectorAll(".lv-pali-toggle").forEach((toggle) => toggle.setAttribute("aria-pressed", String(progress.pali)));
+		root.querySelectorAll<HTMLButtonElement>(".lp-font-btn").forEach(labelSize);
 	}
-	function paliToggle(): HTMLButtonElement {
-		const toggle = link(progress.pali ? "Hide the Pāli" : "Show the Pāli", () => {
-			progress.pali = !progress.pali;
-			save();
-			showPali(progress.pali);
-		});
-		toggle.classList.add("lv-pali-toggle");
-		return toggle;
+	function labelSize(change: HTMLButtonElement): void {
+		const isLarger = change.dataset.action === "font-increase";
+		change.disabled = progress.size === (isLarger ? MAX_FONT_SIZE_STEP : 0);
+		change.setAttribute("aria-label", `${isLarger ? "Larger" : "Smaller"} text (now ${fontSizePercent(progress.size)}%)`);
+	}
+	function readingControls(): HTMLElement {
+		const pali = button(
+			"Pāli",
+			() => {
+				progress.pali = !progress.pali;
+				save();
+				applyReading();
+			},
+			"lv-pali-toggle",
+		);
+		pali.setAttribute("aria-pressed", String(progress.pali));
+		const size = (action: "font-decrease" | "font-increase", sign: string, by: 1 | -1) => {
+			const change = button(
+				sign,
+				() => {
+					progress.size = clampFontSizeStep(progress.size + by);
+					save();
+					applyReading();
+				},
+				"lp-font-btn",
+			);
+			change.dataset.action = action;
+			labelSize(change);
+			return change;
+		};
+		const sizes = el("div", { className: "lp-font-controls" }, size("font-decrease", "A−", -1), size("font-increase", "A+", 1));
+		sizes.setAttribute("role", "group");
+		sizes.setAttribute("aria-label", "Text size");
+		return el("div", { className: "lv-reading" }, sizes, pali);
 	}
 
-	const paragraph = (id: string, at: number, marked = false) =>
+	/** Paragraphs of a passage, as Learn by Heart shows a discourse. Every Pāli word can be looked up. */
+	const paragraphs = (id: string, ats: number[], marked = -1) =>
 		el(
 			"div",
-			{ className: marked ? "lv-paragraph lv-marked" : "lv-paragraph" },
-			el("blockquote", { textContent: passage(id).english[at] }),
-			el("p", { className: "lv-pali", lang: "pi", textContent: passage(id).pali[at] }),
+			{ className: "lp-reader-paragraphs" },
+			...ats.map((at) => {
+				const { english, pali } = passage(id);
+				const one = readerParagraph({ pali: pali[at], english: [english[at]] }, paliOf(passage(id), at));
+				if (at === marked) one.className = "lv-marked";
+				return one;
+			}),
 		);
 
 	const kindOf = ({ site }: Passage) => (site ? "this site’s translation" : "draft translation");
@@ -192,8 +271,8 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		const kind = kindOf(passage(id));
 		openSheet(
 			`${ref}, ${title}`,
-			el("div", { className: "lv-from" }, el("span", { textContent: kind[0].toUpperCase() + kind.slice(1) }), paliToggle()),
-			...english.map((_, at) => paragraph(id, at, at === marked)),
+			el("div", { className: "lv-from" }, el("span", { textContent: kind[0].toUpperCase() + kind.slice(1) }), readingControls()),
+			paragraphs(id, [...english.keys()], marked),
 			note && text(note, "lv-small"),
 			el("a", {
 				className: "lv-link",
@@ -222,7 +301,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 			{ className: "lv-from" },
 			el("span", { textContent: `From ${passage(id).ref}, ${kindOf(passage(id))}.${more}` }),
 			!isWhole && link("Read the parts left out", () => openPassage(id)),
-			paliToggle(),
+			readingControls(),
 		);
 	}
 
@@ -237,7 +316,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 			}),
 		step.caption && text(step.caption, "lv-small"),
 		step.lead && text(step.lead),
-		...(step.from ? step.from[1].map((at) => paragraph(step.from![0], at)) : []),
+		step.from && paragraphs(...step.from),
 		step.list &&
 			el(
 				"ul",
@@ -254,7 +333,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		const open = lessons.findIndex(({ id }) => !isPassed(progress, id));
 		const count = open < 0 ? lessons.length : open;
 		const picture = el("img", {
-			src: `${IMAGES}/place-${LESSONS.indexOf(lessons[0]) + count}.webp`,
+			src: `${IMAGES}/${section.picture[0]}-${section.picture[1] + count}.webp`,
 			width: 810,
 			height: 648,
 			alt: count ? lessons.slice(0, count).map(({ gain }) => gain).join(" ") : section.start,
@@ -305,7 +384,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 						? "You remembered this on a later day."
 						: "It turns green when you remember it on a later day.",
 				}),
-				paliToggle(),
+				readingControls(),
 			),
 			...lesson.steps.flatMap((step): Child[] =>
 				step.kind === "read" ? [el("h3", { textContent: step.heading }), ...readBody(step)] : [],
@@ -587,7 +666,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 			link("Return to where you were", back),
 			text(`Looking back: page ${at + 1} of ${upTo}`, "lv-small"),
 			title,
-			...(step.kind === "read" ? [...readBody(step), step.from && paliToggle()] : pastQuestion(step, key, waiting.includes(at))),
+			...(step.kind === "read" ? [...readBody(step), step.from && readingControls()] : pastQuestion(step, key, waiting.includes(at))),
 			el(
 				"div",
 				{ className: "lv-pair" },
@@ -726,6 +805,55 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		);
 	}
 
+	/* ---------- the testing menu, for a testing link only ---------- */
+
+	/** Goes straight to a lesson. What comes before it counts as finished, and what comes after as not begun. */
+	function jump(part: Playable): void {
+		const { own, pali, size } = progress;
+		progress = { ...progressBefore(part.id), own, pali, size };
+		play(part, 0);
+	}
+
+	/** Counts these parts as finished, on top of what already is. */
+	function passAll(parts: Playable[]): void {
+		for (const { id } of parts) progress.done[id] ??= 1;
+		progress.current = null;
+		save();
+	}
+
+	function openTests(): void {
+		const throughSection = (section: Section) => FLOW.slice(0, FLOW.indexOf(section.lookBack) + 1);
+		const choice = (label: string, onclick: () => void) => el("div", {}, link(label, onclick));
+		openSheet(
+			"Testing menu",
+			text("Start anywhere. What comes before counts as finished. Starting at a lesson clears the testing progress from there on."),
+			...SECTIONS.map((section, i) =>
+				fold(
+					`${i + 1}. ${section.title}`,
+					...section.lessons.map((lesson) => choice(`${numberOf(lesson)}. ${lesson.title}`, () => jump(lesson))),
+					choice(`Look back: ${section.lookBack.title}`, () => jump(section.lookBack)),
+					choice("The new cases of later days, now", () => {
+						passAll(throughSection(section));
+						for (const { id } of section.lessons) {
+							progress.reviews[id] = { level: 0, seen: progress.reviews[id]?.seen ?? 0, due: 1 };
+						}
+						save();
+						review(section.lessons, home);
+					}),
+					choice(`The longer answer: ${section.essay.title}`, () => {
+						passAll(throughSection(section));
+						essay(section);
+					}),
+				),
+			),
+			choice(`All ${MIXED.length} questions across the sections`, () => {
+				passAll(FLOW);
+				mixed(pickMixed(progress, MIXED.length));
+			}),
+			el("a", { className: "lv-link", href: "/learn/vinaya", textContent: "Leave testing, and go to your own progress" }),
+		);
+	}
+
 	/* ---------- the start page ---------- */
 
 	function home(): void {
@@ -783,7 +911,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		const up = nextPart(progress);
 		const learned = lessons.filter(({ id }) => progress.done[id]).length;
 		const held = lessons.filter(({ id }) => isHeld(progress, id)).length;
-		const hasStarted = section === SECTIONS[0] || lessons.some(({ id }) => isPassed(progress, id));
+		const hasStarted = lessons.some((lesson) => lesson === up || isPassed(progress, lesson.id));
 
 		const row = (mark: string, title: string, note: string, isOpen: boolean, state: string, onclick: () => void) => {
 			const item = button("", onclick, `lv-option lv-row${isOpen ? "" : " lv-locked"}`);
@@ -842,7 +970,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		const books = new Set(passages.map(({ ref }) => ref.split(":")[0]).filter((ref) => /^(Kd|Pj|Ss|Np|Pc) /.test(ref)));
 		const chapters = [...books].filter((ref) => ref.startsWith("Kd")).length;
 		const rules = books.size - chapters;
-		const planned = PLAN.reduce((sum, [, count]) => sum + count, 0);
+		const planned = PLAN.reduce((sum, { lessons }) => sum + lessons, 0);
 		const finished = ({ lessons }: Section) => lessons.filter(({ id }) => progress.done[id]).length;
 		const learned = SECTIONS.reduce((sum, section) => sum + finished(section), 0);
 		const bar = (label: string, max: number, value: number) => {
@@ -856,16 +984,21 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 			bar("Lessons finished, out of the whole plan", planned, learned),
 			fold(
 				"All twelve sections",
-				...PLAN.map(([title, count], i) => {
+				...PLAN.map(({ title, lessons, rounds, story }, i) => {
 					const section = SECTIONS[i];
+					const built = section?.lessons.length ?? 0;
+					const extras = [
+						rounds && `${rounds} short ${rounds === 1 ? "round" : "rounds"} on the rules`,
+						story && "a picture story",
+					].filter(Boolean);
+					const state = section ? `${finished(section)} of ${lessons} lessons finished` : `${lessons} lessons, not built yet`;
+					const toCome = [built && built < lessons && `${lessons - built} more lessons`, ...extras].filter(Boolean);
 					return el(
 						"div",
 						{ className: "lv-planned" },
 						el("b", { textContent: `${i + 1}. ${title}` }),
-						el("small", {
-							textContent: section ? `${finished(section)} of ${count} finished` : `${count} lessons, not built yet`,
-						}),
-						bar(title, count, section ? finished(section) : 0),
+						el("small", { textContent: toCome.length ? `${state}. Also planned: ${toCome.join(", ")}` : state }),
+						bar(title, lessons, section ? finished(section) : 0),
 					);
 				}),
 			),
@@ -874,7 +1007,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 				text(
 					`So far the lessons draw on parts of ${chapters} of the 22 chapters on life in the Saṅgha (the Khandhakas), and on ${rules} of the 227 rules for bhikkhus.`,
 				),
-				text("The whole plan reaches all 22 chapters and the story of the nuns’ community. It teaches the rules that the stories need. About 100 of the 227 would be listed with their stories, without a lesson of their own."),
+				text("The whole plan reaches all 22 chapters and the story of the nuns’ community. Each of the 227 rules is met at least once, in a lesson or in a short round of rules on one subject."),
 				text("It leaves out long tables of combinations, most of the nuns’ own rules, the Parivāra (a later book of lists and questions), and commentaries and today’s practice."),
 			),
 		];
@@ -888,9 +1021,9 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 					wrap.replaceChildren(
 						text("This clears your progress and answers in this browser."),
 						button("Yes, clear everything", () => {
-							progress = newProgress();
+							progress = fresh();
 							save();
-							showPali(false);
+							applyReading();
 							home();
 						}),
 						quiet("Keep it", first),
@@ -901,6 +1034,6 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[]): void {
 		return wrap;
 	}
 
-	showPali(progress.pali);
+	applyReading();
 	home();
 }

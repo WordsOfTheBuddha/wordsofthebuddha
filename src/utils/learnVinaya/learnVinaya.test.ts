@@ -3,6 +3,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { MIXED, PLAN, SECTIONS } from "../../data/learnVinaya/lessons";
 import type { Question, Step } from "../../data/learnVinaya/types";
+import WORDS from "../../data/learnVinaya/words.json";
+import { formKey } from "../padadipa/entries";
+import { formsOf } from "../padadipa/wordFiles";
 import { parsePassage } from "./passages";
 import {
 	FLOW,
@@ -19,6 +22,7 @@ import {
 	readyMixed,
 	stepFor,
 } from "./progress";
+import { paliOf, wordsIn } from "./words";
 
 const FOLDER = "src/content/vinaya";
 const PASSAGES = new Map(
@@ -76,7 +80,9 @@ test("every passage, paragraph and picture that a lesson names is there", () => 
 	}
 	for (const { see } of questions) if (see) check(...see);
 	for (const { essay } of SECTIONS) for (const { see } of essay.points) check(...see);
-	for (let i = 0; i <= LESSONS.length; i++) assert.ok(existsSync(`public/images/learn-vinaya/place-${i}.webp`), `place ${i}`);
+	for (const { picture: [name, first], lessons } of SECTIONS) {
+		for (let i = first; i <= first + lessons.length; i++) assert.ok(existsSync(`public/images/learn-vinaya/${name}-${i}.webp`), `${name} ${i}`);
+	}
 });
 
 test("every question can be answered, and says why", () => {
@@ -119,7 +125,10 @@ test("ids are used once, and what they point to exists", () => {
 	for (const { later } of LESSONS) if (later) assert.ok(lessons.has(later.lesson));
 	for (const { needs } of MIXED) for (const id of needs) assert.ok(lessons.has(id), id);
 	assert.equal(new Set(MIXED.map(({ id }) => id)).size, MIXED.length);
-	SECTIONS.forEach(({ title, lessons: { length } }, i) => assert.deepEqual(PLAN[i], [title, length]));
+	SECTIONS.forEach(({ title, lessons }, i) => {
+		assert.equal(PLAN[i].title, title);
+		assert.ok(lessons.length <= PLAN[i].lessons);
+	});
 });
 
 test("a finished lesson comes back after 1, 3 and 7 days, and then rests", () => {
@@ -188,3 +197,42 @@ test("the course and its drafts stay out of search, the sitemap and the learn pa
 	// The search index, routes, counts, suggestions and the AI catalogue are all built from src/content/en.
 	assert.ok(!existsSync("src/content/en/vinaya"));
 });
+
+test("every Pāli word of the passages has a sense, or an entry that fits", () => {
+	const words = new Set<string>();
+	const places = new Map<string, number>();
+	const without = new Set<string>();
+	const entries = entryForms();
+	for (const [id, { pali }] of PASSAGES) {
+		pali.forEach((text, at) => {
+			for (const { form, said } of wordsIn(id, at, text)) {
+				words.add(form);
+				const nth = (places.get(`${form} ${id}.${at}`) ?? 0) + 1;
+				places.set(`${form} ${id}.${at}`, nth);
+				if (!said && !entries.has(form)) without.add(form);
+				if (said) assert.ok(said.here.trim() && !said.here.includes("  "), form);
+			}
+			assert.equal(paliOf(PASSAGES.get(id)!, at).replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)), text);
+		});
+	}
+	assert.deepEqual([...without], []);
+	for (const form of Object.keys(WORDS.words)) assert.ok(words.has(form), `${form} is in no passage`);
+	for (const [form, rows] of Object.entries(WORDS.places)) {
+		assert.ok(form in WORDS.words, `${form} has no usual sense`);
+		for (const place of Object.keys(rows)) {
+			const [paragraph, nth = "1"] = place.split("#");
+			assert.ok((places.get(`${form} ${paragraph}`) ?? 0) >= Number(nth), `${form} isn't in ${place}`);
+		}
+	}
+});
+
+/** The forms that the written entries of Padadīpa answer by themselves. */
+function entryForms(): Set<string> {
+	const folder = "src/data/padadipa";
+	const files = readdirSync(folder).filter((name) => /^(pilot|batch-.+)\.json$/.test(name));
+	return new Set(
+		files.flatMap((name) =>
+			[...formsOf(JSON.parse(readFileSync(`${folder}/${name}`, "utf8")))].flatMap(([id, forms]) => [formKey(id), ...forms]),
+		),
+	);
+}

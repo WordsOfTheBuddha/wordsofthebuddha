@@ -4,6 +4,8 @@ export const prerender = true;
 import Layout from "../../../../layouts/Layout.astro";
 import { DRAFTS } from "../../../../utils/learnVinaya/passageFiles";
 import type { Passage } from "../../../../utils/learnVinaya/passages";
+import { paliOf } from "../../../../utils/learnVinaya/words";
+import "../../../../styles/learn-reader.css";
 import "../../../../styles/learn-vinaya.css";
 
 export function getStaticPaths() {
@@ -30,21 +32,22 @@ const { passage, before, after } = Astro.props as {
 	navbarSection="Learn Vinaya"
 	navbarSectionHref="/learn/vinaya"
 >
-	<div class="learn-vinaya lv-with-pali">
+	<div class="learn-vinaya has-pali">
 		<article class="lv-page">
 			<p class="lv-small">{passage.ref}</p>
 			<h1>{passage.title}</h1>
 			<p class="lv-box lv-box-note">This is a draft translation, and it hasn’t been checked yet.</p>
-			{
-				passage.english.map((english, i) => (
-					<div class="lv-paragraph">
-						<blockquote>{english}</blockquote>
-						<p class="lv-pali" lang="pi">
-							{passage.pali[i]}
-						</p>
-					</div>
-				))
-			}
+			<p class="lv-small">Tap a Pāli word to see what it means here.</p>
+			<div class="lp-reader-paragraphs">
+				{
+					passage.english.map((english, i) => (
+						<div>
+							<p class="lp-reader-text">{english}</p>
+							<p class="lp-reader-pali" lang="pi" set:html={paliOf(passage, i)} />
+						</div>
+					))
+				}
+			</div>
 			{passage.note && <p>{passage.note}</p>}
 			{passage.source && <p class="lv-small">Pāli: {passage.source}</p>}
 			<p>

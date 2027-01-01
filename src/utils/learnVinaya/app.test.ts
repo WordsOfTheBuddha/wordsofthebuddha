@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { MIXED, SECTIONS } from "../../data/learnVinaya/lessons";
 import type { Question, Step } from "../../data/learnVinaya/types";
-import { startLearnVinaya } from "./app";
+import { startLearnVinaya, testingFrom } from "./app";
 import { parsePassage } from "./passages";
 import { FLOW, LESSONS, PROGRESS_KEY, dayAfter, isLesson, type Playable } from "./progress";
 
@@ -15,10 +15,10 @@ const PASSAGES = readdirSync(FOLDER).map((file) =>
 );
 const passage = (id: string) => PASSAGES.find((each) => each.id === id)!;
 
-function open(now: number, saved: string | null = null) {
+function open(now: number, saved: string | null = null, address = "") {
 	const { window } = new JSDOM('<div class="learn-vinaya" id="root"></div>', { url: "https://example.test/learn/vinaya" });
 	window.scrollTo = () => {};
-	window.HTMLDialogElement.prototype.showModal = function () {
+	window.HTMLDialogElement.prototype.show = function () {
 		this.setAttribute("open", "");
 	};
 	window.HTMLDialogElement.prototype.close = function () {
@@ -30,7 +30,7 @@ function open(now: number, saved: string | null = null) {
 	Date.now = () => now;
 
 	const root = window.document.getElementById("root")!;
-	startLearnVinaya(root, PASSAGES);
+	startLearnVinaya(root, PASSAGES, testingFrom(address));
 	const page = () => root.querySelector<HTMLElement>(".lv-page:not([hidden])")!;
 	const buttons = (within: Element = page()) => [...within.querySelectorAll("button")];
 	return {
@@ -44,6 +44,7 @@ function open(now: number, saved: string | null = null) {
 			assert.ok(button, `no button “${label}” on “${page().querySelector("h1")?.textContent}”`);
 			button.click();
 		},
+		store: window.localStorage,
 		saved: () => window.localStorage.getItem(PROGRESS_KEY)!,
 	};
 }
@@ -61,9 +62,9 @@ function arrange({ page }: Page, items: string[]): void {
 
 function answer(at: Page, step: Step, well: boolean): void {
 	if (step.kind === "read") {
-		const shown = [...at.page().querySelectorAll(".lv-paragraph")].map((each) => [
-			each.querySelector("blockquote")!.textContent,
-			each.querySelector(".lv-pali")!.textContent,
+		const shown = [...at.page().querySelectorAll(".lp-reader-paragraphs > div")].map((each) => [
+			each.querySelector(".lp-reader-text")!.textContent,
+			each.querySelector(".lp-reader-pali")!.textContent,
 		]);
 		const [id, paragraphs] = step.from ?? ["", []];
 		assert.deepEqual(shown, paragraphs.map((i) => [passage(id).english[i], passage(id).pali[i]]));
@@ -91,7 +92,7 @@ function answer(at: Page, step: Step, well: boolean): void {
 	assert.ok(verdict.textContent!.startsWith(well ? "Right." : "Not quite."), step.ask);
 	if (step.see) {
 		at.tap("Read it in");
-		const marked = at.sheet.querySelectorAll(".lv-marked blockquote");
+		const marked = at.sheet.querySelectorAll(".lv-marked .lp-reader-text");
 		assert.equal(marked.length, 1);
 		assert.equal(marked[0].textContent, passage(step.see[0]).english[step.see[1]]);
 		at.tap("Close", at.sheet);
@@ -180,13 +181,85 @@ test("a lesson left midway goes on from there", () => {
 	assert.equal(at.title(), FLOW[0].steps[1].heading);
 });
 
+test("a testing link starts at any section, without touching the learner’s own progress", () => {
+	for (const none of ["", "?section=0", "?section=99", "?section=x"]) assert.equal(testingFrom(none), null);
+	assert.ok(!open(START).has("Testing menu"));
+	SECTIONS.forEach(({ lessons }, i) => {
+		const at = open(START, null, `?section=${i + 1}`);
+		assert.equal(at.root.querySelectorAll(".lv-scene").length, i + 1);
+		at.tap(`Start: ${lessons[0].title}`);
+		assert.equal(at.saved(), null);
+		assert.ok(at.store.getItem(`${PROGRESS_KEY}-section-${i + 1}`));
+	});
+});
+
+test("the testing menu goes straight to any lesson, its cases, and the longer answers", () => {
+	const at = open(START, null, "?test");
+	const choose = (label: string) => {
+		at.tap("Testing menu");
+		at.tap(label, at.sheet);
+		assert.ok(!at.sheet.open);
+	};
+	for (const part of [...FLOW].reverse()) {
+		choose(isLesson(part) ? `${LESSONS.indexOf(part) + 1}. ${part.title}` : `Look back: ${part.title}`);
+		assert.equal(at.title(), part.steps[0].heading);
+		at.tap("Leave the lesson");
+		assert.equal(at.root.querySelectorAll(".lv-number").length, LESSONS.filter((each) => FLOW.indexOf(each) < FLOW.indexOf(part)).length);
+	}
+	SECTIONS.forEach(({ lessons, essay }, i) => {
+		for (const turn of [0, 1]) {
+			at.tap("Testing menu");
+			at.tap("The new cases of later days", at.sheet.querySelectorAll("details")[i]);
+			for (const { reviews } of lessons) answer(at, reviews[turn % reviews.length], true);
+		}
+		choose(`The longer answer: ${essay.title}`);
+		assert.equal(at.title(), essay.title);
+	});
+	choose(`All ${MIXED.length} questions`);
+	for (const _ of MIXED) answer(at, MIXED.find(({ ask }) => at.page().textContent!.includes(ask))!, true);
+	assert.equal(at.title(), "That was the mixed round");
+	assert.equal(at.saved(), null);
+});
+
 test("the Pāli opens everywhere at once, and stays open", () => {
 	let at = open(START);
 	at.tap("Start: ");
-	at.tap("Show the Pāli");
-	assert.ok(at.root.classList.contains("lv-with-pali"));
+	at.tap("Pāli");
+	assert.ok(at.root.classList.contains("has-pali"));
 	at = open(START, at.saved());
-	assert.ok(at.root.classList.contains("lv-with-pali"));
+	assert.ok(at.root.classList.contains("has-pali"));
+});
+
+test("every Pāli word can be tapped, on the page and in a sheet over it", () => {
+	const at = open(START, undefined, "?test");
+	at.tap("Testing menu");
+	at.tap("Close", at.sheet);
+	const long = LESSONS.find(({ steps }) => steps[0].kind === "read" && steps[0].from && passage(steps[0].from[0]).english.length > steps[0].from[1].length)!;
+	at.tap("Testing menu");
+	at.tap(`${LESSONS.indexOf(long) + 1}. ${long.title}`, at.sheet);
+	const words = (within: Element) => [...within.querySelectorAll(".lp-reader-pali .pali-word")];
+	assert.ok(words(at.page()).length > 10);
+	assert.ok(words(at.page()).some((word) => word.getAttribute("data-here")));
+	at.tap("Read the parts left out");
+	const view = at.page().parentElement!;
+	assert.equal(view.getAttribute("aria-hidden"), "true");
+	assert.ok(words(at.sheet).length > words(at.page()).length);
+	document.dispatchEvent(new (window as unknown as typeof globalThis).KeyboardEvent("keydown", { key: "Escape" }));
+	assert.equal(at.sheet.hasAttribute("open"), false);
+	assert.equal(view.hasAttribute("aria-hidden"), false);
+});
+
+test("the text size is kept, within its three steps", () => {
+	let at = open(START);
+	at.tap("Start: ");
+	const scale = () => at.root.style.getPropertyValue("--lp-font-scale");
+	assert.equal(scale(), "1");
+	at.tap("A+");
+	at.tap("A+");
+	assert.equal(scale(), "1.2");
+	assert.ok([...at.page().querySelectorAll<HTMLButtonElement>("[data-action=font-increase]")].every(({ disabled }) => disabled));
+	at = open(START, at.saved());
+	assert.equal(scale(), "1.2");
 });
 
 test("an optional lesson can be skipped, and the section still finishes", () => {

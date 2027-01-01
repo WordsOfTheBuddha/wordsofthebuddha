@@ -1,0 +1,126 @@
+/* Reading a text with its Pāli, in Learn by Heart and in Learn Vinaya. Each page sets the
+   --lp-* colors and --lp-font-scale. */
+
+:is(.learn-pali, .learn-vinaya) .pali-word {
+	cursor: pointer;
+	border-radius: 4px;
+	transition: background-color 0.12s ease;
+}
+
+:is(.learn-pali, .learn-vinaya) .pali-word:hover {
+	background: var(--lp-accent-soft);
+}
+
+/* ---------- Text size ---------- */
+
+.lp-font-controls {
+	display: inline-flex;
+	align-items: center;
+	align-self: center;
+	gap: 0.12rem;
+	padding: 0.16rem;
+	border: 1px solid var(--lp-border);
+	border-radius: 999px;
+	background: var(--lp-paper);
+	color: var(--lp-ink);
+}
+
+.lp-font-btn {
+	appearance: none;
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.9rem;
+	height: 1.9rem;
+	padding: 0 0.42rem;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--lp-ink);
+	font-size: calc(0.84rem * var(--lp-font-scale, 1));
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.lp-font-btn[data-action="font-decrease"] {
+	font-size: calc(0.68rem * var(--lp-font-scale, 1));
+}
+
+.lp-font-btn[data-action="font-increase"] {
+	font-size: calc(0.88rem * var(--lp-font-scale, 1));
+}
+
+.lp-font-btn:hover:not(:disabled) {
+	background: var(--lp-accent-soft);
+	color: var(--lp-accent);
+}
+
+.lp-font-btn:disabled {
+	opacity: 0.32;
+	cursor: not-allowed;
+}
+
+/* ---------- Paragraphs ---------- */
+
+.lp-reader-paragraphs,
+.lp-reader-paragraphs > div {
+	display: grid;
+	gap: 0.55rem;
+}
+
+.lp-reader-paragraphs {
+	gap: 1.1rem;
+	font-size: 1.04em;
+	line-height: 1.65;
+}
+
+.lp-reader-paragraphs > div:focus {
+	outline: none;
+}
+
+/* Verses keep their lines. */
+.lp-reader-text,
+.lp-reader-pali {
+	white-space: pre-line;
+	overflow-wrap: break-word;
+}
+
+.lp-reader-pali {
+	color: var(--lp-accent);
+}
+
+.learn-vinaya:not(.has-pali) .lp-reader-pali,
+.lp-reader:not(.has-pali) .lp-reader-pali {
+	display: none;
+}
+
+.lp-reader-word {
+	display: inline;
+	padding: 0;
+	border: 0;
+	border-bottom: 1px dotted currentColor;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	cursor: pointer;
+}
+
+.lp-reader-word:is(:hover, [aria-expanded="true"]) {
+	color: var(--lp-accent);
+}
+
+.lp-reader-note {
+	padding: 0.6rem 0.8rem;
+	border-radius: 12px;
+	background: var(--lp-accent-soft);
+	font-size: 0.92em;
+	line-height: 1.45;
+}
+
+.lp-reader-note:empty {
+	display: none;
+}

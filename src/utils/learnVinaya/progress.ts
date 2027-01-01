@@ -1,3 +1,4 @@
+import { clampFontSizeStep } from "../learnPali/fontSize";
 import { MIXED, SECTIONS } from "../../data/learnVinaya/lessons";
 import type { Lesson, LookBack, MixedQuestion, Step } from "../../data/learnVinaya/types";
 
@@ -18,6 +19,8 @@ export type VinayaProgress = {
 	own: Record<string, string>;
 	current: { id: string; step: number; missed: number[] } | null;
 	pali: boolean;
+	/** Size of the passages, as a step of Learn by Heart's text sizes. */
+	size: number;
 };
 
 export type Playable = Lesson | LookBack;
@@ -36,7 +39,14 @@ export const newProgress = (): VinayaProgress => ({
 	own: {},
 	current: null,
 	pali: false,
+	size: 0,
 });
+
+/** For testing: every part before this one counts as finished, and nothing waits. */
+export function progressBefore(id: string): VinayaProgress {
+	const before = FLOW.slice(0, FLOW.findIndex((part) => part.id === id));
+	return { ...newProgress(), done: Object.fromEntries(before.map((part) => [part.id, 1])) };
+}
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,6 +78,7 @@ export function readProgress(text: string | null): VinayaProgress {
 				? (current as VinayaProgress["current"])
 				: null,
 		pali: raw.pali === true,
+		size: clampFontSizeStep(raw.size),
 	};
 }
 
