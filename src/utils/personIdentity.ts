@@ -4,6 +4,7 @@
  */
 
 import { personSlugs } from "../data/personSlugs";
+import { memoizeText } from "./memoizeText";
 import { readFileSync } from "node:fs";
 import { globSync } from "glob";
 import matter from "gray-matter";
@@ -122,13 +123,13 @@ const ROLE_FAMILY_RES: Array<[RegExp, RoleFamily]> = [
 	[/^buddha\s+/i, "buddha"],
 ];
 
-export function personRoleFamily(label: string): RoleFamily | null {
+export const personRoleFamily = memoizeText((label): RoleFamily | null => {
 	const folded = foldPersonText(sanitizePersonLabel(label));
 	for (const [re, family] of ROLE_FAMILY_RES) {
 		if (re.test(folded)) return family;
 	}
 	return null;
-}
+});
 
 export function rolesCompatible(a: string, b: string): boolean {
 	const fa = personRoleFamily(a);
@@ -483,7 +484,7 @@ function roleFamiliesConflict(labels: string[]): boolean {
 	return families.length > 1;
 }
 
-export function compactPersonCore(label: string): string {
+export const compactPersonCore = memoizeText((label) => {
 	let core = stripPersonPrefixes(sanitizePersonLabel(label));
 	core = core.replace(/,?\s+of\s+āḷav[iī]$/i, "").trim();
 	core = core.replace(/,?\s+me[nṇ][dḍ]aka'?s\s+grandson$/i, "").trim();
@@ -496,7 +497,7 @@ export function compactPersonCore(label: string): string {
 	return slugifySegment(stemmed || label)
 		.replace(/-/g, "")
 		.replace(/mahakotthika$/, "mahakotthita");
-}
+});
 
 export function distinctivePersonWords(label: string): string[] {
 	const core = stripPersonPrefixes(sanitizePersonLabel(label));

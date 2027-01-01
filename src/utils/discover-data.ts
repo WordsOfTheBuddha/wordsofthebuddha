@@ -4,6 +4,7 @@ import simileMappings from "../data/simileMappings.json";
 import personMappings from "../data/personMappings.json";
 import qualities from "../data/qualities.json";
 import { toChicagoTitleCase } from "./toChicagoTitleCase";
+import { memoizeText } from "./memoizeText";
 import type { UnifiedContentItem } from "../types/discover";
 import { referenceOnlyRouteSet } from "./referenceOnlyRoutes";
 
@@ -540,7 +541,7 @@ export function canonicalOnSlug(value: string): string {
 		.replace(/[^a-z0-9-]/g, "");
 }
 
-export function createSlugVariants(value: string): string[] {
+export const createSlugVariants: (value: string) => readonly string[] = memoizeText((value) => {
 	const collapseWhitespace = (s: string) => s.replace(/\s+/g, " ").trim();
 	const lower = collapseWhitespace(value.toLowerCase());
 	const hyphenated = lower
@@ -552,7 +553,7 @@ export function createSlugVariants(value: string): string[] {
 	return Array.from(
 		new Set([lower, hyphenated, spacedFromHyphen, underscoreAsSpace]),
 	);
-}
+});
 
 export function matchesSlugValue(
 	value: string | undefined,
