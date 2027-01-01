@@ -13,8 +13,9 @@ type Row = string[];
 const words = WORDS.words as Record<string, Row>;
 const places = WORDS.places as Record<string, Record<string, Row>>;
 
-/** Without what stands in brackets, which only helps in one place. */
-const bare = (sense: string) => sense.replace(/\s*\([^)]*\)/g, "").trim();
+/** The sense alone, without the brackets and explanations that help in one place. */
+const bare = (sense: string) =>
+	sense.replace(/\s*\([^)]*\)/g, "").replace(/^(?!with |than )([^:]+):.*$/, "$1").trim();
 
 const sensesOf = (form: string): string[] => [
 	...new Set([words[form], ...Object.values(places[form] ?? {})].filter(Boolean).map(([sense]) => bare(sense))),
