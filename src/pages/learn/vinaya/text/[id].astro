@@ -1,0 +1,59 @@
+---
+/** One draft translation, with the Pāli under each paragraph. */
+export const prerender = true;
+import Layout from "../../../../layouts/Layout.astro";
+import { DRAFTS } from "../../../../utils/learnVinaya/passageFiles";
+import type { Passage } from "../../../../utils/learnVinaya/passages";
+import "../../../../styles/learn-vinaya.css";
+
+export function getStaticPaths() {
+	return DRAFTS.map((passage, i) => ({
+		params: { id: passage.id },
+		props: { passage, before: DRAFTS[i - 1] ?? null, after: DRAFTS[i + 1] ?? null },
+	}));
+}
+
+const { passage, before, after } = Astro.props as {
+	passage: Passage;
+	before: Passage | null;
+	after: Passage | null;
+};
+---
+
+<Layout
+	title=""
+	description=""
+	seoTitle={`${passage.ref}, ${passage.title} (draft)`}
+	robots="noindex, nofollow"
+	fullWidthSlot={true}
+	showAuth={true}
+	navbarSection="Learn Vinaya"
+	navbarSectionHref="/learn/vinaya"
+>
+	<div class="learn-vinaya lv-with-pali">
+		<article class="lv-page">
+			<p class="lv-small">{passage.ref}</p>
+			<h1>{passage.title}</h1>
+			<p class="lv-box lv-box-note">This is a draft translation, and it hasn’t been checked yet.</p>
+			{
+				passage.english.map((english, i) => (
+					<div class="lv-paragraph">
+						<blockquote>{english}</blockquote>
+						<p class="lv-pali" lang="pi">
+							{passage.pali[i]}
+						</p>
+					</div>
+				))
+			}
+			{passage.note && <p>{passage.note}</p>}
+			{passage.source && <p class="lv-small">Pāli: {passage.source}</p>}
+			<p>
+				{before && <a class="lv-link" href={`/learn/vinaya/text/${before.id}`}>← {before.ref}, {before.title}</a>}
+			</p>
+			<p>
+				{after && <a class="lv-link" href={`/learn/vinaya/text/${after.id}`}>{after.ref}, {after.title} →</a>}
+			</p>
+			<p><a class="lv-link" href="/learn/vinaya/text">All drafts</a></p>
+		</article>
+	</div>
+</Layout>

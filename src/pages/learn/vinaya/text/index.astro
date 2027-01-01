@@ -1,0 +1,48 @@
+---
+/** The draft translations from the Vinaya, by chapter and rule. Hidden, like the course. */
+export const prerender = true;
+import Layout from "../../../../layouts/Layout.astro";
+import { DRAFTS } from "../../../../utils/learnVinaya/passageFiles";
+import "../../../../styles/learn-vinaya.css";
+
+const isRule = (ref: string) => !ref.startsWith("Kd");
+const groups = [
+	{ title: "Khandhakas: life in the Saṅgha", drafts: DRAFTS.filter(({ ref }) => !isRule(ref)) },
+	{ title: "Suttavibhaṅga: the rules and their stories", drafts: DRAFTS.filter(({ ref }) => isRule(ref)) },
+];
+---
+
+<Layout
+	title=""
+	description=""
+	seoTitle="Vinaya: draft translations"
+	robots="noindex, nofollow"
+	fullWidthSlot={true}
+	showAuth={true}
+	navbarSection="Learn Vinaya"
+	navbarSectionHref="/learn/vinaya"
+>
+	<div class="learn-vinaya">
+		<div class="lv-page">
+			<h1>Vinaya: draft translations</h1>
+			<p>These are passages that the lessons use, each with its Pāli. They are drafts, and haven’t been checked yet. An ellipsis (…) shows where the text goes on.</p>
+			{
+				groups.map(({ title, drafts }) => (
+					<>
+						<h2>{title}</h2>
+						<ul class="lv-list">
+							{drafts.map(({ id, ref, title }) => (
+								<li>
+									<a class="lv-link" href={`/learn/vinaya/text/${id}`}>
+										{ref}, {title}
+									</a>
+								</li>
+							))}
+						</ul>
+					</>
+				))
+			}
+			<p><a class="lv-link" href="/learn/vinaya">Back to Learn Vinaya</a></p>
+		</div>
+	</div>
+</Layout>

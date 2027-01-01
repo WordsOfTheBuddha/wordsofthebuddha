@@ -1,0 +1,37 @@
+---
+/**
+ * Learn Vinaya, hidden: nothing links here, and it stays out of the sitemap, the
+ * site's search and search engines until the lessons and translations are checked.
+ */
+export const prerender = true;
+import Layout from "../../layouts/Layout.astro";
+import { PASSAGES } from "../../utils/learnVinaya/passageFiles";
+import "../../styles/learn-vinaya.css";
+
+const passages = JSON.stringify(PASSAGES).replace(/</g, "\\u003c");
+---
+
+<Layout
+	title=""
+	description=""
+	seoTitle="Learn Vinaya"
+	robots="noindex, nofollow"
+	fullWidthSlot={true}
+	showAuth={true}
+	showSearch={false}
+	navbarSection="Learn Vinaya"
+	navbarSectionHref="/learn/vinaya"
+>
+	<div class="learn-vinaya" id="learn-vinaya">
+		<p class="lv-page" role="status">Loading the lessons…</p>
+	</div>
+	<script is:inline type="application/json" id="learn-vinaya-passages" set:html={passages} />
+</Layout>
+
+<script>
+	import { startLearnVinaya } from "../../utils/learnVinaya/app";
+
+	const root = document.getElementById("learn-vinaya");
+	const passages = document.getElementById("learn-vinaya-passages")?.textContent;
+	if (root && passages) startLearnVinaya(root, JSON.parse(passages));
+</script>

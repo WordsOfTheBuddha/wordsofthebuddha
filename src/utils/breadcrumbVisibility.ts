@@ -38,6 +38,7 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 	"/chanting",
 	"/learn",
 	"/learn/by-heart",
+	"/learn/vinaya",
 	"/design-system",
 	"/404",
 ]);
@@ -46,6 +47,8 @@ const HIDE_BREADCRUMBS_PATHS = new Set([
 export function hideBreadcrumbsForPath(path: string): boolean {
 	const normalized = normalizePathForBreadcrumbs(path);
 	if (HIDE_BREADCRUMBS_PATHS.has(normalized)) return true;
+	// The draft texts of Learn Vinaya have their own links back.
+	if (normalized.startsWith("/learn/vinaya/")) return true;
 	// Shared Ask / Research pages: /ask/:slug, /research/:slug, /shared-ask/:slug
 	if (
 		normalized.startsWith("/ask/") ||
