@@ -6,6 +6,8 @@
  * every Pāli word placed. Pure functions only, so tests need no browser.
  */
 
+import type { PageAbout } from "./wordFiles";
+
 /** [start, end, clause, entry id, sense, English start, English end, override] */
 export type PlacedWord = [
 	number,
@@ -68,6 +70,15 @@ export type PadadipaData = {
 	names: Record<string, string>;
 };
 
+/** A gloss in the English text: the words it stands under and what it says. */
+export type Gloss = {
+	/** Empty when the gloss names no Pāli, and its English is the headword. */
+	name: string;
+	text: string;
+	/** The same with its links. */
+	html: string;
+};
+
 /** One word as the reader met it. `p` is -1 when no passage was recognized. */
 export type Look = {
 	id: string;
@@ -88,6 +99,10 @@ export type Look = {
 	usual?: boolean;
 	/** Tapped on a page, where nothing says which meaning it has. */
 	open?: boolean;
+	/** Opened from the English, whose gloss says what the word means here. */
+	gloss?: Gloss;
+	/** The quality, topic, simile or person page on this: slug and title. */
+	about?: PageAbout;
 };
 
 /** Same spelling for a form however a page writes it. */

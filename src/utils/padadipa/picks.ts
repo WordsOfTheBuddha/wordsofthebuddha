@@ -8,6 +8,7 @@ import type { EncyclopediaEntry } from "../../types/encyclopedia";
 import { entrySenses } from "../encyclopedia";
 import type { DiscourseBlock } from "../encyclopediaPassages";
 import type { Entry } from "./entries";
+import { senseOfGloss, type GlossRule } from "./gloss";
 import { isWord, meaningsOf, writtenForms, type Blocks } from "./gathered";
 import { pageWords, paragraphKey, pickForm, writePicks, type Pick, type Picks } from "./here";
 
@@ -21,7 +22,7 @@ export type PicksFile = {
 };
 /** src/data/padadipa/gloss-senses.json: sense name, gloss's English, pattern. */
 export type GlossSenses = {
-	words: Record<string, [string, string, string?][]>;
+	words: Record<string, GlossRule[]>;
 	/** Set phrases: a word's entry, its sense there, the words, and its form among them. */
 	phrases?: [string, string, string, string?][];
 };
@@ -36,22 +37,6 @@ type Paragraph = {
 	/** Places in a set phrase, where neither a gloss nor a rule is asked. */
 	fixed: Set<number>;
 };
-
-/** The sense a gloss plainly means in a written entry, or -1. */
-export function senseOfGloss(
-	entry: Entry,
-	rules: GlossSenses["words"][string] | undefined,
-	label: string,
-	gloss: string,
-): number {
-	const said = label.toLowerCase().replace(/[[\]]/g, "").trim();
-	const rule = rules?.find(
-		([, labels, pattern]) =>
-			labels.split("|").includes(said) &&
-			(!pattern || new RegExp(pattern, "iu").test(gloss.trim())),
-	);
-	return rule ? (entry.s ?? []).findIndex(([name]) => name === rule[0]) : -1;
-}
 
 export function createPicks(
 	blocks: Blocks,

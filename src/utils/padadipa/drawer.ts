@@ -1,13 +1,15 @@
 /**
  * Padadīpa in the site's bottom drawer. BottomDrawer.astro loads this on the
- * first Pāli lookup and stays in charge of the drawer itself: opening,
+ * first lookup and stays in charge of the drawer itself: opening,
  * closing, Previous and Next, the DPD and PED view, and the one Back stack
  * that every view here shares with it.
  */
 import pilot from "../../data/padadipa/pilot.json";
-import { formKey, type Entries, type Look, type PadadipaData } from "./entries";
+import glossRules from "../../data/padadipa/gloss-senses.json";
+import { formKey, type Entries, type Gloss, type Look, type PadadipaData } from "./entries";
 import { askForm, reportForm, type AskOn } from "./forms";
 import { restoreScroll } from "../restoreScroll";
+import { glossSense, wordsOfTerm, type GlossRule } from "./gloss";
 import { createSearch } from "./search";
 import { ASK_REPORT, askLine, esc, nothingFound, titleRow } from "./views";
 import { baseForm, createWords, sourceOf, type Source } from "./words";
@@ -141,6 +143,31 @@ export function createPadadipa(host: DrawerHost) {
 			row &&
 			words.look(row, word, (from) => findIn(from, word, el)).catch(() => null)
 		);
+	}
+
+	/** The entry of the Pāli a gloss names, led by what the gloss says. */
+	async function findGloss(head: string, terms: string[], gloss: Gloss): Promise<Opened | null> {
+		await words.load();
+		for (const term of terms.flatMap(wordsOfTerm)) {
+			const row = words.glossed(term);
+			const look: Opened | null =
+				entries.lookId(row?.[1] ?? term) ??
+				(row && (await openable(row))) ??
+				entries.find(term);
+			if (!look) continue;
+			const rules = (glossRules.words as unknown as Record<string, GlossRule[]>)[look.id];
+			const page = words.pageAbout(row?.[1] ?? term) ?? words.pageAbout(look.id);
+			return {
+				...look,
+				head,
+				form: formKey(look.id),
+				gloss,
+				sense: glossSense(look.entry, rules, gloss),
+				// `citta` is the mind, and Citta a householder.
+				about: page?.[2] && !/^\p{Lu}/u.test(gloss.name) ? undefined : page,
+			};
+		}
+		return null;
 	}
 
 	/** A word inside a quoted passage, whose entry the passage names. */
@@ -445,6 +472,7 @@ export function createPadadipa(host: DrawerHost) {
 			passage: P ? (look.elsewhere ? `For example, in ${P.ref}` : P.ref) : "",
 			line: P && line ? P.pa.slice(line[0], line[1]).trim() : "",
 			shown:
+				(look.gloss && [look.gloss.name, look.gloss.text].filter(Boolean).join(": ")) ||
 				look.note ||
 				look.entry.one ||
 				(look.sense >= 0
@@ -507,6 +535,7 @@ export function createPadadipa(host: DrawerHost) {
 			entries.findByLemma(word, words.settled(word, definitions) ?? []),
 		findWritten,
 		findMore,
+		findGloss,
 		open,
 		openSearch,
 		click,

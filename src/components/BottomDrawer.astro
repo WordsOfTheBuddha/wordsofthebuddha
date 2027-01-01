@@ -10,10 +10,11 @@ import "../styles/padadipa.css";
 	import { cleanPaliWordForLookup } from "../utils/cleanPaliWord";
 	import { replaceGlossMarkup } from "../utils/glossDisplay";
 	import { installCollectionLinkHints } from "../utils/collectionLinkHints";
-	import { tooltipEncyclopediaTerms } from "../utils/encyclopediaPopoverLink";
 	import { initSenseFilters } from "../utils/encyclopediaSenseClient";
 	import { wordSlugOfHref } from "../utils/wordAddress";
 	import { restoreScroll } from "../utils/restoreScroll";
+	import { readGloss } from "../utils/padadipa/gloss";
+	import { glossAlone } from "../utils/padadipa/views";
 	import { PALI_WORD_EVENT, type PaliWordEvent } from "../utils/padadipa/paliWordEvent";
 	import type {
 		DrawerHost,
@@ -84,7 +85,7 @@ import "../styles/padadipa.css";
 		}
 	}
 
-	// Padadīpa, the site's own Pāli entries. Loaded on the first Pāli lookup (or
+	// Padadīpa, the site's own Pāli entries. Loaded on the first lookup (or
 	// warmed on idle where the lookup is on); without it, DPD and PED answer alone.
 	let padadipa: Padadipa | undefined;
 	let padadipaPromise: Promise<Padadipa | undefined> | null = null;
@@ -124,8 +125,6 @@ import "../styles/padadipa.css";
 	class BottomPopover {
 		private popover: HTMLElement | null = null;
 		private isVisible: boolean = false;
-		/** Guards async content (e.g. the encyclopedia link) against stale renders. */
-		private renderSeq: number = 0;
 		private popoverBody: HTMLElement | null = null;
 		/** Strip level with the close button; holds the encyclopedia link. */
 		private topBar: HTMLElement | null = null;
@@ -473,66 +472,17 @@ import "../styles/padadipa.css";
 			}
 		}
 
+		/** Put markup of our own in the drawer and open it. */
 		show(
-			content: string,
-			contentType: "markdown" | "dictionary",
-			primaryText?: string,
+			html: string,
 			opts: { preserveReader?: boolean; encyclopediaLinkHtml?: string | null } = {},
 		) {
-			if (!this.popover) return;
+			if (!this.popover || !this.popoverBody) return;
 			if (!opts.preserveReader || !this.isEncyclopediaReaderOpen()) {
 				this.closeEncyclopediaReader(false);
 			}
-			const renderSeq = ++this.renderSeq;
-
-			const contentEl = this.popover.querySelector(".popover-body");
-			if (!contentEl) return;
-
-			let encyclopediaTerms: string[] = [];
-			if (contentType === "markdown") {
-				// For |text::tooltip| content - show primary word/phrase
-				// Extract bracketed text (Pali term) from content
-				const bracketMatch = content.match(/\[([^\]]+)\]$/);
-				const paliTerm = bracketMatch ? bracketMatch[1] : null;
-				const cleanContent = paliTerm
-					? content.replace(/\s*\[([^\]]+)\]$/, "")
-					: content;
-				if (primaryText) {
-					encyclopediaTerms = tooltipEncyclopediaTerms(
-						paliTerm,
-						primaryText,
-					);
-				}
-
-				contentEl.innerHTML = `
-					<div class="tooltip-content markdown-content">
-						${
-							primaryText
-								? `
-							<div class="title">
-								<span class="title-text">${primaryText}</span>
-								${paliTerm ? `<span class="pali-term">[${paliTerm}]</span>` : ""}
-							</div>
-						`
-								: ""
-						}
-						<div class="definition">${cleanContent}</div>
-					</div>
-				`;
-
-				// Remove any existing navigation controls for markdown content
-				this.removeNavigationControls();
-			} else {
-				// For Pali dictionary content
-				contentEl.innerHTML = content;
-			}
-
-			// A gloss's link arrives a moment later, so its strip is held open now
-			// and the text doesn't move.
-			this.setTopBar(
-				opts.encyclopediaLinkHtml ?? "",
-				encyclopediaTerms.length > 0,
-			);
+			this.popoverBody.innerHTML = html;
+			this.setTopBar(opts.encyclopediaLinkHtml ?? "");
 
 			this.popover.inert = false;
 			this.popover.setAttribute("aria-hidden", "false");
@@ -541,37 +491,23 @@ import "../styles/padadipa.css";
 
 			// Handle link clicks within popover
 			this.setupLinkHandlers();
-
-			if (encyclopediaTerms.length > 0) {
-				void this.attachEncyclopediaLink(renderSeq, encyclopediaTerms);
-			}
 		}
 
-		private setTopBar(linkHtml: string, keepOpen = false) {
+		private setTopBar(linkHtml: string) {
 			if (!this.topBar) return;
 			// PED's meanings arrive a moment after DPD's. Drawing the same link
 			// again then would take it away from under a tap.
 			if (linkHtml && this.topBarHtml === linkHtml && !this.topBar.hidden) return;
 			this.topBarHtml = linkHtml;
 			this.topBar.innerHTML = linkHtml;
-			this.topBar.hidden = !linkHtml && !keepOpen;
+			this.topBar.hidden = !linkHtml;
 			const link = this.topBar.querySelector("a");
 			if (link) this.bindLink(link);
-		}
-
-		private async attachEncyclopediaLink(
-			renderSeq: number,
-			terms: string[],
-		) {
-			const html = await buildEncyclopediaLinkHtml(terms);
-			if (renderSeq !== this.renderSeq || !this.isVisible) return;
-			this.setTopBar(html ?? "");
 		}
 
 		hide() {
 			if (!this.popover) return;
 			this.closeEncyclopediaReader(false);
-			this.renderSeq++;
 			this.popover.classList.remove("visible");
 			this.popover.setAttribute("aria-hidden", "true");
 			this.popover.inert = true;
@@ -1061,10 +997,7 @@ import "../styles/padadipa.css";
 					el: word,
 				});
 			} else if (word.classList.contains("tooltip-text")) {
-				const content = word.getAttribute("data-tooltip-content") || "";
-				const primaryText = word.textContent || "";
-				bottomPopover.show(content, "markdown", primaryText);
-				addNavigationControls(); // Add navigation controls for English tooltips
+				void showGloss(word);
 			}
 		}
 	}
@@ -1439,7 +1372,6 @@ import "../styles/padadipa.css";
 				<span class="ml-2">Loading definition...</span>
 			</div>
 		`,
-			"dictionary",
 		);
 	}
 
@@ -1453,7 +1385,7 @@ import "../styles/padadipa.css";
 
 	/** What Padadīpa needs of this drawer. */
 	const padadipaHost: DrawerHost = {
-		show: (html) => bottomPopover.show(html, "dictionary"),
+		show: (html) => bottomPopover.show(html),
 		body: () =>
 			bottomPopover
 				.getPopoverElement()!
@@ -1538,6 +1470,30 @@ import "../styles/padadipa.css";
 			if (more) return open(more);
 		}
 		await showDictionaryPopover(word, enableNavigation, { ...opts, data });
+	}
+
+	/**
+	 * An English word with a gloss. The gloss is on the page, so it shows at
+	 * once; the entry of the Pāli it names follows, with the gloss leading it.
+	 */
+	async function showGloss(el: HTMLElement) {
+		const { head, terms, gloss } = readGloss(
+			el.getAttribute("data-tooltip-content") || "",
+			el.textContent || "",
+		);
+		dictionaryLookupStack.length = 0;
+		currentStep = null;
+		enterStep({ label: head, restore: () => void showGloss(el) }, false);
+		const generation = ++dictionaryLookupGeneration;
+		bottomPopover.show(glossAlone(head, gloss, terms.length > 0));
+		addNavigationControls();
+		if (terms.length === 0) return;
+		const pd = await loadPadadipa();
+		const look = await pd?.findGloss(head, terms, gloss).catch(() => null);
+		if (generation !== dictionaryLookupGeneration) return;
+		if (look) pd!.open(look, false);
+		// The last row was held open for the entry, so the text wouldn't move.
+		else padadipaHost.body().querySelector(".pd-more")?.remove();
 	}
 
 	async function resolvePedEntries(
@@ -1664,8 +1620,6 @@ import "../styles/padadipa.css";
 						null,
 						lastRowHtml,
 					),
-					"dictionary",
-					undefined,
 					{ encyclopediaLinkHtml },
 				);
 				if (enableNavigation) addNavigationControls();
@@ -1720,8 +1674,6 @@ import "../styles/padadipa.css";
 								pedPanel,
 								lastRowHtml,
 							),
-							"dictionary",
-							undefined,
 							{ preserveReader: true, encyclopediaLinkHtml },
 						);
 						applyDictPanelPreference(
@@ -1742,12 +1694,11 @@ import "../styles/padadipa.css";
 			} else {
 				bottomPopover.show(
 					`<div><span style="font-family: 'Gentium Plus', serif;">${escapeHtml(word)}</span>: No definition found</div>`,
-					"dictionary",
 				);
 			}
 		} catch (error) {
 			console.error("Failed to load definition:", error);
-			bottomPopover.show("Failed to load definition", "dictionary");
+			bottomPopover.show("Failed to load definition");
 		}
 	}
 
@@ -2020,22 +1971,28 @@ import "../styles/padadipa.css";
 		replaceTooltips(document.body);
 		bottomPopover = new BottomPopover();
 
-		// Warm the compact encyclopedia headword list on idle so the first
-		// drawer opens with its link already resolved.
-		const warmEncyclopediaLinks = () => {
-			const hasTooltips = !!document.querySelector(".tooltip-text");
-			const hasPaliWords =
-				localStorage.getItem("paliLookup") === "true" &&
-				!!document.querySelector(".pali-word");
-			if (!hasTooltips && !hasPaliWords) return;
+		// With the Pāli lookup on, its entries and links load on idle.
+		const warmPaliWords = () => {
+			if (
+				localStorage.getItem("paliLookup") !== "true" ||
+				!document.querySelector(".pali-word")
+			)
+				return;
 			void loadEncyclopediaLinkClient().catch(() => {});
-			if (hasPaliWords) void loadPadadipa();
+			void loadPadadipa();
 		};
 		if ("requestIdleCallback" in window) {
-			window.requestIdleCallback(warmEncyclopediaLinks, { timeout: 2500 });
+			window.requestIdleCallback(warmPaliWords, { timeout: 2500 });
 		} else {
-			window.setTimeout(warmEncyclopediaLinks, 500);
+			window.setTimeout(warmPaliWords, 500);
 		}
+		// For a gloss they load when the pointer or a finger first reaches one.
+		const warmOnGloss = (e: Event) => {
+			if (!(e.target as Element).closest?.(".tooltip-text")) return;
+			document.removeEventListener("pointerover", warmOnGloss);
+			void loadPadadipa();
+		};
+		document.addEventListener("pointerover", warmOnGloss, { passive: true });
 
 		// Handle |text::tooltip| clicks
 		document.addEventListener("click", (e) => {
@@ -2046,14 +2003,9 @@ import "../styles/padadipa.css";
 			);
 			if (tooltipElement) {
 				e.preventDefault();
-				const content =
-					tooltipElement.getAttribute("data-tooltip-content") || "";
-				const primaryText = tooltipElement.textContent || "";
 				// Enable navigation for English tooltips
 				enableTooltipNavigation(tooltipElement as HTMLElement);
-				bottomPopover.show(content, "markdown", primaryText);
-				// Add navigation controls for English tooltips
-				addNavigationControls();
+				void showGloss(tooltipElement as HTMLElement);
 				return;
 			}
 

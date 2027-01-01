@@ -342,17 +342,6 @@ html.dark .bottom-popover {
 	color: white;
 }
 
-/* Preserve existing tooltip content styles */
-.tooltip-content .title {
-	position: relative;
-	color: var(--primary-color);
-	font-family: "Gentium Plus", "Gentium Plus Fallback", serif;
-	font-weight: 500;
-	margin-bottom: 0.25rem;
-	font-size: 1.2rem;
-	line-height: 1.4;
-}
-
 /*
  * Strip level with the close button. It holds the encyclopedia link, and the
  * reader's Back takes the same place, so neither depends on the term's length.
@@ -431,47 +420,6 @@ html.dark .bottom-popover {
 	}
 }
 
-html.dark .tooltip-content .title {
-	color: var(--primary-color);
-}
-
-.tooltip-content .title-text {
-	color: inherit;
-	font-size: 1.2rem;
-}
-
-.tooltip-content .pali-term {
-	color: var(--text-muted);
-	font-weight: 400;
-	margin-left: 0.25rem;
-}
-
-.tooltip-content .grammar {
-	color: var(--secondary-color);
-	font-style: semi-italic;
-	font-size: 1rem;
-	margin-left: 0.5rem;
-}
-
-.tooltip-content .meaning {
-	display: inline;
-	margin: 0;
-}
-
-.tooltip-content .construction {
-	font-size: 1rem;
-	color: var(--text-color);
-	opacity: 0.7;
-	margin-top: 0.25rem;
-	margin-left: 0.5rem;
-}
-
-.tooltip-content .summary:not(.last) {
-	border-bottom: 1px solid var(--auth-input-border);
-	margin-bottom: 0.5rem;
-	padding-bottom: 0.5rem;
-}
-
 .tooltip-link,
 .popover-content a {
 	color: var(--link-color);
@@ -495,20 +443,6 @@ html.dark .tooltip-content .title {
 
 .animate-spin {
 	animation: spin 1s linear infinite;
-}
-
-/* Markdown content styling */
-.markdown-content .definition {
-	max-width: 44rem;
-	color: var(--text-color);
-	font-size: 1.05rem;
-	line-height: 1.5;
-}
-
-@media (min-width: 768px) {
-	.markdown-content .definition {
-		font-size: 1.15rem;
-	}
 }
 
 /* Pali word navigation styles */

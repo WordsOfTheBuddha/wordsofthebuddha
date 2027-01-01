@@ -62,6 +62,7 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 	let rows: WordRow[] = [];
 	let usual = new Set<string>();
 	let forms: Record<string, string> = {};
+	let about: NonNullable<WordIndex["about"]> = {};
 	const exact = new Map<string, WordRow>();
 	/** Null where two words would share the key. */
 	const near = new Map<string, WordRow | null>();
@@ -75,6 +76,7 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 		rows = index.words;
 		usual = new Set(index.usual);
 		forms = index.forms ?? {};
+		about = index.about ?? {};
 		for (const row of rows) {
 			const [, word, , , ...forms] = row;
 			for (const form of [word, ...forms]) {
@@ -218,10 +220,23 @@ export function createWords(fetchJson: (url: string) => Promise<unknown>) {
 
 	/** The word itself, as a list here names it. */
 	const named = (word: string) => exact.get(formKey(word)) ?? null;
+	/**
+	 * The word a gloss names in its brackets. Its own file comes before that of
+	 * a word with the same form: `santi` is "peace" there, and not "there are".
+	 */
+	function glossed(term: string): WordRow | null {
+		const own = (word: string) => rows.find((r) => formKey(r[1]) === formKey(word));
+		const found = own(term) ?? row(term);
+		if (found) return found;
+		const same = rows.filter((r) => unaccented(r[1]) === unaccented(term));
+		return same.length === 1 ? same[0] : null;
+	}
+	/** The page that tells of this word as a quality, topic, simile or person. */
+	const pageAbout = (word: string) => about[formKey(word)];
 	/** Whether an encyclopedia address, which has no accents, has a file here. */
 	const filed = (norm: string) => rows.some((r) => unaccented(r[1]) === unaccented(norm));
 
-	return { load, match, settled, among, row, named, writtenForm, isUsual, written, filed, look, starting };
+	return { load, match, settled, among, row, named, glossed, pageAbout, writtenForm, isUsual, written, filed, look, starting };
 }
 
 export type Words = ReturnType<typeof createWords>;

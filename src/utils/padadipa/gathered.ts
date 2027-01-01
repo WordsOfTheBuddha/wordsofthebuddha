@@ -21,9 +21,11 @@ import {
 } from "../encyclopedia";
 import { automationKeyForText } from "../encyclopediaKey";
 import { buildTermPassage, type DiscourseBlock } from "../encyclopediaPassages";
+import { stripPersonPrefixes } from "../personIdentity";
 import { transformId } from "../transformId";
 import { wordHref } from "../wordAddress";
 import { formKey, type Entry, type PadadipaData, type Passage } from "./entries";
+import type { PageAbout } from "./wordFiles";
 
 /** A discourse's paragraphs, or null when the site hasn't translated it. */
 export type Blocks = (id: string) => ReadonlyMap<number, DiscourseBlock> | null;
@@ -384,6 +386,37 @@ function joinSwapped(groups: EncyclopediaSenseGroup[]): EncyclopediaSenseGroup[]
 		};
 	}
 	return out.sort((a, b) => b.occurrences.length - a.occurrences.length);
+}
+
+/** Words whose page is on something else: an aeon, a city in a simile, the Bodhi tree. */
+const ELSEWHERE = new Set(["kappa", "rājagaha", "bodhi"]);
+
+const nameOf = (title: string) => formKey(stripPersonPrefixes(title).split(/,| the /)[0]);
+
+/** Names that more than one person's page has, such as Mahānāma. */
+export function sharedNames(all: EncyclopediaEntry[]): Set<string> {
+	const pages = new Map<string, string>();
+	for (const { related } of all)
+		for (const { kind, slug, title } of related)
+			if (kind === "person") pages.set(slug, nameOf(title));
+	const names = [...pages.values()];
+	return new Set(names.filter((name, i) => names.indexOf(name) !== i));
+}
+
+/**
+ * The quality, topic, simile or person page that tells of this word. A person
+ * counts only when the word is their name, and theirs alone: Kāsi is not King
+ * Kikī of Kāsi.
+ */
+export function pageAbout(entry: EncyclopediaEntry, shared: Set<string>): PageAbout | undefined {
+	const word = formKey(wordName(entry.pali));
+	if (ELSEWHERE.has(word)) return undefined;
+	const found =
+		entry.related.find(({ kind }) => kind === "quality" || kind === "topic") ??
+		entry.related.find(({ kind }) => kind === "simile");
+	if (found) return [found.slug, found.title];
+	const person = entry.related.find(({ kind, title }) => kind === "person" && nameOf(title) === word);
+	return person && !shared.has(word) ? [person.slug, person.title, "person"] : undefined;
 }
 
 /** A gathered word's meanings, as many and in the order its entry has them. */

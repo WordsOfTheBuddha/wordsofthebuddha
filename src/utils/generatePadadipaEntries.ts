@@ -18,8 +18,8 @@ import type { EncyclopediaIndexFile } from "../types/encyclopedia";
 import { paliSurfaceTokens } from "./encyclopedia";
 import { automationKeyForText } from "./encyclopediaKey";
 import { discourseBlocks, type DiscourseBlock } from "./encyclopediaPassages";
-import { createEntries, type PadadipaData } from "./padadipa/entries";
-import { gatheredEntry, isSlip, spelling, wordName, wordsOf, writtenForms } from "./padadipa/gathered";
+import { createEntries, formKey, type PadadipaData } from "./padadipa/entries";
+import { gatheredEntry, isSlip, pageAbout, sharedNames, spelling, wordName, wordsOf, writtenForms } from "./padadipa/gathered";
 import { HERE_BASE, paragraphKey, shardOf, type HereFile } from "./padadipa/here";
 import { countForms, coverage } from "./padadipa/coverage";
 import { createPicks, type GlossSenses, type PicksFile } from "./padadipa/picks";
@@ -216,10 +216,17 @@ export async function generatePadadipaEntries(root = repoRoot): Promise<void> {
 		(word) => !have.has(word),
 	);
 	if (unknown.length) console.warn(`padadipa: lookups.json names words without an entry: ${unknown.join(", ")}`);
+	const about: NonNullable<WordIndex["about"]> = {};
+	const shared = sharedNames(Object.values(entries));
+	for (const entry of Object.values(entries)) {
+		const page = pageAbout(entry, shared);
+		if (page) about[formKey(wordName(entry.pali))] ??= page;
+	}
 	const words: WordIndex = {
 		version: 1,
 		usual: byRules?.usual ?? [],
 		forms: lookups.forms,
+		about,
 		words: rows,
 	};
 	await writeFile(path.join(out, "index.json"), JSON.stringify(words), "utf8");

@@ -4,34 +4,12 @@ import { wordAddressBook } from "./wordAddress";
 import {
 	renderDrawerEncyclopediaLink,
 	resolveEncyclopediaDrawerLink,
-	tooltipEncyclopediaTerms,
 } from "./encyclopediaPopoverLink";
 
 const norms = wordAddressBook({
 	own: ["pathavi", "dhamma", "kayagata + sati", "adassavi"],
 	pages: { sanna: "perception" },
 	forms: {},
-});
-
-describe("tooltipEncyclopediaTerms", () => {
-	it("uses the bracketed Pāli annotation, splitting comma variants", () => {
-		assert.deepEqual(tooltipEncyclopediaTerms("rāga, lobha", "desire"), [
-			"rāga",
-			"lobha",
-		]);
-	});
-
-	it("keeps sandhi headwords whole", () => {
-		assert.deepEqual(
-			tooltipEncyclopediaTerms("kāyagata + sati", "mindfulness of the body"),
-			["kāyagata + sati"],
-		);
-	});
-
-	it("falls back to the English label when there is no Pāli annotation", () => {
-		assert.deepEqual(tooltipEncyclopediaTerms(null, "earth"), ["earth"]);
-		assert.deepEqual(tooltipEncyclopediaTerms("", "  "), []);
-	});
 });
 
 describe("resolveEncyclopediaDrawerLink", () => {

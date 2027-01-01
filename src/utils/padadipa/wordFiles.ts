@@ -21,12 +21,17 @@ export const DPD_FIRST = 2;
  */
 export type WordRow = [file: string, word: string, meaning: string, kind: 0 | 1 | 2, ...forms: string[]];
 
+/** The page on a word as more than a word, marked where it is on a person. */
+export type PageAbout = [slug: string, title: string, kind?: "person"];
+
 export type WordIndex = {
 	version: 1;
 	/** Written words that nearly always have their first sense. */
 	usual?: string[];
 	/** Forms DPD traces to several words, with the one they are here. */
 	forms?: Record<string, string>;
+	/** The quality, topic, simile or person page on a word: its slug and title. */
+	about?: Record<string, PageAbout>;
 	words: WordRow[];
 };
 

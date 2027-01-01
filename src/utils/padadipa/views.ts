@@ -7,9 +7,11 @@ import {
 	formKey,
 	type Entries,
 	type Entry,
+	type Gloss,
 	type Look,
 	type Place,
 } from "./entries";
+import { otherSenses } from "./gloss";
 
 export const DPD_CREDIT = "Digital Pāḷi Dictionary, CC BY-NC-SA 4.0";
 export const ASK_REPORT = "Spot an error?";
@@ -71,7 +73,13 @@ const senseLine = ([name, gloss]: Sense) => [name, gloss].filter(Boolean).join("
 const capital = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
 /** A meaning in the order it is read: the key word, what it says, anything more. */
-type Said = { lead: string; gist: string; rest: string };
+type Said = {
+	lead: string;
+	gist: string;
+	rest: string;
+	/** The gist with a gloss's own links. */
+	html?: string;
+};
 
 /** Our meanings open with a word or a short phrase, then a colon or a full stop. */
 export function said(text: string): Said {
@@ -88,9 +96,16 @@ const saidBySense = ([name, gloss]: Sense): Said =>
 	name ? { lead: name, gist: gloss, rest: "" } : said(gloss);
 
 /** The key word large, and under it what it means. */
-const meaning = ({ lead, gist }: Said) =>
+const meaning = ({ lead, gist, html }: Said) =>
 	(lead ? `<p class="pd-lead${lead.length > 40 ? " is-long" : ""}">${esc(capital(lead))}</p>` : "") +
-	(gist ? `<p class="pd-gist">${esc(capital(gist))}</p>` : "");
+	(gist ? `<p class="pd-gist">${html ? capital(html) : esc(capital(gist))}</p>` : "");
+
+/** A gloss that names no Pāli keeps its English as the headword. */
+const saidByGloss = ({ name, text, html }: Gloss): Said =>
+	name || /<|&/.test(html) ? { lead: name, gist: text, rest: "", html } : said(text);
+
+/** At most this many of each beside a gloss; the rest waits under View more. */
+const BESIDE = 3;
 
 /**
  * The last row of a word's view. "Spot an error?", or "Add this word?" where
@@ -170,6 +185,7 @@ export function createViews(
 
 	/** What the tapped form is, and what it does in the sentence. */
 	function formLine(look: Look): string {
+		if (look.gloss) return "";
 		const { entry, id } = look;
 		const does = entries.grammarOf(look);
 		if (does[0] === "=") return `<p class="pd-form">${esc(does.slice(1))}</p>`;
@@ -202,6 +218,7 @@ export function createViews(
 	/** The same, with how we know it. */
 	const settledBy = (look: Look) => {
 		const { entry, nearby, usual, p, elsewhere, note } = look;
+		if (look.gloss) return "Meaning here";
 		if (usual) return "Usual meaning. The words around it don’t settle the meaning here";
 		if (nearby) return "Meaning here, as glossed elsewhere in this discourse";
 		if (note || (p >= 0 && !elsewhere)) return hereLabel(look);
@@ -218,7 +235,7 @@ export function createViews(
 	function doubt(look: Look, listed = false): string {
 		const { entry, note, usual } = look;
 		const senses = entry.s ?? [];
-		if (note || senses.length < 2) return "";
+		if (look.gloss || note || senses.length < 2) return "";
 		if (isKnown(look)) return usual ? "This is its usual meaning." : "";
 		// A gathered entry leads with its most used meaning.
 		const names = senses.slice(entry.from ? 1 : 0).map(([name, gloss]) => name || said(gloss).lead);
@@ -241,12 +258,27 @@ export function createViews(
 	function leading(look: Look): Said & { sense: number } {
 		const { entry, note, sense } = look;
 		const senses = entry.s ?? [];
+		if (look.gloss) return { ...saidByGloss(look.gloss), sense };
 		if (note) return { ...said(note), sense: -1 };
 		// A written word with one sense is better told by its summary.
 		if (senses[sense] && (senses.length > 1 || entry.from))
 			return { ...saidBySense(senses[sense]), sense };
 		if (entry.from && senses[0]) return { ...saidBySense(senses[0]), sense: 0 };
 		return { ...said(entry.one ?? entry.sum ?? ""), sense: -1 };
+	}
+
+	/** What an English word's view adds to its gloss, each on a quiet line. */
+	function beside({ entry, gloss, sense, about }: Look): string {
+		const senses = otherSenses(entry, gloss!, sense);
+		const names = senses.slice(0, BESIDE).map((name) => `<b>${esc(capital(name))}</b>`);
+		const more = senses.length - names.length;
+		const related = (entry.r ?? []).slice(0, BESIDE);
+		const rows = [
+			names.length ? `<p>Other senses: ${names.join("; ")}${more > 0 ? `; and ${more} more` : ""}</p>` : "",
+			related.length ? `<div><p>Related words</p>${related.map(relatedRow).join("")}</div>` : "",
+			about ? `<p>Read about <a href="/on/${esc(about[0])}">${esc(about[1])}</a></p>` : "",
+		];
+		return rows.some(Boolean) ? `<div class="pd-beside">${rows.join("")}</div>` : "";
 	}
 
 	/** What a tap opens: the meaning, what form this is, and the way to the rest. */
@@ -262,7 +294,7 @@ export function createViews(
 			return `<div class="pd pd-short${nested}"><div>
 				${titleRow(back, head)}
 				${meaning(all)}
-				${note ? `<p class="pd-form">In general: ${esc(entry.one)}</p>` : ""}
+				${note || look.gloss ? `<p class="pd-form">In general: ${esc(entry.one)}</p>` : ""}
 				${look.form === formKey(look.id) ? "" : formLine(look)}
 			</div>
 			${lastRow(`<span class="pd-count">Early entry, ${count(entry.n, "use")}</span>`, flag("report", ASK_REPORT))}</div>`;
@@ -271,9 +303,10 @@ export function createViews(
 		const unsure = doubt(look);
 		return `<div class="pd pd-short${nested}"><div>
 			${titleRow(back, head)}
-			${meaning(lead)}
+			<div>${meaning(lead)}
 			${unsure ? `<p class="pd-form">${unsure}</p>` : ""}
-			${formLine(look)}
+			${formLine(look)}</div>
+			${look.gloss ? beside(look) : ""}
 		</div>
 		${entryRow(entry, false)}</div>`;
 	}
@@ -286,7 +319,7 @@ export function createViews(
 		const { entry, p, i, note, id } = look;
 		const senses = entry.s ?? [];
 		const lead = leading(look);
-		const settled = !!note || isKnown(look);
+		const settled = !!note || !!look.gloss || isKnown(look);
 		const at = lead.sense >= 0 ? senses[lead.sense] : undefined;
 		const also = (words: string[] = []) =>
 			words.length
@@ -354,7 +387,7 @@ export function createViews(
 						<section><h3>About this word</h3><dl class="pd-facts">${about
 							.filter(([, value]) => value)
 							.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`)
-							.join("")}</dl>${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its own page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
+							.join("")}</dl>${look.about ? `<a class="pd-related" href="/on/${esc(look.about[0])}">Read about ${esc(look.about[1])}</a>` : ""}${entry.page ? `<a class="pd-related" href="${esc(entry.page)}">Its own page${entry.d > (entry.k?.length ?? 0) ? `, with all ${entry.d} discourses` : ""}</a>` : "<div data-pd-encyclopedia></div>"}<button type="button" class="pd-related" data-pd="dictionaries">What DPD and PED say</button></section>
 					</div>
 				</div>
 				<p class="pd-credit">${entry.from ? `Gathered from the glosses in this site’s translations, and free to use (CC0). It hasn’t been written or checked as an entry yet, so please tell us what’s wrong. Word forms are matched with the ${DPD_CREDIT}.` : `<a href="/padadipa">Padadīpa</a>, a lamp on the Buddha’s words. This is an early entry, still being reviewed. Its meanings are written from the discourses; word forms are matched with the ${DPD_CREDIT}.`}</p>
@@ -422,6 +455,15 @@ export function nothingFound(word: string, back: string | null): string {
 		<p class="pd-form">It may be two or more words run together.</p>
 		<p class="pd-actions"><button type="button" class="pd-big" data-pd="ask">Ask for this word</button></p>
 	</div></div>`;
+}
+
+/** A gloss on its own, until its word's entry arrives or where it has none. */
+export function glossAlone(head: string, gloss: Gloss, more: boolean): string {
+	return `<div class="pd pd-short"><div>
+		${titleRow(null, gloss.name ? `<b lang="pi">${esc(head)}</b>` : `<b>${esc(head)}</b>`)}
+		<div>${meaning(saidByGloss(gloss))}</div>
+	</div>
+	${more ? lastRow("", "") : ""}</div>`;
 }
 
 /** The last row under DPD's and PED's meanings, for a word we haven't written. */

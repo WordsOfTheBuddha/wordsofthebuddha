@@ -4,7 +4,8 @@ import { describe, it } from "node:test";
 import type { EncyclopediaEntry } from "../../types/encyclopedia";
 import type { Entry } from "./entries";
 import { createHere, pageWords, paragraphKey, pickForm, readPick, writePicks } from "./here";
-import { createPicks, senseOfGloss } from "./picks";
+import { senseOfGloss } from "./gloss";
+import { createPicks } from "./picks";
 
 describe("a paragraph's key", () => {
 	it("goes by its letters alone", () => {
