@@ -1,0 +1,465 @@
+/* Learn Vinaya. Not scoped, because the lessons are drawn in the browser. */
+
+.learn-vinaya {
+	--lv-page: #ffffff;
+	--lv-ink: #17241c;
+	--lv-soft: #56655b;
+	--lv-accent: #7c2d12;
+	--lv-on-accent: #ffffff;
+	--lv-line: #cfdacd;
+	--lv-note: #fff0c9;
+	--lv-right: #e2f1df;
+	--lv-wrong: #fbe5dc;
+	--lv-held: #2f6b3c;
+	--lv-waits: #f2b632;
+	width: 100%;
+	color: var(--lv-ink);
+	font-size: 1rem;
+	line-height: 1.55;
+}
+
+html.dark .learn-vinaya {
+	--lv-page: #14201a;
+	--lv-ink: #e9efe6;
+	--lv-soft: #a9b8ac;
+	--lv-accent: #e08a4e;
+	--lv-on-accent: #1c0f06;
+	--lv-line: #3a4d41;
+	--lv-note: #3a2f12;
+	--lv-right: #1f3a27;
+	--lv-wrong: #46261b;
+}
+
+.learn-vinaya *,
+.learn-vinaya *::before,
+.learn-vinaya *::after {
+	box-sizing: border-box;
+}
+
+.learn-vinaya [hidden] {
+	display: none !important;
+}
+
+.learn-vinaya .lv-page {
+	max-width: 42.5rem;
+	margin-inline: auto;
+	padding: 1.25rem 0 3rem;
+}
+
+.learn-vinaya :is(h1, h2, h3) {
+	margin: 0 0 0.625rem;
+	font-family: Spectral, Georgia, serif;
+	font-weight: 700;
+	line-height: 1.15;
+	text-wrap: balance;
+}
+.learn-vinaya h1 {
+	font-size: 1.95rem;
+}
+.learn-vinaya h1:focus {
+	outline: none;
+}
+.learn-vinaya h2 {
+	margin-top: 2.25rem;
+	font-size: 1.625rem;
+}
+.learn-vinaya h3 {
+	margin-top: 1.375rem;
+	font-size: 1.3rem;
+}
+.learn-vinaya p {
+	margin: 0 0 0.875rem;
+}
+.learn-vinaya small,
+.learn-vinaya .lv-small {
+	color: var(--lv-soft);
+	font-size: 0.875rem;
+}
+
+/* The place, and the numbers in it. */
+.learn-vinaya .lv-scene {
+	position: relative;
+	margin-bottom: 1.5rem;
+}
+.learn-vinaya :is(.lv-scene > img, .lv-picture) {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0;
+	border-radius: 0.75rem;
+}
+.learn-vinaya .lv-picture {
+	margin-bottom: 1.5rem;
+}
+.learn-vinaya .lv-number {
+	position: absolute;
+	width: 1.875rem;
+	height: 1.875rem;
+	padding: 0;
+	transform: translate(-50%, -50%);
+	border: 2px solid #fffaf0;
+	border-radius: 50%;
+	background: #7c2d12;
+	color: #fff;
+	font: 600 0.94rem/1 Inter, sans-serif;
+	cursor: pointer;
+}
+/* The number is small in the picture, and easy to hit. */
+.learn-vinaya .lv-number::after {
+	content: "";
+	position: absolute;
+	inset: -9px;
+}
+.learn-vinaya .lv-number-held {
+	background: var(--lv-held);
+}
+.learn-vinaya .lv-number-waits {
+	background: var(--lv-waits);
+	color: #3b1c08;
+}
+.learn-vinaya .lv-number-new {
+	outline: 4px solid var(--lv-waits);
+}
+.learn-vinaya .lv-mark {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border: 1px solid transparent;
+	border-radius: 50%;
+	background: #7c2d12;
+	color: #fff;
+	font: 600 0.875rem/1 Inter, sans-serif;
+}
+.learn-vinaya .lv-mark-held {
+	background: var(--lv-held);
+}
+.learn-vinaya .lv-mark-empty {
+	border-color: var(--lv-line);
+	background: none;
+	color: var(--lv-soft);
+}
+
+/* Buttons and answers. */
+.learn-vinaya button {
+	font: inherit;
+	color: inherit;
+}
+.learn-vinaya .lv-btn {
+	display: block;
+	width: 100%;
+	min-height: 3rem;
+	margin-top: 0.75rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid transparent;
+	border-radius: 0.625rem;
+	background: var(--lv-accent);
+	color: var(--lv-on-accent);
+	font-weight: 600;
+	cursor: pointer;
+}
+.learn-vinaya .lv-btn-quiet {
+	border-color: var(--lv-line);
+	background: none;
+	color: var(--lv-ink);
+}
+.learn-vinaya .lv-btn[aria-pressed="true"] {
+	border-color: var(--lv-accent);
+	color: var(--lv-accent);
+}
+.learn-vinaya .lv-link {
+	display: inline-block;
+	min-height: 2.75rem;
+	padding: 0.625rem 0;
+	border: 0;
+	background: none;
+	color: var(--lv-accent);
+	text-align: start;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+.learn-vinaya .lv-option {
+	display: block;
+	width: 100%;
+	min-height: 3rem;
+	margin: 0 0 0.625rem;
+	padding: 0.75rem 0.875rem;
+	border: 1px solid var(--lv-line);
+	border-radius: 0.625rem;
+	background: var(--lv-page);
+	text-align: start;
+}
+.learn-vinaya button.lv-option:not(:disabled) {
+	cursor: pointer;
+}
+.learn-vinaya .lv-option[aria-pressed="true"] {
+	border-color: var(--lv-accent);
+	box-shadow: inset 0 0 0 1px var(--lv-accent);
+}
+.learn-vinaya .lv-option.lv-right {
+	background: var(--lv-right);
+}
+.learn-vinaya .lv-option.lv-wrong {
+	background: var(--lv-wrong);
+}
+.learn-vinaya .lv-row {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+}
+.learn-vinaya .lv-row small {
+	display: block;
+}
+.learn-vinaya .lv-locked {
+	opacity: 0.55;
+}
+.learn-vinaya .lv-pair {
+	display: flex;
+	gap: 0.625rem;
+}
+.learn-vinaya .lv-pair > * {
+	flex: 1;
+}
+.learn-vinaya .lv-box {
+	margin: 0.875rem 0;
+	padding: 0.875rem 1rem;
+	border-radius: 0.625rem;
+}
+.learn-vinaya .lv-box p:last-child {
+	margin: 0;
+}
+.learn-vinaya .lv-box-right {
+	background: var(--lv-right);
+}
+.learn-vinaya .lv-box-wrong {
+	background: var(--lv-wrong);
+}
+.learn-vinaya .lv-box-note {
+	background: var(--lv-note);
+}
+.learn-vinaya textarea {
+	width: 100%;
+	min-height: 6.25rem;
+	padding: 0.75rem;
+	border: 1px solid var(--lv-line);
+	border-radius: 0.625rem;
+	background: var(--lv-page);
+	color: inherit;
+	font: inherit;
+}
+.learn-vinaya .lv-long {
+	min-height: 16rem;
+}
+.learn-vinaya .lv-tick {
+	display: flex;
+	gap: 0.625rem;
+	min-height: 2.75rem;
+	padding: 0.625rem 0;
+}
+.learn-vinaya .lv-tick input {
+	flex: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0.125rem 0 0;
+}
+.learn-vinaya progress {
+	display: block;
+	width: 100%;
+	height: 0.375rem;
+	margin-bottom: 1.125rem;
+	accent-color: var(--lv-accent);
+}
+.learn-vinaya .lv-planned {
+	padding: 0.625rem 0;
+}
+.learn-vinaya .lv-planned small {
+	display: block;
+	margin: 0.125rem 0 0.375rem;
+}
+.learn-vinaya .lv-planned progress {
+	margin: 0;
+}
+
+/* Passages. */
+.learn-vinaya blockquote {
+	margin: 0 0 0.875rem;
+	padding: 0;
+	border: 0;
+	font: 400 1.19rem/1.5 Spectral, "Gentium Plus", Georgia, serif;
+}
+.learn-vinaya .lv-paragraph {
+	margin: 0 0 1.125rem;
+}
+.learn-vinaya .lv-paragraph blockquote {
+	margin: 0;
+}
+.learn-vinaya .lv-pali {
+	display: none;
+	margin: 0.375rem 0 0;
+	padding-inline-start: 0.875rem;
+	border-inline-start: 2px solid var(--lv-line);
+	color: var(--lv-soft);
+	font: 400 1.06rem/1.5 Spectral, "Gentium Plus", Georgia, serif;
+}
+.learn-vinaya.lv-with-pali .lv-pali {
+	display: block;
+}
+.learn-vinaya .lv-marked {
+	margin-inline: -0.875rem;
+	padding: 0.75rem 0.875rem;
+	border-radius: 0.625rem;
+	background: var(--lv-note);
+}
+.learn-vinaya .lv-from {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.125rem;
+	align-items: center;
+	justify-content: space-between;
+	margin: 0 0 0.25rem;
+	color: var(--lv-soft);
+	font-size: 0.875rem;
+}
+.learn-vinaya .lv-list {
+	margin: 0 0 0.875rem;
+	padding: 0;
+	list-style: none;
+}
+.learn-vinaya .lv-list li {
+	padding: 0.625rem 0;
+	border-top: 1px solid var(--lv-line);
+}
+.learn-vinaya .lv-answer {
+	margin: 0 0 0.75rem;
+	padding-inline-start: 1.375rem;
+	list-style: decimal;
+}
+.learn-vinaya .lv-answer li {
+	margin-bottom: 0.375rem;
+}
+.learn-vinaya details {
+	margin: 1rem 0;
+	padding: 0 0.875rem;
+	border: 1px solid var(--lv-line);
+	border-radius: 0.625rem;
+}
+.learn-vinaya details ul:not(.lv-list) {
+	margin: 0 0 0.875rem;
+	padding-inline-start: 1.25rem;
+	list-style: disc;
+}
+.learn-vinaya summary {
+	min-height: 3rem;
+	padding: 0.75rem 0;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+/* Putting things in order. */
+.learn-vinaya .lv-order {
+	position: relative;
+	margin: 0 0 0.25rem;
+	padding: 0;
+	list-style: none;
+}
+.learn-vinaya .lv-order li {
+	display: flex;
+	gap: 0.625rem;
+	align-items: center;
+	min-height: 3.5rem;
+	margin: 0 0 0.5rem;
+	padding: 0.25rem 0.25rem 0.25rem 0;
+	border: 1px solid var(--lv-line);
+	border-radius: 0.625rem;
+	background: var(--lv-page);
+	cursor: grab;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.learn-vinaya .lv-order li.lv-right {
+	background: var(--lv-right);
+}
+.learn-vinaya .lv-order li.lv-dragged {
+	position: relative;
+	z-index: 2;
+	border-color: var(--lv-accent);
+	box-shadow: 0 6px 18px rgba(8, 16, 11, 0.28);
+	cursor: grabbing;
+}
+.learn-vinaya .lv-order span {
+	flex: 1;
+	min-width: 0;
+	padding: 0.375rem 0;
+}
+.learn-vinaya .lv-grip {
+	display: grid;
+	flex: none;
+	place-items: center;
+	align-self: stretch;
+	width: 2.5rem;
+	color: var(--lv-soft);
+	touch-action: none;
+}
+.learn-vinaya .lv-order button {
+	flex: none;
+	width: 2.75rem;
+	height: 2.75rem;
+	border: 0;
+	border-radius: 0.5rem;
+	background: none;
+	color: var(--lv-soft);
+	cursor: pointer;
+}
+.learn-vinaya .lv-order button:disabled {
+	opacity: 0.25;
+	cursor: default;
+}
+
+/* The sheet over the page. */
+.learn-vinaya .lv-sheet {
+	width: min(42.5rem, 100%);
+	max-width: 100%;
+	max-height: 88vh;
+	margin: auto auto 0;
+	padding: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	border: 0;
+	border-radius: 1rem 1rem 0 0;
+	background: var(--lv-page);
+	color: var(--lv-ink);
+}
+.learn-vinaya .lv-sheet::backdrop {
+	background: rgba(8, 16, 11, 0.6);
+}
+.learn-vinaya .lv-sheet-bar {
+	position: sticky;
+	top: 0;
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid var(--lv-line);
+	background: var(--lv-page);
+}
+.learn-vinaya .lv-sheet-bar h2 {
+	margin: 0;
+	font-size: 1.3rem;
+}
+.learn-vinaya .lv-sheet-body {
+	padding: 1.25rem 1rem 1.75rem;
+}
+@media (min-width: 760px) {
+	.learn-vinaya .lv-sheet {
+		margin: auto;
+		border-radius: 1rem;
+	}
+}
+
+.learn-vinaya :focus-visible {
+	outline: 2px solid var(--lv-waits);
+	outline-offset: 2px;
+}
