@@ -66,6 +66,7 @@ import "../../styles/learn-pali.css";
 		emptySelection,
 		esc,
 		isAnswerReady,
+		isNearlyAll,
 		ownWordsAnswer,
 		questionBody,
 		tapAnswer,
@@ -2728,7 +2729,7 @@ import "../../styles/learn-pali.css";
 	function pastQuestion({ item, ask, source, shown, about, hinted, gaveUp }: Answered): string {
 		const correct = !gaveUp && isItemCorrect(item, ask.selection);
 		const isOwn = item.kind === "own";
-		const title = isOwn ? "What you wrote" : gaveUp ? "You asked to see it" : correct ? (hinted ? "Right, with a hint" : "Right") : "Not quite";
+		const title = isOwn ? "What you wrote" : gaveUp ? "You asked to see it" : !correct ? "Not quite" : hinted ? "Right, with a hint" : isNearlyAll(item, ask.selection) ? NEARLY_ALL : "Right";
 		return `
 			<div class="lp-question is-past">
 				${source ? `<div class="lp-source-row"><span class="lp-source-name">${esc(source)}</span></div>` : ""}
@@ -2776,6 +2777,9 @@ import "../../styles/learn-pali.css";
 				${isOpen ? `<blockquote class="lp-intro-passage pali-paragraph" lang="pi">${renderClickablePali(seed.pali)}</blockquote>` : ""}
 			</div>`;
 	}
+
+	/** For a line that counts as right with a word or two to put straight. */
+	const NEARLY_ALL = "Right, with something to improve";
 
 	const isRecalling = ({ mode }: SessionState) => mode === "lesson" || mode === "review" || mode === "practise";
 
@@ -2836,7 +2840,7 @@ import "../../styles/learn-pali.css";
 					const c = state.checked;
 					const cls = !c.correct
 						? "is-wrong"
-						: c.independent
+						: c.independent && !isNearlyAll(item, state.selection)
 							? "is-correct"
 							: "is-partial";
 					const title = item.kind === "own"
@@ -2847,6 +2851,8 @@ import "../../styles/learn-pali.css";
 							: c.retryQueued
 								? "Not quite. This one comes back before you finish"
 								: "Not quite"
+						: isNearlyAll(item, state.selection)
+							? NEARLY_ALL
 						: c.independent
 							? !recalling && item.kind !== "recall" ? "Right" : "Clear recall"
 							: c.hintsUsed > 0

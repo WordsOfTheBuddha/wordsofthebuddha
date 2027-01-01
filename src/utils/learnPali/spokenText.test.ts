@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEEDS, recallItems } from "../../data/learnPali";
 import { SEEDS as WRITTEN_SEEDS } from "../../data/learnPali/seeds";
-import { compareLine, isItemCorrect } from "./normalize";
+import { compareLine, isItemCorrect, judgeLine } from "./normalize";
 import { spokenText } from "./spokenText";
 
 const NOT_SELF = "Rūpaṁ, bhikkhave, anattā. Vedanā anattā. Saññā anattā. Saṅkhārā anattā. Viññāṇaṁ anattā.";
@@ -57,9 +57,11 @@ test("every word left out of a line is still missing in the text", () => {
 			words.forEach((word, at) => {
 				const heard = words.filter((_, index) => index !== at).join(" ");
 				// Where the same word stands on both sides of a gap, the text can't show it, and a typed answer can't either.
-				if (isItemCorrect(item, heard)) return;
+				if (!judgeLine(compareLine(item.line, heard, item.passage)).slips) return;
 				const text = spokenText(item.passage, heard);
-				assert.ok(!isItemCorrect(item, text), `${item.id} without ${word}: ${text}`);
+				// A long line can still count as right, but never without showing the gap.
+				assert.ok(!isItemCorrect(item, text) || isItemCorrect(item, heard), `${item.id} without ${word}: ${text}`);
+				assert.ok(judgeLine(compareLine(item.line, text, item.passage)).slips, `${item.id} without ${word}`);
 				assert.ok(compareLine(item.line, text, item.passage).some(({ status }) => status === "missed" || status === "wrong"), `${item.id} without ${word}`);
 			});
 		}
@@ -77,7 +79,8 @@ test("a word left out where a part begins or ends is still missing when the whol
 			for (const part of [words.slice(1), words.slice(0, -1)]) {
 				const heard = `${seed.pali.slice(0, start)} ${part.join(" ")} ${seed.pali.slice(start + item.line.length)}`;
 				const text = spokenText(item.passage, heard);
-				assert.ok(!isItemCorrect(item, text), `${item.id}: ${text}`);
+				assert.ok(judgeLine(compareLine(item.line, text, item.passage)).slips, `${item.id}: ${text}`);
+				if (words.length <= 10) assert.ok(!isItemCorrect(item, text), `${item.id}: ${text}`);
 			}
 		}
 	}
