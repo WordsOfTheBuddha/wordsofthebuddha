@@ -60,7 +60,7 @@ export function parsePassage(id: string, text: string): Passage {
 
 /** Kd 1:6 before Kd 1:28, chapters before rules. */
 const order = ({ ref }: Passage): (string | number)[] =>
-	[["Kd", "Pj", "Ss", "Pc"].indexOf(ref.split(" ")[0]), ...(ref.match(/\d+/g) ?? []).map(Number)];
+	[["Kd", "Pm", "Pj", "Ss", "Ay", "Np", "Pc", "Pd", "Sk", "As"].indexOf(ref.split(" ")[0]), ...(ref.match(/\d+/g) ?? []).map(Number)];
 
 export function byReference(a: Passage, b: Passage): number {
 	const [x, y] = [order(a), order(b)];

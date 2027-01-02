@@ -6,7 +6,7 @@ import type { Question, Step } from "../../data/learnVinaya/types";
 import WORDS from "../../data/learnVinaya/words.json";
 import { formKey } from "../padadipa/entries";
 import { formsOf } from "../padadipa/wordFiles";
-import { parsePassage } from "./passages";
+import { byReference, parsePassage } from "./passages";
 import {
 	FLOW,
 	LESSONS,
@@ -62,6 +62,12 @@ test("a quoted passage has the words of this site's page", () => {
 
 test("a draft says where its Pāli stands", () => {
 	for (const { id, site, source } of PASSAGES.values()) assert.ok(site || source, id);
+});
+
+test("chapters come first, and then the rules in the order of their recitation", () => {
+	const sorted = [...PASSAGES.values()].filter(({ site }) => !site?.startsWith("ud") && !site?.startsWith("sn")).sort(byReference);
+	const books = [...new Set(sorted.map(({ ref }) => ref.split(" ")[0]))];
+	assert.deepEqual(books, ["Kd", "Pm", "Pj", "Ss", "Ay", "Np", "Pc", "Pd", "Sk", "As"]);
 });
 
 test("a paragraph without its Pāli is refused", () => {
