@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { db, isFirebaseInitialized } from "../../service/firebase/server";
-import { getOpenRouterApiKey } from "../openrouter";
 import { LEARNERS, VISITORS, leftOf, type Limits, type Used } from "./reciteLimit";
+import { reciteKey } from "./reciteServer";
 
 const COLLECTION = "reciteQuota";
 /** Without a database, as on a local copy of the site. */
@@ -18,11 +18,11 @@ export const learner = (uid: string): Counted => ({ own: `${today()}_${uid}`, al
 /**
  * Someone without an account, told apart by their internet address. Only a code
  * made from it is stored. It changes each day, and can't be worked out again
- * without a secret of the server, for which the OpenRouter key serves.
+ * without a secret of the server, for which the course’s Gemini key serves.
  * On a local copy everyone has the same address, so there are more tries there.
  */
 export function visitor(ip: string): Counted {
-	const code = createHmac("sha256", getOpenRouterApiKey() || "local").update(`recite ${today()} ${ip}`).digest("hex").slice(0, 32);
+	const code = createHmac("sha256", reciteKey() || "local").update(`recite ${today()} ${ip}`).digest("hex").slice(0, 32);
 	return { own: `${today()}_visitor_${code}`, all: `${today()}_visitors`, limits: import.meta.env?.DEV ? { ...VISITORS, own: 30 } : VISITORS };
 }
 

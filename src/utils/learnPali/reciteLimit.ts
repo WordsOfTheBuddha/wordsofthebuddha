@@ -17,7 +17,7 @@ export const VISITOR_WAIT = 18_000;
 
 /** Said before anything is sent. The privacy page has the details. */
 export const SENT =
-	"The recording goes through OpenRouter to Google’s Gemini, which writes it down. Neither trains on it, and we don’t keep it. Google may keep a recording that its safety check flags, for up to 90 days.";
+	"The recording goes to Google’s Gemini, which writes it down. We don’t keep it. Google keeps it for up to 55 days to detect misuse, and doesn’t train its models on it.";
 /** Google allows this only for adults, so it is asked once in each browser. */
 export const FOR_ADULTS = "By Google’s rules, it is only for people aged 18 or over.";
 const ADULT_KEY = "learn-pali-check-adult";

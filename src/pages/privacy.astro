@@ -166,12 +166,12 @@ const effectiveDate = new Date().toLocaleDateString(undefined, {
 			once it is written down, or when you leave the question.
 		</p>
 		<p>
-			The recording is sent through our server to&nbsp;
-			<a href="https://openrouter.ai/privacy">OpenRouter</a>, which passes
-			it to Google’s Gemini. Gemini writes down what it hears. We send it
-			only on terms under which neither trains AI models with it. Google
-			doesn’t keep recordings as a rule, but it may keep one that its
-			safety check flags for up to 90 days, to look into abuse. We don’t
+			The recording is sent through our server to Google’s Gemini, which
+			writes down what it hears. We use a paid Google service, on terms
+			under which Google doesn’t train its AI models with the recording.
+			Google keeps the recording, and what was written down, for
+			<a href="https://ai.google.dev/gemini-api/docs/usage-policies">up to 55 days</a>,
+			to detect misuse. We don’t
 			send your name or email address with it. We don’t keep the recording,
 			and we don’t keep what was written down: it goes to the answer box
 			in your browser. We store only how many recordings you use each day.

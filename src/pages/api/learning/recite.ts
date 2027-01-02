@@ -16,7 +16,7 @@ const MAX_WAIT = 75_000;
 
 /**
  * Off on the live site until RECITE_CHECK=1 is set there. It needs
- * OPENROUTER_API_KEY, which Ask uses too, with credit on the account.
+ * LEARN_GEMINI_API_KEY, a paid Google key with credit on its account.
  */
 const isOpen = () => import.meta.env.DEV || (process.env.RECITE_CHECK ?? import.meta.env.RECITE_CHECK) === "1";
 

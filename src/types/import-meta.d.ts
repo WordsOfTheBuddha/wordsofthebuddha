@@ -13,6 +13,7 @@ interface ImportMetaEnv {
 	readonly OPENROUTER_SITE_NAME?: string;
 	readonly SITE?: string;
 	readonly GEMINI_API_KEY?: string;
+	readonly LEARN_GEMINI_API_KEY?: string;
 	readonly GEMINI_MODEL?: string;
 	readonly GEMINI_RERANK_MODEL?: string;
 	readonly PUBLIC_AI_SHOW_MODEL_PICKER?: string;

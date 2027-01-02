@@ -4,19 +4,19 @@ import { LimitReached, NotReached, writeDown } from "./reciteServer";
 
 const SOUND = { base64: "AAAA", mimeType: "audio/wav" };
 const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-const heard = (text: string) => answer(200, { choices: [{ message: { content: JSON.stringify({ heard: text }) } }] });
+const heard = (text: string) => answer(200, { candidates: [{ content: { parts: [{ text: "…", thought: true }, { text: JSON.stringify({ heard: text }) }] } }] });
 /** As Node's fetch fails when it gets no connection within ten seconds. */
 const noConnection = () => new TypeError("fetch failed", { cause: Object.assign(new Error("Connect Timeout Error"), { code: "UND_ERR_CONNECT_TIMEOUT" }) });
 
-const key = process.env.OPENROUTER_API_KEY;
+const key = process.env.LEARN_GEMINI_API_KEY;
 beforeEach(() => {
-	process.env.OPENROUTER_API_KEY = "test";
+	process.env.LEARN_GEMINI_API_KEY = "test";
 	mock.method(console, "warn", () => undefined);
 });
 afterEach(() => {
 	mock.restoreAll();
-	if (key === undefined) delete process.env.OPENROUTER_API_KEY;
-	else process.env.OPENROUTER_API_KEY = key;
+	if (key === undefined) delete process.env.LEARN_GEMINI_API_KEY;
+	else process.env.LEARN_GEMINI_API_KEY = key;
 });
 /** Each call gives, or throws, the next of these. */
 const answers = (...all: (Response | Error)[]) =>
@@ -66,6 +66,15 @@ test("once the time is up, it doesn't try again", async () => {
 });
 
 test("used-up credit is told apart", async () => {
-	answers(answer(402, { error: { message: "no credit", code: 402 } }));
+	answers(answer(402, { error: { message: "no credit" } }));
 	await assert.rejects(writeDown(SOUND), LimitReached);
+});
+
+test("the key goes in a header, and never into a message", async () => {
+	process.env.LEARN_GEMINI_API_KEY = "a-secret-key";
+	const fetched = answers(answer(400, { error: { message: "a-secret-key is not valid" } }));
+	await assert.rejects(writeDown(SOUND), (error: Error) => !error.message.includes("a-secret-key") && /400/.test(error.message));
+	const [address, request] = fetched.mock.calls[0].arguments as unknown as [string, RequestInit];
+	assert.ok(!address.includes("a-secret-key") && !String(request.body).includes("a-secret-key"));
+	assert.equal((request.headers as Record<string, string>)["x-goog-api-key"], "a-secret-key");
 });
