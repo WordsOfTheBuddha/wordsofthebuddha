@@ -9,7 +9,7 @@
 - `src/data/learnVinaya/words.json`: what each Pāli word means in the passages, for the dictionary drawer (see below).
 - `src/utils/learnVinaya/progress.ts`: what is saved, and when a ruling comes back (after 1, 3 and 7 days; the next day when it is missed).
 - `src/utils/learnVinaya/app.ts`: the page itself.
-- `public/images/learn-vinaya/`: `story-n.webp` opens lesson n. `place-n.webp` and `yard-n.webp` are the places, as each section’s `picture` says.
+- `public/images/learn-vinaya/`: `story-n.webp` opens lesson n. `place-n.webp`, `yard-n.webp` and `hall-n.webp` are the places, as each section’s `picture` says.
 
 The passages stand outside `src/content/en` on purpose. Search, suggestions, the sitemap, counts and the AI catalogue are all built from that folder, so none of them can show a draft.
 

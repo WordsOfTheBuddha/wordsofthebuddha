@@ -967,7 +967,7 @@ export function startLearnVinaya(root: HTMLElement, passages: Passage[], testing
 	/** How far the lessons reach into the whole plan. */
 	function coverage(): Child[] {
 		// "Kd 1:28" is in chapter 1, and "Pc 61" and "Ss 1:2" are about one rule each.
-		const books = new Set(passages.map(({ ref }) => ref.split(":")[0]).filter((ref) => /^(Kd|Pj|Ss|Np|Pc) /.test(ref)));
+		const books = new Set(passages.map(({ ref }) => ref.split(":")[0]).filter((ref) => /^(Kd|Pj|Ss|Ay|Np|Pc|Pd|Sk) /.test(ref)));
 		const chapters = [...books].filter((ref) => ref.startsWith("Kd")).length;
 		const rules = books.size - chapters;
 		const planned = PLAN.reduce((sum, { lessons }) => sum + lessons, 0);
