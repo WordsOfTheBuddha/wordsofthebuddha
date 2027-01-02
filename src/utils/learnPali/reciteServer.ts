@@ -21,7 +21,7 @@ import { promptFor } from "./recitePrompt";
 export const RECITE_MODEL = "gemini-helium";
 
 /** The course has a key of its own, so that Ask, which uses GEMINI_API_KEY, can't use up its credit. */
-export const reciteKey = (): string | undefined => (process.env.LEARN_GEMINI_API_KEY ?? import.meta.env?.LEARN_GEMINI_API_KEY)?.trim() || undefined;
+export const reciteKey = (): string | undefined => (process.env.LEARN_GEMINI_API_KEY || import.meta.env?.LEARN_GEMINI_API_KEY)?.trim() || undefined;
 
 /** The limit for the key is reached, or its credit is used up. */
 export class LimitReached extends Error {}
