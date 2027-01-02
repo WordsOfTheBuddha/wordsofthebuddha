@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { db, isFirebaseInitialized } from "../../service/firebase/server";
-import { LEARNERS, VISITORS, leftOf, type Limits, type Used } from "./reciteLimit";
+import { LEARNERS, SIGNED_IN_VISITORS, VISITORS, leftOf, type Limits, type Used } from "./reciteLimit";
 import { reciteKey } from "./reciteServer";
 
 const COLLECTION = "reciteQuota";
@@ -15,6 +15,8 @@ const countOf = (data: Record<string, unknown> | undefined) => (typeof data?.use
 export type Counted = { own: string; all: string; limits: Limits };
 
 export const learner = (uid: string): Counted => ({ own: `${today()}_${uid}`, all: `${today()}_all`, limits: LEARNERS });
+/** A learner on the homepage, where there is only one line to say. */
+export const signedInVisitor = (uid: string): Counted => ({ own: `${today()}_${uid}_homepage`, all: `${today()}_all`, limits: SIGNED_IN_VISITORS });
 /**
  * Someone without an account, told apart by their internet address. Only a code
  * made from it is stored. It changes each day, and can't be worked out again

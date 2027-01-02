@@ -6,6 +6,8 @@ export type Limits = { own: number; all: number };
  * there so that the cost can never run away: about $1 at a quarter of a cent each.
  */
 export const LEARNERS: Limits = { own: 20, all: 400 };
+/** Trying it on the homepage while signed in. These don't come out of the checks for the course. */
+export const SIGNED_IN_VISITORS: Limits = { own: 5, all: LEARNERS.all };
 /** Trying it on the homepage without an account. It has its own total, about 10 cents, so it never uses up the learners' checks. */
 export const VISITORS: Limits = { own: 3, all: 60 };
 

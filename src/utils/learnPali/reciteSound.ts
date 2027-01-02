@@ -9,7 +9,17 @@ export class LongRecording extends Error {
 	}
 }
 
-/** Starts the microphone. “onLevel” gets the loudness, from 0 to 1, to show that it hears. */
+/** A microphone that sends nothing for this long is probably muted. */
+const LONGEST_WARM_UP = 3_000;
+/** Kept before the learner is told to speak, so that an early first word is still whole. */
+const LEAD_IN = 250;
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Starts the microphone, and is done once it really records: a microphone, above all a
+ * wireless one, can send pure silence for a second or more after the browser opens it.
+ * “onLevel” gets the loudness, from 0 to 1, to show that it hears.
+ */
 export async function recordSound(onLevel: (level: number) => void): Promise<{ stop: () => Promise<Blob> }> {
 	const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
 	const recorder = new MediaRecorder(stream);
@@ -27,7 +37,16 @@ export async function recordSound(onLevel: (level: number) => void): Promise<{ s
 		frame = requestAnimationFrame(look);
 	};
 	look();
+	void context.resume();
+	// Even a quiet room is never exactly zero.
+	for (const since = performance.now(); performance.now() - since < LONGEST_WARM_UP; await pause(20)) {
+		meter.getFloatTimeDomainData(wave);
+		if (wave.some((value) => value !== 0)) break;
+	}
+	const started = new Promise((resolve) => recorder.addEventListener("start", resolve, { once: true }));
 	recorder.start();
+	await Promise.race([started, pause(1_000)]);
+	await pause(LEAD_IN);
 
 	return {
 		stop: () =>

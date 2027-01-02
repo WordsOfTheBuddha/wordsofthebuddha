@@ -4,7 +4,7 @@ import { getSeed } from "../../../data/learnPali";
 import { verifyUserForAskQuota } from "../../../middleware/auth";
 import { clientIpFromRequest } from "../../../utils/aiRateLimit";
 import { VISITOR_PASSAGE, VISITOR_SECONDS, VISITOR_WAIT } from "../../../utils/learnPali/reciteLimit";
-import { checksLeft, learner, takeCheck, visitor } from "../../../utils/learnPali/reciteQuota";
+import { checksLeft, learner, signedInVisitor, takeCheck, visitor } from "../../../utils/learnPali/reciteQuota";
 import { LimitReached, NotReached, writeDown } from "../../../utils/learnPali/reciteServer";
 
 /** Two minutes of 16 kHz mono sound, which also fits the host's limit for one request. */
@@ -40,7 +40,7 @@ const isVisit = (url: URL) => url.searchParams.get("visitor") === "1";
 export const GET: APIRoute = async ({ request, url, cookies }) => {
 	if (!isOpen()) return reply(200, { open: false });
 	const { uid, unconfirmed } = await reciterOf(cookies);
-	if (isVisit(url)) return reply(200, { open: true, left: await checksLeft(uid ? learner(uid) : visitor(clientIpFromRequest(request))) });
+	if (isVisit(url)) return reply(200, { open: true, left: await checksLeft(uid ? signedInVisitor(uid) : visitor(clientIpFromRequest(request))) });
 	return reply(200, { open: true, signedIn: Boolean(uid), unconfirmed, left: uid ? await checksLeft(learner(uid)) : 0 });
 };
 
@@ -61,7 +61,7 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
 	if (!sound.length) return reply(400, { error: "The recording is empty." });
 	if (sound.length > most) return reply(413, { error: tooLong });
 
-	const check = await takeCheck(uid ? learner(uid) : visitor(clientIpFromRequest(request)));
+	const check = await takeCheck(uid ? (visit ? signedInVisitor(uid) : learner(uid)) : visitor(clientIpFromRequest(request)));
 	if (!check) return reply(429, { error: "No recordings left for today." });
 	try {
 		const { heard } = await writeDown(
